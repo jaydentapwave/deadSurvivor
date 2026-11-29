@@ -3,6 +3,25 @@ using UnityEngine;
 [Category("DQScreen")]
 public class TiltedCameraRigTests
 {
+    [Test]
+    public void SetFramingUpdatesPerspectiveDistanceAndPosition()
+    {
+        var go = new GameObject("framed camera", typeof(Camera), typeof(TiltedCameraRig));
+        try
+        {
+            var rig = go.GetComponent<TiltedCameraRig>();
+            rig.Initialize(15, TiltedCameraRig.DQDistance, .1f, 180, .1f, 1);
+            rig.SetFraming(.41f, 20);
+            rig.UpdateScreen(2048, 1536);
+            Assert.AreEqual(42.535f, rig.Distance, .01f);
+            Assert.AreEqual(20, go.GetComponent<Camera>().fieldOfView);
+            Assert.IsFalse(go.GetComponent<Camera>().orthographic);
+            var expected = Vector3.up * .95f - go.transform.forward * rig.Distance + go.transform.up * .440f;
+            Assert.Less(Vector3.Distance(expected, go.transform.position), .001f);
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
     [TestCase(false)] [TestCase(true)]
     public void C1C2FocusAndShakeOrderDoesNotChangeRestoredFocus(bool shakeFirst)
     {

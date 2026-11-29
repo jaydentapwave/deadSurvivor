@@ -12,20 +12,20 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var target = KeepOnly(context, 0);
-        var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-        var start = new Vector2(limit * .5f, limit * .5f - 1f);
-        target.Position = start - Vector2.right * 50f;
+        var limit = context.Lane.xMax;
+        var start = new Vector2(limit - 1f, 0f);
+        target.Position = start - new Vector2(40, -30);
         var monster = context.CreateMonster(1, "mushroom", start);
         context.MonsterModel.Add(monster);
         context.MonsterBehaviorService.Tick(1f);
-        Assert.AreEqual(limit, Mathf.Abs(monster.Position.x) + Mathf.Abs(monster.Position.y), .001f);
+        Assert.AreEqual(limit, monster.Position.x, .001f);
         Assert.Less(monster.Position.y, start.y);
         var beforeSlide = monster.Position;
-        target.Position = beforeSlide - Vector2.right * 50f;
+        target.Position = beforeSlide - new Vector2(40, -30);
         context.MonsterBehaviorService.Tick(.1f);
-        Assert.Greater(monster.Position.x, beforeSlide.x);
+        Assert.AreEqual(beforeSlide.x, monster.Position.x, .001f);
         Assert.Less(monster.Position.y, beforeSlide.y);
-        Assert.AreEqual(limit, Mathf.Abs(monster.Position.x) + Mathf.Abs(monster.Position.y), .001f);
+        Assert.AreEqual(limit, monster.Position.x, .001f);
     }
 
     [Test]
@@ -38,20 +38,18 @@ public class MonsterBehaviorTests
         foreach (var context in new[] { clipped, baseline })
         {
             context.RunService.StartRun(1, 0f);
-            var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-            context.PartyModel.SetCenter(Vector2.right * context.PartyMoveService.CenterLimit);
-            context.PartyMoveService.StartWave();
+            var limit = context.Lane.xMax;
             var monster = context.CreateMonster(1, "boar", new Vector2(limit - 10f, 0f));
             monster.Phase = MonsterPhase.Dash;
             monster.PhaseClock = monster.Data.Charge.DashSeconds;
             monster.DashDirection = new Vector2(.8f, .6f);
             context.MonsterModel.Add(monster);
             var end = monster.Position + monster.DashDirection * monster.Data.Charge.DashSpeed * monster.PhaseClock;
-            Assert.Greater(Mathf.Abs(end.x) + Mathf.Abs(end.y), limit);
+            Assert.Greater(end.x, limit);
             for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
             {
                 var member = context.PartyModel.MemberList[i];
-                var expected = context.PartyModel.Center + context.FormationService.GetSlot(i);
+                var expected = context.Travel.Spot(context.TravelModel.CurrentZone.CurrentValue, i);
                 Assert.That(Vector2.Distance(member.Position, expected), Is.LessThan(.001f));
                 Assert.Greater(SegmentMath.Distance(monster.Position, end, member.Position), monster.Data.Charge.DashHitRadius);
             }
@@ -67,9 +65,9 @@ public class MonsterBehaviorTests
         }
         Assert.AreEqual(rawMonster.DashHitMemberList.Count, boundedMonster.DashHitMemberList.Count);
         Assert.AreEqual(0, boundedMonster.DashHitMemberList.Count);
-        var boundary = clipped.RunRules.FieldCells / (2f * clipped.RunRules.UnitScale);
-        Assert.AreEqual(boundary, Mathf.Abs(boundedMonster.Position.x) + Mathf.Abs(boundedMonster.Position.y), .001f);
-        Assert.Greater(Mathf.Abs(rawMonster.Position.x) + Mathf.Abs(rawMonster.Position.y), boundary);
+        var boundary = clipped.Lane.xMax;
+        Assert.AreEqual(boundary, boundedMonster.Position.x, .001f);
+        Assert.Greater(rawMonster.Position.x, boundary);
     }
 
     [Test]

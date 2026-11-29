@@ -1,5 +1,8 @@
 public static class GameEvent
 {
+    public struct ZoneTravelStarted { public string From, To; }
+    public struct ZoneEntered { public string Zone; }
+
     public struct MonsterAttackEvent
     {
         public int MonsterId;

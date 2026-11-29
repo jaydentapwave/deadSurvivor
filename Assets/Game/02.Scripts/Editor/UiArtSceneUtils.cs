@@ -97,18 +97,6 @@ public static class UiArtSceneUtils
             mark.sizeDelta = new Vector2(18f, 16f);
         }
 
-        foreach (var formation in canvas.GetComponentsInChildren<UI_FormationView>(true))
-        {
-            SetColor(formation, "normalButtonColor", Color.white);
-            foreach (var text in formation.transform.Find("Preview").GetComponentsInChildren<Text>(true))
-            {
-                // 30px 칩의 양쪽 4px 가죽 테두리 안에 한글 세 글자를 넣는다.
-                Undo.RecordObject(text, "Formation marker text inset");
-                text.fontSize = 7;
-                text.horizontalOverflow = HorizontalWrapMode.Wrap;
-                text.verticalOverflow = VerticalWrapMode.Truncate;
-            }
-        }
     }
 
     private static void ApplyMemberPortrait(UI_MemberStatusView member)

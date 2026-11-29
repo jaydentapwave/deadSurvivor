@@ -13,8 +13,8 @@ public class MonsterRecycleTests
         context.BeginWaveOnly(1, 3);
         var extent = TiltedViewMath.Footprint(PixelScaleMath.OrthographicSize(1080, 48, 2), 16f / 9f, .5f) / context.RunRules.UnitScale;
         context.MonsterService.SetViewHalfExtent(extent);
-        var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-        context.PartyModel.SetCenter(new Vector2(limit - extent.x - extent.y, 0f));
+        var limit = context.Lane.xMax;
+        context.PartyModel.SetCenter(new Vector2(limit - extent.x, 0f));
         context.MonsterRecycleService.BeginWave();
         var rules = context.MonsterRepository.SpawnRules.Recycle;
         var monster = context.CreateMonster(1, "slime", context.PartyModel.Center - Vector2.right * (extent.x + rules.OutsideMargin + 100f));
@@ -26,7 +26,8 @@ public class MonsterRecycleTests
         var version = monster.PlacementVersion;
         context.MonsterRecycleService.Tick(rules.HoldSeconds + .01f);
         Assert.AreEqual(version + 1, monster.PlacementVersion);
-        Assert.AreEqual(limit, Mathf.Abs(monster.Position.x) + Mathf.Abs(monster.Position.y), .001f);
+        Assert.AreEqual(monster.Position, StageLaneMath.ClampToLane(monster.Position, context.Lane));
+        Assert.That(monster.Position.y, Is.EqualTo(context.Lane.yMax).Within(.001f));
     }
 
     private class DiagonalPositionRandom : System.Random
@@ -42,8 +43,8 @@ public class MonsterRecycleTests
         var extent = context.MonsterModel.ViewHalfExtent;
         var recycle = context.MonsterRepository.SpawnRules.Recycle;
         // 원정대는 +x로 움직인다. behind는 뒤(−x) 멀리, ahead는 앞(+x) 멀리
-        var behind = context.CreateMonster(1, "slime", new Vector2(-(extent.x + recycle.OutsideMargin + 100f), 0f));
-        var ahead = context.CreateMonster(2, "slime", new Vector2(extent.x + recycle.OutsideMargin + 100f, 0f));
+        var behind = context.CreateMonster(1, "slime", context.PartyModel.Center - Vector2.right * (extent.x + recycle.OutsideMargin + 100f));
+        var ahead = context.CreateMonster(2, "slime", context.PartyModel.Center + Vector2.right * (extent.x + recycle.OutsideMargin + 100f));
         context.MonsterModel.Add(behind);
         context.MonsterModel.Add(ahead);
         var behindStart = behind.Position;
@@ -68,7 +69,7 @@ public class MonsterRecycleTests
         var frame = context.MonsterModel.PlacementFrame;
         var foot = frame.Project(IsoProjection.FloorToWorld(behind.Position,context.RunRules.UnitScale,TerrainHeightGrid.Flat));
         Assert.IsTrue(behind.PlacementBoundaryConstrained || foot.x<0 || foot.x>frame.Height*frame.Aspect || foot.y<0 || foot.y>frame.Height, $"offset {offset}");
-        Assert.LessOrEqual(Mathf.Abs(behind.Position.x)+Mathf.Abs(behind.Position.y),context.RunRules.FieldCells/(2f*context.RunRules.UnitScale)+.05f);
+        Assert.AreEqual(StageLaneMath.ClampToLane(behind.Position, context.Lane), behind.Position);
         Assert.Greater(offset.magnitude,extent.magnitude);
         Assert.GreaterOrEqual(behind.AttackClock, recycle.MinAttackDelay - dt - 1e-3f);
     }
@@ -78,10 +79,10 @@ public class MonsterRecycleTests
     {
         var context = new TestRunContext();
         context.BeginWaveOnly(1, 3);
-        context.MonsterService.SetViewHalfExtent(new Vector2(300f, 300f), 500f);
-        context.PartyModel.SetCenter(new Vector2(1500f, 0f));
+        context.MonsterService.SetViewHalfExtent(new Vector2(300f, 300f));
+        context.PartyModel.SetCenter(new Vector2(context.Lane.xMax, 0));
         context.MonsterRecycleService.BeginWave();
-        var monster = context.CreateMonster(1, "slime", new Vector2(300f, 0f));
+        var monster = context.CreateMonster(1, "slime", context.MonsterModel.GetViewCenter(context.PartyModel.Center));
         context.MonsterModel.Add(monster);
         var version = monster.PlacementVersion;
 

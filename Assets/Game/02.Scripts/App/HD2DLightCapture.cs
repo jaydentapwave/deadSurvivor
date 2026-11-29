@@ -58,7 +58,6 @@ public sealed class HD2DLightCapture : MonoBehaviour
         if (WaveFrame >= _targetFrame && hasFeedback)
         {
             PlayableProbe.StopBot();
-            PlayableProbe.SetMove(0, 0);
             Time.timeScale = 0;
             IsFrozen = true;
         }

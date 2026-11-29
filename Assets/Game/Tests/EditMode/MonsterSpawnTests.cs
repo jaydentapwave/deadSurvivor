@@ -10,8 +10,8 @@ public class MonsterSpawnTests
     private const int DirectionSamples = 10000;
     private const float ShareTolerance = 0.02f;
 
-    [TestCase(2400f, true)]
-    [TestCase(0f, false)]
+    [TestCase(89f, true)]
+    [TestCase(40f, false)]
     public void B1B2SpawnClipsBoundaryFixtureButPreservesCentralDistance(float centerX, bool isClipped)
     {
         var context = new TestRunContext();
@@ -19,15 +19,16 @@ public class MonsterSpawnTests
         var size = PixelScaleMath.OrthographicSize(1080, 48, 2);
         var extent = TiltedViewMath.Footprint(size, 16f / 9f, .5f) / context.RunRules.UnitScale;
         context.MonsterService.SetViewHalfExtent(extent);
-        context.PartyModel.SetCenter(new Vector2(centerX, 0f));
+        context.PartyModel.SetCenter(new Vector2(centerX / context.RunRules.UnitScale, 0f));
         typeof(MonsterSpawnService).GetField("_positionRandom", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .SetValue(context.MonsterSpawnService, new FixedPositionRandom());
         context.MonsterService.TickSpawn(context.RunRules.SimStep, context.RunRules.SimStep, false, wave.Duration * .5f);
         Assert.AreEqual(1, context.MonsterModel.MonsterList[0].PlacementVersion);
         var position = context.MonsterModel.MonsterList[0].Position;
-        var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-        Assert.LessOrEqual(Mathf.Abs(position.x) + Mathf.Abs(position.y), limit + .001f);
-        Assert.AreEqual(isClipped ? limit : extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin, position.x, .001f);
+        var lane = context.Lane;
+        Assert.AreEqual(StageLaneMath.ClampToLane(position, lane), position);
+        float viewX = context.MonsterModel.GetViewCenter(context.PartyModel.Center).x;
+        Assert.AreEqual(isClipped ? lane.xMax : viewX + extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin, position.x, .001f);
         Assert.AreEqual(0f, position.y, .001f);
     }
 
@@ -42,19 +43,22 @@ public class MonsterSpawnTests
         var context = new TestRunContext();
         var unitScale = context.RunRules.UnitScale;
         var extent = new Vector2(7.11f, 11.57f) / unitScale;
-        var centerLimit = 17.19f / unitScale;
-        context.MonsterService.SetViewHalfExtent(extent, centerLimit);
-        var viewCenter = context.MonsterModel.GetViewCenter(Vector2.right * context.PartyMoveService.CenterLimit);
-        var limit = context.RunRules.FieldCells * .5f / unitScale;
+        context.MonsterService.SetViewHalfExtent(extent);
+        context.PartyModel.SetCenter(new Vector2(context.Lane.xMax, 0));
+        var viewCenter = context.MonsterModel.GetViewCenter(context.PartyModel.Center);
         var target = viewCenter + new Vector2(.57f, .82f) * (extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin);
-        var unclippedViewOffset = PartyMoveMath.ClampToDiamond(target, limit) - viewCenter;
-        Assert.That(Mathf.Abs(unclippedViewOffset.x), Is.LessThan(extent.x));
-        Assert.That(Mathf.Abs(unclippedViewOffset.y), Is.LessThan(extent.y));
-
-        var position = context.MonsterSpawnService.ClampPlacement(target, viewCenter, limit);
-        var offset = position - viewCenter;
-        Assert.That(Mathf.Abs(position.x) + Mathf.Abs(position.y), Is.LessThanOrEqualTo(limit + .001f));
-        Assert.IsTrue(Mathf.Abs(offset.x) > extent.x || Mathf.Abs(offset.y) > extent.y);
+        var projected = StageLaneMath.ClampToLane(target, context.Lane);
+        Assert.That(Mathf.Abs(projected.y - viewCenter.y), Is.LessThan(extent.y));
+        var position = context.MonsterSpawnService.ResolvePlacement(new Vector2(.57f,.82f), extent.magnitude,
+            context.MonsterRepository.SpawnRules.SpawnMargin, out var constrained);
+        Assert.AreEqual(position, StageLaneMath.ClampToLane(position, context.Lane));
+        Assert.IsFalse(constrained);
+        var frame = context.MonsterModel.PlacementFrame;
+        var focus = IsoProjection.FloorToWorld(viewCenter, unitScale, context.MonsterModel.PlacementTerrain);
+        var actualFrame = new PerspectiveFrame(frame.Position + focus - context.MonsterModel.PlacementFocus,
+            frame.Rotation, frame.FieldOfView, frame.Aspect, frame.Height);
+        Assert.IsTrue(PerspectivePlacementMath.Outside(actualFrame, context.MonsterModel.PlacementTerrain,
+            position * unitScale, context.MonsterRepository.SpawnRules.SpawnMargin * unitScale));
     }
 
     [Test]
@@ -64,14 +68,13 @@ public class MonsterSpawnTests
         var context = new TestRunContext();
         var unitScale = context.RunRules.UnitScale;
         var extent = new Vector2(7.11f, 11.57f) / unitScale;
-        context.MonsterService.SetViewHalfExtent(extent, 17.19f / unitScale);
-        var limit = context.RunRules.FieldCells * .5f / unitScale - context.MonsterRepository.SpawnRules.FieldEdgeMargin;
+        context.MonsterService.SetViewHalfExtent(extent);
         var margin = context.MonsterRepository.SpawnRules.SpawnMargin;
         var distance = extent.magnitude + margin;
         var model = context.MonsterModel;
         foreach (var partyDirection in new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down })
         {
-            context.PartyModel.SetCenter(partyDirection * context.PartyMoveService.CenterLimit);
+            context.PartyModel.SetCenter(context.Lane.center + Vector2.Scale(partyDirection, context.Lane.size * .5f));
             var viewCenter = model.GetViewCenter(context.PartyModel.Center);
             var focus = IsoProjection.FloorToWorld(viewCenter, unitScale, model.PlacementTerrain);
             var old = model.PlacementFrame;
@@ -80,18 +83,18 @@ public class MonsterSpawnTests
             {
                 var angle = degree * Mathf.Deg2Rad;
                 var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                var position = context.MonsterSpawnService.ResolvePlacement(direction, distance, margin, limit, out var constrained);
-                Assert.LessOrEqual(Mathf.Abs(position.x) + Mathf.Abs(position.y), limit + .01f, $"{partyDirection} {degree}");
+                var position = context.MonsterSpawnService.ResolvePlacement(direction, distance, margin, out var constrained);
+                Assert.That(Vector2.Distance(position,StageLaneMath.ClampToLane(position,context.Lane)), Is.LessThan(.01f), $"{partyDirection} {degree}");
                 if (!constrained)
                 {
                     Assert.IsTrue(PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, position * unitScale, margin * unitScale), $"{partyDirection} {degree}");
                     continue;
                 }
 
-                var target = viewCenter + direction * distance;
+                var target = context.PartyModel.Center + direction * distance;
                 for (var side = -1; side < 4; side++)
                 {
-                    var hasCandidate = context.MonsterSpawnService.TryGetFallbackCandidate(side, target, viewCenter, limit, out var candidate);
+                    var hasCandidate = context.MonsterSpawnService.TryGetFallbackCandidate(side, target, viewCenter, out var candidate);
                     Assert.IsFalse(hasCandidate && PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * unitScale, margin * unitScale),
                         $"{partyDirection} {degree}: side {side} candidate {candidate} was outside but the placement stayed in view");
                 }
@@ -202,7 +205,7 @@ public class MonsterSpawnTests
             var distance = Vector2.Distance(context.MonsterModel.MonsterList[0].Position, context.PartyModel.Center);
             var monster = context.MonsterModel.MonsterList[0];
             Assert.GreaterOrEqual(distance + .01f, extent.magnitude + 70f);
-            Assert.LessOrEqual(Mathf.Abs(monster.Position.x)+Mathf.Abs(monster.Position.y),context.RunRules.FieldCells/(2f*context.RunRules.UnitScale)+.01f);
+            Assert.AreEqual(StageLaneMath.ClampToLane(monster.Position,context.Lane),monster.Position);
             var foot = context.MonsterModel.PlacementFrame.Project(IsoProjection.FloorToWorld(monster.Position,context.RunRules.UnitScale,TerrainHeightGrid.Flat));
             Assert.IsTrue(monster.PlacementBoundaryConstrained || foot.x<0 || foot.x>360*aspect || foot.y<0 || foot.y>360,$"aspect {aspect}");
         }

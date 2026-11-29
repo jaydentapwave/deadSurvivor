@@ -158,7 +158,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     }
 
     private Texture2D _terrainHeightTexture;
-    private readonly MoveRulesData _moveRules;
+    private readonly StageData _stage;
+    private readonly RegionData _region;
+    private readonly ZoneTravelModel _travel;
     private readonly PartyModel _partyModel;
     private readonly MonsterModel _monsterModel;
     private readonly MonsterService _monsterService;
@@ -197,9 +199,6 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private Vector2 _viewHalfExtent;
     private readonly float[] _lastHps;
     private readonly string[] _visibleCharacterIds;
-    private readonly FirstExpeditionService _firstExpedition;
-    private int _lastEncounterSteps;
-    private int _waitingSlot = -1;
     private readonly HitFlash[] _hitFlashes;
     private float _motionClock;
     private float _lastRemainingSeconds;
@@ -220,11 +219,11 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
 
     private readonly DQAttackFxLibrary _attackFx;
 
-    public WorldPresenter(CombatModel combatModel, MoveRulesData moveRules, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
+    public WorldPresenter(CombatModel combatModel, StageData stage, RegionData region, ZoneTravelModel travel, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
         CharacterRepository characterRepository, RunRulesData runRules, GroundPathData groundPath, FieldLayoutData fieldLayout, PlaceholderCombatData combatData,
         PlaceholderSpriteFactory placeholderSpriteFactory, MonsterViewFactory monsterViewFactory,
         MonsterViewRegistry monsterViewRegistry, SpriteAtlasService spriteAtlasService, RunModel runModel, FieldView fieldView,
-        Camera camera, IReadOnlyList<MemberView> memberViewList, ViewRulesData viewRules, TiltedCameraRig rig, TerrainHeightGrid terrain, JudgmentTerrain judgmentTerrain, FirstExpeditionService firstExpedition, ResourceService resources, EventBus eventBus = null)
+        Camera camera, IReadOnlyList<MemberView> memberViewList, ViewRulesData viewRules, TiltedCameraRig rig, TerrainHeightGrid terrain, JudgmentTerrain judgmentTerrain, ResourceService resources, EventBus eventBus = null)
     {
         _attackFx = resources.Load<DQAttackFxLibrary>(DQAttackFxLibrary.ResourcePath);
         _combatModel = combatModel;
@@ -244,7 +243,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 _dqHitAudit.Enqueue($"{Time.frameCount},{memberIndex},{entry.Hit.AttackId},{entry.Hit.Step},{entry.Hit.Facing.Label},{entry.Batch},{entry.AppliedAttackId},{entry.Reason}");
             };
         }
-        _moveRules = moveRules;
+        _stage = stage;
+        _region = region;
+        _travel = travel;
         _partyModel = partyModel;
         _monsterModel = monsterModel;
         _monsterService = monsterService;
@@ -268,7 +269,6 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _memberViewList = memberViewList;
         _lastHps = new float[memberViewList.Count];
         _visibleCharacterIds = new string[memberViewList.Count];
-        _firstExpedition = firstExpedition;
         _hitFlashes = new HitFlash[memberViewList.Count];
         _isMemberMovings = new bool[memberViewList.Count];
         _downedSeconds = new float[memberViewList.Count];
@@ -282,17 +282,22 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _resetSubscription = _eventBus?.Subscribe<GameEvent.MemberVisualResetEvent>(OnMemberVisualReset);
         RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
         _rig.Initialize(_viewRules.TiltDegrees, _viewRules.Distance, _viewRules.NearClip, _viewRules.FarClip, _viewRules.TargetFraction, _viewRules.MinScale);
+        _rig.SetFraming(_viewRules.FocusScreenY, _viewRules.FitWidthMeters);
+        var backdrop = _camera.transform.Find("DQ Far Backdrop");
+        if (_region.background != "meadow_far")
+            throw new System.InvalidOperationException("Unsupported region background: " + _region.background);
+        backdrop.gameObject.SetActive(true);
         _fieldView.Initialize(_viewRules.TiltDegrees);
         // Camera focus, movement input and spawn projection stay on the judgment grid; drawn things use _terrain.
-        _rig.SetFocus(IsoProjection.FloorToWorld(_partyModel.Center, _runRules.UnitScale, _judgmentTerrain));
+        _rig.SetFocus(CameraFocus());
         _viewRules.SetProjection(_rig.Frame, _runRules.UnitScale, _judgmentTerrain, _terrain);
-        _monsterService.SetPlacementProjection(_rig.Frame, IsoProjection.FloorToWorld(_partyModel.Center, _runRules.UnitScale, _judgmentTerrain), _judgmentTerrain, _runRules.UnitScale);
+        _monsterService.SetPlacementProjection(_rig.Frame, CameraFocus(), _judgmentTerrain, _runRules.UnitScale);
         // Sprites pull their own depth from the visible grid (per sprite, HD2D_SpriteLit SpriteDepthBias).
         _terrainHeightTexture = TerrainHeightTexture.Create(_terrain);
         Shader.SetGlobalTexture("_HD2DTerrainHeight", _terrainHeightTexture);
         Shader.SetGlobalVector("_HD2DTerrainGrid", TerrainHeightTexture.Parameters(_terrain));
         BuildField();
-        _fieldView.BuildLandscape(_fieldLayout, _terrain);
+        _fieldView.BuildLandscape(_fieldLayout, _terrain, true);
         foreach (var placement in _fieldLayout.placements)
         {
             if (placement.kind == "card")
@@ -318,8 +323,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _rig.UpdateScreen(_camera.pixelWidth, _camera.pixelHeight);
         UpdateViewExtent();
         // Work branch: the camera stops at the ground edge (view centre), DQ: judgment-grid perspective focus.
-        var viewCenter = _monsterModel.GetViewCenter(_partyModel.Center);
-        var center = IsoProjection.FloorToWorld(viewCenter, _runRules.UnitScale, _judgmentTerrain);
+        var center = CameraFocus();
         _rig.SetFocus(center);
         _viewRules.SetProjection(_rig.Frame, _runRules.UnitScale, _judgmentTerrain, _terrain);
         _monsterService.SetPlacementProjection(_rig.Frame, center, _judgmentTerrain, _runRules.UnitScale);
@@ -328,10 +332,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         var lastClock = _motionClock;
         _motionClock = SpriteMotion.Advance(_motionClock, Time.deltaTime, isRunning);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
-        var encounterSteps = _firstExpedition.EncounterSteps;
-        var hasStepped = _runModel.RemainingSeconds.CurrentValue != _lastRemainingSeconds
-            || encounterSteps != _lastEncounterSteps;
-        _lastEncounterSteps = encounterSteps;
+        var hasStepped = _runModel.RemainingSeconds.CurrentValue != _lastRemainingSeconds;
         _lastRemainingSeconds = _runModel.RemainingSeconds.CurrentValue;
         var isRunStarted = _runModel.RunCount.CurrentValue != _lastRunCount;
         _lastRunCount = _runModel.RunCount.CurrentValue;
@@ -494,6 +495,13 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     }
 
     // 카메라가 보는 월드 영역 → 바닥 단위 반 크기. 바뀔 때만 생성기에 알린다
+    private Vector3 CameraFocus()
+    {
+        float halfWidth = SideCameraMath.TanHalfFov * _rig.Distance * _camera.aspect;
+        float x = SideCameraMath.FocusX(_travel.AnchorX.CurrentValue, _stage.xMin, _stage.xMax, halfWidth);
+        return new Vector3(x, TerrainHeightMath.Sample(_judgmentTerrain, x, _stage.LaneCenterZ), _stage.LaneCenterZ);
+    }
+
     private void UpdateViewExtent()
     {
         var floorHalfExtent = _viewRules.GameplayHalfExtent(_camera.pixelWidth, _camera.pixelHeight) / _runRules.UnitScale;
@@ -503,8 +511,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         }
 
         _viewHalfExtent = floorHalfExtent;
-        var groundLimit = (_fieldLayout.groundHalfDiagonal - CameraGroundInset) / _runRules.UnitScale;
-        _monsterService.SetViewHalfExtent(floorHalfExtent, groundLimit - floorHalfExtent.x - floorHalfExtent.y);
+        _monsterService.SetViewHalfExtent(floorHalfExtent);
+
     }
 
     public void BeginPlacementObservation()
@@ -561,29 +569,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             var view = _memberViewList[i];
             if (i >= count)
             {
-                if (i == count && _firstExpedition.WaitingCharacterId is string waitingId)
-                {
-                    if (_waitingSlot != i || _visibleCharacterIds[i] != waitingId)
-                    {
-                        BindCharacter(i, waitingId);
-                        _waitingSlot = i;
-                    }
-
-                    var waitingPosition = IsoProjection.FloorToWorldSnapped(
-                        _firstExpedition.EncounterPosition, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
-                    view.SetVisible(true);
-                    view.UpdateView(waitingPosition, 1f, true, 0f);
-                    view.HideHealthBar();
-                    view.SetGround(_terrain, TerrainHeightMath.Normal(_terrain, waitingPosition.x, waitingPosition.z), _fieldView.TerrainShadowMaterial);
-                    continue;
-                }
-
                 view.SetVisible(false);
-                if (_waitingSlot == i)
-                {
-                    _waitingSlot = -1;
-                }
-
                 continue;
             }
 
@@ -605,12 +591,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             view.AdvanceDQClock(isRunStarted ? 0 : isRunning ? deltaSeconds : canFinishFall ? Time.deltaTime : 0f);
             view.UpdateView(position, member.Hp / member.MaxHp, member.IsAlive, _downedSeconds[i]);
             view.SetGround(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _fieldView.TerrainShadowMaterial);
-            if (isRunStarted || didCharacterChange || _waitingSlot == i)
+            if (isRunStarted || didCharacterChange)
             {
-                if (_waitingSlot == i)
-                {
-                    _waitingSlot = -1;
-                }
 
                 // 판 시작: 앞·오른쪽, 첫 표시의 자리 점프는 방향을 바꾸지 않는다
                 _lastHps[i] = member.Hp;
@@ -618,7 +600,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 _isMemberMovings[i] = false;
                 _walkClocks[i] = 0f;
                 view.ApplyAnimation(false, 0f, _combatModel.MemberStateList[i].AttackMotion);
-                view.ApplyMotion(SpriteFacing.Front, Vector2Int.zero, false);
+                view.ApplyMotion(new SpriteFacing(FacingDirection.Right, false), Vector2Int.zero, false);
                 continue;
             }
 
@@ -671,16 +653,16 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _lastHps[index] = hp;
         _hitFlashes[index] = flash;
 
-        var facing = view.Facing;
+        var facing = new SpriteFacing(FacingDirection.Right, view.Facing.IsFlipped);
         if (hasStepped)
         {
             var minMove = view.MinMovePixels / Const.PixelsPerUnit;
-            facing = SpriteFacing.Next(view.Facing, _viewRules.Direction(_lastMemberFloors[index] - delta, delta), minMove, _viewRules.FacingHoldDegrees);
+            facing = SideFacingMath.Facing(view.Facing, delta.x * _runRules.UnitScale, minMove);
             _isMemberMovings[index] = delta.sqrMagnitude >= Mathf.Pow(minMove / _runRules.UnitScale, 2);
             if (_isMemberMovings[index])
             {
                 // 주기를 실제 이동 거리에 묶는다. 정속에서는 source fps, 따라붙기·감속 때 같은 비율로 재생.
-                _walkClocks[index] += delta.magnitude / _moveRules.MoveSpeed;
+                _walkClocks[index] += delta.magnitude * _runRules.UnitScale / _runRules.ZoneTravelSpeed;
             }
             else
             {
@@ -749,7 +731,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             {
                 if (_monsterHitDict.Remove(monster.Id, out var hitDirection))
                 {
-                    var hitFacing = SpriteFacing.Next(view.Facing, _viewRules.Direction(monster.Position, hitDirection), .001f, 0);
+                    var hitFacing = SideFacingMath.Facing(view.Facing, hitDirection.x, .001f);
                     view.BeginDQAttack(hitFacing);
                 }
                 view.ApplyDQAnimation(isRunning ? Time.deltaTime * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0,
@@ -829,11 +811,11 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     // 8방향과 이동 중 hop/squash, 예고 중 좌우 1px 흔들림. hop 시작은 (번호 × stagger) mod 주기로 어긋낸다(결정적)
     private void UpdateMonsterMotion(MonsterView view, Monster monster, bool hasStepped, Vector2 delta)
     {
-        var facing = view.Facing;
+        var facing = new SpriteFacing(FacingDirection.Right, view.Facing.IsFlipped);
         if (hasStepped)
         {
             var minMove = view.MinMovePixels / Const.PixelsPerUnit;
-            facing = SpriteFacing.Next(view.Facing, _viewRules.Direction(monster.Position - delta, delta), minMove, _viewRules.FacingHoldDegrees);
+            facing = SideFacingMath.Facing(view.Facing, delta.x * _runRules.UnitScale, minMove);
             if (delta.sqrMagnitude >= Mathf.Pow(minMove / _runRules.UnitScale, 2))
             {
                 _movingMonsterIdSet.Add(monster.Id);

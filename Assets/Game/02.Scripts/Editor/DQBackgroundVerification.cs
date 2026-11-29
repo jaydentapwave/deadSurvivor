@@ -609,12 +609,10 @@ public static class DQBackgroundVerification
         }
         var scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>().Container;
         var scale = ((RunRulesData)scope.Resolve(typeof(RunRulesData))).UnitScale;
-        var points = new[] { new Vector2(-1, -3), new Vector2(6, 2), new Vector2(-5, 4), new Vector2(-4, -4), new Vector2(0, 100) };
-        var names = new[] { "path", "water", "bridge", "camp", "edge" };
+        var zones = ((StageData)scope.Resolve(typeof(StageData))).zones.OrderBy(z => z.order).ToArray();
         var rows = new System.Collections.Generic.List<object>();
         var stage = firstStage;
         var frame = -1;
-        var motion = 0;
         var deadline = EditorApplication.timeSinceStartup + 110;
         var originalBackground = Application.runInBackground;
         Application.runInBackground = true;
@@ -638,16 +636,14 @@ public static class DQBackgroundVerification
                 }
                 frame = Time.frameCount;
                 var position = new Vector2(PlayableProbe.PartyX, PlayableProbe.PartyY) * scale;
-                var target = PartyMoveMath.ClampToDiamond(points[stage], PlayableProbe.PartyCenterLimitWorld);
-                var delta = target - position;
-                if (delta.magnitude < (stage == points.Length - 1 ? .002f : .12f))
+                var zone = zones[stage];
+                if (!PlayableProbe.IsTraveling && PlayableProbe.ZoneOrder == zone.order)
                 {
-                    PlayableProbe.SetMove(0, 0);
-                    CaptureAspectSet(names[stage]);
-                    DQLightingVerification.Receiver(names[stage]);
-                    rows.Add(new { name = names[stage], frame, position = new[] { position.x, position.y }, target = new[] { target.x, target.y }, distance = delta.magnitude });
+                    CaptureAspectSet(zone.id);
+                    DQLightingVerification.Receiver(zone.id);
+                    rows.Add(new { name = zone.id, frame, position = new[] { position.x, position.y }, anchor = zone.Anchor });
                     stage++;
-                    if (stage == points.Length)
+                    if (stage == zones.Length)
                     {
                         File.WriteAllText(Path.Combine(Path.GetDirectoryName(Output), "tour.json"), Newtonsoft.Json.JsonConvert.SerializeObject(new { utc = DateTime.UtcNow.ToString("O"), success = true, rows }, Newtonsoft.Json.Formatting.Indented));
                         EditorApplication.update -= callback;
@@ -655,27 +651,11 @@ public static class DQBackgroundVerification
                         return;
                     }
                 }
-                else
-                {
-                    var camera = Camera.main;
-                    var here = camera.WorldToViewportPoint(new Vector3(position.x, PlayableProbe.PartyGroundHeight, position.y));
-                    var next = camera.WorldToViewportPoint(new Vector3(position.x + delta.x, PlayableProbe.PartyGroundHeight, position.y + delta.y));
-                    var input = new Vector2(next.x - here.x, next.y - here.y).normalized;
-                    PlayableProbe.SetMove(input.x, input.y);
-                    if (motion < 8 && stage == 0)
-                    {
-                        Capture("motion-" + motion, 1920, 1080);
-                        motion++;
-                    }
-                }
+                else if (!PlayableProbe.IsTraveling) PlayableProbe.PressNextZone();
             }
             catch (Exception exception)
             {
                 EditorApplication.update -= callback;
-                if (Application.isPlaying)
-                {
-                    PlayableProbe.SetMove(0, 0);
-                }
                 Application.runInBackground = originalBackground;
                 File.WriteAllText("output/hd2d-dq/apply/6/tour-error.json", Newtonsoft.Json.JsonConvert.SerializeObject(new { utc = DateTime.UtcNow.ToString("O"), stage, frame, error = exception.ToString(), rows }, Newtonsoft.Json.Formatting.Indented));
             }

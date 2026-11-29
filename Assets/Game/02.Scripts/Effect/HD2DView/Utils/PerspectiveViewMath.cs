@@ -214,20 +214,18 @@ public static class PerspectiveViewMath
 public static class PerspectivePlacementMath
 {
     public static Vector2 Resolve(PerspectiveFrame frame, TerrainHeightGrid terrain, Vector2 center,
-        Vector2 direction, float preferredDistance, float fieldLimit, float margin, out bool boundaryConstrained)
+        Vector2 direction, float preferredDistance, float xMin, float xMax, float zMin, float zMax, float margin, out bool boundaryConstrained)
     {
         if (!Finite(center.x) || !Finite(center.y) || !Finite(direction.x) || !Finite(direction.y)
-            || !Finite(preferredDistance) || !Finite(fieldLimit) || !Finite(margin)
-            || direction.sqrMagnitude < 1e-8f || preferredDistance < 0 || fieldLimit <= 0 || margin < 0)
+            || !Finite(preferredDistance) || !Finite(xMin) || !Finite(xMax) || !Finite(zMin) || !Finite(zMax) || !Finite(margin)
+            || direction.sqrMagnitude < 1e-8f || preferredDistance < 0 || xMax <= xMin || zMax <= zMin || margin < 0)
             throw new ArgumentOutOfRangeException(nameof(direction), "Finite nonzero placement ray and nonnegative distances required.");
         direction.Normalize();
-        var boundary = float.PositiveInfinity;
-        for (var x = -1; x <= 1; x += 2)
-        for (var z = -1; z <= 1; z += 2)
-        {
-            var slope = x * direction.x + z * direction.y;
-            if (slope > 1e-6f) boundary = Mathf.Min(boundary, (fieldLimit - x * center.x - z * center.y) / slope);
-        }
+        float boundaryX = direction.x > 0 ? (xMax - center.x) / direction.x :
+            direction.x < 0 ? (xMin - center.x) / direction.x : float.PositiveInfinity;
+        float boundaryZ = direction.y > 0 ? (zMax - center.y) / direction.y :
+            direction.y < 0 ? (zMin - center.y) / direction.y : float.PositiveInfinity;
+        float boundary = Mathf.Min(boundaryX, boundaryZ);
         boundary = Mathf.Max(0, boundary);
         var distance = Mathf.Min(preferredDistance, boundary);
         while (distance < boundary && !Outside(frame, terrain, center + direction * distance, margin))

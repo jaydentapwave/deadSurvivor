@@ -13,11 +13,9 @@ public class RunService
     private readonly PartyService _partyService;
     private readonly CombatService _combatService;
     private readonly MonsterService _monsterService;
-    private readonly FormationService _formationService;
-    private readonly PartyMoveService _partyMoveService;
+    private readonly ZoneTravelService _travel;
     private readonly BagService _bagService;
     private readonly LootService _lootService;
-    private readonly FirstExpeditionService _firstExpedition;
 
     // 프레임 시간 × 배속을 걸음 단위(double)로 모은다. 프레임마다 반올림하면 같은 시간을 다르게 나눴을 때 걸음 수가 갈린다(AC11)
     private double _accumulatedSteps;
@@ -27,9 +25,8 @@ public class RunService
     private WaveData CurrentWave => _waveRepository.WaveDataList[_runModel.Wave.CurrentValue - 1];
 
     public RunService(RunModel runModel, WaveRepository waveRepository, RunRulesData runRules, PartyService partyService,
-        CombatService combatService, MonsterService monsterService, FormationService formationService,
-        PartyMoveService partyMoveService, BagService bagService, LootService lootService,
-        FirstExpeditionService firstExpedition)
+        CombatService combatService, MonsterService monsterService, ZoneTravelService travel,
+        BagService bagService, LootService lootService)
     {
         _runModel = runModel;
         _waveRepository = waveRepository;
@@ -37,15 +34,13 @@ public class RunService
         _partyService = partyService;
         _combatService = combatService;
         _monsterService = monsterService;
-        _formationService = formationService;
-        _partyMoveService = partyMoveService;
+        _travel = travel;
         _bagService = bagService;
         _lootService = lootService;
-        _firstExpedition = firstExpedition;
     }
 
     // seed 0 = 시작 시각에서 뽑는다(A11)
-    public void StartRun(int seed, float enemyCountScale, bool isFirstExpedition = false)
+    public void StartRun(int seed, float enemyCountScale)
     {
         if (_runModel.Phase.CurrentValue != RunPhase.Lobby)
         {
@@ -56,9 +51,8 @@ public class RunService
         var runSeed = seed != 0 ? seed : Environment.TickCount;
         _enemyCountScale = enemyCountScale;
         _finishedWaveSeconds = 0f;
-        _firstExpedition.CreateParty(isFirstExpedition);
-        _formationService.ResetForRun();
-        _partyMoveService.ResetForRun();
+        _partyService.CreateParty();
+        _travel.ResetForStage();
         // 가방을 장착 목록으로 만든다(F5 A6). 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
         _bagService.ResetRun();
         _lootService.ResetRun(runSeed);
@@ -109,12 +103,6 @@ public class RunService
             return;
         }
 
-        if (_firstExpedition.HasEncounter)
-        {
-            StepEncounter(stepSeconds);
-            return;
-        }
-
         // ① 걸음 시간을 남은 웨이브 시간으로 자름
         var remaining = _runModel.RemainingSeconds.CurrentValue;
         var deltaSeconds = Mathf.Min(stepSeconds, remaining);
@@ -134,7 +122,7 @@ public class RunService
         _monsterService.TickSpawn(deltaSeconds, elapsed, isBurningTime, burningStart);
 
         // ③-1 원정대 이동(F2)
-        _partyMoveService.Step(deltaSeconds);
+        _travel.Step(deltaSeconds);
 
         // ④ 전투 진행: 대원 순서대로 지속 효과 → 장착 순서대로 발동 → 투사체 이동·명중(F3 B절)
         // ⑤ 적 이동·접촉 공격
@@ -154,26 +142,12 @@ public class RunService
         }
     }
 
-    private void StepEncounter(float stepSeconds)
-    {
-        _partyMoveService.Step(stepSeconds);
-        _firstExpedition.BeforeEncounterCombat();
-        StepCombat(stepSeconds);
-        _firstExpedition.AfterEncounterCombat();
-        if (_partyService.AliveCount == 0)
-        {
-            EndRun(RunOutcome.Lose);
-        }
-    }
-
     private void StepCombat(float stepSeconds)
     {
         _combatService.Step(stepSeconds);
         _runModel.SetKills(_runModel.Kills.CurrentValue + _monsterService.RemoveDead());
         _monsterService.TickMove(stepSeconds);
     }
-
-    public bool CanStartNextWave => _firstExpedition.CanLeaveCamp(_runModel.CompletedWave.CurrentValue);
 
     public void NextWave()
     {
@@ -183,10 +157,7 @@ public class RunService
             return;
         }
 
-        if (CanStartNextWave)
-        {
-            BeginWave(_runModel.Wave.CurrentValue + 1);
-        }
+        BeginWave(_runModel.Wave.CurrentValue + 1);
     }
 
     // 적·한 판 상태를 비우고 로비로
@@ -201,32 +172,9 @@ public class RunService
         ResetToLobby();
     }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-    public bool CanUseTutorialCheats => _runModel.Phase.CurrentValue == RunPhase.Lobby
-        || (_runModel.Phase.CurrentValue is RunPhase.Battle or RunPhase.Prep
-            && _firstExpedition.IsLearningAtCamp(_runModel.Wave.CurrentValue));
-
-    public void RestartForTutorialTesting(int seed, float enemyCountScale, bool isFirstExpedition)
-    {
-        if (!CanUseTutorialCheats)
-        {
-            return;
-        }
-
-        if (_runModel.Phase.CurrentValue != RunPhase.Lobby)
-        {
-            ResetToLobby();
-        }
-
-        _firstExpedition.SetCompletionForTesting(!isFirstExpedition);
-        StartRun(seed, enemyCountScale, isFirstExpedition);
-    }
-#endif
-
     private void ResetToLobby()
     {
         _accumulatedSteps = 0d;
-        _firstExpedition.ClearEncounter();
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
         _partyService.ClearParty();
@@ -277,10 +225,7 @@ public class RunService
         _runModel.SetRemainingSeconds(waveData.Duration);
         _runModel.SetBurningTime(false);
         _combatService.PrepareWave();
-        _monsterService.BeginWave(waveData, _enemyCountScale * _firstExpedition.ScaleSpawns(wave));
-        _formationService.ApplyPending();
-        _partyMoveService.StartWave();
-        _firstExpedition.BeginEncounter(wave);
+        _monsterService.BeginWave(waveData, _enemyCountScale);
         _runModel.SetPhase(RunPhase.Battle);
     }
 
@@ -300,22 +245,13 @@ public class RunService
         _runModel.SetBurningTime(false);
         _runModel.SetCompletedWave(wave);
         // 전리품 3~5개를 보관함에(F5 B1). 마지막 웨이브·전멸은 여기를 지나지 않는다
-        if (!_firstExpedition.GrantEarlyLoot(wave))
-        {
-            _lootService.GrantWaveLoot(wave);
-        }
-
-        if (wave == 3)
-        {
-            _firstExpedition.CompleteOpening();
-        }
+        _lootService.GrantWaveLoot(wave);
         _runModel.SetPhase(RunPhase.Prep);
     }
 
     // 버틴 웨이브: 승리는 마지막 웨이브 번호, 패배는 진 웨이브 − 1
     private void EndRun(RunOutcome outcome)
     {
-        _firstExpedition.ClearEncounter();
         var wave = _runModel.Wave.CurrentValue;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();

@@ -159,38 +159,32 @@ public class TerrainHeightMathTests
     [Test]
     public void TV2_ClampedSpawnAndRecycleRespectPadAfterClampingCenter()
     {
-        var old = new Vector2(-7.99656f, -2.75344f);
-        var angle = 3.9837138f;
-        var d = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        var before = PartyMoveMath.ClampToDiamond(old + d * (new Vector2(10, 11.25f).magnitude + 70f * .0113f), 32);
-        Assert.AreEqual(.01011f, Mathf.Abs(before.y - old.y) - 11.25f, .00002);
+        var lane = Rect.MinMaxRect(-32, -24, 32, 24);
         const float pad = .907692f;
-        var center = PartyMoveMath.ClampToDiamond(old, 32 - 10 - 11.25f - pad);
-        Assert.AreEqual(-7.542714f, center.x, 1e-5);
-        Assert.AreEqual(-2.299594f, center.y, 1e-5);
-        var after = PartyMoveMath.ClampToDiamond(center + d * (new Vector2(10, 11.25f + pad).magnitude + 70f * .0113f), 32);
-        Assert.AreEqual(-17.95879056f, after.x, 1e-5);
-        Assert.Greater(Mathf.Abs(after.x - center.x), 10);
-        var limit = 32 - 10 - 11.25f - pad;
-        for (var i = 0; i <= 40; i++)
+        var extent = new Vector2(10, 11.25f + pad);
+        var inner = Rect.MinMaxRect(lane.xMin + extent.x, lane.yMin + extent.y,
+            lane.xMax - extent.x, lane.yMax - extent.y);
+        for (int i = 0; i <= 40; i++)
+        for (int j = 0; j <= 40; j++)
         {
-            for (var j = 0; j <= 40; j++)
+            var center = StageLaneMath.ClampToLane(lane.min + Vector2.Scale(lane.size, new Vector2(i, j) / 40), inner);
+            for (int degree = 0; degree < 360; degree++)
             {
-                var c = PartyMoveMath.ClampToDiamond(new Vector2((i / 20f - 1) * limit, (j / 20f - 1) * limit), limit);
-                for (var degrees = 0; degrees < 360; degrees++)
+                var angle = degree * Mathf.Deg2Rad;
+                var d = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                float recycle = Mathf.Min((extent.x + 1.695f) / Mathf.Max(.0001f, Mathf.Abs(d.x)),
+                    (extent.y + 1.695f) / Mathf.Max(.0001f, Mathf.Abs(d.y)));
+                Check(extent.magnitude + .791f);
+                Check(recycle);
+                void Check(float distance)
                 {
-                    var v = new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
-                    Check(c, v, new Vector2(10, 11.25f + pad).magnitude + 70f * .0113f);
-                    Check(c, v, Mathf.Min((10 + 150f * .0113f) / Mathf.Max(.0001f, Mathf.Abs(v.x)), (11.25f + pad + 150f * .0113f) / Mathf.Max(.0001f, Mathf.Abs(v.y))));
+                    var point = StageLaneMath.ClampToLane(center + d * distance, lane);
+                    Assert.That(point.x, Is.InRange(lane.xMin, lane.xMax));
+                    Assert.That(point.y, Is.InRange(lane.yMin, lane.yMax));
+                    var offset = point - center;
+                    if (Mathf.Abs(offset.x) < extent.x - .0001f)
+                        Assert.GreaterOrEqual(Mathf.Abs(offset.y) - 11.25f, pad - .0001f);
                 }
-            }
-        }
-        void Check(Vector2 c, Vector2 v, float distance)
-        {
-            var offset = PartyMoveMath.ClampToDiamond(c + v * distance, 32) - c;
-            if (Mathf.Abs(offset.x) <= 10)
-            {
-                Assert.GreaterOrEqual(Mathf.Abs(offset.y) - 11.25f, pad - 1e-4);
             }
         }
     }

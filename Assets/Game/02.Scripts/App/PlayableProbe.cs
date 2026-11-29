@@ -20,21 +20,12 @@ public static partial class PlayableProbe
     public enum BotMode
     {
         None = 0,
-        // 조이스틱 입력과 같은 이동 명령으로 들판 가운데를 원으로 돈다(F2)
-        Move = 1,
         // 보관함 전리품 자동 장착(F5가 채운다)
         Equip = 2,
         // 정비 화면이면 다음 웨이브를 누른다
         AutoNext = 4,
     }
 
-    // 판정 진입점이 조이스틱 포인터 처리에 쓰는 포인터 번호
-    private const int ProbePointerId = 0;
-
-    // MarkPositions가 기억한 원정대 중심·대원 좌표·생존(F2 H절). 편집기 판정 전용 상태
-    private static Vector2 _markCenter;
-    private static readonly List<Vector2> _markPositionList = new();
-    private static readonly List<bool> _markAliveList = new();
 
     // 장면이 아직 없으면 "None"
     public static string Screen
@@ -135,60 +126,10 @@ public static partial class PlayableProbe
     // 부활 버튼 onClick과 같은 길
     public static void PressRevive(int member) => Resolve<RevivePresenter>().OnReviveClicked(member);
 
-    // 진형 id(F2)
-    public static string Formation => Resolve<FormationModel>().CurrentId.CurrentValue;
-    public static string PendingFormation => Resolve<FormationModel>().PendingId.CurrentValue;
     // 원정대 중심(바닥 좌표)
     public static float PartyX => Resolve<PartyModel>().Center.x;
     public static float PartyY => Resolve<PartyModel>().Center.y;
     // MarkPositions 뒤 중심 변화
-    public static float PartyDeltaX => PartyX - _markCenter.x;
-    public static float PartyDeltaY => PartyY - _markCenter.y;
-    public static float PartyMovedSinceMark => (Resolve<PartyModel>().Center - _markCenter).magnitude;
-    public static bool IsJoystickShown => Resolve<UI_JoystickView>().IsShown;
-
-    // 살아 있는 대원과 (중심 + 지금 진형 자리)의 최대 거리
-    public static float MaxSlotError
-    {
-        get
-        {
-            var partyModel = Resolve<PartyModel>();
-            var formationService = Resolve<FormationService>();
-            var memberList = partyModel.MemberList;
-            var maxError = 0f;
-            for (var i = 0; i < memberList.Count; i++)
-            {
-                if (memberList[i].IsAlive)
-                {
-                    var slotPosition = partyModel.Center + formationService.GetSlot(i);
-                    maxError = Mathf.Max(maxError, Vector2.Distance(memberList[i].Position, slotPosition));
-                }
-            }
-
-            return maxError;
-        }
-    }
-
-    // 표시 때도 지금도 쓰러진 대원이 표시 뒤 움직인 최대 거리. 없으면 0
-    public static float MaxDeadMoved
-    {
-        get
-        {
-            var memberList = Resolve<PartyModel>().MemberList;
-            var maxMoved = 0f;
-            for (var i = 0; i < memberList.Count && i < _markPositionList.Count; i++)
-            {
-                if (!_markAliveList[i] && !memberList[i].IsAlive)
-                {
-                    maxMoved = Mathf.Max(maxMoved, Vector2.Distance(memberList[i].Position, _markPositionList[i]));
-                }
-            }
-
-            return maxMoved;
-        }
-    }
-
-    // 카메라 중심과 화면 안전 범위로 제한한 목표의 투영 오차
     public static float CameraError
     {
         get
@@ -683,40 +624,6 @@ public static partial class PlayableProbe
         }
     }
 
-    public static bool IsTerrainSpawnQuarterCaptured => UnityEngine.Object.FindAnyObjectByType<PlayableTerrainSpawnSampler>()?.IsCaptured == true;
-    public static void CaptureTerrainSpawnQuarter(int corner)
-    {
-        var sampler = UnityEngine.Object.FindAnyObjectByType<PlayableTerrainSpawnSampler>();
-        if (sampler == null) { sampler = new GameObject("Exact terrain spawn observation").AddComponent<PlayableTerrainSpawnSampler>(); }
-        sampler.Arm(corner);
-    }
-
-    public static bool IsTerrainWalkCaptured => UnityEngine.Object.FindAnyObjectByType<PlayableTerrainWalkSampler>()?.IsCaptured == true;
-    public static bool TerrainWalkCrossedPeak => UnityEngine.Object.FindAnyObjectByType<PlayableTerrainWalkSampler>()?.CrossedPeak == true;
-    public static float TerrainWalkMaxFootError => UnityEngine.Object.FindAnyObjectByType<PlayableTerrainWalkSampler>().MaximumFootError;
-    public static float TerrainWalkMaxCameraError => UnityEngine.Object.FindAnyObjectByType<PlayableTerrainWalkSampler>().MaximumCameraError;
-    public static void CaptureTerrainWalk(string directory)
-    {
-        var sampler = new GameObject("Terrain eight-frame walk evidence").AddComponent<PlayableTerrainWalkSampler>();
-        sampler.Arm(directory);
-    }
-
-    public static float PartyCenterLimitWorld => Resolve<PartyMoveService>().CenterLimit * Resolve<RunRulesData>().UnitScale;
-
-    // Preserve the historical camera framing for the terrain landmark captures.
-    private static float TerrainReferenceLimitWorld
-    {
-        get
-        {
-            var rules = Resolve<RunRulesData>();
-            return Resolve<PartyMoveService>().CenterLimit * rules.UnitScale;
-        }
-    }
-
-    public static float TerrainCaptureThreshold(float oldThreshold) => TerrainReferenceLimitWorld - (10.75f - oldThreshold);
-    public static Vector2 TerrainCaptureTarget(float x, float z) =>
-        TiltedViewMath.RemapBoundaryPoint(new Vector2(x, z), 10.75f, TerrainReferenceLimitWorld);
-
     public static float PartyGroundHeight
     {
         get
@@ -750,22 +657,6 @@ public static partial class PlayableProbe
 
     public static int SpawnFootVisibleCount => Resolve<WorldPresenter>().SpawnFootVisibleCount;
     public static int SpawnBodyVisibleCount => Resolve<WorldPresenter>().SpawnBodyVisibleCount;
-
-    // Boundary fixture for terrain flow 9: offsets are preserved, rules still own motion.
-    public static void PlaceTerrainPartyAtBoundary(int corner)
-    {
-        var party = Resolve<PartyModel>();
-        var limit = Resolve<PartyMoveService>().CenterLimit;
-        var signs = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
-        var next = Vector2.Scale(signs[corner], new Vector2(limit * .75f, limit * .25f));
-        var delta = next - party.Center;
-        party.SetCenter(next);
-        foreach (var member in party.MemberList)
-        {
-            member.Position += delta;
-        }
-        SetMove(0, 0);
-    }
 
     public static void WriteTerrainSpawnReport(string path)
     {
@@ -995,24 +886,50 @@ public static partial class PlayableProbe
 
     private static PlayableFrameSampler FrameSampler => Object.FindAnyObjectByType<PlayableFrameSampler>();
 
-    public static void PressDepart() => Resolve<LobbyPresenter>().StartRegularRun();
+    public static void PressDepart() => Resolve<LobbyPresenter>().OnDepartClicked();
 
-    public static void PressFirstDeparture() => Resolve<LobbyPresenter>().OnDepartClicked();
-
-    public static bool HasFirstEncounter => Resolve<FirstExpeditionService>().HasEncounter;
-
-    public static bool IsFirstExpeditionPending => Resolve<FirstExpeditionService>().IsPending;
-
-    public static float FirstEncounterDistance =>
-        Vector2.Distance(Resolve<FirstExpeditionService>().EncounterPosition, Resolve<PartyModel>().Center);
-
-    public static void DragTowardFirstEncounter()
+    public static string StageId => Resolve<StageData>().id;
+    public static int ZoneOrder => Resolve<ZoneTravelModel>().CurrentZone.CurrentValue.order;
+    public static int ZoneCount => Resolve<StageData>().zones.Length;
+    public static int TravelTargetOrder => Resolve<ZoneTravelModel>().Target.CurrentValue?.order ?? 0;
+    public static bool IsTraveling => Resolve<ZoneTravelModel>().IsTraveling;
+    public static string ZoneLabel => Resolve<UI_ZoneHudView>().Label;
+    public static float CameraFocusX => Resolve<TiltedCameraRig>().Focus.x;
+    public static float ZoneAnchor(int order) => Zone(order).Anchor;
+    private static ZoneData Zone(int order) => Array.Find(Resolve<StageData>().zones, z => z.order == order);
+    public static bool AreMembersInZone(int order)
     {
-        var offset = Resolve<FirstExpeditionService>().EncounterPosition - Resolve<PartyModel>().Center;
-        var direction = new Vector2(offset.x, offset.y * Resolve<ViewRulesData>().SinTilt).normalized;
-        JoystickDown(.5f, .5f);
-        JoystickDrag(.5f + direction.x * .09f, .5f + direction.y * .14f);
+        var zone = Zone(order);
+        var members = Resolve<PartyModel>().MemberList;
+        var service = Resolve<ZoneTravelService>();
+        float scale = Resolve<RunRulesData>().UnitScale;
+        for (int i = 0; i < members.Count; i++)
+        {
+            if (!members[i].IsAlive) continue;
+            float x = members[i].Position.x * scale;
+            if (x < zone.x || x >= zone.x + zone.length || !members[i].Position.Equals(service.Spot(zone, i))) return false;
+        }
+        return true;
     }
+    public static bool IsZoneBoundaryInView(int order)
+    {
+        float x = Zone(order).x, z = Resolve<StageData>().LaneCenterZ;
+        var point = new Vector3(x, TerrainHeightMath.Sample(Resolve<TerrainHeightGrid>(), x, z), z);
+        var screen = Resolve<Camera>().WorldToViewportPoint(point);
+        return screen.z > 0 && screen.x >= .25f && screen.x <= .75f;
+    }
+    public static void PressNextZone()
+    {
+        var button = Resolve<UI_ZoneHudView>().NextButton;
+        if (!button.gameObject.activeInHierarchy || !button.interactable)
+            throw new InvalidOperationException("Next zone button is unavailable");
+        button.onClick.Invoke();
+    }
+    public static void ArmBoundaryFreeze(int order) =>
+        new GameObject("Zone boundary capture").AddComponent<PlayableZoneBoundaryFreeze>().Arm(order);
+    public static bool IsBoundaryFrozen => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>()?.FrozenFrame >= 0;
+    public static void ReleaseBoundaryFreeze() => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>().Release();
+    public static bool NotImplemented(string feature) => throw new NotImplementedException($"경로의 다음 단계는 {feature}이 채운다");
 
     public static void PressNextWave() => Resolve<PrepPresenter>().OnNextWaveClicked();
 
@@ -1020,36 +937,6 @@ public static partial class PlayableProbe
 
     // 다음 판 설정(게임의 시작 입력). 로비 출발이 이 값을 쓴다
     public static void UseRunSettings(int seed, float enemyCountScale) => Resolve<RunSettingsModel>().Set(seed, enemyCountScale);
-
-    // 입력 Presenter와 같은 이동 명령(화면 기준 x 오른쪽, y 위)
-    public static void SetMove(float x, float y) => Resolve<PartyMoveService>().SetMoveInput(new Vector2(x, y));
-
-    // 조이스틱 포인터(화면 0~1 비율, 왼쪽 아래 0,0). EventSystem처럼 UI_JoystickView의 포인터 처리 메서드를 부른다
-    public static void JoystickDown(float x, float y) => Resolve<UI_JoystickView>().OnPointerDown(CreatePointer(x, y));
-
-    public static void JoystickDrag(float x, float y) => Resolve<UI_JoystickView>().OnDrag(CreatePointer(x, y));
-
-    public static void JoystickUp()
-    {
-        var view = Resolve<UI_JoystickView>();
-        view.OnPointerUp(CreatePointer(view.CurrentPosition.x / Resolve<Camera>().pixelWidth,
-            view.CurrentPosition.y / Resolve<Camera>().pixelHeight));
-    }
-
-    public static void PressFormation(string id) => Resolve<FormationPresenter>().OnFormationClicked(id);
-
-    // 지금 중심·대원 좌표·생존을 기억한다(PartyDelta*, PartyMovedSinceMark, MaxDeadMoved의 기준)
-    public static void MarkPositions()
-    {
-        _markCenter = Resolve<PartyModel>().Center;
-        _markPositionList.Clear();
-        _markAliveList.Clear();
-        foreach (var member in Resolve<PartyModel>().MemberList)
-        {
-            _markPositionList.Add(member.Position);
-            _markAliveList.Add(member.IsAlive);
-        }
-    }
 
     public static void StartBot(BotMode mode)
     {
@@ -1092,27 +979,33 @@ public static partial class PlayableProbe
         return scope.Container.Resolve<T>();
     }
 
-    private static PointerEventData CreatePointer(float x, float y)
-    {
-        return new PointerEventData(EventSystem.current)
-        {
-            pointerId = ProbePointerId,
-            // CLI calls run outside the player loop, where Screen can report the editor dock size.
-            position = new Vector2(x * Resolve<Camera>().pixelWidth, y * Resolve<Camera>().pixelHeight),
-        };
-    }
 }
 
 // 판정용 자동 플레이. Move(F2)·Equip(F5)·AutoNext를 한다. 없는 동작이 들어오면 경고를 남기고 무시한다.
+[DefaultExecutionOrder(32000)]
+public sealed class PlayableZoneBoundaryFreeze : MonoBehaviour
+{
+    private int _order;
+    private float _timeScale;
+    public int FrozenFrame { get; private set; } = -1;
+    public void Arm(int order) { _order = order; _timeScale = Time.timeScale; }
+    private void LateUpdate()
+    {
+        if (FrozenFrame >= 0 || !PlayableProbe.IsTraveling || !PlayableProbe.IsZoneBoundaryInView(_order)) return;
+        FrozenFrame = Time.frameCount;
+        Time.timeScale = 0;
+    }
+    public void Release()
+    {
+        Time.timeScale = _timeScale;
+        Destroy(gameObject);
+    }
+}
+
 public class PlayableBot : MonoBehaviour
 {
     private const PlayableProbe.BotMode SupportedModes =
-        PlayableProbe.BotMode.Move | PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip;
-    // 들판 가운데(원점, FieldView.Build)를 도는 원의 반지름(바닥 단위, F2 H절)
-    private const float MoveCircleRadius = 600f;
-    // 가운데에서 이 거리 미만이면 오른쪽으로 간다
-    private const float MoveCenterDeadZone = 1f;
-    // 바닥 원운동을 현재 원근 투영의 화면 입력으로 옮긴다.
+        PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip;
 
     public PlayableProbe.BotMode Mode => _mode;
 
@@ -1128,12 +1021,7 @@ public class PlayableBot : MonoBehaviour
             GameLogger.LogWarning($"[PlayableBot] Not implemented yet, ignored: {unsupported}");
         }
 
-        var isMoveDropped = (_mode & PlayableProbe.BotMode.Move) != 0 && (mode & PlayableProbe.BotMode.Move) == 0;
         _mode = mode & SupportedModes;
-        if (isMoveDropped)
-        {
-            PlayableProbe.SetMove(0f, 0f);
-        }
     }
 
     private void Update()
@@ -1145,10 +1033,6 @@ public class PlayableBot : MonoBehaviour
             EquipOnce();
         }
 
-        if ((_mode & PlayableProbe.BotMode.Move) != 0 && screen == nameof(RunPhase.Battle))
-        {
-            SendCircleMove();
-        }
 
         if ((_mode & PlayableProbe.BotMode.AutoNext) != 0 && screen == nameof(RunPhase.Prep))
         {
@@ -1156,23 +1040,6 @@ public class PlayableBot : MonoBehaviour
         }
     }
 
-    // 시계 방향 접선에 원 쪽으로 돌아가는 성분을 섞은 바닥 방향을 화면 방향으로 바꿔 세기 1로 넣는다
-    private static void SendCircleMove()
-    {
-        var center = new Vector2(PlayableProbe.PartyX, PlayableProbe.PartyY);
-        var distance = center.magnitude;
-        var floorDirection = Vector2.right;
-        if (distance >= MoveCenterDeadZone)
-        {
-            var outward = center / distance;
-            var clockwise = new Vector2(outward.y, -outward.x);
-            var correction = Mathf.Clamp((distance - MoveCircleRadius) / MoveCircleRadius, -1f, 1f);
-            floorDirection = (clockwise - outward * correction).normalized;
-        }
-
-        var screenDirection = PlayableProbe.Resolve<ViewRulesData>().Direction(center, floorDirection).normalized;
-        PlayableProbe.SetMove(screenDirection.x, screenDirection.y);
-    }
 
     // 부활 → 합성 → 점수 최대 빈 칸 놓기. 계획은 AutoEquipPlanner, 실행은 BagPresenter 처리 메서드
     private void EquipOnce()
@@ -1640,108 +1507,4 @@ public class PlayableBattleFxSampler : MonoBehaviour
 }
 
 // Eight ordered samples during continuous normal-service movement across the hill fixture.
-public class PlayableTerrainWalkSampler : MonoBehaviour
-{
-    public bool IsCaptured { get; private set; }
-    public bool CrossedPeak { get; private set; }
-    public float MaximumFootError { get; private set; }
-    public float MaximumCameraError { get; private set; }
-    private float _oldCaptureDelta;
-    private PartyMoveService _moveService;
-    private System.IDisposable _limitOverride;
-    private float? _oldViewLimit;
-    private MonsterModel _monsters;
-    private bool _isArmed;
-    public void Arm(string directory)
-    {
-        _oldCaptureDelta = Time.captureDeltaTime;
-        _moveService = PlayableProbe.Resolve<PartyMoveService>();
-        _monsters = PlayableProbe.Resolve<MonsterModel>();
-        _oldViewLimit = _monsters.ViewCenterLimit;
-
-        // This is a hill-crossing fixture outside the normal arena and camera-centre limit.
-        // Widen only this fixture's movement and view limits, then restore them; no pad/data change.
-        _limitOverride = _moveService.OverrideMovementLimit();
-        _monsters.ViewCenterLimit = null;
-        _isArmed = true;
-        Time.captureDeltaTime = 1f / 30f;
-        Time.timeScale = 1f;
-        PlayableProbe.SetMove(1, 0);
-        StartCoroutine(Capture(directory));
-    }
-    private System.Collections.IEnumerator Capture(string directory)
-    {
-        System.IO.Directory.CreateDirectory(directory);
-        var log = new System.Text.StringBuilder("sample,simulationSeconds,partyX,partyZ,height,footError,cameraError\n");
-        var heights = new float[8];
-        var frame = 0;
-        for (var i = 0; i < 8; i++)
-        {
-            // 36 consecutive 30Hz simulation frames between samples (1.2s). Nothing
-            // teleports between them: PartyMoveService consumes the regular input.
-            var frames = i == 0 ? 1 : 36;
-            for (var step = 0; step < frames; step++)
-            {
-                yield return new WaitForEndOfFrame();
-                frame++;
-                MaximumFootError = Mathf.Max(MaximumFootError,PlayableProbe.TerrainFootError);
-                MaximumCameraError = Mathf.Max(MaximumCameraError,PlayableProbe.CameraError);
-            }
-            var texture = ScreenCapture.CaptureScreenshotAsTexture();
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(directory, $"walk-{i + 1:00}.png"), texture.EncodeToPNG());
-            Destroy(texture);
-            var position = PlayableProbe.Resolve<PartyModel>().Center * PlayableProbe.Resolve<RunRulesData>().UnitScale;
-            heights[i] = PlayableProbe.PartyGroundHeight;
-            log.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5},{6}", i + 1, frame / 30f, position.x, position.y,
-                heights[i], PlayableProbe.TerrainFootError, PlayableProbe.CameraError));
-        }
-        var peak = 0;
-        for (var i = 1; i < heights.Length; i++) { if (heights[i] > heights[peak]) { peak = i; } }
-        CrossedPeak = peak > 0 && peak < 7 && heights[peak] - heights[0] > .05f && heights[peak] - heights[7] > .05f;
-        System.IO.File.WriteAllText(System.IO.Path.Combine(directory, "walk.csv"), log.ToString());
-        PlayableProbe.SetMove(0, 0);
-        Restore();
-        Time.timeScale = 0f;
-        IsCaptured = true;
-    }
-    private void Restore()
-    {
-        if (!_isArmed) { return; }
-        Time.captureDeltaTime = _oldCaptureDelta;
-        _limitOverride.Dispose();
-        _monsters.ViewCenterLimit = _oldViewLimit;
-        _isArmed = false;
-    }
-    private void OnDestroy() => Restore();
-}
-
-// CLI latency must not turn four 7.5-second intervals into a longer observation.
-[DefaultExecutionOrder(20000)]
-public class PlayableTerrainSpawnSampler : MonoBehaviour
-{
-    public bool IsCaptured { get; private set; }
-    private float _elapsed;
-    private float _oldCaptureDelta;
-    public void Arm(int corner)
-    {
-        PlayableProbe.PlaceTerrainPartyAtBoundary(corner);
-        _elapsed = 0;
-        if (corner == 0) { PlayableProbe.Resolve<WorldPresenter>().BeginPlacementObservation(); }
-        IsCaptured = false;
-        _oldCaptureDelta = Time.captureDeltaTime;
-        Time.captureDeltaTime = 1f / 30f;
-        Time.timeScale = 1;
-    }
-    private void LateUpdate()
-    {
-        if (IsCaptured || Time.timeScale == 0) { return; }
-        _elapsed += Time.deltaTime;
-        if (_elapsed < 7.5f - .0001f) { return; }
-        Time.timeScale = 0;
-        Time.captureDeltaTime = _oldCaptureDelta;
-        IsCaptured = true;
-    }
-    private void OnDestroy() { Time.captureDeltaTime = _oldCaptureDelta; }
-}
-
 #endif

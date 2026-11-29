@@ -221,11 +221,6 @@ public static class MainSceneHudUiMigration
                 state.gameObject.SetActive(false);
             }
         }
-        var joy = Find(canvas, "JoystickArea");
-        Art(joy.GetComponent<Image>(), "U7_bar_track");
-        joy.GetComponent<Image>().color = Color.clear;
-        Art(joy.Find("Ring").GetComponent<Image>(), "U13_joystick_base");
-        Art(joy.Find("Handle").GetComponent<Image>(), "U13_joystick_knob");
     }
 
     private static void StretchRow(RectTransform rect, float left, float y, float right, float height)
@@ -284,46 +279,6 @@ public static class MainSceneHudUiMigration
         Place((RectTransform)cancelButton.transform, new Vector2(0.5f, 0), new Vector2(0, 116), new Vector2(100, 44));
         Picture("Symbol", cancelButton.transform, "U12_icon_close", new Vector2(0.5f, 0.5f), new Vector2(-35, 0), new Vector2(12, 12));
         cancelButton.GetComponentInChildren<Text>().fontSize = 10;
-        var formation = root.GetComponentInChildren<UI_FormationView>(true);
-        var panel = (RectTransform)formation.transform;
-        Place(panel, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(460, 60));
-        Art(panel.GetComponent<Image>(), "U1_panel_menu");
-        var markers = new Image[3];
-        for (var i = 0; i < formation.FormationButtons.Count; i++)
-        {
-            var button = formation.FormationButtons[i];
-            ButtonArt(button, false, true);
-            Place((RectTransform)button.transform, new Vector2(0, 0.5f), new Vector2(48 + i * 88, 0), new Vector2(82, 44));
-            markers[i] = Picture("Selection", button.transform, "U11_select_marker", new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(6, 6));
-            button.GetComponentInChildren<Text>().fontSize = 10;
-        }
-        Refs(formation, "selectionMarkers", markers);
-        Ref(formation, "normalRow", Sprite("U4_row_normal"));
-        Ref(formation, "selectedRow", Sprite("U4_row_selected"));
-        Ref(formation, "aliveFrame", Sprite("U8_portrait_S_normal"));
-        Ref(formation, "deadFrame", Sprite("U8_portrait_S_dead"));
-        var preview = panel.Find("Preview");
-        Place((RectTransform)preview, new Vector2(1, 0.5f), new Vector2(-90, 0), new Vector2(160, 56));
-        var so = new SerializedObject(formation);
-        so.FindProperty("previewScale").floatValue = 0.4f;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        var memberMarkers = so.FindProperty("memberMarkers");
-        var faces = new Image[memberMarkers.arraySize];
-        for (var i = 0; i < faces.Length; i++)
-        {
-            var marker = (RectTransform)memberMarkers.GetArrayElementAtIndex(i).objectReferenceValue;
-            marker.sizeDelta = new Vector2(28, 28);
-            Art(marker.GetComponent<Image>(), "U8_portrait_S_normal");
-            foreach (var text in marker.GetComponentsInChildren<Text>(true))
-            {
-                text.text = "";
-                text.gameObject.SetActive(false);
-            }
-            var mask = Picture("PortraitMask", marker, "U8_portrait_S_mask", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 22));
-            (mask.GetComponent<Mask>() ?? mask.gameObject.AddComponent<Mask>()).showMaskGraphic = false;
-            faces[i] = Picture("Face", mask.transform, "U7_bar_fill", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 96));
-        }
-        Refs(formation, "portraitFaces", faces);
     }
     private static void ApplyBag(Transform canvas)
     {

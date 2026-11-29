@@ -60,7 +60,6 @@ public static class HD2DMainPlateCapture
         _camera = Camera.main;
         Directory.CreateDirectory(Output);
         Time.timeScale = 0;
-        PlayableProbe.SetMove(0,0);
         _origin = _camera.transform.position;
         _shot = 0;
         _lastFrame = Time.frameCount;
@@ -628,7 +627,6 @@ public static class HD2DMainPlateCapture
     public static void Prepare()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Main Play required");
-        Time.timeScale=0;PlayableProbe.SetMove(0,0);
         _camera=Camera.main;
         _camera.aspect=1920f/1080;
         Directory.CreateDirectory(GateOutput);

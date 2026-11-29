@@ -32,16 +32,21 @@ public class HudUiSceneTests
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var hud = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_BattleHudView>(true) != null).GetComponentInChildren<UI_BattleHudView>(true);
-        AssertScreen(hud.transform.Find("BottomPanel"));
+        var bottom = hud.transform.Find("BottomPanel");
+        AssertScreen(bottom);
+        Assert.AreEqual(4, hud.MemberStatusViews.Count);
+        foreach (var member in hud.MemberStatusViews) Assert.IsTrue(member.transform.IsChildOf(bottom));
+        Assert.IsNotNull(hud.GetComponentInChildren<UI_ZoneHudView>(true));
+        Assert.IsNotNull(hud.GetComponentInParent<Canvas>(true));
     }
 
     [Test]
-    public void PrepHeaderAndFormationMeetTouchAndArtContract()
+    public void PrepHeaderMeetsTouchAndArtContract()
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var prep = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_PrepView>(true) != null).GetComponentInChildren<UI_PrepView>(true);
         AssertScreen(prep.transform.Find("Box"));
-        AssertScreen(prep.GetComponentInChildren<UI_FormationView>(true).transform);
+        Assert.IsNull(prep.transform.Find("FormationPanel"));
     }
 
     [Test]

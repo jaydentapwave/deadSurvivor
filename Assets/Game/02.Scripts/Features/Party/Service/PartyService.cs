@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 원정대 편성(S8)과 피해. 대원 자리·원정대 중심은 PartyMoveService가 정한다(F2).
+// 원정대 편성(S8)과 피해. 대원 자리·원정대 중심은 ZoneTravelService가 정한다(F11).
 public class PartyService
 {
     private readonly PartyModel _partyModel;
@@ -32,7 +32,7 @@ public class PartyService
         _combatFeedbackModel = combatFeedbackModel;
     }
 
-    // 데이터 order 순서로 만들고 HP를 최대로, 장착 목록에 시작 아이템 하나. 좌표는 PartyMoveService.ResetForRun이 정한다
+    // 데이터 order 순서로 만들고 HP를 최대로, 장착 목록에 시작 아이템 하나. 좌표는 ZoneTravelService.ResetForStage이 정한다
     public void CreateParty(IReadOnlyList<string> characterIds = null)
     {
         _partyModel.Clear();

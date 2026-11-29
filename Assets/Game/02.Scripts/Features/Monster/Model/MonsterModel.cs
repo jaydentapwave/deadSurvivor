@@ -17,11 +17,25 @@ public class MonsterModel
     public IReadOnlyList<EnemyShot> EnemyShotList => _enemyShotList;
     // 카메라가 보는 바닥 영역의 반 크기(바닥 단위)
     public Vector2 ViewHalfExtent { get; set; }
-    public float? ViewCenterLimit { get; set; }
+    private readonly StageData _stage;
+    private readonly RunRulesData _rules;
+    private readonly ViewRulesData _view;
 
-    public Vector2 GetViewCenter(Vector2 partyCenter) => ViewCenterLimit is float limit
-        ? PartyMoveMath.ClampToDiamond(partyCenter, limit)
-        : partyCenter;
+    public MonsterModel(StageData stage, RunRulesData rules, ViewRulesData view)
+    {
+        _stage = stage;
+        _rules = rules;
+        _view = view;
+    }
+
+    public Vector2 GetViewCenter(Vector2 partyCenter)
+    {
+        var aspect = PlacementFrame.Aspect;
+        float distance = SideCameraMath.Distance(_view.Distance, _view.FitWidthMeters, aspect);
+        float halfWidth = distance * SideCameraMath.TanHalfFov * aspect;
+        float x = SideCameraMath.FocusX(partyCenter.x * _rules.UnitScale, _stage.xMin, _stage.xMax, halfWidth);
+        return new Vector2(x, _stage.LaneCenterZ) / _rules.UnitScale;
+    }
     public PerspectiveFrame PlacementFrame { get; set; }
     public Vector3 PlacementFocus { get; set; }
     public TerrainHeightGrid PlacementTerrain { get; set; }

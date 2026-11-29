@@ -90,6 +90,7 @@ public class FieldView : MonoBehaviour
         }
         throw new System.InvalidOperationException("[FieldView] No faded material for " + original.name);
     }
+    private Texture2D _stagePathMask;
     private Mesh _woodMesh;
     public Material CardMaterial => cardMaterial;
     private readonly List<Mesh> _ownedMeshList = new();
@@ -118,11 +119,11 @@ public class FieldView : MonoBehaviour
 
     public void BuildLandscape(FieldLayoutData layout) => BuildLandscape(layout, TerrainHeightGrid.Flat);
 
-    public void BuildLandscape(FieldLayoutData layout, TerrainHeightGrid terrain)
+    public void BuildLandscape(FieldLayoutData layout, TerrainHeightGrid terrain, bool rectangle = false)
     {
         try
         {
-            BuildLandscapeCore(layout, terrain);
+            BuildLandscapeCore(layout, terrain, rectangle);
         }
         catch
         {
@@ -132,7 +133,7 @@ public class FieldView : MonoBehaviour
         }
     }
 
-    private void BuildLandscapeCore(FieldLayoutData layout, TerrainHeightGrid terrain)
+    private void BuildLandscapeCore(FieldLayoutData layout, TerrainHeightGrid terrain, bool rectangle = false)
     {
         _terrain = terrain;
         foreach (var material in new[] { groundMaterial, bankMaterial, waterMaterial, cardMaterial, woodMaterial,
@@ -159,8 +160,9 @@ public class FieldView : MonoBehaviour
         _landscape.SetParent(transform, true);
         tilemap.GetComponent<TilemapRenderer>().enabled = false;
         var h = layout.groundHalfDiagonal;
-        var ground = TerrainMeshMath.Build(_terrain, h);
-        AddPart("ground", ground, new[] { groundMaterial });
+        var ground = rectangle ? TerrainMeshMath.BuildRect(_terrain) : TerrainMeshMath.Build(_terrain, h);
+        var floor = AddPart("ground", ground, new[] { groundMaterial });
+        if (rectangle) ApplyStagePath(floor, layout.path, terrain);
         foreach (var bank in layout.banks)
         {
             var mesh = bank.runs != null
@@ -223,9 +225,47 @@ public class FieldView : MonoBehaviour
             }
             else
             {
-                AddPart(water.name, RibbonMeshMath.Build(water.points, water.width + (water.name == "waterfall" ? 0 : .25f), water.height, water.name == "waterfall" ? -.03f : float.NaN), new[] { waterMaterial });
+                var surface = AddPart(water.name, RibbonMeshMath.Build(water.points, water.width + (water.name == "waterfall" ? 0 : .25f), water.height, water.name == "waterfall" ? -.03f : float.NaN), new[] { waterMaterial });
+                if (rectangle)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    properties.SetTexture("_WaterMask", Texture2D.whiteTexture);
+                    surface.SetPropertyBlock(properties);
+                }
             }
         }
+    }
+
+    // Stage layout coordinates are in metres. The old meadow masks use an unrelated square footprint.
+    private void ApplyStagePath(Renderer floor, FieldPathLayout path, TerrainHeightGrid grid)
+    {
+        float width = (grid.Width - 1) * grid.Cell;
+        float depth = (grid.Depth - 1) * grid.Cell;
+        int columns = Mathf.CeilToInt(width * 4);
+        int rows = Mathf.CeilToInt(depth * 4);
+        _stagePathMask = new Texture2D(columns, rows, TextureFormat.R8, false, true)
+        {
+            name = "Stage path", wrapMode = TextureWrapMode.Clamp
+        };
+        var pixels = new byte[columns * rows];
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < columns; col++)
+            {
+                var p = new Vector2(grid.OriginX + (col + .5f) * width / columns, grid.OriginZ + (row + .5f) * depth / rows);
+                float distance = FieldLayoutMath.PolylineDistance(p, path.points);
+                if (path.branch.Length > 0) distance = Mathf.Min(distance, FieldLayoutMath.PolylineDistance(p, path.branch));
+                float edge = path.halfWidth + path.edgeVariation * (Mathf.PerlinNoise(p.x, p.y) - .5f);
+                pixels[row * columns + col] = (byte)Mathf.RoundToInt(255 * Mathf.InverseLerp(edge + .2f, edge - .12f, distance));
+            }
+        }
+        _stagePathMask.SetPixelData(pixels, 0);
+        _stagePathMask.Apply(false, true);
+        var properties = new MaterialPropertyBlock();
+        properties.SetVector("_FieldRect", new Vector4(grid.OriginX, grid.OriginZ, width, depth));
+        properties.SetTexture("_PathMask", _stagePathMask);
+        properties.SetTexture("_WaterMask", Texture2D.blackTexture);
+        floor.SetPropertyBlock(properties);
     }
 
     public SpriteRenderer AddCard(Sprite sprite, FieldLayoutPlacement placement, Vector3 lightDirection)
@@ -621,6 +661,11 @@ public class FieldView : MonoBehaviour
             {
                 DestroyImmediate(mesh);
             }
+        }
+        if (_stagePathMask != null)
+        {
+            if (Application.isPlaying) Destroy(_stagePathMask);
+            else DestroyImmediate(_stagePathMask);
         }
         _ownedMeshList.Clear();
         _partDict.Clear();

@@ -14,7 +14,6 @@ public class GameSceneLifetimeScope : LifetimeScope
     private const string RunRulesPath = "Data/Run/run_rules";
     private const string GroundPathPath = "Data/Field/ground_path";
     private const string PlaceholderCombatPath = "Data/Run/placeholder_combat";
-    private const string MoveRulesPath = "Data/Party/move_rules";
 
     [SerializeField] private MemberView[] memberViews;
     // 투사체·고리 그림의 부모(F3)
@@ -40,9 +39,13 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<CombatEffectData>("Data/Combat/combat_effects"), Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<RunRulesData>(RunRulesPath), Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<GroundPathData>(GroundPathPath), Lifetime.Scoped);
-        builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<FieldLayoutData>("Data/Field/field_layout"), Lifetime.Scoped);
-        // Judgment grid stays as loaded (movement, spawn, camera focus); the registered TerrainHeightGrid is the drawn one with view-only hills.
-        builder.Register(resolver => new JudgmentTerrain(CreateTerrainGrid(resolver.Resolve<ResourceService>().LoadJson<FieldHeightData>("Data/Field/field_height"))), Lifetime.Scoped);
+        builder.Register<StageRepository>(Lifetime.Scoped);
+        builder.Register<RegionRepository>(Lifetime.Scoped);
+        builder.Register(r => r.Resolve<StageRepository>().Get(r.Resolve<RunRulesData>().StageId), Lifetime.Scoped);
+        builder.Register(r => r.Resolve<RegionRepository>().Get(r.Resolve<StageData>().region), Lifetime.Scoped);
+        builder.Register(r => r.Resolve<ResourceService>().LoadJson<FieldLayoutData>(r.Resolve<StageData>().layoutFile), Lifetime.Scoped);
+        builder.Register(r => new JudgmentTerrain(CreateTerrainGrid(r.Resolve<ResourceService>()
+            .LoadJson<FieldHeightData>(r.Resolve<StageData>().heightFile))), Lifetime.Scoped);
         builder.Register(resolver => MeadowHillMath.Build(resolver.Resolve<JudgmentTerrain>().Grid, resolver.Resolve<FieldLayoutData>()), Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<PlaceholderCombatData>(PlaceholderCombatPath),
             Lifetime.Scoped);
@@ -50,8 +53,6 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<ItemRepository>(Lifetime.Scoped);
         builder.Register<WaveRepository>(Lifetime.Scoped);
         builder.Register<CombatRulesRepository>(Lifetime.Scoped);
-        builder.Register<FormationRepository>(Lifetime.Scoped);
-        builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<MoveRulesData>(MoveRulesPath), Lifetime.Scoped);
         builder.Register<MonsterRepository>(Lifetime.Scoped);
         builder.Register<GradeRepository>(Lifetime.Scoped);
         builder.Register<BagRulesRepository>(Lifetime.Scoped);
@@ -66,13 +67,12 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<PartyModel>(Lifetime.Scoped);
         builder.Register<MonsterModel>(Lifetime.Scoped);
         builder.Register<CombatModel>(Lifetime.Scoped);
-        builder.Register<FormationModel>(Lifetime.Scoped);
-        builder.Register<PartyMoveModel>(Lifetime.Scoped);
         builder.Register<BagModel>(Lifetime.Scoped);
         builder.Register<CombatFeedbackModel>(Lifetime.Scoped);
 
         // 서비스
-        builder.Register<FirstExpeditionService>(Lifetime.Scoped);
+        builder.Register<ZoneTravelService>(Lifetime.Scoped);
+        builder.Register<ZoneTravelModel>(Lifetime.Scoped);
         builder.Register<RunService>(Lifetime.Scoped);
         builder.Register<PartyService>(Lifetime.Scoped);
         builder.Register<IItemPlacementInfo, BagPlacementInfo>(Lifetime.Scoped);
@@ -80,8 +80,6 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<CombatService>(Lifetime.Scoped);
         builder.Register<ReviveService>(Lifetime.Scoped);
         builder.Register<MonsterService>(Lifetime.Scoped);
-        builder.Register<FormationService>(Lifetime.Scoped);
-        builder.Register<PartyMoveService>(Lifetime.Scoped);
         builder.Register<MonsterSpawnService>(Lifetime.Scoped);
         builder.Register<MonsterRecycleService>(Lifetime.Scoped);
         builder.Register<MonsterBehaviorService>(Lifetime.Scoped);
@@ -115,10 +113,10 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<FieldView>();
         builder.RegisterComponentInHierarchy<UI_LobbyView>();
         builder.RegisterComponentInHierarchy<UI_BattleHudView>();
+        builder.RegisterComponentInHierarchy<UI_ZoneHudView>();
+        builder.RegisterEntryPoint<ZoneHudPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterComponentInHierarchy<UI_PrepView>();
         builder.RegisterComponentInHierarchy<UI_ResultView>();
-        builder.RegisterComponentInHierarchy<UI_JoystickView>();
-        builder.RegisterComponentInHierarchy<UI_FormationView>();
         builder.RegisterComponentInHierarchy<TiltedCameraRig>();
         // 같은 형 컴포넌트 여럿은 따로 등록할 수 없어(VContainer 형 충돌) 장면 순서 목록 하나로 넘긴다
         builder.RegisterInstance<IReadOnlyList<MemberView>>(memberViews);
@@ -133,21 +131,14 @@ public class GameSceneLifetimeScope : LifetimeScope
         // Finalize shake before WorldPresenter snapshots this frame's projection.
         builder.RegisterEntryPoint<HitReactionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<WorldPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<FirstExpeditionPresenter>(Lifetime.Scoped);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        builder.RegisterEntryPoint<TutorialCheatPresenter>(Lifetime.Scoped);
-#endif
         builder.RegisterEntryPoint<FieldOcclusionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<RevivePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<CombatWorldPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<MoveInputPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<FormationPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<MonsterStatePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<EnemyShotPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BagPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<FirstExpeditionDialoguePresenter>(Lifetime.Scoped);
         // F6 피드백. Rig가 초점과 흔들림을 따로 받아 LateTick 순서에 의존하지 않는다.
         builder.RegisterEntryPoint<DamageNumberPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<HpLossPresenter>(Lifetime.Scoped).AsSelf();

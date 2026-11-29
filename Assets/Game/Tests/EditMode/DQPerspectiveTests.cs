@@ -21,8 +21,9 @@ public class DQPerspectiveTests
             var frame = new PerspectiveFrame(original.Position + new Vector3(center.x,shakeY,center.y) + Vector3.right*shakeX,
                 original.Rotation,20,(float)width/height,height);
             var direction = new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad),Mathf.Sin(angle*Mathf.Deg2Rad));
-            var result = PerspectivePlacementMath.Resolve(frame,grid,center,direction,16,32,.8f,out var blocked);
-            Assert.LessOrEqual(Mathf.Abs(result.x)+Mathf.Abs(result.y),32.001f);
+            var result = PerspectivePlacementMath.Resolve(frame,grid,center,direction,16,-32,32,-24,24,.8f,out var blocked);
+            Assert.That(result.x, Is.InRange(-32.001f,32.001f));
+            Assert.That(result.y, Is.InRange(-24.001f,24.001f));
             Assert.Less(Mathf.Abs(Vector2.Dot(result-center,new Vector2(-direction.y,direction.x))),.001f);
             if (!blocked)
             {
@@ -38,7 +39,7 @@ public class DQPerspectiveTests
             }
             else
             {
-                Assert.AreEqual(32,Mathf.Abs(result.x)+Mathf.Abs(result.y),.001f);
+                Assert.Less(Mathf.Min(32-Mathf.Abs(result.x),24-Mathf.Abs(result.y)),.001f);
                 Assert.Greater(frame.Project(new Vector3(result.x,0,result.y)).y/height,.5f);
             }
         }
@@ -130,8 +131,8 @@ public class DQPerspectiveTests
     [Test]
     public void InvalidPlacementRayRejectsWithoutAnUnboundedSearch()
     {
-        Assert.Throws<System.ArgumentOutOfRangeException>(()=>PerspectivePlacementMath.Resolve(Frame(1920,1080),TerrainHeightGrid.Flat,Vector2.zero,Vector2.zero,16,32,.8f,out _));
-        Assert.Throws<System.ArgumentOutOfRangeException>(()=>PerspectivePlacementMath.Resolve(Frame(1920,1080),TerrainHeightGrid.Flat,Vector2.zero,Vector2.right,float.PositiveInfinity,32,.8f,out _));
+        Assert.Throws<System.ArgumentOutOfRangeException>(()=>PerspectivePlacementMath.Resolve(Frame(1920,1080),TerrainHeightGrid.Flat,Vector2.zero,Vector2.zero,16,-32,32,-24,24,.8f,out _));
+        Assert.Throws<System.ArgumentOutOfRangeException>(()=>PerspectivePlacementMath.Resolve(Frame(1920,1080),TerrainHeightGrid.Flat,Vector2.zero,Vector2.right,float.PositiveInfinity,-32,32,-24,24,.8f,out _));
     }
 
     [Test]
@@ -255,29 +256,6 @@ public class DQPerspectiveTests
             Object.DestroyImmediate(go);
         }
     }
-    [Test]
-    public void MovementFixtureRestoresCurrentLimitAfterBoundsChangeAndException()
-    {
-        var context = new TestRunContext();
-        var service = context.PartyMoveService;
-        // Merge with the work branch: the party limit is the fixed arena; view bounds now only clamp the camera centre.
-        context.MonsterService.SetViewHalfExtent(new Vector2(20, 30), 100f);
-        var original = service.CenterLimit;
-        try
-        {
-            using (service.OverrideMovementLimit())
-            {
-                Assert.That(service.CenterLimit, Is.GreaterThan(original));
-                context.MonsterService.SetViewHalfExtent(new Vector2(40, 50), 50f);
-                throw new System.InvalidOperationException("fixture abort");
-            }
-        }
-        catch (System.InvalidOperationException)
-        {
-            Assert.That(service.CenterLimit, Is.EqualTo(original).Within(.0001f));
-        }
-    }
-
     [TestCase(false)]
     [TestCase(true)]
     public void VisualSnapAlignsOddWidthAndMirroredCornerWithoutChangingDepth(bool flipped)

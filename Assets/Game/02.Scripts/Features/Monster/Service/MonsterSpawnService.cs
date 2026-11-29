@@ -11,6 +11,7 @@ public class MonsterSpawnService
     private readonly MonsterModel _monsterModel;
     private readonly PartyModel _partyModel;
     private readonly MonsterRepository _monsterRepository;
+    private readonly Rect _lane;
     private readonly RunRulesData _runRules;
 
     private System.Random _typeRandom = new(0);
@@ -19,12 +20,13 @@ public class MonsterSpawnService
     private int _nextMonsterId;
 
     public MonsterSpawnService(MonsterModel monsterModel, PartyModel partyModel, MonsterRepository monsterRepository,
-        RunRulesData runRules)
+        RunRulesData runRules, StageData stage)
     {
         _monsterModel = monsterModel;
         _partyModel = partyModel;
         _monsterRepository = monsterRepository;
         _runRules = runRules;
+        _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
     }
 
     public void BeginRun(int seed)
@@ -147,15 +149,14 @@ public class MonsterSpawnService
         var distance = _monsterModel.ViewHalfExtent.magnitude + rules.SpawnMargin;
         var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         // Limits and positions are gameplay floor units, not rendered metres.
-        var limit = _runRules.FieldCells / (2f * _runRules.UnitScale) - rules.FieldEdgeMargin;
-        var position = ResolvePlacement(direction, distance, rules.SpawnMargin, limit, out var constrained);
+        var position = ResolvePlacement(direction, distance, rules.SpawnMargin, out var constrained);
         AddMonster(data, position, _waveData.HpScale, _waveData.DamageScale).PlacementBoundaryConstrained = constrained;
     }
 
-    // DQ: the ray from the camera's view centre is walked out until the perspective body envelope leaves the frame.
+    // DQ: the ray from the party centre is walked out until the perspective body envelope leaves the frame.
     // Work branch: when the field edge stops that ray inside the view, try the nearest point just beyond the
     // padded view box (ClampPlacement) and take it if the perspective frame also sees it as outside.
-    public Vector2 ResolvePlacement(Vector2 direction, float distance, float margin, float limit, out bool constrained)
+    public Vector2 ResolvePlacement(Vector2 direction, float distance, float margin, out bool constrained)
     {
         var model = _monsterModel;
         if (model.PlacementFrame.Height == 0)
@@ -164,28 +165,36 @@ public class MonsterSpawnService
         }
         var scale = model.PlacementScale;
         var viewCenter = model.GetViewCenter(_partyModel.Center);
-        var center = viewCenter * scale;
+        var center = _partyModel.Center * scale;
         var focus = IsoProjection.FloorToWorld(viewCenter, scale, model.PlacementTerrain);
         var old = model.PlacementFrame;
         var frame = new PerspectiveFrame(old.Position + focus - model.PlacementFocus, old.Rotation,
             old.FieldOfView, old.Aspect, old.Height, old.Near, old.Far);
         var position = PerspectivePlacementMath.Resolve(frame, model.PlacementTerrain, center, direction,
-            distance * scale, limit * scale, margin * scale, out constrained) / scale;
-        if (!constrained || !model.ViewCenterLimit.HasValue)
+            distance * scale, _lane.xMin * scale, _lane.xMax * scale, _lane.yMin * scale, _lane.yMax * scale, margin * scale, out constrained) / scale;
+        if (!constrained)
         {
             return position;
         }
 
-        // Candidates: the target projected onto the field diamond (side −1) and every padded view side.
+        // Candidates: the target projected onto the stage lane (side −1) and every padded view side.
         // Each is checked in perspective, not only the nearest box side: the box approximates the frame.
-        var target = viewCenter + direction.normalized * distance;
+        var target = _partyModel.Center + direction.normalized * distance;
         var closestDistance = float.PositiveInfinity;
         for (var side = -1; side < 4; side++)
         {
-            if (!TryGetFallbackCandidate(side, target, viewCenter, limit, out var candidate)
-                || !PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * scale, margin * scale))
+            if (!TryGetFallbackCandidate(side, target, viewCenter, out var candidate)) continue;
+            if (!PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * scale, margin * scale))
             {
-                continue;
+                if (side < 0) continue;
+                // The logic box can be narrower than the perspective view. Continue on the same
+                // side until the body is off screen, or the stage boundary prevents it.
+                var outward = side < 2 ? Vector2.right : Vector2.up;
+                if (side % 2 == 0) outward = -outward;
+                candidate = PerspectivePlacementMath.Resolve(frame, model.PlacementTerrain, candidate * scale, outward,
+                    0, _lane.xMin * scale, _lane.xMax * scale, _lane.yMin * scale, _lane.yMax * scale,
+                    margin * scale, out var stillVisible) / scale;
+                if (stillVisible) continue;
             }
 
             var candidateDistance = (target - candidate).sqrMagnitude;
@@ -199,78 +208,31 @@ public class MonsterSpawnService
         return position;
     }
 
-    // side −1 = the target projected onto the field diamond; side 0..3 = see TryGetViewSideCandidate.
-    internal bool TryGetFallbackCandidate(int side, Vector2 target, Vector2 viewCenter, float fieldLimit, out Vector2 candidate)
+    // side −1 = the target projected onto the stage lane; side 0..3 = see TryGetViewSideCandidate.
+    internal bool TryGetFallbackCandidate(int side, Vector2 target, Vector2 viewCenter, out Vector2 candidate)
     {
         if (side < 0)
         {
-            candidate = PartyMoveMath.ClampToDiamond(target, fieldLimit);
+            candidate = StageLaneMath.ClampToLane(target, _lane);
             return true;
         }
 
-        return TryGetViewSideCandidate(side, target, viewCenter, fieldLimit, out candidate);
+        return TryGetViewSideCandidate(side, target, viewCenter, out candidate);
     }
 
-    // side 0..3 = (x−, x+, y−, y+). The point just beyond that padded view side, kept inside the field diamond.
-    internal bool TryGetViewSideCandidate(int side, Vector2 target, Vector2 viewCenter, float fieldLimit, out Vector2 candidate)
+    // side 0..3 = (x−, x+, y−, y+). The point just beyond that padded view side, kept inside the stage lane.
+    internal bool TryGetViewSideCandidate(int side, Vector2 target, Vector2 viewCenter, out Vector2 candidate)
     {
         var extent = _monsterModel.ViewHalfExtent + Vector2.one * _monsterRepository.SpawnRules.SpawnMargin;
         var axis = side / 2;
         var crossAxis = 1 - axis;
         var sign = side % 2 == 0 ? -1 : 1;
         var coordinate = viewCenter[axis] + sign * extent[axis];
-        var crossLimit = fieldLimit - Mathf.Abs(coordinate);
-        candidate = new Vector2();
-        if (crossLimit < 0f)
-        {
-            return false;
-        }
-
+        candidate = Vector2.zero;
+        if (coordinate < _lane.min[axis] || coordinate > _lane.max[axis]) return false;
         candidate[axis] = coordinate;
-        candidate[crossAxis] = Mathf.Clamp(target[crossAxis], -crossLimit, crossLimit);
+        candidate[crossAxis] = Mathf.Clamp(target[crossAxis], _lane.min[crossAxis], _lane.max[crossAxis]);
         return true;
-    }
-
-    internal Vector2 ClampPlacement(Vector2 target, Vector2 viewCenter, float fieldLimit)
-    {
-        var position = PartyMoveMath.ClampToDiamond(target, fieldLimit);
-        var extent = _monsterModel.ViewHalfExtent + Vector2.one * _monsterRepository.SpawnRules.SpawnMargin;
-        var offset = position - viewCenter;
-        if (!_monsterModel.ViewCenterLimit.HasValue || position == target
-            || Mathf.Abs(offset.x) > extent.x || Mathf.Abs(offset.y) > extent.y)
-        {
-            return position;
-        }
-
-        // Field-edge projection may push the placement into view. Find the nearest
-        // valid point just beyond one of the four padded viewport sides.
-        var closestDistance = float.PositiveInfinity;
-        for (var side = 0; side < 4; side++)
-        {
-            if (!TryGetViewSideCandidate(side, target, viewCenter, fieldLimit, out var candidate))
-            {
-                continue;
-            }
-
-            var distance = (target - candidate).sqrMagnitude;
-            if (distance < closestDistance)
-            {
-                closestDistance = distance;
-                position = candidate;
-            }
-        }
-
-        return position;
-    }
-
-    public Monster SpawnEncounterGuard(Vector2 position)
-    {
-        var rules = _monsterRepository.SpawnRules;
-        var limit = _runRules.FieldCells / (2f * _runRules.UnitScale) - rules.FieldEdgeMargin;
-        var data = _monsterRepository.Get("slime");
-        var monster = AddMonster(data, PartyMoveMath.ClampToDiamond(position, limit), 0.65f, 0.55f);
-        monster.IsWaitingForEncounter = true;
-        return monster;
     }
 
     private Monster AddMonster(MonsterData data, Vector2 position, float hpScale, float damageScale)

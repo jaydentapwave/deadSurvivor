@@ -326,18 +326,7 @@ public static class MainSceneDQBackgroundMigration
         }
     }
 
-    private static float PathDistance(Vector2 point, Vector2[] path)
-    {
-        if (path == null || path.Length == 0) throw new ArgumentException("Path must contain a point.", nameof(path));
-        var distance = Vector2.Distance(point, path[0]);
-        for (var i = 1; i < path.Length; i++)
-        {
-            var delta = path[i] - path[i - 1];
-            var t = delta.sqrMagnitude > 0 ? Mathf.Clamp01(Vector2.Dot(point - path[i - 1], delta) / delta.sqrMagnitude) : 0;
-            distance = Mathf.Min(distance, Vector2.Distance(point, path[i - 1] + delta * t));
-        }
-        return distance;
-    }
+    private static float PathDistance(Vector2 point, Vector2[] path) => FieldLayoutMath.PolylineDistance(point, path);
 
     private static Material Surface(string name, Material source, float category, string texture, float fade = 0)
     {

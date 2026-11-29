@@ -16,14 +16,14 @@ internal class TestRunContext
     public readonly CharacterRepository CharacterRepository;
     public readonly ItemRepository ItemRepository;
     public readonly WaveRepository WaveRepository;
-    public readonly FormationRepository FormationRepository;
-    public readonly MoveRulesData MoveRules;
     public readonly MonsterRepository MonsterRepository;
     public readonly RunModel RunModel = new();
     public readonly PartyModel PartyModel = new();
-    public readonly MonsterModel MonsterModel = new();
-    public readonly FormationModel FormationModel = new();
-    public readonly PartyMoveModel PartyMoveModel = new();
+    public readonly MonsterModel MonsterModel;
+    public readonly StageData Stage;
+    public readonly ZoneTravelService Travel;
+    public readonly ZoneTravelModel TravelModel = new();
+    public Rect Lane => StageLaneMath.FloorBounds(Stage, RunRules.UnitScale, MonsterRepository.SpawnRules.FieldEdgeMargin);
     public readonly CombatFeedbackModel CombatFeedbackModel = new();
     public readonly PartyService PartyService;
     public readonly CombatRulesRepository CombatRulesRepository;
@@ -36,8 +36,6 @@ internal class TestRunContext
     public readonly MonsterBehaviorService MonsterBehaviorService;
     public readonly EnemyShotService EnemyShotService;
     public readonly MonsterService MonsterService;
-    public readonly FormationService FormationService;
-    public readonly PartyMoveService PartyMoveService;
     public readonly GradeRepository GradeRepository;
     public readonly BagRulesRepository BagRulesRepository;
     public readonly LootRulesRepository LootRulesRepository;
@@ -45,7 +43,6 @@ internal class TestRunContext
     public readonly BagService BagService;
     public readonly LootService LootService;
     public readonly RunService RunService;
-    public readonly FirstExpeditionService FirstExpedition;
 
     // 기준 화면 640×360px(PPU 48)이 보는 바닥 영역의 반 크기(바닥 단위)
     public Vector2 ReferenceViewHalfExtent => TiltedViewMath.Footprint(360f / Const.PixelsPerUnit / 2f, 16f/9f, .5f) / RunRules.UnitScale;
@@ -58,24 +55,25 @@ internal class TestRunContext
     {
         ViewRules = ResourceService.LoadJson<ViewRulesData>("Data/View/view_rules");
         RunRules = ResourceService.LoadJson<RunRulesData>("Data/Run/run_rules");
+        Stage = new StageRepository(ResourceService).Get(RunRules.StageId);
+        MonsterModel = new MonsterModel(Stage, RunRules, ViewRules);
+        Travel = new ZoneTravelService(Stage, TravelModel, PartyModel, RunRules, RunModel, new EventBus());
         CombatData = ResourceService.LoadJson<PlaceholderCombatData>("Data/Run/placeholder_combat");
         CharacterRepository = new CharacterRepository(ResourceService);
         ItemRepository = itemRepository ?? new ItemRepository(ResourceService);
         CombatRulesRepository = new CombatRulesRepository(ResourceService);
         WaveRepository = new WaveRepository(ResourceService);
-        FormationRepository = new FormationRepository(ResourceService);
-        MoveRules = ResourceService.LoadJson<MoveRulesData>("Data/Party/move_rules");
         PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel);
         MonsterRepository = new MonsterRepository(ResourceService);
-        MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules);
-        MonsterRecycleService = new MonsterRecycleService(MonsterModel, PartyModel, MonsterRepository, MonsterSpawnService, RunRules);
+        MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
+        MonsterRecycleService = new MonsterRecycleService(MonsterModel, PartyModel, MonsterRepository, MonsterSpawnService);
         MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyService, new IMonsterBehavior[]
         {
             new ContactBehavior(PartyService),
             new ProjectileBehavior(MonsterModel),
             new ChargeBehavior(MonsterModel, PartyModel, PartyService),
             new BombBehavior(MonsterModel, PartyModel, PartyService),
-        }, RunRules, MonsterRepository);
+        }, RunRules, MonsterRepository, Stage);
         EnemyShotService = new EnemyShotService(MonsterModel, PartyModel, PartyService);
         MonsterService = new MonsterService(MonsterModel, MonsterSpawnService, MonsterRecycleService, MonsterBehaviorService,
             EnemyShotService, CombatFeedbackModel);
@@ -87,8 +85,6 @@ internal class TestRunContext
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules);
         ReviveService = new ReviveService(RunModel, PartyModel, CombatService);
-        FormationService = new FormationService(FormationModel, FormationRepository, RunModel);
-        PartyMoveService = new PartyMoveService(PartyModel, PartyMoveModel, FormationService, MoveRules, RunRules, ViewRules);
         GradeRepository = new GradeRepository(ResourceService);
         BagRulesRepository = new BagRulesRepository(ResourceService);
         LootRulesRepository = new LootRulesRepository(ResourceService);
@@ -96,10 +92,8 @@ internal class TestRunContext
         BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository, GradeRepository,
             BagRulesRepository);
         LootService = new LootService(BagModel, BagService, PartyModel, ItemRepository, LootRulesRepository);
-        FirstExpedition = new FirstExpeditionService(PartyModel, PartyService, PartyMoveService, MonsterSpawnService,
-            BagService, CombatService, ItemRepository);
         RunService = new RunService(RunModel, WaveRepository, RunRules, PartyService, CombatService, MonsterService,
-            FormationService, PartyMoveService, BagService, LootService, FirstExpedition);
+            Travel, BagService, LootService);
         MonsterService.SetViewHalfExtent(ReferenceViewHalfExtent);
     }
 
@@ -189,6 +183,13 @@ internal class TestRunContext
     public WaveData BeginWaveOnly(int wave, int seed, float enemyCountScale = 1f)
     {
         PartyService.CreateParty();
+        Travel.ResetForStage();
+        var model = MonsterModel;
+        var oldFrame = model.PlacementFrame;
+        var focus = IsoProjection.FloorToWorld(model.GetViewCenter(PartyModel.Center), RunRules.UnitScale, model.PlacementTerrain);
+        MonsterService.SetPlacementProjection(new PerspectiveFrame(oldFrame.Position + focus - model.PlacementFocus,
+            oldFrame.Rotation, oldFrame.FieldOfView, oldFrame.Aspect, oldFrame.Height, oldFrame.Near, oldFrame.Far),
+            focus, model.PlacementTerrain, RunRules.UnitScale);
         var waveData = WaveRepository.WaveDataList[wave - 1];
         MonsterService.BeginRun(seed);
         MonsterService.BeginWave(waveData, enemyCountScale);

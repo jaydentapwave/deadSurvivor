@@ -42,10 +42,9 @@ public class MonsterService
     }
 
     // 카메라가 보는 바닥 영역의 반 크기(바닥 단위). 생성 거리 = 이 대각선 + 생성 여유, 재배치 상자도 이 값
-    public void SetViewHalfExtent(Vector2 floorHalfExtent, float? centerLimit = null)
+    public void SetViewHalfExtent(Vector2 floorHalfExtent)
     {
         _monsterModel.ViewHalfExtent = floorHalfExtent;
-        _monsterModel.ViewCenterLimit = centerLimit;
     }
 
     public void SetPlacementProjection(PerspectiveFrame frame, Vector3 focus, TerrainHeightGrid terrain, float scale)

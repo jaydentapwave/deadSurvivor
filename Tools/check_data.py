@@ -4,21 +4,9 @@
   python3 -B ./tools/check_data.py              지금 데이터를 검사한다. 문제가 있으면 줄마다 출력하고 exit 1
   python3 -B ./tools/check_data.py --root <폴더> 다른 데이터 폴더를 검사한다(Character/ Item/ Wave/ Run/ Monster/ Spawn/ 이 있는 곳)
   python3 -B ./tools/check_data.py --art-root <폴더> 그림 폴더(AIGenerated/가 있는 곳). 기본은 데이터 폴더 기준 ../../Art
-  python3 -B ./tools/check_data.py --self-test  지금 데이터가 통과하고, 틀린 데이터 36종(F1: id 중복, 없는 startItem,
-                                                웨이브 order 빈칸, 캐릭터 수 4 아님 / F2: 진형 자리 3개, 진형 order 빈칸,
-                                                자리 평균 ≠ 0, memberSpots 남음 / F3: 모르는 mode, interval 0인 발동 아이템,
-                                                4×4 밖이거나 끊긴 shape, 모르는 효과 종류, passive 시작 아이템 / F4: 없는 몬스터 가중치,
-                                                다섯 밖의 행동, 행동 칸 묶음 빠짐, weight 0, 몬스터 id 중복, 가중치 없는 웨이브 / F5: 등급 배수 줄어듦,
-                                                minCount > maxCount, 모든 lootWeight 0, 가방에 안 들어가는 시작 아이템 / F6: 피해 숫자 maxActive 0,
-                                                다섯 밖의 alwaysShowBehaviors, 색 형식 틀림 / 그림 넣기: 그림 파일이 없는 캐릭터 키,
-                                                뒤 그림만 없는 캐릭터 키, 그림 파일이 없는 몬스터 키, 형식이 틀린 키, sprite 칸이 없는 몬스터,
-                                                모르는 moveStyle / 장식: 중앙·흙길 위·없는 그림·자리 중복)이 각각 실패하는지 본다
+  python3 -B ./tools/check_data.py --self-test  변조 사례가 검사에서 거부되는지 확인한다.
 
-보는 것: JSON 형식, 필수 칸과 형, id = 파일 이름, id 중복, 가리키는 대상(startItem → Item), 웨이브 order 1..N 빈칸 없음,
-개수 범위(캐릭터 4, 아이템 4~40, 웨이브 1~20, 진형 1~6), 진형 자리(수 = 캐릭터 수, 평균 0, 중복 없음)(F2), 값 범위,
-아이템 발동 방식·효과·칸 모양(F3), 전투 규칙 파일(F3),
-등급·가방 규칙·전리품 규칙 파일과 아이템 lootWeight(F5), 피드백 규칙 파일(F6), 캐릭터·몬스터 그림 키와 그림 파일·
-몬스터 moveStyle·AIGenerated/ PNG 이름 유일성(그림 넣기 D절). 모르는 칸은 통과시킨다(뒤 기능이 같은 파일에 칸을 더한다).
+캐릭터·아이템·전투·웨이브·가방·피드백·그림과 장식, 스테이지(C1)·지역(C7)의 형식과 참조를 확인한다.
 종료 코드: 0 통과, 1 문제 있음, 2 실행할 수 없음(데이터 폴더 없음).
 """
 import json
@@ -40,8 +28,6 @@ BONUS_TARGETS = ("", "attack") + tuple(m for m in MODES if m != "passive")
 SHAPE_SIZE = 4
 SHAPE_MAX_CELLS = 16
 WAVE_RANGE = (1, 20)
-FORMATION_RANGE = (1, 6)
-MEAN_TOLERANCE = 0.01
 MONSTER_RANGE = (1, 20)
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 SPRITE_KEY = re.compile(r"[a-z0-9_]*")
@@ -198,7 +184,7 @@ def check(root, art_root=None):
     if combat is not None:
         label = "Run/placeholder_combat.json"
         if "memberSpots" in combat:
-            problems.append(f"{label}: 'memberSpots' 칸이 남아 있다 — F2 진형(Formation/)이 대체했다(F2 기획서 데이터 스키마)")
+            problems.append(f"{label}: 'memberSpots' 칸이 남아 있다 — 스테이지 partySpots가 대원 자리를 정한다")
         if "weapon" in combat:
             problems.append(f"{label}: 'weapon' 칸이 남아 있다 — F3이 지웠다(아이템 발동 전투)")
 
@@ -212,16 +198,7 @@ def check(root, art_root=None):
         spec["chainBaseHits"] = (lambda v: is_int(v) and v > 0, "0보다 큰 정수여야 한다")
         check_fields("Combat/combat_rules.json", rules, spec, problems)
 
-    check_formations(root, len(characters), problems, notes)
-
-    move_rules = load_single(root / "Party" / "move_rules.json", problems)
-    if move_rules is not None:
-        check_fields("Party/move_rules.json", move_rules, {
-            "moveSpeed": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(바닥 단위/초)"),
-            "followRate": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(1/초)"),
-            "joystickRadius": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(캔버스 단위)"),
-            "arenaHalfDiagonal": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(월드 m)"),
-        }, problems)
+    check_stages(root, len(characters), problems, notes)
 
     check_bag_loot(root, items, characters, problems, notes)
     check_feedback(root, problems)
@@ -280,40 +257,108 @@ def check_field_decor(root, art_root, problems, notes):
     notes.append(f"장식 {len(placements)}개, 가장자리 띠 {band}칸")
 
 
-def check_formations(root, slot_count, problems, notes):
-    """진형(F2): 개수 1~6, order 1..N 빈칸 없음, slots 수 = 캐릭터 수, 자리 평균 (0, 0) ±0.01, 같은 자리 두 번 없음."""
-    formations = load_kind(root, "Formation", problems)
-    for stem, data in formations:
-        label = f"Formation/{stem}.json"
-        check_fields(label, data, {
-            "id": (is_text, "글자여야 한다"),
-            "order": (is_int, "정수여야 한다"),
-            "name": (is_text, "글자여야 한다"),
-            "slots": (lambda v: isinstance(v, list) and all(
-                isinstance(p, dict) and is_num(p.get("x")) and is_num(p.get("y")) for p in v),
-                "{x, y} 목록이어야 한다"),
-        }, problems)
-        slots = data.get("slots")
-        if not isinstance(slots, list) or not all(
-                isinstance(p, dict) and is_num(p.get("x")) and is_num(p.get("y")) for p in slots):
+def check_stages(root, member_count, problems, notes):
+    stages = dict(load_kind(root, "Stage", problems))
+    regions = dict(load_kind(root, "Region", problems))
+    monsters = {name for name, _ in load_kind(root, "Monster", [])}
+    for kind, entries in (("Stage", stages), ("Region", regions)):
+        check_ids(kind, entries.items(), problems)
+    view = load_single(root / "View/view_rules.json", problems) or {}
+    run = load_single(root / "Run/run_rules.json", problems) or {}
+    fit = view.get("fitWidthMeters")
+    if not is_num(fit) or fit <= 0:
+        problems.append("View: fitWidthMeters 양수 필요")
+        fit = 0
+    if run.get("stageId") not in stages or not is_num(run.get("zoneTravelSpeed")) or run["zoneTravelSpeed"] <= 0:
+        problems.append("Run: stageId 또는 zoneTravelSpeed 오류")
+
+    for key, region in regions.items():
+        label = f"Region/{key}"
+        if (region.get("id") != key or not is_text(region.get("name")) or not is_int(region.get("order"))
+                or not 1 <= region["order"] <= 3 or region.get("bossStage") != ""):
+            problems.append(f"{label}: id/name/order/bossStage 오류")
+        if region.get("background") != "meadow_far" or region.get("light") != "day":
+            problems.append(f"{label}: background/light 오류")
+        ids = region.get("stages")
+        if (not isinstance(ids, list) or not 1 <= len(ids) <= 10 or not all(is_text(k) for k in ids)
+                or len(ids) != len(set(ids)) or any(k not in stages or stages[k].get("region") != key for k in ids)):
+            problems.append(f"{label}: stages 참조 오류")
+
+    for key, stage in stages.items():
+        label = f"Stage/{key}"
+        region = stage.get("region")
+        if not is_text(region) or region not in regions or key not in (regions[region].get("stages") or []):
+            problems.append(f"{label}: region 참조 오류")
+        if (stage.get("id") != key or not is_text(stage.get("label")) or not is_int(stage.get("order"))
+                or not 1 <= stage["order"] <= 10 or stage.get("bossKind") not in ("boss", "regionBoss")
+                or stage.get("shopTable") != "" or not is_int(stage.get("exp")) or stage["exp"] != 0):
+            problems.append(f"{label}: 스테이지 기본 칸 오류")
+        for field in ("layoutFile", "heightFile"):
+            ref = stage.get(field)
+            if (not is_text(ref) or not ref.startswith("Data/") or ".." in Path(ref).parts
+                    or not (root.parent / (ref + ".json")).is_file()):
+                problems.append(f"{label}: {field} 참조 오류")
+        if not all(is_num(stage.get(k)) for k in ("xMin", "xMax", "laneZMin", "laneZMax")):
+            problems.append(f"{label}: 길 범위 오류")
             continue
-        if len(slots) != slot_count:
-            problems.append(f"{label}: slots {len(slots)}개 — 캐릭터 수({slot_count})와 같아야 한다")
-        if slots:
-            mean_x = sum(p["x"] for p in slots) / len(slots)
-            mean_y = sum(p["y"] for p in slots) / len(slots)
-            if abs(mean_x) > MEAN_TOLERANCE or abs(mean_y) > MEAN_TOLERANCE:
-                problems.append(f"{label}: 자리 평균 ({mean_x:g}, {mean_y:g}) — (0, 0) ±{MEAN_TOLERANCE}여야 한다")
-        points = [(p["x"], p["y"]) for p in slots]
-        if len(set(points)) != len(points):
-            problems.append(f"{label}: 같은 자리가 두 번 있다 {points}")
-    check_ids("Formation", formations, problems)
-    if not FORMATION_RANGE[0] <= len(formations) <= FORMATION_RANGE[1]:
-        problems.append(f"Formation: {len(formations)}개 — {FORMATION_RANGE[0]}~{FORMATION_RANGE[1]}개여야 한다")
-    formation_orders = sorted(d["order"] for _, d in formations if is_int(d.get("order")))
-    if formation_orders != list(range(1, len(formations) + 1)):
-        problems.append(f"Formation: order {formation_orders} — 1..{len(formations)} 중복·빈칸 없이여야 한다")
-    notes.append(f"진형 {len(formations)}개")
+        low, high = stage["laneZMin"], stage["laneZMax"]
+        if stage["xMin"] >= stage["xMax"] or low >= high:
+            problems.append(f"{label}: 길 범위 오류")
+        spots = stage.get("partySpots")
+        if (not isinstance(spots, list) or len(spots) != member_count
+                or not all(isinstance(p, dict) and is_num(p.get("x")) and is_num(p.get("z")) for p in spots)):
+            problems.append(f"{label}: partySpots 수 또는 형식 오류")
+            spots = []
+        if len({(p["x"], p["z"]) for p in spots}) != len(spots):
+            problems.append(f"{label}: partySpots 중복")
+        zones = stage.get("zones")
+        if not isinstance(zones, list) or not 1 <= len(zones) <= 8 or not all(isinstance(z, dict) for z in zones):
+            problems.append(f"{label}: zones 형식 오류")
+            continue
+        ids = [z.get("id") for z in zones]
+        if not all(is_text(k) for k in ids) or len(set(ids)) != len(zones) or stage.get("startZone") not in ids:
+            problems.append(f"{label}: 구역 id/startZone 오류")
+        if sorted(z["order"] for z in zones if is_int(z.get("order"))) != list(range(1,len(zones)+1)):
+            problems.append(f"{label}: 구역 order 오류")
+        if sum(z.get("kind") == "boss" for z in zones) != 1:
+            problems.append(f"{label}: 보스 수 오류")
+        intervals = []
+        for z in zones:
+            kind, links = z.get("kind"), z.get("links")
+            if kind not in ("main","deadend","boss") or z.get("background") not in ("meadow_path","stream_bridge","rocky_grove","camp_flags"):
+                problems.append(f"{label}: 구역 종류/배경 오류")
+            if not isinstance(links,list) or any(k not in ids for k in links) or (kind == "boss" and links):
+                problems.append(f"{label}: links 오류")
+            if all(is_num(z.get(k)) for k in ("x","length","anchorX")):
+                x, length = z["x"], z["length"]
+                anchor = z["anchorX"] or length/2
+                if not (0 < length <= fit and stage["xMin"] <= x < x+length <= stage["xMax"] and 0 < anchor < length):
+                    problems.append(f"{label}: 구역 범위 오류")
+                intervals.append((x,x+length))
+                if any(not (0 <= anchor+p["x"] < length and low <= (low+high)/2+p["z"] <= high) for p in spots):
+                    problems.append(f"{label}: 길 밖 자리")
+            else:
+                problems.append(f"{label}: 구역 좌표 형식 오류")
+            reward = z.get("reward")
+            if not isinstance(reward,dict) or any(not is_int(reward.get(k)) or reward[k] != 0 for k in ("soulStones","shopBonusSlots")):
+                problems.append(f"{label}: reward 오류")
+            waves = z.get("waves")
+            if not isinstance(waves,list):
+                problems.append(f"{label}: waves 형식 오류")
+                continue
+            for wave in waves:
+                if not isinstance(wave,dict) or not isinstance(wave.get("enemies"),list):
+                    problems.append(f"{label}: enemies 형식 오류")
+                    continue
+                for enemy in wave["enemies"]:
+                    if (not isinstance(enemy,dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
+                            or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left","right","both")
+                            or any(not is_num(enemy.get(k)) or enemy[k] <= 0 for k in ("hpScale","damageScale"))):
+                        problems.append(f"{label}: waves enemy 오류")
+        intervals.sort()
+        if any(first[1] > second[0] for first,second in zip(intervals,intervals[1:])):
+            problems.append(f"{label}: 구역 겹침")
+    notes.append(f"스테이지 {len(stages)}개, 지역 {len(regions)}개")
 
 
 def check_bag_loot(root, items, characters, problems, notes):
@@ -777,14 +822,11 @@ def self_test(root, art_root):
         edit_json(first, lambda data: data.update(startItem="ironshield"))
 
 
-    def break_formation_slot_count(d):
-        edit_json(d / "Formation" / "balanced.json", lambda data: data["slots"].pop())
+    def change_stage(change):
+        return lambda d: edit_json(d / "Stage/stage_1_1.json", change)
 
-    def break_formation_order_gap(d):
-        edit_json(d / "Formation" / "line.json", lambda data: data.update(order=5))
-
-    def break_formation_mean(d):
-        edit_json(d / "Formation" / "wedge.json", lambda data: data["slots"][0].update(y=60))
+    def change_region(change):
+        return lambda d: edit_json(d / "Region/meadow.json", change)
 
     def break_member_spots(d):
         edit_json(d / "Run" / "placeholder_combat.json",
@@ -873,9 +915,16 @@ def self_test(root, art_root):
 
     cases = [("id 중복", break_duplicate, "중복"), ("없는 startItem", break_start_item, "startItem"),
              ("웨이브 order 빈칸", break_wave_gap, "Wave: order"), ("캐릭터 수 4 아님", break_character_count, "Character: 3개"),
-             ("진형 자리 3개", break_formation_slot_count, "slots 3개"),
-             ("진형 order 빈칸", break_formation_order_gap, "Formation: order"),
-             ("자리 평균 ≠ 0", break_formation_mean, "자리 평균"),
+             ("구역 겹침", change_stage(lambda s: s["zones"][1].update(x=23)), "구역 겹침"),
+             ("없는 link", change_stage(lambda s: s["zones"][0].update(links=["missing"])), "links"),
+             ("보스 없음", change_stage(lambda s: s["zones"][-1].update(kind="main")), "보스 수"),
+             ("길 밖 자리", change_stage(lambda s: s["partySpots"][0].update(z=20)), "길 밖 자리"),
+             ("자리 세 개", change_stage(lambda s: s["partySpots"].pop()), "partySpots"),
+             ("없는 지역", change_stage(lambda s: s.update(region="missing")), "region"),
+             ("없는 스테이지", change_region(lambda r: r["stages"].append("missing")), "stages"),
+             ("없는 적", change_stage(lambda s: s["zones"][0]["waves"].append({"enemies": [
+                 {"monster":"missing", "count":1, "hpScale":1, "damageScale":1, "side":"both"}]})), "waves enemy"),
+             ("모르는 원경", change_region(lambda r: r.update(background="missing")), "background"),
              ("memberSpots 남음", break_member_spots, "memberSpots"),
              ("모르는 mode", break_mode, "'mode'"), ("interval 0인 발동 아이템", break_interval, "'interval'"),
              ("4×4 밖이거나 끊긴 shape", break_shape, "'shape'"), ("모르는 효과 종류", break_effect, "'baseEffect'"),
