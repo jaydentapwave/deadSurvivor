@@ -22,6 +22,7 @@
 | 임포트 프리셋 | `Assets/Game/03.Resources/Art/Presets/AIGeneratedSprite.preset` | Preset Manager 경로 필터 `glob:"Assets/Game/03.Resources/Art/AIGenerated/**"`. Sprite Single, PPU 48, 피벗 아래 가운데, Point, 압축 없음, 밉맵 끔, Android·iOS RGBA32 덮어쓰기(그림 넣기 기획서 B절) |
 | 월드 그림 배율 | 혼자 서는 그림은 배율 1(원본 크기). 이어지거나 붙는 그림(타일·울타리·말풍선 안 아이콘)은 저작 배율 유지 | 캐릭터 부속은 몸과 같은 비율 |
 | 파일명 유일성 | 코드가 이름 키로 고르는 그림은 이 폴더 전체에서 유일 | 범위를 좁히면 적는다 |
+| 방향 그림 이름 | (방향이 여럿인 캐릭터가 있을 때) `<id>_<방향>`, 방향 접미어 목록, 이미 있는 이름의 별칭 | 방향 수·반전 여부는 아트 기준서 결정. `.ai/rules/2d-generation.md` 13절 |
 
 ## 임포트 예외
 

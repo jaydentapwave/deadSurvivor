@@ -21,12 +21,13 @@
 Before implementation, at a new session, and whenever the task changes from analysis to design,
 Unity or server work, run from this project root:
 
-`python3 .ai/studio-kit/project-doctor.py --root . --host claude`
+`python3 .ai/studio-kit/project-doctor.py --root . --host claude --summary`
 
 Add `--require unity-client.implement`, `--require server.implement` or `--require design.write`
 for the next stage, even if its directory has not been created yet. This read-only check needs
 only python3 (its YAML and schema libraries are bundled in .ai/studio-kit/lib).
 Exit 1 means setup is incomplete; exit 2 means the audit could not run. Neither is a pass.
+`reminder unfilled blank` lines list template blanks nobody filled in; fill them or ask the user once.
 Resolve setup gaps before implementation, preserving existing rules and architecture.
 Use director-run for multi-stage feature work; keep stage state and handoffs even when executing
 manually. Do not claim a skill, hook, review or runtime check ran based on installed files alone.
@@ -37,7 +38,7 @@ Small edits and read-only questions do not require a new director run.
 <!-- studio-kit:project-end -->
 
 ## Overview
-데드 서바이버 — 2D 파티 생존 전투. 영웅 최대 4명이 진형을 짜고 10개 웨이브의 몬스터를 버티며, 웨이브 사이 정비에서 장비를 얻어 배치·합성한다. Goal: ship a complete playable game.
+백팩 스쿼드(레포 이름 데드 서바이버) — HD-2D 실시간 전략 RPG(배틀하트식, 2026-11-29 v3). 대원 최대 4명에게 탭 → 선 긋기로 하나씩 명령하고 직업 무기 스킬을 버튼으로 쓰며, 옆으로 이어지는 스테이지(구역 3~5개)를 돌파한다. 스테이지를 깨면 열리는 상점에서 영혼석으로 아이템을 사고팔아 대원별 4×4 배낭에 짜 넣고, 지도 위 지역 3곳 × 스테이지 10개를 나아간다. 기획서 `docs/game/gdd.md` v3. Goal: ship a complete playable game.
 플랫폼: 모바일 AOS/iOS. 서버 없음(기기 안 저장). 기획 원본: 레포 루트의 `docs/` (기능별 기획서는 `docs/features/<기능>/plan.md`)
 
 ## Stack
@@ -53,7 +54,7 @@ Small edits and read-only questions do not require a new director run.
      - di-reactive-stack: 씬당 LifetimeScope 1개, Lifetime.Scoped 등록 -->
 
 - 렌더 파이프라인·카메라·입력 방식: URP 17.4, Input System 1.19(프로젝트에 이미 있음). 2D 카메라·시점은 2D 기획 확정 후 기술
-- 핵심 루프: (2D 게임 기획서 확정 후 한 줄 요약. 예전 판: 로비 → 출전 → 10웨이브 전투, 웨이브 사이 정비·보상 → 승리·패배 → 재편성)
+- 핵심 루프: 야영지 → 지도에서 스테이지 선택 → 출전 전 정비 → 구역 전투(웨이브 전멸 → 다음 웨이브, 구역 끝 → 다음 구역, 구역 사이 정비) → 승리·패배 → 상점(무작위 진열 구매·판매, 대원 탭 인벤토리)·레벨업 → 지도. 뱀서류 구조(조이스틱 원정대 이동, 10웨이브 시간 버티기)는 v1 구현이며 v3에서 바꾼다
 
 ## Core Infrastructure (규칙이 전제하는 것)
 아래는 `.ai/rules`와 검증 에이전트가 있다고 가정하는 기반 코드다. 없으면 기능 작업 전에 `Core/`·`App/`에 먼저 만든다.

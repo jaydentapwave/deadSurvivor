@@ -140,7 +140,7 @@ public class MonsterSpawnService
         _monsterModel.AddSpawnCount(data.Behavior);
     }
 
-    // 원정대 중심에서 보이는 바닥 영역 대각선 절반 + 생성 여유. HP·피해 = 몬스터 값 × 웨이브 배수
+    // 카메라 중심에서 보이는 바닥 영역 대각선 절반 + 생성 여유. HP·피해 = 몬스터 값 × 웨이브 배수
     private void Spawn(MonsterData data, float angle)
     {
         var rules = _monsterRepository.SpawnRules;
@@ -148,8 +148,50 @@ public class MonsterSpawnService
         var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         // Limits and positions are gameplay floor units, not rendered metres.
         var limit = _runRules.FieldCells / (2f * _runRules.UnitScale) - rules.FieldEdgeMargin;
-        var position = PartyMoveMath.ClampToDiamond(_partyModel.Center + direction * distance, limit);
+        var viewCenter = _monsterModel.GetViewCenter(_partyModel.Center);
+        var position = ClampPlacement(viewCenter + direction * distance, viewCenter, limit);
         AddMonster(data, position, _waveData.HpScale, _waveData.DamageScale);
+    }
+
+    internal Vector2 ClampPlacement(Vector2 target, Vector2 viewCenter, float fieldLimit)
+    {
+        var position = PartyMoveMath.ClampToDiamond(target, fieldLimit);
+        var extent = _monsterModel.ViewHalfExtent + Vector2.one * _monsterRepository.SpawnRules.SpawnMargin;
+        var offset = position - viewCenter;
+        if (!_monsterModel.ViewCenterLimit.HasValue || position == target
+            || Mathf.Abs(offset.x) > extent.x || Mathf.Abs(offset.y) > extent.y)
+        {
+            return position;
+        }
+
+        // Field-edge projection may push the placement into view. Find the nearest
+        // valid point just beyond one of the four padded viewport sides.
+        var closestDistance = float.PositiveInfinity;
+        for (var axis = 0; axis < 2; axis++)
+        {
+            var crossAxis = 1 - axis;
+            for (var sign = -1; sign <= 1; sign += 2)
+            {
+                var coordinate = viewCenter[axis] + sign * extent[axis];
+                var crossLimit = fieldLimit - Mathf.Abs(coordinate);
+                if (crossLimit < 0f)
+                {
+                    continue;
+                }
+
+                var candidate = new Vector2();
+                candidate[axis] = coordinate;
+                candidate[crossAxis] = Mathf.Clamp(target[crossAxis], -crossLimit, crossLimit);
+                var distance = (target - candidate).sqrMagnitude;
+                if (distance < closestDistance)
+                {
+                    closestDistance = distance;
+                    position = candidate;
+                }
+            }
+        }
+
+        return position;
     }
 
     public Monster SpawnEncounterGuard(Vector2 position)

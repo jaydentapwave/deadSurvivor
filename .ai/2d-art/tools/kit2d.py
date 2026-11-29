@@ -19,7 +19,9 @@ IDENTITY_SCHEMA = '2d-identity/1'
 ALPHA_SOLID = 128
 DEFAULT_TOL = {'de76': 8.0, 'stroke_ratio': 0.003, 'part_area': 0.05, 'part_dim': 0.05, 'part_offset': 0.03,
                'same_tol': 8, 'same_max_px': 0.001, 'dilate_px': 4, 'haze_max': 0.002, 'jitter_max': 0.03, 'jitter_px': 0,
-               'lab_tol': 30.0, 'min_part_px': 0.10, 'pose_area': 0.30}
+               'lab_tol': 30.0, 'min_part_px': 0.10, 'pose_area': 0.30,
+               # pixel-art motion frames (pixelcheck.py motion). Starting values from one project (40 clips, 4 characters):
+               'head_match': 0.95, 'head_occlude': 0.25, 'head_shift': 6, 'foot_tol': 1, 'foot_slide_px': 1}
 
 
 class KitError(Exception):
@@ -134,6 +136,72 @@ def approved_tolerance(kit):
     tol.update(block.get('tolerance') or {})
     out = dict(block.get('outline') or {})
     return tol, {'luma_max': float(out.get('luma_max', 60))}, spec
+
+
+# ---------- palette (pixel art): the spec's ```json 2d-palette block ----------
+
+PALETTE_RE = re.compile(r'^```json[ \t]+2d-palette[ \t]*\n(.*?)^```', re.M | re.S)
+SECTION_35_RE = re.compile(r'^### 3\.5[^\n]*\n(.*?)(?=^#{1,3} )', re.M | re.S)
+PLAIN_JSON_RE = re.compile(r'^```json[ \t]*\n(.*?)^```', re.M | re.S)
+
+
+def parse_palette(data, where='palette'):
+    """[(r, g, b), ...] from a JSON list of "#rrggbb". KitError PALETTE_BROKEN on anything else."""
+    if not isinstance(data, list) or not data:
+        raise KitError('PALETTE_BROKEN', f'{where}: want a non-empty JSON list of "#rrggbb"')
+    out = []
+    for v in data:
+        if not isinstance(v, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', v.strip()):
+            raise KitError('PALETTE_BROKEN', f'{where}: not a "#rrggbb" colour: {v!r}')
+        v = v.strip()
+        out.append(tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)))
+    return out
+
+
+def spec_palette(spec):
+    """The palette of an art spec: its ```json 2d-palette block; without one, the first plain ```json block of section
+    3.5 that is a list of "#rrggbb" (specs written before the tagged block). KitError NO_PALETTE when neither is there."""
+    spec = Path(spec)
+    if not spec.is_file():
+        raise KitError('NO_PALETTE', f'{spec}: no such file')
+    text = spec.read_text(encoding='utf-8')
+    m = PALETTE_RE.search(text)
+    if m:
+        try:
+            return parse_palette(json.loads(m[1]), f'{spec} 2d-palette block')
+        except ValueError as e:
+            raise KitError('PALETTE_BROKEN', f'{spec} 2d-palette block: {e}')
+    sec = SECTION_35_RE.search(text + '\n### END\n')
+    for block in PLAIN_JSON_RE.finditer(sec[1] if sec else ''):
+        try:
+            return parse_palette(json.loads(block[1]), f'{spec} 3.5')
+        except (ValueError, KitError):
+            continue
+    raise KitError('NO_PALETTE', f'{spec}: no ```json 2d-palette block (a JSON list of "#rrggbb" in section 3.5) -> /art-spec')
+
+
+def read_palette(arg=None, kit=None):
+    """(colours, source text). arg: a JSON list, a JSON file holding one, or an art spec (.md). Without arg the palette
+    of the kit's APPROVED spec (an implicit read of the spec is gated like every other spec value)."""
+    if arg:
+        if os.path.isfile(arg):
+            if str(arg).lower().endswith('.md'):
+                return spec_palette(arg), f'{arg} sha256 {sha256(arg)[:12]}'
+            try:
+                return parse_palette(json.loads(Path(arg).read_text(encoding='utf-8')), str(arg)), f'{arg} sha256 {sha256(arg)[:12]}'
+            except ValueError as e:
+                raise KitError('PALETTE_BROKEN', f'{arg}: {e}')
+        try:
+            return parse_palette(json.loads(arg), '--palette'), 'command line'
+        except ValueError:
+            raise KitError('PALETTE_BROKEN', f'--palette is neither a file nor a JSON list: {str(arg)[:60]}')
+    if kit is None:
+        raise KitError('NO_PALETTE', 'give --palette <JSON list | file | art spec .md>')
+    spec, rec = spec_paths(kit)
+    why = spec_problem(spec, rec)
+    if why:
+        raise KitError('SPEC_NOT_APPROVED', why + ' -> /art-spec (or name the palette source with --palette)')
+    return spec_palette(spec), f'{spec} sha256 {sha256(spec)[:12]} (approved)'
 
 
 # ---------- identity ----------

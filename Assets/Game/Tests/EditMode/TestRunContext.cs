@@ -98,7 +98,6 @@ internal class TestRunContext
         RunService = new RunService(RunModel, WaveRepository, RunRules, PartyService, CombatService, MonsterService,
             FormationService, PartyMoveService, BagService, LootService, FirstExpedition);
         MonsterService.SetViewHalfExtent(ReferenceViewHalfExtent);
-        PartyMoveService.SetViewHalfExtent(ReferenceViewHalfExtent);
     }
 
     // 데이터 순서의 캐릭터로 대원을 만들어(F1 자리) 각자 itemIds를 장착하고 전투 판·웨이브를 연다

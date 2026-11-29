@@ -10,11 +10,10 @@ public class UI_PrepView : MonoBehaviour
     [SerializeField] private Text[] memberTexts;
     [SerializeField] private Button nextWaveButton;
     [SerializeField] private UI_ReviveView[] reviveViews;
-    // F5 가방·보관함·설명, 회전·선택 취소(BagPresenter가 그린다)
+    // F5 가방·보관함·설명과 선택 취소(BagPresenter가 그린다)
     [SerializeField] private UI_BagView[] bagViews;
     [SerializeField] private UI_StashView stashView;
     [SerializeField] private UI_ItemInfoView itemInfoView;
-    [SerializeField] private Button rotateButton;
     [SerializeField] private Button cancelButton;
 
     private Vector2 _layoutSize;
@@ -26,12 +25,10 @@ public class UI_PrepView : MonoBehaviour
     public IReadOnlyList<UI_BagView> BagViews => bagViews;
     public UI_StashView StashView => stashView;
     public UI_ItemInfoView ItemInfoView => itemInfoView;
-    public Button RotateButton => rotateButton;
     public Button CancelButton => cancelButton;
 
     private void LateUpdate()
     {
-        UpdateButtonLabel(rotateButton);
         UpdateButtonLabel(cancelButton);
         var size = ((RectTransform)transform).rect.size;
         if (size == _layoutSize)

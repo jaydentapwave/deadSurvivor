@@ -31,16 +31,15 @@ public class MonsterBehaviorTests
     [Test]
     public void B5OutwardDashClipsFinalPositionWithoutChangingHitsForFourLegallyPlacedMembers()
     {
-        // At 1920x1080 the legal party centre and real formation remain far from the exterior segment.
+        // The current arena edge and real formation remain far from the exterior segment.
         // Exterior dash hits are unreachable in supported gameplay; the existing dash tests cover interior hit-once behavior.
         var clipped = new TestRunContext();
         var baseline = new TestRunContext();
         foreach (var context in new[] { clipped, baseline })
         {
             context.RunService.StartRun(1, 0f);
-            var extent = TiltedViewMath.Footprint(PixelScaleMath.OrthographicSize(1080, 48, 2), 16f / 9f, .5f) / context.RunRules.UnitScale;
             var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-            context.PartyModel.SetCenter(new Vector2(limit - extent.x - extent.y, 0f));
+            context.PartyModel.SetCenter(Vector2.right * context.PartyMoveService.CenterLimit);
             context.PartyMoveService.StartWave();
             var monster = context.CreateMonster(1, "boar", new Vector2(limit - 10f, 0f));
             monster.Phase = MonsterPhase.Dash;
@@ -49,10 +48,11 @@ public class MonsterBehaviorTests
             context.MonsterModel.Add(monster);
             var end = monster.Position + monster.DashDirection * monster.Data.Charge.DashSpeed * monster.PhaseClock;
             Assert.Greater(Mathf.Abs(end.x) + Mathf.Abs(end.y), limit);
-            foreach (var member in context.PartyModel.MemberList)
+            for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
             {
-                var slot = member.Position - context.PartyModel.Center;
-                Assert.LessOrEqual(Mathf.Abs(slot.x) + Mathf.Abs(slot.y), 102f + .001f);
+                var member = context.PartyModel.MemberList[i];
+                var expected = context.PartyModel.Center + context.FormationService.GetSlot(i);
+                Assert.That(Vector2.Distance(member.Position, expected), Is.LessThan(.001f));
                 Assert.Greater(SegmentMath.Distance(monster.Position, end, member.Position), monster.Data.Charge.DashHitRadius);
             }
         }

@@ -104,3 +104,54 @@ def is_review_agent(agent_type):
             return "VERDICT:" in f.read()
     except OSError:
         return False
+
+
+def tree_state(path):
+    """The code state for director verdict records: {"commit": HEAD, "dirty": {path: blob | "-"}}.
+    dirty = files that differ from HEAD (changed tracked files, new non-ignored files), without `.director/`.
+    Read only. None when this is not a git repo or git fails. The director's check.py compares two states by
+    file content (director-handoff/lib/treestate.py computes the same thing; change both together)."""
+    import subprocess
+
+    def git(*args, stdin=None):
+        try:
+            r = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=root, input=stdin,
+                               capture_output=True, text=True, timeout=20)
+        except Exception:  # noqa: BLE001
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    root = path
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        return None
+    root = top.strip()
+    head, status = git("rev-parse", "HEAD"), git("status", "--porcelain=v1", "-z", "--untracked-files=all")
+    if head is None or status is None:
+        return None
+    paths, tokens, i = [], status.split("\0"), 0
+    while i < len(tokens):
+        entry = tokens[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        paths.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            if i < len(tokens) and tokens[i]:
+                paths.append(tokens[i])
+            i += 1
+    dirty, present = {}, []
+    for p in dict.fromkeys(paths):
+        if p == ".director" or p.startswith(".director/"):
+            continue
+        full = os.path.join(root, p)
+        if os.path.isfile(full) or os.path.islink(full):
+            present.append(p)
+        elif not os.path.exists(full):
+            dirty[p] = "-"
+    if present:
+        out = git("hash-object", "--stdin-paths", stdin="\n".join(present) + "\n")
+        if out is None:
+            return None
+        dirty.update(zip(present, out.split()))
+    return {"commit": head.strip(), "dirty": dict(sorted(dirty.items()))}

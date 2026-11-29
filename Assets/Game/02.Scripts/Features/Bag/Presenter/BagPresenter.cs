@@ -103,7 +103,6 @@ public class BagPresenter : IInitializable, IDisposable
         var stashView = _prepView.StashView;
         stashView.Initialize();
         SubscribeInput(stashView.Pressed, stashView.Tapped, stashView.Dragged, stashView.Dropped);
-        _prepView.RotateButton.OnClickAsObservable().Subscribe(_ => OnRotateClicked()).AddTo(_disposables);
         _prepView.CancelButton.OnClickAsObservable().Subscribe(_ => OnCancelClicked()).AddTo(_disposables);
         _prepView.ItemInfoView.DetailButton.OnClickAsObservable().Subscribe(_ => OnDetailClicked()).AddTo(_disposables);
         _bagModel.Version.Subscribe(_ => OnBagChanged()).AddTo(_disposables);
@@ -194,7 +193,7 @@ public class BagPresenter : IInitializable, IDisposable
         Apply(target.Value);
     }
 
-    public void OnRotateClicked()
+    internal void RotatePickedItem()
     {
         if (_pickedUid < 0)
         {

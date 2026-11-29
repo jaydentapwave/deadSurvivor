@@ -125,6 +125,9 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<ResultPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<WorldPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<FirstExpeditionPresenter>(Lifetime.Scoped);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        builder.RegisterEntryPoint<TutorialCheatPresenter>(Lifetime.Scoped);
+#endif
         builder.RegisterEntryPoint<FieldOcclusionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
@@ -135,6 +138,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<MonsterStatePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<EnemyShotPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BagPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<FirstExpeditionDialoguePresenter>(Lifetime.Scoped);
         // F6 피드백. Rig가 초점과 흔들림을 따로 받아 LateTick 순서에 의존하지 않는다.
         builder.RegisterEntryPoint<DamageNumberPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<HpLossPresenter>(Lifetime.Scoped).AsSelf();

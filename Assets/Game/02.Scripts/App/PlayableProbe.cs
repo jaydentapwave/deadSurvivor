@@ -188,12 +188,13 @@ public static class PlayableProbe
         }
     }
 
-    // 카메라 중심과 IsoProjection(원정대 중심)의 월드 거리
+    // 카메라 중심과 화면 안전 범위로 제한한 목표의 투영 오차
     public static float CameraError
     {
         get
         {
-            var expected = IsoProjection.FloorToWorld(Resolve<PartyModel>().Center, Resolve<RunRulesData>().UnitScale, Resolve<TerrainHeightGrid>());
+            var target = Resolve<MonsterModel>().GetViewCenter(Resolve<PartyModel>().Center);
+            var expected = IsoProjection.FloorToWorld(target, Resolve<RunRulesData>().UnitScale, Resolve<TerrainHeightGrid>());
             var camera = Resolve<Camera>().transform;
             var rig = Resolve<TiltedCameraRig>();
             var restored = camera.position + camera.forward * rig.Distance - camera.right * rig.ShakeOffset.x - camera.up * rig.ShakeOffset.y;
@@ -380,7 +381,7 @@ public static class PlayableProbe
         bagPresenter.OnItemPressed(uid);
         for (var i = 0; i < 4 && bagPresenter.PickedRotation != rotation; i++)
         {
-            bagPresenter.OnRotateClicked();
+            bagPresenter.RotatePickedItem();
         }
 
         bagPresenter.OnItemDropped(target);
@@ -699,7 +700,10 @@ public static class PlayableProbe
         sampler.Arm(directory);
     }
 
-    public static float PartyCenterLimitWorld
+    public static float PartyCenterLimitWorld => Resolve<PartyMoveService>().CenterLimit * Resolve<RunRulesData>().UnitScale;
+
+    // Preserve the historical camera framing for the terrain landmark captures.
+    private static float TerrainReferenceLimitWorld
     {
         get
         {
@@ -709,9 +713,9 @@ public static class PlayableProbe
         }
     }
 
-    public static float TerrainCaptureThreshold(float oldThreshold) => PartyCenterLimitWorld - (10.75f - oldThreshold);
+    public static float TerrainCaptureThreshold(float oldThreshold) => TerrainReferenceLimitWorld - (10.75f - oldThreshold);
     public static Vector2 TerrainCaptureTarget(float x, float z) =>
-        TiltedViewMath.RemapBoundaryPoint(new Vector2(x, z), 10.75f, PartyCenterLimitWorld);
+        TiltedViewMath.RemapBoundaryPoint(new Vector2(x, z), 10.75f, TerrainReferenceLimitWorld);
 
     public static float PartyGroundHeight
     {
@@ -1643,16 +1647,21 @@ public class PlayableTerrainWalkSampler : MonoBehaviour
     public float MaximumCameraError { get; private set; }
     private float _oldCaptureDelta;
     private PartyMoveService _moveService;
-    private Vector2 _oldExtent;
+    private float _oldMoveLimit;
+    private float? _oldViewLimit;
+    private MonsterModel _monsters;
     private bool _isArmed;
     public void Arm(string directory)
     {
         _oldCaptureDelta = Time.captureDeltaTime;
         _moveService = PlayableProbe.Resolve<PartyMoveService>();
-        _oldExtent = PlayableProbe.Resolve<MonsterModel>().ViewHalfExtent;
-        // This is a hill-crossing fixture outside the normal camera-centre limit.
-        // Widen only this fixture's movement limit, then restore it; no pad/data change.
-        _moveService.SetViewHalfExtent(Vector2.zero);
+        _monsters = PlayableProbe.Resolve<MonsterModel>();
+        _oldMoveLimit = _moveService.CenterLimit;
+        _oldViewLimit = _monsters.ViewCenterLimit;
+        // Keep the hill-crossing capture framed at the fixture beyond the normal arena.
+        var rules = PlayableProbe.Resolve<RunRulesData>();
+        _moveService.CenterLimit = rules.FieldCells / (2f * rules.UnitScale);
+        _monsters.ViewCenterLimit = null;
         _isArmed = true;
         Time.captureDeltaTime = 1f / 30f;
         Time.timeScale = 1f;
@@ -1698,7 +1707,8 @@ public class PlayableTerrainWalkSampler : MonoBehaviour
     {
         if (!_isArmed) { return; }
         Time.captureDeltaTime = _oldCaptureDelta;
-        _moveService.SetViewHalfExtent(_oldExtent);
+        _moveService.CenterLimit = _oldMoveLimit;
+        _monsters.ViewCenterLimit = _oldViewLimit;
         _isArmed = false;
     }
     private void OnDestroy() => Restore();

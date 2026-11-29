@@ -220,6 +220,7 @@ def check(root, art_root=None):
             "moveSpeed": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(바닥 단위/초)"),
             "followRate": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(1/초)"),
             "joystickRadius": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(캔버스 단위)"),
+            "arenaHalfDiagonal": (lambda v: is_num(v) and v > 0, "0보다 커야 한다(월드 m)"),
         }, problems)
 
     check_bag_loot(root, items, characters, problems, notes)

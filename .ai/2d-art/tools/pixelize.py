@@ -6,6 +6,11 @@
                                                                the whole non-background bbox -> one sprite
   pixelize.py cells <image> --out <dir> --size WxH [--grid 2x2] [--palette ...] [--extra N]
                                                                split a sheet on background gaps, one PNG per cell
+  pixelize.py up     <dot picture> --out <png> --scale N         enlarge a dot picture by a whole factor, nearest neighbour
+                                                               (the input of a video-frame generation: 2d-animation 9)
+  pixelize.py frames <frame>... --out <dir> --prefix <name> --scale N [--palette ...] [--foot-row Y [--same-shift]]
+                                                               bring frames drawn at N times the dot grid (processed
+                                                               video frames of an enlarged dot picture) back to it
   pixelize.py selftest
 
 A generated picture is not on a real grid: it is drawn in blocks of some pixels each, and the block count is often
@@ -18,7 +23,17 @@ not the one asked for (asked 20 wide, drawn about 30 wide: scaling that to 20 cr
          print the same warning but still write.
   one / cells   every target cell takes the MOST COMMON colour of its block (not nearest-neighbour, not an average), so
          a stray pixel or an anti-aliased edge does not win. --size auto (one only) uses the estimated native grid.
---palette  JSON list of "#rrggbb" or a path to a JSON file holding one (the art spec palette). Every cell snaps to it.
+up / frames (the dot route of video frames): `up` only repeats pixels (transparency kept), so `frames --scale N` of an
+         untouched `up --scale N` is the picture itself. `frames` keeps the WHOLE canvas (no bbox crop: frames of one
+         clip must stay on one canvas), takes the most common colour of every NxN block and treats a block as empty
+         when most of it is transparent (alpha under --alpha-min, default 128) — the transparency of the frame decides,
+         not a background colour, so a sprite may use any colour. Output <prefix>_NN.png in command-line order and one
+         JSON line per frame (size, shift, bbox, colours, lost pixels). --foot-row Y moves every frame so its lowest
+         solid row is row Y (feet on the ground line; the bob stays in the outline above); with --same-shift the first
+         frame's shift is used for all (a jump keeps its height). Pixels pushed off the canvas are counted (lost_px)
+         and make the exit 1. A canvas that N does not divide is an input problem: never round.
+--palette  JSON list of "#rrggbb", a path to a JSON file holding one, or the art spec itself (.md: its ```json
+           2d-palette block). Every cell snaps to it.
            Without it colours are only binned (16 levels a channel) and the block's most common bin is averaged.
 --extra N  add up to N accent colours the palette lacks: the most common source colours (away from the background
            fringe) that are far from every palette colour. They are printed ("extra colours: ...") — record them in
@@ -26,7 +41,7 @@ not the one asked for (asked 20 wide, drawn about 30 wide: scaling that to 20 cr
 --bg       background colour of the generated picture (default #ff00ff); it becomes transparent.
 --bg-tol   how far (sum of channel differences) a pixel may be from --bg and still be background (default 60).
            Raise it when the generated background is uneven and the bbox runs to the picture edge.
-Exit: 0 ok / 1 GRID_MISMATCH (grid --size only) / 2 input problem. Needs numpy and Pillow."""
+Exit: 0 ok / 1 GRID_MISMATCH (grid --size only), pixels lost by --foot-row (frames) / 2 input problem. Needs numpy and Pillow."""
 import argparse
 import json
 import os
@@ -58,6 +73,13 @@ def to_hex(c):
 def load_palette(arg):
     if not arg:
         return []
+    if os.path.isfile(arg) and str(arg).lower().endswith('.md'):        # the art spec: its 2d-palette block
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import kit2d as K
+        try:
+            return K.spec_palette(arg)
+        except K.KitError as e:
+            raise InputError(str(e))
     text = Path(arg).read_text(encoding='utf-8') if os.path.isfile(arg) else arg
     try:
         data = json.loads(text)
@@ -202,10 +224,12 @@ def _nearest_index(rgb, pal):
     return d.argmin(axis=-1)
 
 
-def pixelize(rgb, w, h, pal, bg):
-    """rgb [H,W,3] uint8 -> RGBA image w x h. Each cell = the most common colour of its block."""
+def pixelize(rgb, w, h, pal, bg, transparent=None):
+    """rgb [H,W,3] uint8 -> RGBA image w x h. Each cell = the most common colour of its block.
+    transparent: bool [H,W] — these pixels are background whatever their colour, and bg is not used (a frame that
+    already has transparency: its sprite may hold the colour that would otherwise be the key)."""
     H, W = rgb.shape[:2]
-    back = bg_mask(rgb, bg)
+    back = bg_mask(rgb, bg) if transparent is None else transparent
     if pal:
         idx = _nearest_index(rgb, pal)
         table = np.array(pal, dtype=np.uint8)
@@ -259,6 +283,67 @@ def extra_colors(rgb, pal, n, bg, min_dist=60, min_share=0.005):
         if len(out) == n:
             break
     return out
+
+
+def enlarge(src, out, scale):
+    """dot picture -> scale x, nearest neighbour, transparency kept"""
+    if scale < 2:
+        raise InputError('--scale must be a whole number of 2 or more')
+    try:
+        im = Image.open(src).convert('RGBA')
+    except (OSError, ValueError) as e:
+        raise InputError(f'{src}: {e}')
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.resize((im.width * scale, im.height * scale), Image.Resampling.NEAREST).save(out)
+    return im.width * scale, im.height * scale
+
+
+def frames_to_grid(paths, out_dir, prefix, scale, pal, foot_row=None, same_shift=False, alpha_min=128):
+    """every frame (RGBA, drawn at scale x the dot grid) -> <out_dir>/<prefix>_NN.png on the dot grid. Returns the report rows."""
+    if scale < 2:
+        raise InputError('--scale must be a whole number of 2 or more')
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows, fixed, size = [], None, None
+    for i, path in enumerate(paths):
+        try:
+            a = np.asarray(Image.open(path).convert('RGBA'))
+        except (OSError, ValueError) as e:
+            raise InputError(f'{path}: {e}')
+        H, W = a.shape[:2]
+        if W % scale or H % scale:
+            raise InputError(f'{path}: {W}x{H} is not a whole multiple of --scale {scale} (never round: fix the output canvas)')
+        if size not in (None, (W, H)):
+            raise InputError(f'{path}: {W}x{H}, the frames before it are {size[0]}x{size[1]} (one clip, one canvas)')
+        size = (W, H)
+        w, h = W // scale, H // scale
+        dot = np.array(pixelize(a[..., :3], w, h, pal, None, transparent=a[..., 3] < alpha_min))
+        solid = np.nonzero(dot[..., 3].max(axis=1) > 0)[0]
+        if not len(solid):
+            raise InputError(f'{path}: the frame is empty')
+        dy, lost = 0, 0
+        if foot_row is not None:
+            if not 0 <= foot_row < h:
+                raise InputError(f'--foot-row {foot_row} is outside the {w}x{h} dot canvas')
+            dy = foot_row - int(solid.max())
+            if same_shift:
+                fixed = dy if fixed is None else fixed
+                dy = fixed
+            if dy:
+                moved = np.zeros_like(dot)
+                if dy > 0:
+                    moved[dy:] = dot[:-dy]
+                else:
+                    moved[:dy] = dot[-dy:]
+                lost = int((dot[..., 3] > 0).sum() - (moved[..., 3] > 0).sum())
+                dot = moved
+        out = out_dir / f'{prefix}_{i:02d}.png'
+        Image.fromarray(dot, 'RGBA').save(out)
+        ys, xs = np.nonzero(dot[..., 3])
+        rows.append({'src': str(path), 'out': str(out), 'size': [w, h], 'dy': dy, 'lost_px': lost,
+                     'bbox': [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())] if len(xs) else None,
+                     'colors': int(len({tuple(c) for c in dot[dot[..., 3] > 0][:, :3]}))})
+    return rows
 
 
 def load_rgb(path):
@@ -350,6 +435,60 @@ def selftest():
     case('one --size auto with a palette file writes a 20x28 sprite', rc == 0 and Image.open(td / 'o.png').size == (20, 28))
     case('all-background picture is an input problem (exit 2)',
          (Image.new('RGB', (8, 8), bg).save(td / 'e.png') or main(['one', str(td / 'e.png'), '--out', str(td / 'x.png'), '--size', '4x4'])) == 2)
+    # ---- the dot route of video frames: enlarge, then bring processed frames back to the grid ----
+    dot_pal = [(26, 18, 8), (158, 142, 126), (255, 0, 255), (200, 40, 40)]
+    dot = np.zeros((16, 12, 4), dtype=np.uint8)
+    dot[2:16, 3:9] = (*dot_pal[1], 255)
+    dot[2:16, 3] = dot[2:16, 8] = dot[2, 3:9] = (*dot_pal[0], 255)
+    dot[6:8, 4:8] = (*dot_pal[2], 255)                 # the sprite uses magenta, the usual key colour
+    dot[10, 5] = (*dot_pal[3], 255)                    # a one-cell detail
+    Image.fromarray(dot, 'RGBA').save(td / 'dot.png')
+    case('up --scale 8 writes an 8x picture', main(['up', str(td / 'dot.png'), '--out', str(td / 'up.png'), '--scale', '8']) == 0
+         and Image.open(td / 'up.png').size == (96, 128))
+    pal_file = td / 'dotpal.json'
+    pal_file.write_text(json.dumps([to_hex(c) for c in dot_pal]))
+    rc = main(['frames', str(td / 'up.png'), '--out', str(td / 'back'), '--prefix', 'f', '--scale', '8', '--palette', str(pal_file)])
+    back = np.asarray(Image.open(td / 'back/f_00.png')) if rc == 0 else None
+    case('frames --scale 8 of an untouched up --scale 8 is the dot picture itself (magenta paint kept, canvas kept)',
+         back is not None and back.shape == dot.shape and (back == dot).all())
+    big = np.asarray(Image.open(td / 'up.png')).copy()
+    rng = np.random.default_rng(3)
+    for by in range(2, 16):                            # video-style damage: a stray dark pixel on the sampling corner of every block
+        for bx in range(3, 9):
+            big[by * 8, bx * 8, :3] = (0, 0, 0)
+    noise = rng.integers(-5, 6, size=big.shape[:2] + (3,))
+    big[..., :3] = np.clip(big[..., :3].astype(int) + noise * (big[..., 3:] > 0), 0, 255)
+    edge = big.copy()
+    edge[16:128, 20:24, 3] = 100                       # a soft (half-transparent) rim, 4px into the outline column
+    Image.fromarray(edge, 'RGBA').save(td / 'noisy.png')
+    rc = main(['frames', str(td / 'noisy.png'), '--out', str(td / 'back2'), '--prefix', 'f', '--scale', '8', '--palette', str(pal_file)])
+    back2 = np.asarray(Image.open(td / 'back2/f_00.png')) if rc == 0 else None
+    case('noise, a stray pixel per block and a soft rim still come back as the dot picture', back2 is not None and (back2 == dot).all())
+    naive = edge[::8, ::8]                             # one sample per block (what a point-sampled reduction reads)
+    near = np.array([[dot_pal[int(_nearest_index(np.array(c[:3]), dot_pal))] for c in row] for row in naive[8:12, 4:8]])
+    case('counterexample: a point-sampled reduction of the same frame takes the stray pixels',
+         not (near == dot[8:12, 4:8, :3]).all())
+    case('counterexample: a canvas that the scale does not divide is refused (exit 2), nothing is rounded',
+         main(['frames', str(td / 'up.png'), '--out', str(td / 'back3'), '--prefix', 'f', '--scale', '7']) == 2
+         and not (td / 'back3/f_00.png').exists())
+    lifted = np.zeros_like(big)
+    lifted[:-16] = big[16:]                            # the same frame 2 dot rows up (a body bob / a jump)
+    Image.fromarray(lifted, 'RGBA').save(td / 'lift.png')
+    Image.fromarray(big, 'RGBA').save(td / 'big.png')
+    rows = frames_to_grid([td / 'big.png', td / 'lift.png'], td / 'foot', 'f', 8, dot_pal, foot_row=15)
+    foot = [int(np.nonzero(np.asarray(Image.open(r['out']))[..., 3].max(axis=1))[0].max()) for r in rows]
+    case('--foot-row 15 puts the feet of every frame on row 15', foot == [15, 15] and [r['dy'] for r in rows] == [0, 2])
+    rows = frames_to_grid([td / 'big.png', td / 'lift.png'], td / 'same', 'f', 8, dot_pal, foot_row=15, same_shift=True)
+    foot = [int(np.nonzero(np.asarray(Image.open(r['out']))[..., 3].max(axis=1))[0].max()) for r in rows]
+    case('--same-shift keeps the lift of the second frame (a jump is not flattened)', foot == [15, 13])
+    case('counterexample: a shift that pushes pixels off the canvas is counted and exits 1',
+         main(['frames', str(td / 'big.png'), '--out', str(td / 'lost'), '--prefix', 'f', '--scale', '8', '--foot-row', '5']) == 1
+         and frames_to_grid([td / 'big.png'], td / 'lost2', 'f', 8, dot_pal, foot_row=5)[0]['lost_px'] > 0)
+    (td / 'spec.md').write_text('# spec\n\n### 3.5 색\n\n```json 2d-palette\n' + json.dumps([to_hex(c) for c in dot_pal]) + '\n```\n\n### 3.6\n', encoding='utf-8')
+    case('--palette <art spec .md> reads its 2d-palette block', load_palette(str(td / 'spec.md')) == dot_pal)
+    (td / 'nopal.md').write_text('### 3.5 색\n\n팔레트 없음\n', encoding='utf-8')
+    case('counterexample: a spec without a palette block is an input problem (exit 2)',
+         main(['frames', str(td / 'up.png'), '--out', str(td / 'back4'), '--prefix', 'f', '--scale', '8', '--palette', str(td / 'nopal.md')]) == 2)
     bad = cases.count(False)
     print(f"pixelize selftest {'PASS' if not bad else 'FAIL'}: {len(cases)} cases, {bad} failed")
     return 1 if bad else 0
@@ -373,10 +512,41 @@ def main(argv=None):
     for p in (g, o, c):
         p.add_argument('--bg', default='#ff00ff')
         p.add_argument('--bg-tol', type=int, default=60)
+    u = sub.add_parser('up')
+    u.add_argument('image')
+    u.add_argument('--out', required=True)
+    u.add_argument('--scale', type=int, required=True)
+    f = sub.add_parser('frames')
+    f.add_argument('images', nargs='+')
+    f.add_argument('--out', required=True)
+    f.add_argument('--prefix', required=True)
+    f.add_argument('--scale', type=int, required=True)
+    f.add_argument('--palette')
+    f.add_argument('--foot-row', type=int)
+    f.add_argument('--same-shift', action='store_true')
+    f.add_argument('--alpha-min', type=int, default=128)
     sub.add_parser('selftest')
     a = ap.parse_args(argv)
     if a.cmd == 'selftest':
         return selftest()
+    if a.cmd in ('up', 'frames'):
+        try:
+            if a.cmd == 'up':
+                w, h = enlarge(a.image, a.out, a.scale)
+                print(f'{a.out} ({w}x{h}, nearest x{a.scale})')
+                return 0
+            if a.same_shift and a.foot_row is None:
+                raise InputError('--same-shift needs --foot-row')
+            rows = frames_to_grid(a.images, a.out, a.prefix, a.scale, load_palette(a.palette), a.foot_row, a.same_shift, a.alpha_min)
+            for r in rows:
+                print(json.dumps(r, ensure_ascii=False))
+            lost = sum(r['lost_px'] for r in rows)
+            if lost:
+                print(f'LOST {lost} px pushed off the canvas by --foot-row: widen the canvas or use another row')
+            return 1 if lost else 0
+        except InputError as e:
+            print(f'INPUT: {e}')
+            return 2
     global BG_TOL
     BG_TOL = a.bg_tol
     try:

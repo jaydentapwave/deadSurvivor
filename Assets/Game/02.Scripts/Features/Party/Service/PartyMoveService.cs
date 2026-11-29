@@ -8,11 +8,8 @@ public class PartyMoveService
     private readonly PartyMoveModel _partyMoveModel;
     private readonly FormationService _formationService;
     private readonly MoveRulesData _moveRules;
-    // 들판 마름모 |x| + |y| ≤ 반대각선(바닥 단위). 들판은 원점 가운데 fieldCells칸, 칸 폭 1유닛(Const.PixelsPerUnit)
-    private readonly float _fieldHalfDiagonal;
-
-    // 중심이 움직일 수 있는 마름모(들판 − 보이는 영역). 보이는 영역을 받기 전에는 들판 전체
-    private float _centerLimit;
+    // 원정대 중심이 다닐 수 있는 마름모의 반대각선(바닥 단위).
+    public float CenterLimit { get; internal set; }
 
     public PartyMoveService(PartyModel partyModel, PartyMoveModel partyMoveModel, FormationService formationService,
         MoveRulesData moveRules, RunRulesData runRules, ViewRulesData viewRules)
@@ -22,18 +19,7 @@ public class PartyMoveService
         _partyMoveModel = partyMoveModel;
         _formationService = formationService;
         _moveRules = moveRules;
-        _fieldHalfDiagonal = runRules.FieldCells / (2f * runRules.UnitScale);
-        _centerLimit = _fieldHalfDiagonal;
-    }
-
-    // 카메라가 보는 바닥 영역의 반 크기(바닥 단위). 들판 밖이 보이지 않게 중심의 이동 범위를 줄인다
-    public void SetViewHalfExtent(Vector2 floorHalfExtent)
-    {
-        _centerLimit = _fieldHalfDiagonal - floorHalfExtent.x - floorHalfExtent.y;
-        if (_centerLimit <= 0f)
-        {
-            GameLogger.LogWarning($"[PartyMoveService] View {floorHalfExtent} is larger than field {_fieldHalfDiagonal}; party stays at center");
-        }
+        CenterLimit = Mathf.Min(moveRules.ArenaHalfDiagonal, runRules.FieldCells * .5f) / runRules.UnitScale;
     }
 
     // 화면 기준 이동 명령(x 오른쪽, y 위). 길이 1로 자른다
@@ -66,7 +52,7 @@ public class PartyMoveService
         }
     }
 
-    public Vector2 ClampCenter(Vector2 center) => PartyMoveMath.ClampToDiamond(center, _centerLimit);
+    public Vector2 ClampCenter(Vector2 center) => PartyMoveMath.ClampToDiamond(center, CenterLimit);
 
     // 한 걸음(A절 1~4): 중심 이동 → 들판 마름모 안으로 → 살아 있는 대원이 자리 쪽으로 다가감. 쓰러진 대원은 그대로
     public void Step(float deltaSeconds)

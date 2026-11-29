@@ -103,12 +103,13 @@ Codex·Claude 등 어느 에이전트를 쓰든 이 절이 원본이다. 에이�
 Before implementation, at a new session, and whenever the task changes from analysis to design,
 Unity or server work, run from this project root:
 
-`python3 .ai/studio-kit/project-doctor.py --root . --host codex`
+`python3 .ai/studio-kit/project-doctor.py --root . --host codex --summary`
 
 Add `--require unity-client.implement`, `--require server.implement` or `--require design.write`
 for the next stage, even if its directory has not been created yet. This read-only check needs
 only python3 (its YAML and schema libraries are bundled in .ai/studio-kit/lib).
 Exit 1 means setup is incomplete; exit 2 means the audit could not run. Neither is a pass.
+`reminder unfilled blank` lines list template blanks nobody filled in; fill them or ask the user once.
 Resolve setup gaps before implementation, preserving existing rules and architecture.
 Use director-run for multi-stage feature work; keep stage state and handoffs even when executing
 manually. Do not claim a skill, hook, review or runtime check ran based on installed files alone.

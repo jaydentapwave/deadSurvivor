@@ -5,14 +5,24 @@
   sheet.py grid  <out.png> <picture>... [--frames | --tiles | --props | --candidates] [--size 256] [--unverified "<reason>"]
                  [--against <reference crop>...] [--numbered]
   sheet.py anim  <out.gif|out.png> <frame>... [--fps 12] [--size 256] [--label "<text>"] [--unverified "<reason>"]
+  sheet.py decode <anim.gif|anim.png> --out <dir> [--frames N]
   sheet.py selftest
 
 pairs: the reference first, then each candidate resized to the reference canvas, all drawn at the same pixel size
 (--size = the game picture height in pixels, default: the reference's own height), each with its judgement table.
 A candidate gets on the sheet only if its measure.py compare record (work_dir/measure/<sha256>.compare.json) is PASS and
 still fresh — the spec is approved now and unchanged, the identity and its reference are the ones measured against.
-grid --frames (one animation frame set): also the frames.py jitter record of exactly these frames must be PASS and fresh. Others are left out with the reason;
-exit 1 if any was left out (the sheet still holds the rest), exit 1 without a sheet if none is left.
+grid --frames (one animation frame set): the set is judged the way its frames were made (2d-animation 3). The method
+  comes from the origin record the producing tool wrote for each frame's content, not from the caller:
+    no origin record (cut-out, anything else)  every frame compare PASS + the frames.py jitter record of exactly these frames
+    "video" (2d-art-aether process)             every frame compare PASS + exposed.py PASS against the identity reference;
+                                                no jitter (it counts a changed pose as a defect: always FAIL there)
+    "video-dot" (2d-art-aether dot_retouch bake) every frame compare PASS + jitter of the set + the dot_retouch.py verify
+                                                record of exactly these frames with all five checks PASS
+  A set whose frames name different methods, or some none, is judged by the default. A frame edited after it was made
+  is new content without an origin record: default again. Every record must be PASS and fresh. Others are left out
+  with the reason; exit 1 if any was left out (the sheet still holds the rest), exit 1 without a sheet if none is left.
+  A single "video" frame (pairs, grid without --frames) needs its exposed record too.
 --unverified "<reason>": include unmeasured or failing pictures anyway (explaining a failure, comparing attempts): the
 sheet gets a red UNVERIFIED band with the reason on top and on every such cell. There is no way to make an unmarked
 sheet of unverified pictures. The --ref picture itself is not judged.
@@ -33,14 +43,19 @@ grid --numbered labels every picture #1, #2... by its position on the command li
   Put EVERY candidate so far on it, not just the newest: the user picks by number and can go back (source case: nine
   rounds shown one at a time, then the user returned to the third).
 Any kind: a picture whose matte.py fringe record is FAIL (key colour left on its rim) is left out until it is fixed.
-anim (animation preview, GIF or — with a .png/.apng name — APNG): the same gate as grid --frames (every frame compare PASS,
-  the jitter record of exactly these frames PASS; --unverified "<reason>" puts the red band on every frame instead). Every
+anim (animation preview, GIF or — with a .png/.apng name — APNG): the same gate as grid --frames (the records of the
+  set's method; --unverified "<reason>" puts the red band on every frame instead). Every
   frame carries the header "애니메이션 미리보기 — 게임 화면 아님", the frame number and the real frame rate. A GIF gets ONE
   palette for all frames, and its delay is whole 1/100 s: --fps 18 cannot be stored (55.6 ms), the nearest delay is used
   and the real rate is printed and drawn. After writing, the file is opened again and decoded: the frame count, the
   delays and every decoded frame must match what was drawn, else the file is removed and the exit is 1 — a preview that
   does not decode to the frames is never left to be sent.
-  Exit: 0 written and decoded back / 1 gate or decode check failed / 2 input problem."""
+  Exit: 0 written and decoded back / 1 gate or decode check failed / 2 input problem.
+decode (the finished playback file -> one PNG per frame, for the eyes): motion is judged on the frames a viewer will
+  decode, opened one by one in order (2d-animation 3). Writes <dir>/NN.png and <dir>/decode.json (frame count, each
+  delay and SHA256, the file's SHA256, "visual_review": "NOT_RUN"). --frames N: another count is exit 1; frames with
+  different delays are exit 1 too (a clip plays at one rate). It checks the file, not the motion — whoever opens the
+  frames writes down, per frame, which leg is forward, the arms, the held item, the face. No gate, no project config needed."""
 import argparse
 import sys
 import tempfile
@@ -56,26 +71,89 @@ PAD, LINE = 12, 18
 RED, GREEN, GREY, AMBER = (200, 30, 40), (30, 140, 60), (90, 90, 90), (190, 120, 0)
 
 
-def gate(kit, path, set_kind=None):
+# How a frame was made decides which records judge it (2d-animation 3). The method comes from an origin record that the
+# producing tool wrote for that exact file content — never from a flag of the caller, so naming another method cannot
+# buy a looser set of checks. No origin record = the default (cut-out and anything else): the strictest set.
+METHODS = {
+    None: {'name': '기본(조각 등)', 'frame': (), 'set': ('jitter',)},
+    'video': {'name': '영상 프레임(큰 그림)', 'frame': ('exposed',), 'set': ()},          # jitter counts pose changes as defects
+    'video-dot': {'name': '도트 영상 프레임', 'frame': (), 'set': ('jitter', 'dotcheck')},  # dot_retouch.py verify, all five checks
+}
+MISSING = {'compare': 'no compare record (measure.py compare)', 'jitter': 'no jitter record for this frame set (frames.py jitter)',
+           'exposed': 'no exposed record (exposed.py check --ref <identity reference>)',
+           'dotcheck': 'no dot verify record for this frame set (dot_retouch.py verify)'}
+
+
+def origin(kit, path):
+    """the method in the picture's origin record (written by the tool that made it), or None"""
+    r = K.read_records(kit, K.sha256(path)).get('origin')
+    m = r.get('method') if r else None
+    return m if m in METHODS else None
+
+
+def set_method(kit, pics):
+    """the method of a frame set: the one every frame's origin record names; mixed or none = default (None)"""
+    found = {origin(kit, p) for p in pics}
+    return found.pop() if len(found) == 1 else None
+
+
+def composition(method):
+    """what a frame set of this method needs, in words (printed and on the sheet)"""
+    m = METHODS[method]
+    return ' + '.join(['compare per frame'] + [f'{k} per frame' for k in m['frame']] + [f'{k} of the set' for k in m['set']])
+
+
+def set_kinds(pics, method):
+    """record kinds a frame set of this method needs: jitter-<key>, dotcheck-<key> over exactly these frames"""
+    import frames
+    key = frames.set_key([K.sha256(p) for p in pics])
+    return [key if k == 'jitter' else key.replace('jitter-', f'{k}-', 1) for k in METHODS[method]['set']]
+
+
+def exposed_stale(kit, r, compare):
+    """None if the exposed record was measured against the identity reference the compare record used, under the
+    approved spec as it is now; else the reason"""
+    try:
+        spec = K.approved_tolerance(kit)[2]
+    except K.KitError as e:
+        return e.code
+    if r.get('spec_sha256') != K.sha256(spec):
+        return 'spec changed since measured'
+    if not compare or not r.get('ref_sha256') or r.get('ref_sha256') != compare.get('ref_sha256'):
+        return 'not measured against the identity reference (exposed.py check --ref <its reference>)'
+    return None
+
+
+def gate(kit, path, set_kinds=()):
     """(ok, reason, item lines) for one picture. Needs a compare record that is PASS and still fresh (approved spec,
-    identity and reference unchanged since). set_kind (grid of frames): if the picture has any frame-set record, the
-    record of exactly this set must be PASS and fresh too."""
+    identity and reference unchanged since), plus what the picture's method adds per frame (video: exposed PASS).
+    set_kinds (a frame set: grid --frames, anim): the records of exactly this set that its method needs, PASS and fresh."""
     recs = K.read_records(kit, K.sha256(path))
-    needed = ['compare'] + ([set_kind] if set_kind else [])      # --frames: this exact set must have been judged
+    method = origin(kit, path)
+    needed = ['compare', *METHODS[method]['frame'], *set_kinds]
     lines, why = [], []
+    if method:
+        lines.append((f"origin: {method} ({METHODS[method]['name']})", GREY))
     for kind in needed:
+        base = kind.split('-')[0]
         r = recs.get(kind)
         if not r:
-            why.append(f'no {"compare" if kind == "compare" else "jitter record for this frame set"}')
+            why.append(MISSING[base])
             continue
-        stale = K.stale_reason(kit, r)
+        stale = exposed_stale(kit, r, recs.get('compare')) if base == 'exposed' else K.stale_reason(kit, r)
         v = r.get('verdict')
         if v != 'PASS' or stale:
-            why.append(f'{kind.split("-")[0]} {v}' + (f' ({stale})' if stale else ''))
-        cond = (f" changed={','.join(r.get('changed') or []) or '-'}" + (' pose' if r.get('pose') else '') + (f" box={r['changed_box']}" if r.get('changed_box') else '')
-                + f" edit={r.get('edit')}") if kind == 'compare' else \
-            f" moving={','.join(r.get('moving') or []) or '-'} frames={len(r.get('set') or [])}"
-        lines.append((f"{kind.split('-')[0]}: {v}{cond}" + (f' STALE {stale}' if stale else ''), GREEN if v == 'PASS' and not stale else RED))
+            why.append(f'{base} {v}' + (f' ({stale})' if stale else ''))
+        if base == 'compare':
+            cond = (f" changed={','.join(r.get('changed') or []) or '-'}" + (' pose' if r.get('pose') else '')
+                    + (f" box={r['changed_box']}" if r.get('changed_box') else '') + f" edit={r.get('edit')}")
+        elif base == 'exposed':
+            cond = f" ratio={r.get('ratio')} run={r.get('run_px')}px" + (f" allow={r.get('allow')}" if r.get('allow') else '')
+        elif base == 'dotcheck':
+            cond = ' ' + ' '.join(f'{n}={s}' for n, s in (r.get('checks') or {}).items())
+        else:
+            cond = f" moving={','.join(r.get('moving') or []) or '-'} frames={len(r.get('set') or [])}"
+        lines.append((f"{base}: {v}{cond}" + (f' STALE {stale}' if stale else ''), GREEN if v == 'PASS' and not stale else RED))
         for i in r.get('items', []):
             val = i['value']
             ref = f" (ref {i['ref']})" if i.get('ref') not in (None, 0, 0.0) else ''
@@ -172,10 +250,12 @@ def render(out, cells, size, unverified, title, notice=None):
 
 def build(kit, out, pics, ref=None, size=None, unverified=None, quiet=False, frame_set=False, kind=None, against=None, numbered=False):
     canvas = Image.open(ref).size if ref else None
-    set_kind = None
+    kinds, method = (), None
     if frame_set:
-        import frames
-        set_kind = frames.set_key([K.sha256(p) for p in pics])
+        method = set_method(kit, pics)
+        kinds = set_kinds(pics, method)
+        if not quiet:
+            print(f'SET_METHOD {method or "default"} ({METHODS[method]["name"]}): ' + composition(method))
     size = size or (canvas[1] if canvas else 256)
     cells, left = [], []
     if ref:
@@ -186,7 +266,7 @@ def build(kit, out, pics, ref=None, size=None, unverified=None, quiet=False, fra
                       'lines': [('reference, same height (not judged)', GREY)], 'unverified': False})
     for n, p in enumerate(pics, 1):
         ok, why, lines = (gate_tile(kit, p) if kind == 'tiles' else gate_prop(kit, p) if kind == 'props'
-                          else gate_candidate(kit, p) if kind == 'candidates' else gate(kit, p, set_kind))
+                          else gate_candidate(kit, p) if kind == 'candidates' else gate(kit, p, kinds))
         fringe = fringe_block(kit, p)
         if fringe:
             ok, why, lines = False, ('not PASS: ' + fringe if ok else f'{why}; {fringe}'), lines + [(fringe, RED)]
@@ -209,6 +289,8 @@ def build(kit, out, pics, ref=None, size=None, unverified=None, quiet=False, fra
     title = f"{len(judged)} picture(s) at {size}px" + (f", reference {Path(ref).name}" if ref else '')
     if kind == 'tiles':
         title += ' — tiles: seam check only (tileprev.py). 이음 시트와 게임 화면에서 판정'
+    if frame_set:
+        title += f' — frame set: {METHODS[method]["name"]} ({composition(method)})'
     render(out, cells, size, unverified if any(c['unverified'] for c in cells) else None, title, notice)
     if not quiet:
         print(f'SHEET {out} ({len(judged)} shown, {len(left)} left out)')
@@ -289,8 +371,41 @@ def decode_check(path, frames, ms):
                 f'pixels far off {worst_far:.2%} (max {DECODE_FAR_SHARE:.0%})' + (f', {wrong_ms} frames with another delay' if wrong_ms else ''))
 
 
+def decode(path, out_dir, expect=None, quiet=False):
+    """playback file -> out_dir/NN.png + decode.json. Returns the exit code."""
+    import json
+    from PIL import ImageSequence
+    path, out_dir = Path(path), Path(out_dir)
+    try:
+        im = Image.open(path)
+        frames = [(fr.convert('RGBA'), fr.info.get('duration')) for fr in ImageSequence.Iterator(im)]
+    except (OSError, ValueError, EOFError) as e:
+        raise K.KitError('BAD_IMAGE', f'{path}: {e}')
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for i, (fr, ms) in enumerate(frames):
+        f = out_dir / f'{i:02d}.png'
+        fr.save(f)
+        rows.append({'frame': i, 'file': f.name, 'duration_ms': ms, 'sha256': K.sha256(f)})
+    delays = sorted({r['duration_ms'] for r in rows}, key=str)
+    problems = []
+    if expect is not None and len(rows) != expect:
+        problems.append(f'{len(rows)} frames, expected {expect}')
+    if len(rows) > 1 and len(delays) != 1:
+        problems.append(f'frames have different delays {delays}')
+    ms = delays[0] if len(delays) == 1 else None
+    report = {'file': str(path), 'sha256': K.sha256(path), 'frame_count': len(rows), 'duration_ms': ms,
+              'fps': round(1000 / ms, 2) if ms else None, 'decode': 'FAIL' if problems else 'PASS', 'problems': problems,
+              'visual_review': 'NOT_RUN (open every decoded frame in order and write down what moves)', 'frames': rows}
+    (out_dir / 'decode.json').write_text(json.dumps(report, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    if not quiet:
+        print(f"{'DECODE_FAIL' if problems else 'DECODED'} {path} -> {out_dir} ({len(rows)} frames"
+              + (f', {ms} ms = {1000 / ms:.2f} fps' if ms else '') + ')' + (': ' + '; '.join(problems) if problems else '')
+              + ' — the motion is not judged here: open the frames in order')
+    return 1 if problems else 0
+
+
 def anim(kit, out, pics, fps=12.0, size=None, label='', unverified=None, quiet=False):
-    import frames as F
     if len(pics) < 2:
         raise K.KitError('TOO_FEW_FRAMES', 'anim needs 2 or more frames')
     if not 1 <= fps <= 50:
@@ -298,10 +413,13 @@ def anim(kit, out, pics, fps=12.0, size=None, label='', unverified=None, quiet=F
     gif = Path(out).suffix.lower() not in ('.png', '.apng')
     if gif and Path(out).suffix.lower() != '.gif':
         raise K.KitError('BAD_OUT', f'{out}: name the preview .gif, or .png/.apng for APNG')
-    set_kind = F.set_key([K.sha256(p) for p in pics])
+    method = set_method(kit, pics)
+    kinds = set_kinds(pics, method)
+    if not quiet:
+        print(f'SET_METHOD {method or "default"} ({METHODS[method]["name"]}): ' + composition(method))
     flags, left = [], []
     for p in pics:
-        ok, why, _ = gate(kit, p, set_kind)
+        ok, why, _ = gate(kit, p, kinds)
         fringe = fringe_block(kit, p)
         if fringe:
             ok, why = False, fringe
@@ -311,8 +429,8 @@ def anim(kit, out, pics, fps=12.0, size=None, label='', unverified=None, quiet=F
     if left and not unverified:
         for p, why in left:
             print(f'LEFT_OUT {Path(p).name}: {why}')
-        print('NO_ANIM an animation with frames missing is another animation -> fix and re-measure (measure.py compare, '
-              'frames.py jitter on exactly these frames), or --unverified "<reason>"')
+        print(f'NO_ANIM an animation with frames missing is another animation -> fix and re-measure ({composition(method)}), '
+              'or --unverified "<reason>"')
         return 1
     ms = max(20, round(100 / fps) * 10) if gif else max(1, round(1000 / fps))     # GIF delay is whole 1/100 s; under 20 ms viewers slow it down
     real = 1000 / ms
@@ -460,6 +578,90 @@ def selftest():
     a4 = td / 'a4.png'
     case('anim to .png: APNG, 2 frames, exact delay', anim(kit, a4, [good, good2], fps=18, quiet=True) == 0
          and getattr(Image.open(a4), 'n_frames', 1) == 2 and abs(Image.open(a4).info.get('duration', 0) - 56) <= 1)
+    # frame sets by method: the origin record a producing tool wrote for each frame decides what judges the set
+    import os
+    import exposed as X
+
+    def mark(paths, method):
+        for pth in paths:
+            K.write_record(kit, {'schema': K.MEASURE_SCHEMA, 'kind': 'origin', 'sha256': K.sha256(pth), 'image': str(pth),
+                                 'method': method, 'tool': 'selftest'})
+
+    def expose(paths, against):
+        saved = os.environ.get('KIT2D_CONFIG')
+        os.environ['KIT2D_CONFIG'] = str(root / '.ai/2d-art/config.json')
+        try:
+            return X.check([str(pth) for pth in paths], ref=str(against), quiet=True)
+        finally:
+            os.environ.pop('KIT2D_CONFIG', None) if saved is None else os.environ.__setitem__('KIT2D_CONFIG', saved)
+    vid = [td / f'vid{i}.png' for i in range(3)]
+    for i, pth in enumerate(vid):
+        M._figure(shift=(0, -6 * i - 2)).save(pth)
+    M.compare(kit, 'hero', vid, edit=False, quiet=True)
+    case('setup: the video frames compare PASS and exposed PASS against the identity reference',
+         all(K.read_record(kit, K.sha256(pth))['verdict'] == 'PASS' for pth in vid) and expose(vid, ref) == 0)
+    case('counterexample: no origin record (a cut-out set) with compare + exposed PASS but no jitter: out — the default needs jitter',
+         build(kit, td / 'v0.png', vid, frame_set=True, quiet=True) == 1 and anim(kit, td / 'v0.gif', vid, quiet=True) == 1)
+    mark(vid, 'video')
+    case('video origin: compare + exposed PASS, no jitter record: grid --frames shown', build(kit, td / 'v1.png', vid, frame_set=True, quiet=True) == 0)
+    case('video origin: anim written without jitter', anim(kit, td / 'v1.gif', vid, quiet=True) == 0 and (td / 'v1.gif').is_file())
+    (kit.measure_dir / f'{K.sha256(vid[1])}.exposed.json').unlink()
+    ok, why, _ = gate(kit, vid[1], set_kinds(vid, 'video'))
+    case('counterexample: one video frame without its exposed record: out (grid, anim, a single frame)', not ok and 'no exposed record' in why
+         and build(kit, td / 'v2.png', vid, frame_set=True, quiet=True) == 1 and anim(kit, td / 'v2.gif', vid, quiet=True) == 1
+         and build(kit, td / 'v2s.png', [vid[1]], quiet=True) == 1)
+    expose([vid[1]], good)
+    ok, why, _ = gate(kit, vid[1])
+    case('counterexample: exposed measured against another picture than the identity reference: out', not ok and 'identity reference' in why)
+    expose([vid[1]], ref)
+    blob = td / 'vidblob.png'
+    M._figure(shift=(0, -4), blob=True).save(blob)
+    M.compare(kit, 'hero', [blob], edit=False, quiet=True)
+    expose([blob], ref)
+    mark([blob], 'video')
+    ok, why, _ = gate(kit, blob, set_kinds(vid[:2] + [blob], 'video'))
+    case('counterexample: a video frame with an unlined patch (exposed FAIL): out', not ok and 'exposed FAIL' in why
+         and build(kit, td / 'v3.png', vid[:2] + [blob], frame_set=True, quiet=True) == 1)
+    a4u = td / 'v4u.gif'
+    rc = anim(kit, a4u, vid[:2] + [blob], unverified='showing the exposed patch', quiet=True)
+    px = np.asarray(Image.open(a4u).convert('RGB')) if a4u.is_file() else None
+    case('--unverified on that failing video set: written with the red band, as before', rc == 0 and px is not None
+         and (px.reshape(-1, 3) == RED).all(axis=1).sum() > 200)
+    case('counterexample: a video set mixed with a frame of no origin (good) and no jitter: out (mixed = default)',
+         expose([good], ref) == 0 and build(kit, td / 'v5.png', vid[:2] + [good], frame_set=True, quiet=True) == 1)
+    edited = td / 'vid2_edit.png'
+    a = np.asarray(Image.open(vid[2])).copy()
+    a[640, 600] = (249, 250, 250, 255)                                  # one body pixel, a shade off: still measures PASS
+    Image.fromarray(a).save(edited)
+    M.compare(kit, 'hero', [edited], edit=False, quiet=True)
+    expose([edited], ref)
+    case('counterexample: a video frame edited afterwards (compare + exposed PASS) has no origin record: the set falls back to the default (jitter needed)',
+         gate(kit, edited)[0] and set_method(kit, vid[:2] + [edited]) is None
+         and build(kit, td / 'v6.png', vid[:2] + [edited], frame_set=True, quiet=True) == 1)
+    # dot route: compare + jitter + the dot_retouch.py verify record of exactly these frames, all five checks PASS
+    dots = [td / f'dot{i}.png' for i in range(2)]
+    M._figure(shift=(0, -3)).save(dots[0])
+    M._figure(shift=(0, -9)).save(dots[1])
+    M.compare(kit, 'hero', dots, edit=False, quiet=True)
+    F.jitter(kit, 'hero', dots, quiet=True)
+    mark(dots, 'video-dot')
+    case('counterexample: dot origin, compare + jitter PASS but no verify record: out', build(kit, td / 'd1.png', dots, frame_set=True, quiet=True) == 1)
+
+    def dotcheck(statuses):
+        kind = set_kinds(dots, 'video-dot')[1]
+        for pth in dots:
+            c = K.read_record(kit, K.sha256(pth))
+            K.write_record(kit, {'schema': K.MEASURE_SCHEMA, 'kind': kind, 'sha256': K.sha256(pth), 'image': str(pth),
+                                 'identity': 'hero', 'ref_sha256': c['ref_sha256'], 'identity_sha256': c['identity_sha256'],
+                                 'spec_sha256': c['spec_sha256'], 'set': [K.sha256(q) for q in dots], 'checks': statuses,
+                                 'verdict': 'PASS' if set(statuses.values()) == {'PASS'} else 'NOT_PASS'})
+    five = {'motion': 'PASS', 'holes': 'PASS', 'exposed': 'PASS', 'jitter': 'PASS', 'compare': 'PASS'}
+    dotcheck(dict(five, holes='FAIL'))
+    case('counterexample: dot verify record with holes FAIL (a known fail stays a fail): out', build(kit, td / 'd2.png', dots, frame_set=True, quiet=True) == 1)
+    dotcheck(five)
+    case('dot origin with all five verify checks PASS: shown', build(kit, td / 'd3.png', dots, frame_set=True, quiet=True) == 0)
+    (kit.measure_dir / f"{K.sha256(dots[0])}.{F.set_key([K.sha256(q) for q in dots])}.json").unlink()
+    case('counterexample: dot set without the jitter record of the set: out', build(kit, td / 'd4.png', dots, frame_set=True, quiet=True) == 1)
     # the decode check itself: a file that does not decode to the drawn frames
     drawn = anim_frames([good, good2], 256, 12.5)
     write_anim(td / 'ok.gif', drawn, 80)
@@ -471,6 +673,25 @@ def selftest():
     case('decode check: frames whose colours came out wrong FAIL', not decode_check(td / 'wrong.gif', drawn, 80)[0])
     write_anim(td / 'slow.gif', drawn, 200)
     case('decode check: another delay than asked FAILs', not decode_check(td / 'slow.gif', drawn, 80)[0])
+    # decode: the finished file back to one PNG per frame, with a record
+    import json
+    case('decode writes one PNG per frame and a record that says the eyes have not looked yet',
+         decode(td / 'ok.gif', td / 'dec', expect=2, quiet=True) == 0 and (td / 'dec/00.png').is_file() and (td / 'dec/01.png').is_file()
+         and json.loads((td / 'dec/decode.json').read_text())['frame_count'] == 2
+         and json.loads((td / 'dec/decode.json').read_text())['duration_ms'] == 80
+         and json.loads((td / 'dec/decode.json').read_text())['visual_review'].startswith('NOT_RUN'))
+    back = np.asarray(Image.open(td / 'dec/01.png').convert('RGB'), dtype=np.int16)
+    case('the decoded PNG is the frame that was drawn', float(np.abs(back - np.asarray(drawn[1], dtype=np.int16)).mean()) <= DECODE_MEAN)
+    case('counterexample: decode --frames 3 of a 2-frame file exits 1', decode(td / 'ok.gif', td / 'dec2', expect=3, quiet=True) == 1)
+    q = [fr.quantize(colors=64) for fr in drawn + drawn[:1]]
+    q[0].save(td / 'uneven.gif', format='GIF', save_all=True, append_images=q[1:], duration=[80, 200, 80], loop=0)
+    case('counterexample: a file whose frames have different delays exits 1', decode(td / 'uneven.gif', td / 'dec3', quiet=True) == 1)
+    (td / 'broken.gif').write_bytes(b'GIF89a not a gif')
+    try:
+        decode(td / 'broken.gif', td / 'dec4', quiet=True)
+        case('counterexample: a file that is not an animation is an input problem', False)
+    except K.KitError as e:
+        case('counterexample: a file that is not an animation is an input problem', e.code == 'BAD_IMAGE')
     bad_n = cases.count(False)
     print(f"sheet selftest {'PASS' if not bad_n else 'FAIL'}: {len(cases)} cases, {bad_n} failed")
     return 1 if bad_n else 0
@@ -490,7 +711,7 @@ def main():
         s.add_argument('--size', type=int)
         s.add_argument('--unverified')
     sub.add_parser('selftest')
-    g.add_argument('--frames', action='store_true', help='the pictures are one animation frame set: its jitter record must be PASS')
+    g.add_argument('--frames', action='store_true', help='the pictures are one animation frame set: the records of its method (origin record) must be PASS')
     g.add_argument('--tiles', action='store_true', help='path/terrain tiles: each needs a seam record PASS from tileprev.py sheet')
     g.add_argument('--props', action='store_true', help='props/icons with no identity: shown with a NOT MEASURED band')
     g.add_argument('--candidates', action='store_true', help='reference candidates of a new character (no identity yet): grey band')
@@ -503,9 +724,19 @@ def main():
     an.add_argument('--size', type=int)
     an.add_argument('--label', default='')
     an.add_argument('--unverified')
+    de = sub.add_parser('decode')
+    de.add_argument('anim')
+    de.add_argument('--out', type=Path, required=True)
+    de.add_argument('--frames', type=int)
     a = ap.parse_args()
     if a.cmd == 'selftest':
         return selftest()
+    if a.cmd == 'decode':
+        try:
+            return decode(a.anim, a.out, a.frames)
+        except K.KitError as e:
+            print(e)
+            return 2
     if a.unverified is not None and not a.unverified.strip():
         print('UNVERIFIED_NEEDS_REASON --unverified "<why these unmeasured or failing pictures are shown>"')
         return 2

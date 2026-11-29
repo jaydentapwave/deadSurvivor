@@ -69,13 +69,12 @@ public class PartyMoveMathTests
         AssertVector(Vector2.zero, PartyMoveMath.ClampToDiamond(new Vector2(10f, 5f), -50f));
     }
 
-    // 중심은 들판 마름모(R − hw − hh) 밖으로 나가지 않고, 벽에 비스듬히 밀면 벽을 따라 움직인다
+    // 중심은 전투장의 고정 마름모 밖으로 나가지 않고, 비스듬히 밀면 벽을 따라 움직인다.
     [Test]
     public void CenterStaysInsideFieldAndSlidesAlongWall()
     {
         var context = StartRun();
-        var view = context.ReferenceViewHalfExtent;
-        var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale) - view.x - view.y;
+        var limit = context.MoveRules.ArenaHalfDiagonal / context.RunRules.UnitScale;
         Assert.Greater(limit, 0f);
 
         context.PartyMoveService.SetMoveInput(new Vector2(1f, 0f));
@@ -93,18 +92,19 @@ public class PartyMoveMathTests
         Assert.AreEqual(limit, Mathf.Abs(slid.x) + Mathf.Abs(slid.y), 0.01f);
     }
 
-    // 보이는 영역이 들판보다 크면 중심은 가운데에 머문다
     [Test]
-    public void CenterStaysAtFieldCenterWhenViewIsLargerThanField()
+    public void PartyCanWalkPastCameraClamp()
     {
         var context = StartRun();
-        var fieldHalfDiagonal = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-        context.PartyMoveService.SetViewHalfExtent(new Vector2(fieldHalfDiagonal, fieldHalfDiagonal));
-        context.PartyMoveService.SetMoveInput(new Vector2(1f, 0.3f));
+        var formerLimit = 13.31453f / context.RunRules.UnitScale;
+        context.PartyModel.SetCenter(Vector2.right * formerLimit);
+        context.MonsterService.SetViewHalfExtent(context.ReferenceViewHalfExtent, formerLimit);
+        context.PartyMoveService.SetMoveInput(Vector2.right);
 
         StepSeconds(context, 2f);
 
-        AssertVector(Vector2.zero, context.PartyModel.Center);
+        Assert.That(context.PartyModel.Center.x, Is.GreaterThan(formerLimit + context.MoveRules.MoveSpeed));
+        AssertVector(Vector2.right * formerLimit, context.MonsterModel.GetViewCenter(context.PartyModel.Center));
     }
 
     private static TestRunContext StartRun()

@@ -173,10 +173,10 @@ public class HudUiSceneTests
         rect.sizeDelta = new Vector2(width, height);
         try
         {
-            clone.RotateButton.interactable = false;
             clone.CancelButton.interactable = false;
             typeof(UI_PrepView).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(clone, null);
-            Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.RotateButton.GetComponentInChildren<Text>(true).color);
+            Assert.IsFalse(Array.Exists(clone.GetComponentsInChildren<Button>(true), button => button.name == "RotateButton"));
+            Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.CancelButton.GetComponentInChildren<Text>(true).color);
             var bag = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.BagViews[0].transform);
             var stash = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.StashView.transform);
             Assert.GreaterOrEqual(bag.min.y + 0.001f, stash.max.y);

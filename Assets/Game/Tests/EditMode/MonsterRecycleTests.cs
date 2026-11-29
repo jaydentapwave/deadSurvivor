@@ -73,6 +73,23 @@ public class MonsterRecycleTests
     }
 
     [Test]
+    public void VisibleMonsterStaysWhenPartyWalksPastCameraClamp()
+    {
+        var context = new TestRunContext();
+        context.BeginWaveOnly(1, 3);
+        context.MonsterService.SetViewHalfExtent(new Vector2(300f, 300f), 500f);
+        context.PartyModel.SetCenter(new Vector2(1500f, 0f));
+        context.MonsterRecycleService.BeginWave();
+        var monster = context.CreateMonster(1, "slime", new Vector2(300f, 0f));
+        context.MonsterModel.Add(monster);
+        var version = monster.PlacementVersion;
+
+        context.MonsterRecycleService.Tick(context.MonsterRepository.SpawnRules.Recycle.HoldSeconds + .01f);
+
+        Assert.AreEqual(version, monster.PlacementVersion);
+    }
+
+    [Test]
     public void AtMostTwoPerInterval()
     {
         var context = new TestRunContext();

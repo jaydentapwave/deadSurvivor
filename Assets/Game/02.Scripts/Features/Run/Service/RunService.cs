@@ -198,7 +198,35 @@ public class RunService
             return;
         }
 
+        ResetToLobby();
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public bool CanUseTutorialCheats => _runModel.Phase.CurrentValue == RunPhase.Lobby
+        || (_runModel.Phase.CurrentValue is RunPhase.Battle or RunPhase.Prep
+            && _firstExpedition.IsLearningAtCamp(_runModel.Wave.CurrentValue));
+
+    public void RestartForTutorialTesting(int seed, float enemyCountScale, bool isFirstExpedition)
+    {
+        if (!CanUseTutorialCheats)
+        {
+            return;
+        }
+
+        if (_runModel.Phase.CurrentValue != RunPhase.Lobby)
+        {
+            ResetToLobby();
+        }
+
+        _firstExpedition.SetCompletionForTesting(!isFirstExpedition);
+        StartRun(seed, enemyCountScale, isFirstExpedition);
+    }
+#endif
+
+    private void ResetToLobby()
+    {
         _accumulatedSteps = 0d;
+        _firstExpedition.ClearEncounter();
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
         _partyService.ClearParty();

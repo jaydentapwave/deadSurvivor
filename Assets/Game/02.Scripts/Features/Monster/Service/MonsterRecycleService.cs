@@ -47,15 +47,17 @@ public class MonsterRecycleService
     {
         var recycle = _monsterRepository.SpawnRules.Recycle;
         var halfExtent = _monsterModel.ViewHalfExtent;
-        var center = _partyModel.Center;
+        var partyCenter = _partyModel.Center;
+        var viewCenter = _monsterModel.GetViewCenter(partyCenter);
         _monsterModel.RecycleClock = Mathf.Max(0f, _monsterModel.RecycleClock - deltaSeconds);
         _eligibleList.Clear();
         foreach (var monster in _monsterModel.MonsterList)
         {
-            var offset = monster.Position - center;
+            var offset = monster.Position - viewCenter;
             var isOutside = Mathf.Abs(offset.x) > halfExtent.x + recycle.OutsideMargin
                 || Mathf.Abs(offset.y) > halfExtent.y + recycle.OutsideMargin;
-            var isBehind = !_monsterModel.IsPartyMoving || Vector2.Dot(offset, _monsterModel.PartyHeading) < 0f;
+            var isBehind = !_monsterModel.IsPartyMoving
+                || Vector2.Dot(monster.Position - partyCenter, _monsterModel.PartyHeading) < 0f;
             if (!monster.IsAlive || monster.IsWaitingForEncounter || monster.Phase != MonsterPhase.Approach || !isOutside || !isBehind)
             {
                 monster.OutsideSeconds = 0f;
@@ -83,7 +85,7 @@ public class MonsterRecycleService
             var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             var distance = Mathf.Min((halfExtent.x + recycle.PlaceMargin) / Mathf.Max(MinAxis, Mathf.Abs(direction.x)),
                 (halfExtent.y + recycle.PlaceMargin) / Mathf.Max(MinAxis, Mathf.Abs(direction.y)));
-            monster.Position = PartyMoveMath.ClampToDiamond(center + direction * distance, _fieldLimit);
+            monster.Position = _monsterSpawnService.ClampPlacement(viewCenter + direction * distance, viewCenter, _fieldLimit);
             monster.PlacementVersion++;
             monster.OutsideSeconds = 0f;
             monster.AttackClock = Mathf.Max(recycle.MinAttackDelay, monster.AttackClock);

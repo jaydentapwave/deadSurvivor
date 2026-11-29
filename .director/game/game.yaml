@@ -3,7 +3,7 @@ id: 20261115-pack-expedition-2d
 goal: 배낭 원정대 2D(아이소 도트)를 에디터에서 Play를 누르면 로비 → 10웨이브 → 결과 → 다시 시작까지 한 판이 도는 상태로 만든다
 created: 2026-11-15 22:10:00+09:00
 status: playable
-next_action: '2026-11-17 21:52 — 하단 대원 목록 초상 넣음(9e12bb9) → 아트 기준서 3.3 범위 대조 14행 모두 맞음. 사용자 플레이·의견 대기(7절). 미리보기 output/1단-미리보기/final/index.html. 다음 큰 묶음은 1단 범위 9절의 2단(패배 원인 화면·저장·밤 조명·튜토리얼·난이도·휴대폰 빌드) — 플레이 의견 뒤. 비용 상한: cost_usd $516.26'
+next_action: "다음 세션: docs/현재상태.md 맨 위 '다음 세션 시작점 — HD-2D 전환 (2026-11-18 19:0x)'부터. 3D 2부 Codex(PID 8824, 대화 01a1ed92-feee-7aa0-865e-e13e9346423a) 결과 확인 → G20 → PR → 높낮이(설계 PASS) → 6·7·8·9단계"
 direction: docs/game/direction.md
 spec:
   path: docs/game/gdd.md
@@ -385,3 +385,5 @@ notes:
 - '2026-11-17 18:4x 비용 합: 양산 대기열 $29.07(앞에 21.58 → +7.49) → 423.63. insert-fx 리뷰 비용은 끝난 뒤 record-result로 더함. 19시 인수인계 docs/현재상태.md'
 - '2026-11-17 19:0x deadsurvivor-5e가 b89446c를 art worktree에 cherry-pick(391e555), STOP 지우고 양산 대기열 재시작(icons-mystic부터, 완료 알림은 그 세션)'
 - '2026-11-17 18:5x insert-fx 끝남 partial(효과 10장 들어감, 리뷰 $2.80 → cost 426.43). verify-step FIX 3(validator FAIL·T1·예외 관문) + 열린 질문(대각선 투사체 그림). 판단·캡처 확인은 새 세션(docs/현재상태.md 19시 절)'
+- '2026-11-18 02:4x HD-2D 완성 자율 진행. 사용자 "추가 $400 (Recommended)" → 멈춤 기준 cost_usd $827.78. "넣기 (Recommended)" → 8방향(Aether) 이번에 포함. 다리·천막 Tripo "나한테 묻질말고" → 200크레딧 이하. UI도 옥토패스 결. 계획 docs/game/hd2d-완성-실행계획.md'
+- '2026-11-18 02:4x 사용자 "그냥 상한 없앨테니 계속해서 해줘" → 비용 상한 없음(작업 비용·Aether·Tripo). 사용량 기록은 계속'

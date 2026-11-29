@@ -14,13 +14,13 @@ public class WorldPresenter : IInitializable, ILateTickable
 {
     private static readonly Vector2 FootPivot = new(0.5f, 0f);
     private static readonly Matrix4x4 FlipMatrix = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
+    private const float CameraGroundInset = .125f;
 
     private readonly CombatModel _combatModel;
     private readonly MoveRulesData _moveRules;
     private readonly PartyModel _partyModel;
     private readonly MonsterModel _monsterModel;
     private readonly MonsterService _monsterService;
-    private readonly PartyMoveService _partyMoveService;
     private readonly CharacterRepository _characterRepository;
     private readonly RunRulesData _runRules;
     private readonly ViewRulesData _viewRules;
@@ -73,7 +73,7 @@ public class WorldPresenter : IInitializable, ILateTickable
     public int IdleOffsetsSeen => (_idleOffsetSeenMask & 1) + ((_idleOffsetSeenMask >> 1) & 1);
 
     public WorldPresenter(CombatModel combatModel, MoveRulesData moveRules, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
-        PartyMoveService partyMoveService, CharacterRepository characterRepository, RunRulesData runRules, GroundPathData groundPath, FieldLayoutData fieldLayout, PlaceholderCombatData combatData,
+        CharacterRepository characterRepository, RunRulesData runRules, GroundPathData groundPath, FieldLayoutData fieldLayout, PlaceholderCombatData combatData,
         PlaceholderSpriteFactory placeholderSpriteFactory, MonsterViewFactory monsterViewFactory,
         MonsterViewRegistry monsterViewRegistry, SpriteAtlasService spriteAtlasService, RunModel runModel, FieldView fieldView,
         Camera camera, IReadOnlyList<MemberView> memberViewList, ViewRulesData viewRules, TiltedCameraRig rig, TerrainHeightGrid terrain, FirstExpeditionService firstExpedition)
@@ -83,7 +83,6 @@ public class WorldPresenter : IInitializable, ILateTickable
         _partyModel = partyModel;
         _monsterModel = monsterModel;
         _monsterService = monsterService;
-        _partyMoveService = partyMoveService;
         _characterRepository = characterRepository;
         _runRules = runRules;
         _viewRules = viewRules;
@@ -139,7 +138,8 @@ public class WorldPresenter : IInitializable, ILateTickable
     {
         _rig.UpdateScreen(_camera.pixelWidth, _camera.pixelHeight);
         UpdateViewExtent();
-        var center = IsoProjection.FloorToWorldSnapped(_partyModel.Center, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
+        var viewCenter = _monsterModel.GetViewCenter(_partyModel.Center);
+        var center = IsoProjection.FloorToWorldSnapped(viewCenter, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
         _rig.SetFocus(center);
         var isRunning = _runModel.Phase.CurrentValue == RunPhase.Battle && !_runModel.IsPaused.CurrentValue;
         var lastClock = _motionClock;
@@ -294,8 +294,8 @@ public class WorldPresenter : IInitializable, ILateTickable
         }
 
         _viewHalfExtent = floorHalfExtent;
-        _monsterService.SetViewHalfExtent(floorHalfExtent);
-        _partyMoveService.SetViewHalfExtent(floorHalfExtent);
+        var groundLimit = (_fieldLayout.groundHalfDiagonal - CameraGroundInset) / _runRules.UnitScale;
+        _monsterService.SetViewHalfExtent(floorHalfExtent, groundLimit - floorHalfExtent.x - floorHalfExtent.y);
     }
 
     public void BeginPlacementObservation()

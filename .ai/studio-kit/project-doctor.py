@@ -7,6 +7,7 @@ Standard library only. YAML and schema checking are bundled: ./lib when installe
 """
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -26,6 +27,23 @@ BASE_HOOKS = {
     'Stop': [('', 'require-director-handoff.py')],
     'SubagentStop': [('', 'log-agent-verdict.py')],
 }
+
+
+# 설치 틀이 남긴 빈 칸: `<한글 설명>` 한 줄, 또는 "(… 기술)"/"(… 요약)" 자리 표시. 규칙 본문의 `<id>_<방향>` 같은 표기는 걸리지 않게
+# 진입 문서(AGENTS.md, CLAUDE.md, 영역 CLAUDE.md)의 글머리 줄에서만 찾는다.
+BLANK = re.compile(r'^\s*-\s+(?:`<[^`>]*[가-힣][^`>]*>`|[^:]{1,40}:\s*\([^()]*(?:확정 후 기술|한 줄 요약)\)\s*$)')
+
+
+def blanks(root, areas):
+    found = []
+    for rel in ['AGENTS.md', 'CLAUDE.md'] + [f'{a}/CLAUDE.md' for a in areas if a not in ('', '.')]:
+        path = root / rel
+        if not path.is_file():
+            continue
+        for n, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            if BLANK.match(line):
+                found.append({'path': rel, 'line': n, 'text': line.strip()[:80]})
+    return found
 
 
 def audit(root, host='claude', required=()):
@@ -173,7 +191,8 @@ def audit(root, host='claude', required=()):
     if installed is None:
         notes.append('No installation baseline; re-run setup to compare existing files without overwriting them.')
     return {'status': 'incomplete' if findings else 'configured', 'root': str(root), 'host': host,
-            'capabilities': ids, 'discovered': discovered, 'findings': findings, 'notes': notes,
+            'capabilities': ids, 'discovered': discovered, 'findings': findings,
+            'reminders': blanks(root, [d['path'] for d in discovered]), 'notes': notes,
             'execution': {'automatic_runner': 'claude', 'runner_available': bool(shutil.which('claude')),
                           'native_automatic_runner_supported': host == 'claude',
                           'claude_hooks_applicable': host == 'claude', 'hook_execution_verified': False},
@@ -185,6 +204,7 @@ def main():
     ap.add_argument('--root', required=True, type=Path)
     ap.add_argument('--host', choices=['claude', 'codex'], default='claude')
     ap.add_argument('--require', action='append', default=[], help='Capability required for the next stage; repeatable')
+    ap.add_argument('--summary', action='store_true', help='One verdict line plus findings and reminders instead of the full JSON')
     args = ap.parse_args()
     try:
         result = audit(args.root, args.host, args.require)
@@ -193,7 +213,14 @@ def main():
         result = {'status': 'error', 'error': f'{type(exc).__name__}: {exc}'}
     except (OSError, ValueError) as exc:
         result = {'status': 'error', 'error': str(exc)}
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.summary:
+        print(f"DOCTOR: {result['status']}" + (f" — {result['error']}" if 'error' in result else ''))
+        for f in result.get('findings', []):
+            print(f"  finding  {f['code']}: {f['path']} — {f['message']}")
+        for r in result.get('reminders', []):
+            print(f"  reminder unfilled blank: {r['path']}:{r['line']} — {r['text']}")
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     return {'configured': 0, 'incomplete': 1, 'error': 2}[result['status']]
 
 

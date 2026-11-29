@@ -36,6 +36,27 @@ public class MonsterSpawnTests
     }
 
     [Test]
+    public void FieldProjectionDoesNotSpawnInsideDetachedCameraView()
+    {
+        var context = new TestRunContext();
+        var unitScale = context.RunRules.UnitScale;
+        var extent = new Vector2(7.11f, 11.57f) / unitScale;
+        var centerLimit = 17.19f / unitScale;
+        context.MonsterService.SetViewHalfExtent(extent, centerLimit);
+        var viewCenter = context.MonsterModel.GetViewCenter(Vector2.right * context.PartyMoveService.CenterLimit);
+        var limit = context.RunRules.FieldCells * .5f / unitScale;
+        var target = viewCenter + new Vector2(.57f, .82f) * (extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin);
+        var unclippedViewOffset = PartyMoveMath.ClampToDiamond(target, limit) - viewCenter;
+        Assert.That(Mathf.Abs(unclippedViewOffset.x), Is.LessThan(extent.x));
+        Assert.That(Mathf.Abs(unclippedViewOffset.y), Is.LessThan(extent.y));
+
+        var position = context.MonsterSpawnService.ClampPlacement(target, viewCenter, limit);
+        var offset = position - viewCenter;
+        Assert.That(Mathf.Abs(position.x) + Mathf.Abs(position.y), Is.LessThanOrEqualTo(limit + .001f));
+        Assert.IsTrue(Mathf.Abs(offset.x) > extent.x || Mathf.Abs(offset.y) > extent.y);
+    }
+
+    [Test]
     public void RealDataCountsTypesAndFirstWaves()
     {
         var probe = new TestRunContext();

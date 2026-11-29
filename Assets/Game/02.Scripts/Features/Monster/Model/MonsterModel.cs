@@ -17,6 +17,11 @@ public class MonsterModel
     public IReadOnlyList<EnemyShot> EnemyShotList => _enemyShotList;
     // 카메라가 보는 바닥 영역의 반 크기(바닥 단위)
     public Vector2 ViewHalfExtent { get; set; }
+    public float? ViewCenterLimit { get; set; }
+
+    public Vector2 GetViewCenter(Vector2 partyCenter) => ViewCenterLimit is float limit
+        ? PartyMoveMath.ClampToDiamond(partyCenter, limit)
+        : partyCenter;
 
     // 이번 웨이브 셈. Clear()는 지우지 않고 ResetWaveCounts()(다음 웨이브 시작)만 지운다
     public int SpawnedCount { get; set; }

@@ -1,5 +1,6 @@
 {
   "moveSpeed": 140,
   "followRate": 12,
-  "joystickRadius": 18
+  "joystickRadius": 18,
+  "arenaHalfDiagonal": 20
 }

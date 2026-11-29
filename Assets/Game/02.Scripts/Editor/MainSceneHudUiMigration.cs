@@ -279,14 +279,11 @@ public static class MainSceneHudUiMigration
             var bag = (RectTransform)Find(root, "BagView" + i);
             bag.anchoredPosition = new Vector2(-168 + i * 112, -96);
         }
-        foreach (var key in new[] { "RotateButton", "CancelButton" })
-        {
-            var button = Find(root, key).GetComponent<Button>();
-            ButtonArt(button);
-            Place((RectTransform)button.transform, new Vector2(0.5f, 0), new Vector2(0, key == "RotateButton" ? 166 : 116), new Vector2(100, 44));
-            var icon = Picture("Symbol", button.transform, key == "RotateButton" ? "U12_icon_rotate" : "U12_icon_close", new Vector2(0.5f, 0.5f), new Vector2(-35, 0), new Vector2(12, 12));
-            button.GetComponentInChildren<Text>().fontSize = 10;
-        }
+        var cancelButton = Find(root, "CancelButton").GetComponent<Button>();
+        ButtonArt(cancelButton);
+        Place((RectTransform)cancelButton.transform, new Vector2(0.5f, 0), new Vector2(0, 116), new Vector2(100, 44));
+        Picture("Symbol", cancelButton.transform, "U12_icon_close", new Vector2(0.5f, 0.5f), new Vector2(-35, 0), new Vector2(12, 12));
+        cancelButton.GetComponentInChildren<Text>().fontSize = 10;
         var formation = root.GetComponentInChildren<UI_FormationView>(true);
         var panel = (RectTransform)formation.transform;
         Place(panel, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(460, 60));

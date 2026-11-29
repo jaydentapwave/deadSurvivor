@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -28,6 +29,7 @@ public sealed class FirstExpeditionService
     public Vector2 EncounterStart { get; private set; }
     public string WaitingCharacterId { get; private set; }
     public int EncounterSteps { get; private set; }
+    public event Action<string> CompanionJoined;
 
     public FirstExpeditionService(PartyModel party, PartyService partyService, PartyMoveService movement,
         MonsterSpawnService spawns, BagService bags, CombatService combat, ItemRepository items)
@@ -112,14 +114,19 @@ public sealed class FirstExpeditionService
             }
         }
 
-        if (WaitingCharacterId != null)
+        var joinedCharacterId = WaitingCharacterId;
+        if (joinedCharacterId != null)
         {
-            _partyService.AddMember(WaitingCharacterId, EncounterPosition);
+            _partyService.AddMember(joinedCharacterId, EncounterPosition);
             _bags.AddMemberBag();
             _combat.AddMemberState();
         }
 
         ClearEncounter();
+        if (joinedCharacterId != null)
+        {
+            CompanionJoined?.Invoke(joinedCharacterId);
+        }
     }
 
     public bool GrantEarlyLoot(int wave)
@@ -167,10 +174,29 @@ public sealed class FirstExpeditionService
     {
         if (_isFirstExpedition && IsPending)
         {
-            PlayerPrefs.SetInt(CompletionKey, 1);
-            PlayerPrefs.Save();
+            SaveCompletion();
         }
     }
+
+    private static void SaveCompletion()
+    {
+        PlayerPrefs.SetInt(CompletionKey, 1);
+        PlayerPrefs.Save();
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public void SetCompletionForTesting(bool isComplete)
+    {
+        if (isComplete)
+        {
+            SaveCompletion();
+            return;
+        }
+
+        PlayerPrefs.DeleteKey(CompletionKey);
+        PlayerPrefs.Save();
+    }
+#endif
 
     public void ClearEncounter()
     {

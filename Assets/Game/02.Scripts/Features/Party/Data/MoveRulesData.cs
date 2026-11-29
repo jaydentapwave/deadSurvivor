@@ -8,6 +8,7 @@ public class MoveRulesData
     [SerializeField] private float moveSpeed;
     [SerializeField] private float followRate;
     [SerializeField] private float joystickRadius;
+    [SerializeField] private float arenaHalfDiagonal;
 
     // 바닥 단위/초
     public float MoveSpeed => moveSpeed;
@@ -15,4 +16,6 @@ public class MoveRulesData
     public float FollowRate => followRate;
     // 캔버스 단위(기준 640×360)
     public float JoystickRadius => joystickRadius;
+    // World metres. Older movement data uses the current field's default arena size.
+    public float ArenaHalfDiagonal => arenaHalfDiagonal > 0f ? arenaHalfDiagonal : 20f;
 }
