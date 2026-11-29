@@ -3,8 +3,9 @@ id: 20261115-pack-expedition-2d
 goal: 배낭 원정대 2D(아이소 도트)를 에디터에서 Play를 누르면 로비 → 10웨이브 → 결과 → 다시 시작까지 한 판이 도는 상태로 만든다
 created: 2026-11-15 22:10:00+09:00
 status: building
-next_action: F12 실행 .director/runs/20261130-f12-command — 설계 검토(f12-design-r001) 결과
-  반영 → 승인 → Codex 구현(할 일에 check_data 흙길 장식 자체 시험 고치기 포함)
+next_action: F12 실행 .director/runs/20261130-f12-command — run.yaml next_action부터(설계
+  수정 확인 → 승인 → Codex 구현). 사용자 11-30 "남은 작업을 알아서 정리하고 끝까지 진행" — F12~F16을 묻지 않고 진행,
+  끝에 5절 판정
 direction: docs/game/direction.md
 spec:
   path: docs/game/gdd.md
