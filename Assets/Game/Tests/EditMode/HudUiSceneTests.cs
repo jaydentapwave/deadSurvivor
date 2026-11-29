@@ -35,8 +35,15 @@ public class HudUiSceneTests
         var bottom = hud.transform.Find("BottomPanel");
         AssertScreen(bottom);
         Assert.AreEqual(4, hud.MemberStatusViews.Count);
-        foreach (var member in hud.MemberStatusViews) Assert.IsTrue(member.transform.IsChildOf(bottom));
-        Assert.IsNotNull(hud.GetComponentInChildren<UI_ZoneHudView>(true));
+        foreach (var member in hud.MemberStatusViews)
+        {
+            Assert.IsTrue(member.transform.IsChildOf(bottom));
+            Assert.IsNotNull(member.GetComponentInParent<UI_SafeAreaPanel>(true), member.name);
+        }
+
+        var zoneHud = hud.GetComponentInChildren<UI_ZoneHudView>(true);
+        Assert.IsNotNull(zoneHud);
+        Assert.IsNotNull(zoneHud.GetComponentInParent<UI_SafeAreaPanel>(true), zoneHud.name);
         Assert.IsNotNull(hud.GetComponentInParent<Canvas>(true));
     }
 
