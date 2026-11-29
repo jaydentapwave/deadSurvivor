@@ -58,6 +58,48 @@ public class MonsterSpawnTests
     }
 
     [Test]
+    public void FieldEdgeFallbackChecksEveryViewSideInPerspective()
+    {
+        // Merge review (af2e8b30): the fallback must try all four view sides, not only the nearest box side.
+        var context = new TestRunContext();
+        var unitScale = context.RunRules.UnitScale;
+        var extent = new Vector2(7.11f, 11.57f) / unitScale;
+        context.MonsterService.SetViewHalfExtent(extent, 17.19f / unitScale);
+        var limit = context.RunRules.FieldCells * .5f / unitScale - context.MonsterRepository.SpawnRules.FieldEdgeMargin;
+        var margin = context.MonsterRepository.SpawnRules.SpawnMargin;
+        var distance = extent.magnitude + margin;
+        var model = context.MonsterModel;
+        foreach (var partyDirection in new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down })
+        {
+            context.PartyModel.SetCenter(partyDirection * context.PartyMoveService.CenterLimit);
+            var viewCenter = model.GetViewCenter(context.PartyModel.Center);
+            var focus = IsoProjection.FloorToWorld(viewCenter, unitScale, model.PlacementTerrain);
+            var old = model.PlacementFrame;
+            var frame = new PerspectiveFrame(old.Position + focus - model.PlacementFocus, old.Rotation, old.FieldOfView, old.Aspect, old.Height, old.Near, old.Far);
+            for (var degree = 0; degree < 360; degree += 3)
+            {
+                var angle = degree * Mathf.Deg2Rad;
+                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var position = context.MonsterSpawnService.ResolvePlacement(direction, distance, margin, limit, out var constrained);
+                Assert.LessOrEqual(Mathf.Abs(position.x) + Mathf.Abs(position.y), limit + .01f, $"{partyDirection} {degree}");
+                if (!constrained)
+                {
+                    Assert.IsTrue(PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, position * unitScale, margin * unitScale), $"{partyDirection} {degree}");
+                    continue;
+                }
+
+                var target = viewCenter + direction * distance;
+                for (var side = 0; side < 4; side++)
+                {
+                    var hasCandidate = context.MonsterSpawnService.TryGetViewSideCandidate(side, target, viewCenter, limit, out var candidate);
+                    Assert.IsFalse(hasCandidate && PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * unitScale, margin * unitScale),
+                        $"{partyDirection} {degree}: side {side} candidate {candidate} was outside but the placement stayed in view");
+                }
+            }
+        }
+    }
+
+    [Test]
     public void RealDataCountsTypesAndFirstWaves()
     {
         var probe = new TestRunContext();

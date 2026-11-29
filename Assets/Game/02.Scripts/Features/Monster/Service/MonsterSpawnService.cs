@@ -176,14 +176,46 @@ public class MonsterSpawnService
             return position;
         }
 
+        // Check every padded view side, not only the nearest one: the box is an approximation of the perspective frame.
         var target = viewCenter + direction.normalized * distance;
-        var edge = ClampPlacement(target, viewCenter, limit);
-        if (PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, edge * scale, margin * scale))
+        var closestDistance = float.PositiveInfinity;
+        for (var side = 0; side < 4; side++)
         {
-            constrained = false;
-            return edge;
+            if (!TryGetViewSideCandidate(side, target, viewCenter, limit, out var candidate)
+                || !PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * scale, margin * scale))
+            {
+                continue;
+            }
+
+            var candidateDistance = (target - candidate).sqrMagnitude;
+            if (candidateDistance < closestDistance)
+            {
+                closestDistance = candidateDistance;
+                position = candidate;
+                constrained = false;
+            }
         }
         return position;
+    }
+
+    // side 0..3 = (x−, x+, y−, y+). The point just beyond that padded view side, kept inside the field diamond.
+    internal bool TryGetViewSideCandidate(int side, Vector2 target, Vector2 viewCenter, float fieldLimit, out Vector2 candidate)
+    {
+        var extent = _monsterModel.ViewHalfExtent + Vector2.one * _monsterRepository.SpawnRules.SpawnMargin;
+        var axis = side / 2;
+        var crossAxis = 1 - axis;
+        var sign = side % 2 == 0 ? -1 : 1;
+        var coordinate = viewCenter[axis] + sign * extent[axis];
+        var crossLimit = fieldLimit - Mathf.Abs(coordinate);
+        candidate = new Vector2();
+        if (crossLimit < 0f)
+        {
+            return false;
+        }
+
+        candidate[axis] = coordinate;
+        candidate[crossAxis] = Mathf.Clamp(target[crossAxis], -crossLimit, crossLimit);
+        return true;
     }
 
     internal Vector2 ClampPlacement(Vector2 target, Vector2 viewCenter, float fieldLimit)
@@ -200,27 +232,18 @@ public class MonsterSpawnService
         // Field-edge projection may push the placement into view. Find the nearest
         // valid point just beyond one of the four padded viewport sides.
         var closestDistance = float.PositiveInfinity;
-        for (var axis = 0; axis < 2; axis++)
+        for (var side = 0; side < 4; side++)
         {
-            var crossAxis = 1 - axis;
-            for (var sign = -1; sign <= 1; sign += 2)
+            if (!TryGetViewSideCandidate(side, target, viewCenter, fieldLimit, out var candidate))
             {
-                var coordinate = viewCenter[axis] + sign * extent[axis];
-                var crossLimit = fieldLimit - Mathf.Abs(coordinate);
-                if (crossLimit < 0f)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                var candidate = new Vector2();
-                candidate[axis] = coordinate;
-                candidate[crossAxis] = Mathf.Clamp(target[crossAxis], -crossLimit, crossLimit);
-                var distance = (target - candidate).sqrMagnitude;
-                if (distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    position = candidate;
-                }
+            var distance = (target - candidate).sqrMagnitude;
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                position = candidate;
             }
         }
 
