@@ -14,10 +14,9 @@ public static class MainSceneDQFarBackdropMigration
     public const string TexturePath = "Assets/Game/03.Resources/Art/HD2D/DQMainBackground/Far/FarBackdrop.png";
     public const string MaterialPath = "Assets/Game/03.Resources/Materials/HD2D/DQ_FarBackdrop.mat";
     public const string ObjectName = "DQ Far Backdrop";
-    // Camera space (m): 52 m ahead covers the old haze band (top ~20% of the frame at pitch 18, fov 20).
-    // The card's lower edge (2.7 m up) sits below the ground line so nearer ground always covers it.
-    public static readonly Vector3 LocalPosition = new(0f, 6.4f, 52f);
-    public static readonly Vector3 LocalScale = new(44f, 7.4f, 1f);
+    // Behind the complete stage terrain at the tablet framing distance, including its furthest trees.
+    public static readonly Vector3 LocalPosition = new(0f, 16f, 145f);
+    public static readonly Vector3 LocalScale = new(126f, 24f, 1f);
 
     [MenuItem("DeadSurvivor/DQ/Apply Main far backdrop")]
     public static void Apply() => ApplyCore(false);

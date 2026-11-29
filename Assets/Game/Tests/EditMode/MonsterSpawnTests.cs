@@ -28,7 +28,7 @@ public class MonsterSpawnTests
         var lane = context.Lane;
         Assert.AreEqual(StageLaneMath.ClampToLane(position, lane), position);
         float viewX = context.MonsterModel.GetViewCenter(context.PartyModel.Center).x;
-        Assert.AreEqual(isClipped ? lane.xMax : viewX + extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin, position.x, .001f);
+        Assert.AreEqual(isClipped ? lane.xMin : viewX + extent.magnitude + context.MonsterRepository.SpawnRules.SpawnMargin, position.x, .001f);
         Assert.AreEqual(0f, position.y, .001f);
     }
 
@@ -325,11 +325,15 @@ public class MonsterSpawnTests
         Assert.AreEqual(waveData.SpawnCount, context.MonsterModel.SpawnedCount);
     }
 
-    [Test]
-    public void BurningExtrasAlternateSidesAndTypes()
+    [TestCase(0f)]
+    [TestCase(65f)]
+    public void BurningExtrasAlternateSidesAndTypes(float headingDegrees)
     {
         var context = new TestRunContext();
         var waveData = context.BeginWaveOnly(6, 3);
+        context.MonsterModel.BurningAngle = headingDegrees * Mathf.Deg2Rad;
+        typeof(MonsterSpawnService).GetField("_positionRandom", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .SetValue(context.MonsterSpawnService, new FixedPositionRandom());
         var burningMonsterList = new List<Monster>();
         var lastBurning = 0;
         context.SpawnWholeWave(waveData, _ =>
@@ -351,7 +355,29 @@ public class MonsterSpawnTests
         for (var i = 0; i < burningMonsterList.Count; i++)
         {
             var side = baseAngle + (i % 2) * 180f;
-            Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(side, AngleOf(context, burningMonsterList[i]))), halfSpread, $"extra {i}");
+            var monster = burningMonsterList[i];
+            // FixedPositionRandom chooses the lower edge of the spread on every draw.
+            float angle = side * Mathf.Deg2Rad - context.MonsterRepository.SpawnRules.BurningSpread * .5f;
+            var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            var origin = context.PartyModel.Center;
+            var lane = context.Lane;
+            float tx = ((direction.x > 0 ? lane.xMax : lane.xMin) - origin.x) / direction.x;
+            float tz = ((direction.y > 0 ? lane.yMax : lane.yMin) - origin.y) / direction.y;
+            var lastOnRay = origin + direction * Mathf.Min(tx, tz);
+            var frame = context.MonsterModel.PlacementFrame;
+            var scale = context.RunRules.UnitScale;
+            bool Outside(Vector2 location) => PerspectivePlacementMath.Outside(frame, TerrainHeightGrid.Flat,
+                location * scale, context.MonsterRepository.SpawnRules.SpawnMargin * scale);
+            Assert.AreEqual(StageLaneMath.ClampToLane(monster.Position, lane), monster.Position);
+            Assert.IsTrue(Outside(monster.Position));
+            if (Outside(lastOnRay))
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(side, AngleOf(context, monster))), halfSpread, $"extra {i}");
+            else
+            {
+                float preferred = direction.x > 0 ? lane.xMax : lane.xMin;
+                float other = direction.x > 0 ? lane.xMin : lane.xMax;
+                Assert.AreEqual(Outside(new Vector2(preferred, monster.Position.y)) ? preferred : other, monster.Position.x, .001f);
+            }
             typeSet.Add(burningMonsterList[i].Data.Id);
         }
 

@@ -177,9 +177,21 @@ public class MonsterSpawnService
             return position;
         }
 
-        // Candidates: the target projected onto the stage lane (side −1) and every padded view side.
-        // Each is checked in perspective, not only the nearest box side: the box approximates the frame.
         var target = _partyModel.Center + direction.normalized * distance;
+        // When the intended ray ends on screen, keep its depth and use the off-screen lane end
+        // closest to its heading. At a camera clamp the preferred end can itself still be visible.
+        var end = StageLaneMath.ClampToLane(target, _lane);
+        end.x = direction.x >= 0 ? _lane.xMax : _lane.xMin;
+        for (int i = 0; i < 2; i++)
+        {
+            if (PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, end * scale, margin * scale))
+            {
+                constrained = false;
+                return end;
+            }
+            end.x = end.x == _lane.xMax ? _lane.xMin : _lane.xMax;
+        }
+        // A short stage may have both ends visible at this depth. Check its other padded view sides.
         var closestDistance = float.PositiveInfinity;
         for (var side = -1; side < 4; side++)
         {

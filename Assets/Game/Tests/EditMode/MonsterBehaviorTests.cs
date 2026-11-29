@@ -75,6 +75,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        bruno.Position = context.Lane.center;
         var slime = context.MonsterRepository.Get("slime");
         var damageScale = 1.5f;
         var monster = new Monster(1, slime, bruno.Position + Vector2.left * 100f, slime.Hp, slime.Damage * damageScale,
@@ -150,6 +151,7 @@ public class MonsterBehaviorTests
         {
             var context = new TestRunContext();
             var bruno = KeepOnly(context, 0);
+            bruno.Position = context.Lane.center;
             bruno.Hp = 1e6f;
             var monster = context.CreateMonster(1, "mushroom", bruno.Position + Vector2.left * start);
             context.MonsterModel.Add(monster);
@@ -351,6 +353,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        bruno.Position = context.Lane.center;
         var near = context.CreateMonster(1, "puffer", bruno.Position + Vector2.left * 290f);
         var mate = context.CreateMonster(2, "puffer", near.Position + Vector2.left * 200f);
         var far = context.CreateMonster(3, "puffer", near.Position + Vector2.left * 1000f);

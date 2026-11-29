@@ -30,6 +30,7 @@ public class PlaceholderCombatTests
         var context = new TestRunContext();
         var slime = context.MonsterRepository.Get("slime");
         context.PartyService.CreateParty();
+        foreach (var member in context.PartyModel.MemberList) member.Position += context.Lane.center;
         var bruno = context.PartyModel.MemberList[0];
         var monster = context.CreateMonster(1, "slime", bruno.Position + Vector2.left * 100f);
         context.MonsterModel.Add(monster);
