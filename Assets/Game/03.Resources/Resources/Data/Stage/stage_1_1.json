@@ -1,0 +1,102 @@
+{
+  "id": "stage_1_1",
+  "label": "1-1",
+  "region": "meadow",
+  "order": 1,
+  "bossKind": "boss",
+  "exp": 0,
+  "shopTable": "",
+  "heightFile": "Data/Field/Stage/stage_1_1_height",
+  "layoutFile": "Data/Field/Stage/stage_1_1_layout",
+  "xMin": 0,
+  "xMax": 90,
+  "laneZMin": -6,
+  "laneZMax": 6,
+  "startZone": "z1",
+  "partySpots": [
+    {
+      "x": 1.6,
+      "z": 0
+    },
+    {
+      "x": -1,
+      "z": 2.2
+    },
+    {
+      "x": -1,
+      "z": -2.2
+    },
+    {
+      "x": -2.4,
+      "z": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "z1",
+      "order": 1,
+      "kind": "main",
+      "x": 6,
+      "length": 18,
+      "anchorX": 0,
+      "background": "meadow_path",
+      "links": [
+        "z2"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": []
+    },
+    {
+      "id": "z2",
+      "order": 2,
+      "kind": "main",
+      "x": 24,
+      "length": 20,
+      "anchorX": 0,
+      "background": "stream_bridge",
+      "links": [
+        "z3"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": []
+    },
+    {
+      "id": "z3",
+      "order": 3,
+      "kind": "main",
+      "x": 44,
+      "length": 20,
+      "anchorX": 0,
+      "background": "rocky_grove",
+      "links": [
+        "z4"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": []
+    },
+    {
+      "id": "z4",
+      "order": 4,
+      "kind": "boss",
+      "x": 64,
+      "length": 20,
+      "anchorX": 0,
+      "background": "camp_flags",
+      "links": [],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": []
+    }
+  ]
+}

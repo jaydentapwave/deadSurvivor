@@ -14,6 +14,11 @@ public class RunRulesData
     [SerializeField] private float unitScale;
     [SerializeField] private int fieldCells;
 
+    [SerializeField] private string stageId;
+    [SerializeField] private float zoneTravelSpeed;
+    public string StageId => stageId;
+    public float ZoneTravelSpeed => zoneTravelSpeed;
+
     public float SimStep => simStep;
     public float BurningStartRatio => burningStartRatio;
     public float BurningSeconds => burningSeconds;

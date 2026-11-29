@@ -1,10 +1,12 @@
 {
-  "tiltDegrees": 18,
+  "tiltDegrees": 15,
   "distance": 31.896974,
   "nearClip": 0.1,
   "farClip": 180,
   "targetFraction": 0.1,
   "minScale": 1,
   "facingHoldDegrees": 12,
-  "terrainDepthPad": 0.907692
+  "terrainDepthPad": 0.907692,
+  "focusScreenY": 0.41,
+  "fitWidthMeters": 20
 }

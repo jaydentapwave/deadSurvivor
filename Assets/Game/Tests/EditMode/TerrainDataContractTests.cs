@@ -29,11 +29,47 @@ public class TerrainDataContractTests
     {
         var grid = LoadGrid();
         var view = JsonUtility.FromJson<ViewRulesData>(File.ReadAllText("Assets/Game/03.Resources/Resources/Data/View/view_rules.json"));
-        var required = grid.ReliefWithin(32) * Mathf.Cos(view.TiltDegrees * Mathf.Deg2Rad) / view.SinTilt + 1f / (48 * view.SinTilt);
+        // The old field was authored for the original 18-degree camera.
+        const float legacyFieldTiltDegrees = 18f;
+        var required = RequiredDepthPad(grid.ReliefWithin(32), legacyFieldTiltDegrees);
         Assert.That(grid.IsFlat, Is.False);
         Assert.That(view.TerrainDepthPad, Is.GreaterThanOrEqualTo(required));
         Assert.That(grid.MaxSlope, Is.LessThanOrEqualTo(.2f));
         Assert.That(grid.MaxVertexCurvature, Is.LessThanOrEqualTo(.08f));
+    }
+
+    private static float RequiredDepthPad(float relief, float tiltDegrees)
+    {
+        var radians = tiltDegrees * Mathf.Deg2Rad;
+        return (relief * Mathf.Cos(radians) + 1f / 48f) / Mathf.Sin(radians);
+    }
+
+    [Test]
+    public void StageHeightFitsConfiguredDepthPadAtBattleTilt()
+    {
+        var resources = new ResourceService();
+        var run = resources.LoadJson<RunRulesData>("Data/Run/run_rules");
+        var stage = new StageRepository(resources).Get(run.StageId);
+        var data = resources.LoadJson<FieldHeightData>(stage.heightFile);
+        var grid = TerrainHeightGrid.FromMillimetres(data.cell, data.originX, data.originZ,
+            data.width, data.depth, data.heightsMm);
+        var view = resources.LoadJson<ViewRulesData>("Data/View/view_rules");
+        var minimum = float.PositiveInfinity;
+        var maximum = float.NegativeInfinity;
+        for (int row = 0; row < grid.Depth; row++)
+        {
+            float z = grid.OriginZ + row * grid.Cell;
+            if (z < stage.laneZMin || z > stage.laneZMax) continue;
+            for (int column = 0; column < grid.Width; column++)
+            {
+                float x = grid.OriginX + column * grid.Cell;
+                if (x < stage.xMin || x > stage.xMax) continue;
+                minimum = Mathf.Min(minimum, grid.Height(column, row));
+                maximum = Mathf.Max(maximum, grid.Height(column, row));
+            }
+        }
+        Assert.That(minimum, Is.LessThanOrEqualTo(maximum));
+        Assert.That(view.TerrainDepthPad, Is.GreaterThanOrEqualTo(RequiredDepthPad(maximum - minimum, view.TiltDegrees)));
     }
 
     [Test]

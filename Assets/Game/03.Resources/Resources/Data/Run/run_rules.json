@@ -9,5 +9,7 @@
   "defaultSeed": 0,
   "defaultEnemyCountScale": 1,
   "unitScale": 0.0113,
-  "fieldCells": 64
+  "fieldCells": 64,
+  "stageId": "stage_1_1",
+  "zoneTravelSpeed": 3.0
 }

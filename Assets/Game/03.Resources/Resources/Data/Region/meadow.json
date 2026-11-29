@@ -1,0 +1,11 @@
+{
+  "id": "meadow",
+  "name": "들판",
+  "order": 1,
+  "background": "meadow_far",
+  "light": "day",
+  "stages": [
+    "stage_1_1"
+  ],
+  "bossStage": ""
+}

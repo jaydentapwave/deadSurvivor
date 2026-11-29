@@ -52,6 +52,10 @@ public class ViewRulesData
     [SerializeField] private int minScale;
     [SerializeField] private float facingHoldDegrees;
     [SerializeField] private float terrainDepthPad;
+    [SerializeField] private float focusScreenY;
+    [SerializeField] private float fitWidthMeters;
+    public float FocusScreenY => focusScreenY;
+    public float FitWidthMeters => fitWidthMeters;
     public float TerrainDepthPad => terrainDepthPad;
     public float TiltDegrees => tiltDegrees;
     public float SinTilt => Mathf.Sin(tiltDegrees * Mathf.Deg2Rad);
