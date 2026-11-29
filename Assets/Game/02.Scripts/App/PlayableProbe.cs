@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 // 플레이 가능 판정용 진입점(기획서 H절, .ai/rules/playable-check.md). 판정 경로(tools/playable/*.json)의 식이 부른다.
 // 장면 LifetimeScope 컨테이너에서 모델·Presenter를 꺼내 읽고, 버튼은 Presenter의 버튼 처리 메서드(onClick과 같은 길)를 부른다.
 // 승패·단계를 써 넣지 않는다. 게임 코드는 이 클래스를 모른다.
-public static class PlayableProbe
+public static partial class PlayableProbe
 {
     private const string CloneSuffix = "(Clone)";
     private static int _lastPlacedMember = -1;
@@ -193,12 +193,13 @@ public static class PlayableProbe
     {
         get
         {
+            // The camera follows the judgment grid at the clamped view centre (step 11 view-only hills do not move it).
             var target = Resolve<MonsterModel>().GetViewCenter(Resolve<PartyModel>().Center);
-            var expected = IsoProjection.FloorToWorld(target, Resolve<RunRulesData>().UnitScale, Resolve<TerrainHeightGrid>());
+            var expected = IsoProjection.FloorToWorld(target, Resolve<RunRulesData>().UnitScale, Resolve<JudgmentTerrain>().Grid);
             var camera = Resolve<Camera>().transform;
             var rig = Resolve<TiltedCameraRig>();
             var restored = camera.position + camera.forward * rig.Distance - camera.right * rig.ShakeOffset.x - camera.up * rig.ShakeOffset.y;
-            var diff = restored - expected;
+            var diff = restored - Vector3.up * TiltedCameraRig.FocusHeight - expected;
             return new Vector2(Vector3.Dot(diff, camera.right), Vector3.Dot(diff, camera.up)).magnitude;
         }
     }
@@ -708,8 +709,7 @@ public static class PlayableProbe
         get
         {
             var rules = Resolve<RunRulesData>();
-            var extent = Resolve<MonsterModel>().ViewHalfExtent * rules.UnitScale;
-            return rules.FieldCells * .5f - extent.x - extent.y;
+            return Resolve<PartyMoveService>().CenterLimit * rules.UnitScale;
         }
     }
 
@@ -755,9 +755,7 @@ public static class PlayableProbe
     public static void PlaceTerrainPartyAtBoundary(int corner)
     {
         var party = Resolve<PartyModel>();
-        var extent = Resolve<MonsterModel>().ViewHalfExtent;
-        var rules = Resolve<RunRulesData>();
-        var limit = rules.FieldCells / (2f * rules.UnitScale) - extent.x - extent.y;
+        var limit = Resolve<PartyMoveService>().CenterLimit;
         var signs = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
         var next = Vector2.Scale(signs[corner], new Vector2(limit * .75f, limit * .25f));
         var delta = next - party.Center;
@@ -778,6 +776,10 @@ public static class PlayableProbe
         }
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
         System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, "csv"), Resolve<WorldPresenter>().PlacementObservations);
+        var presenter = Resolve<WorldPresenter>();
+        System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(path, ".directions.json"),
+            Newtonsoft.Json.JsonConvert.SerializeObject(new { order = new[] { "north", "east", "west", "south" },
+                feet = presenter.SpawnFeetByDirection, bodies = presenter.SpawnBodiesByDirection }));
         System.IO.File.WriteAllText(path, string.Format(System.Globalization.CultureInfo.InvariantCulture,
             "{{\"SpawnFootVisibleCount\":{0},\"SpawnBodyVisibleCount\":{1},\"maxMonsterHeadHeight\":{2},\"TerrainFootError\":{3},\"PartyGroundHeight\":{4}}}",
             SpawnFootVisibleCount, SpawnBodyVisibleCount, height, TerrainFootError, PartyGroundHeight));
@@ -925,7 +927,7 @@ public static class PlayableProbe
             var camera = Resolve<Camera>();
             var center = camera.WorldToViewportPoint(renderer.bounds.center);
             foot = camera.WorldToViewportPoint(foot);
-            var unitPixels = camera.pixelHeight / (camera.orthographicSize * 2f * Const.PixelsPerUnit);
+            var unitPixels = Vector3.Distance(camera.WorldToScreenPoint(renderer.bounds.center), camera.WorldToScreenPoint(renderer.bounds.center + camera.transform.right / Const.PixelsPerUnit));
             if (Mathf.Abs(center.x - foot.x) < 24f * unitPixels / camera.pixelWidth
                 && center.y > foot.y && center.y < foot.y + 52f * unitPixels / camera.pixelHeight)
             {
@@ -1110,8 +1112,7 @@ public class PlayableBot : MonoBehaviour
     private const float MoveCircleRadius = 600f;
     // 가운데에서 이 거리 미만이면 오른쪽으로 간다
     private const float MoveCenterDeadZone = 1f;
-    // 바닥 방향 → 화면 방향(아이소 바닥은 세로가 절반으로 그려진다)
-    private const float FloorToScreenVertical = 0.5f;
+    // 바닥 원운동을 현재 원근 투영의 화면 입력으로 옮긴다.
 
     public PlayableProbe.BotMode Mode => _mode;
 
@@ -1169,7 +1170,7 @@ public class PlayableBot : MonoBehaviour
             floorDirection = (clockwise - outward * correction).normalized;
         }
 
-        var screenDirection = new Vector2(floorDirection.x, floorDirection.y * FloorToScreenVertical).normalized;
+        var screenDirection = PlayableProbe.Resolve<ViewRulesData>().Direction(center, floorDirection).normalized;
         PlayableProbe.SetMove(screenDirection.x, screenDirection.y);
     }
 
@@ -1647,7 +1648,7 @@ public class PlayableTerrainWalkSampler : MonoBehaviour
     public float MaximumCameraError { get; private set; }
     private float _oldCaptureDelta;
     private PartyMoveService _moveService;
-    private float _oldMoveLimit;
+    private System.IDisposable _limitOverride;
     private float? _oldViewLimit;
     private MonsterModel _monsters;
     private bool _isArmed;
@@ -1656,11 +1657,11 @@ public class PlayableTerrainWalkSampler : MonoBehaviour
         _oldCaptureDelta = Time.captureDeltaTime;
         _moveService = PlayableProbe.Resolve<PartyMoveService>();
         _monsters = PlayableProbe.Resolve<MonsterModel>();
-        _oldMoveLimit = _moveService.CenterLimit;
         _oldViewLimit = _monsters.ViewCenterLimit;
-        // Keep the hill-crossing capture framed at the fixture beyond the normal arena.
-        var rules = PlayableProbe.Resolve<RunRulesData>();
-        _moveService.CenterLimit = rules.FieldCells / (2f * rules.UnitScale);
+
+        // This is a hill-crossing fixture outside the normal arena and camera-centre limit.
+        // Widen only this fixture's movement and view limits, then restore them; no pad/data change.
+        _limitOverride = _moveService.OverrideMovementLimit();
         _monsters.ViewCenterLimit = null;
         _isArmed = true;
         Time.captureDeltaTime = 1f / 30f;
@@ -1707,7 +1708,7 @@ public class PlayableTerrainWalkSampler : MonoBehaviour
     {
         if (!_isArmed) { return; }
         Time.captureDeltaTime = _oldCaptureDelta;
-        _moveService.CenterLimit = _oldMoveLimit;
+        _limitOverride.Dispose();
         _monsters.ViewCenterLimit = _oldViewLimit;
         _isArmed = false;
     }

@@ -48,6 +48,14 @@ public class MonsterService
         _monsterModel.ViewCenterLimit = centerLimit;
     }
 
+    public void SetPlacementProjection(PerspectiveFrame frame, Vector3 focus, TerrainHeightGrid terrain, float scale)
+    {
+        _monsterModel.PlacementFrame = frame;
+        _monsterModel.PlacementFocus = focus;
+        _monsterModel.PlacementTerrain = terrain;
+        _monsterModel.PlacementScale = scale;
+    }
+
     // 몬스터 번호는 판이 바뀌어도 이어서 늘린다(같은 프레임에 로비 → 출발하면 지난 판 적의 View가 등록부에 남아 있을 수 있다)
     public void BeginRun(int seed)
     {

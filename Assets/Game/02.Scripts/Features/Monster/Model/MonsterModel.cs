@@ -22,6 +22,10 @@ public class MonsterModel
     public Vector2 GetViewCenter(Vector2 partyCenter) => ViewCenterLimit is float limit
         ? PartyMoveMath.ClampToDiamond(partyCenter, limit)
         : partyCenter;
+    public PerspectiveFrame PlacementFrame { get; set; }
+    public Vector3 PlacementFocus { get; set; }
+    public TerrainHeightGrid PlacementTerrain { get; set; }
+    public float PlacementScale { get; set; }
 
     // 이번 웨이브 셈. Clear()는 지우지 않고 ResetWaveCounts()(다음 웨이브 시작)만 지운다
     public int SpawnedCount { get; set; }
@@ -71,6 +75,7 @@ public class MonsterModel
 
 public class Monster
 {
+    public bool PlacementBoundaryConstrained { get; set; }
     private readonly List<PartyMember> _dashHitMemberList = new();
 
     public int Id { get; }

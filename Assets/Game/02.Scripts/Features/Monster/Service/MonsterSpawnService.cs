@@ -148,9 +148,42 @@ public class MonsterSpawnService
         var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         // Limits and positions are gameplay floor units, not rendered metres.
         var limit = _runRules.FieldCells / (2f * _runRules.UnitScale) - rules.FieldEdgeMargin;
-        var viewCenter = _monsterModel.GetViewCenter(_partyModel.Center);
-        var position = ClampPlacement(viewCenter + direction * distance, viewCenter, limit);
-        AddMonster(data, position, _waveData.HpScale, _waveData.DamageScale);
+        var position = ResolvePlacement(direction, distance, rules.SpawnMargin, limit, out var constrained);
+        AddMonster(data, position, _waveData.HpScale, _waveData.DamageScale).PlacementBoundaryConstrained = constrained;
+    }
+
+    // DQ: the ray from the camera's view centre is walked out until the perspective body envelope leaves the frame.
+    // Work branch: when the field edge stops that ray inside the view, try the nearest point just beyond the
+    // padded view box (ClampPlacement) and take it if the perspective frame also sees it as outside.
+    public Vector2 ResolvePlacement(Vector2 direction, float distance, float margin, float limit, out bool constrained)
+    {
+        var model = _monsterModel;
+        if (model.PlacementFrame.Height == 0)
+        {
+            throw new System.InvalidOperationException("[MonsterSpawnService] Perspective placement must be initialized before spawn.");
+        }
+        var scale = model.PlacementScale;
+        var viewCenter = model.GetViewCenter(_partyModel.Center);
+        var center = viewCenter * scale;
+        var focus = IsoProjection.FloorToWorld(viewCenter, scale, model.PlacementTerrain);
+        var old = model.PlacementFrame;
+        var frame = new PerspectiveFrame(old.Position + focus - model.PlacementFocus, old.Rotation,
+            old.FieldOfView, old.Aspect, old.Height, old.Near, old.Far);
+        var position = PerspectivePlacementMath.Resolve(frame, model.PlacementTerrain, center, direction,
+            distance * scale, limit * scale, margin * scale, out constrained) / scale;
+        if (!constrained || !model.ViewCenterLimit.HasValue)
+        {
+            return position;
+        }
+
+        var target = viewCenter + direction.normalized * distance;
+        var edge = ClampPlacement(target, viewCenter, limit);
+        if (PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, edge * scale, margin * scale))
+        {
+            constrained = false;
+            return edge;
+        }
+        return position;
     }
 
     internal Vector2 ClampPlacement(Vector2 target, Vector2 viewCenter, float fieldLimit)

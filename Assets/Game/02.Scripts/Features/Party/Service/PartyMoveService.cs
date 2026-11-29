@@ -8,18 +8,44 @@ public class PartyMoveService
     private readonly PartyMoveModel _partyMoveModel;
     private readonly FormationService _formationService;
     private readonly MoveRulesData _moveRules;
-    // 원정대 중심이 다닐 수 있는 마름모의 반대각선(바닥 단위).
-    public float CenterLimit { get; internal set; }
+    // 들판 마름모 |x| + |y| ≤ 반대각선(바닥 단위). 들판은 원점 가운데 fieldCells칸, 칸 폭 1유닛(Const.PixelsPerUnit)
+    private readonly float _fieldHalfDiagonal;
+    private readonly float _unitScale;
+
+    // 원정대 중심이 다닐 수 있는 마름모의 반대각선(바닥 단위). 판정용 고정 장면은 잠시 들판 전체로 넓힌다
+    private float _centerLimit;
+    private bool _hasLimitOverride;
+    public float CenterLimit => _hasLimitOverride ? _fieldHalfDiagonal : _centerLimit;
+    public System.IDisposable OverrideMovementLimit()
+    {
+        _hasLimitOverride = true;
+        return new MovementLimitScope(this);
+    }
+    private sealed class MovementLimitScope : System.IDisposable
+    {
+        private PartyMoveService _owner;
+        public MovementLimitScope(PartyMoveService owner) => _owner = owner;
+        public void Dispose()
+        {
+            if (_owner != null)
+            {
+                _owner._hasLimitOverride = false;
+                _owner = null;
+            }
+        }
+    }
 
     public PartyMoveService(PartyModel partyModel, PartyMoveModel partyMoveModel, FormationService formationService,
         MoveRulesData moveRules, RunRulesData runRules, ViewRulesData viewRules)
     {
         _partyModel = partyModel;
+        _unitScale = runRules.UnitScale;
         _viewRules = viewRules;
         _partyMoveModel = partyMoveModel;
         _formationService = formationService;
         _moveRules = moveRules;
-        CenterLimit = Mathf.Min(moveRules.ArenaHalfDiagonal, runRules.FieldCells * .5f) / runRules.UnitScale;
+        _fieldHalfDiagonal = runRules.FieldCells / (2f * runRules.UnitScale);
+        _centerLimit = Mathf.Min(moveRules.ArenaHalfDiagonal, runRules.FieldCells * .5f) / runRules.UnitScale;
     }
 
     // 화면 기준 이동 명령(x 오른쪽, y 위). 길이 1로 자른다
@@ -58,7 +84,13 @@ public class PartyMoveService
     public void Step(float deltaSeconds)
     {
         var moveInput = _partyMoveModel.MoveInput;
-        var direction = PartyMoveMath.ScreenToFloorDirection(moveInput, _viewRules.SinTilt);
+        var world = new Vector3(_partyModel.Center.x, 0, _partyModel.Center.y);
+        // Frame coordinates are metres; infer the existing gameplay conversion once.
+        world *= _unitScale;
+        world.y = TerrainHeightMath.Sample(_viewRules.Terrain, world.x, world.z);
+        var direction = _viewRules.HasFrame
+            ? _viewRules.Frame.InputDirection(world, moveInput, TerrainHeightMath.Normal(_viewRules.Terrain, world.x, world.z))
+            : PartyMoveMath.ScreenToFloorDirection(moveInput, _viewRules.SinTilt);
         var center = _partyModel.Center + direction * (moveInput.magnitude * _moveRules.MoveSpeed * deltaSeconds);
         center = ClampCenter(center);
         _partyModel.SetCenter(center);

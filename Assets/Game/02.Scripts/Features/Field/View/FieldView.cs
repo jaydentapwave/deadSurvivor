@@ -26,14 +26,20 @@ public class FieldView : MonoBehaviour
     [SerializeField] private Material ditherTentMaterial;
     [SerializeField] private Material flagMaterial;
     [SerializeField] private Material ditherFlagMaterial;
+    [SerializeField] private GameObject flagModel;
     [SerializeField] private FieldModelCatalog modelCatalog;
     [SerializeField] private bool useModelScenery;
     public bool UsesModelScenery => useModelScenery;
+    [SerializeField] private Material dqBlobShadowMaterial;
     private Material _terrainShadowMaterial;
     public Material TerrainShadowMaterial
     {
         get
         {
+            if (dqBlobShadowMaterial != null)
+            {
+                return dqBlobShadowMaterial;
+            }
             if (_terrain.IsFlat)
             {
                 return footShadowMaterial;
@@ -64,10 +70,25 @@ public class FieldView : MonoBehaviour
             var faded = original == cardMaterial ? ditherSpriteMaterial :
                 original == woodMaterial ? ditherWoodMaterial :
                 original == tentMaterial ? ditherTentMaterial :
-                original == flagMaterial ? ditherFlagMaterial : modelCatalog.Entries.First(e => e.Material == original).FadedMaterial;
+                original == flagMaterial ? ditherFlagMaterial : FadedModelMaterial(original);
             ConfigureTerrainMaterial(faded);
             return faded;
         }));
+    }
+    private Material FadedModelMaterial(Material original)
+    {
+        foreach (var entry in modelCatalog.Entries)
+        {
+            if (entry.Material == original)
+            {
+                return entry.FadedMaterial;
+            }
+            if (entry.LeafMaterial != null && entry.LeafMaterial == original)
+            {
+                return entry.FadedLeafMaterial;
+            }
+        }
+        throw new System.InvalidOperationException("[FieldView] No faded material for " + original.name);
     }
     private Mesh _woodMesh;
     public Material CardMaterial => cardMaterial;
@@ -99,6 +120,20 @@ public class FieldView : MonoBehaviour
 
     public void BuildLandscape(FieldLayoutData layout, TerrainHeightGrid terrain)
     {
+        try
+        {
+            BuildLandscapeCore(layout, terrain);
+        }
+        catch
+        {
+            RestoreTerrainMaterials();
+            ReleaseLandscape();
+            throw;
+        }
+    }
+
+    private void BuildLandscapeCore(FieldLayoutData layout, TerrainHeightGrid terrain)
+    {
         _terrain = terrain;
         foreach (var material in new[] { groundMaterial, bankMaterial, waterMaterial, cardMaterial, woodMaterial,
                      bridgeMaterial, tentMaterial, ditherSpriteMaterial, ditherWoodMaterial, ditherTentMaterial, flagMaterial, ditherFlagMaterial })
@@ -113,7 +148,10 @@ public class FieldView : MonoBehaviour
                 {
                     _terrainQueueStateDict.Add(material, material.rawRenderQueue);
                 }
-                material.renderQueue = 1990;
+                if (material.shader.name != "DeadSurvivor/DQ/Main water")
+                {
+                    material.renderQueue = 1990;
+                }
             }
         }
         _modelSeed = layout.seed;
@@ -128,6 +166,10 @@ public class FieldView : MonoBehaviour
             var mesh = bank.runs != null
                 ? BankMeshMath.Build(bank.runs, bank.cell, bank.height)
                 : BankMeshMath.Build(bank.rectangles, bank.cell, bank.height, bank.seed);
+            if (bankMaterial != null && bankMaterial.shader.name == "DeadSurvivor/DQ/Main surface")
+            {
+                BankMeshMath.RoundProfile(mesh, bank.runs, bank.rectangles, bank.cell, bank.seed);
+            }
             if (!_terrain.IsFlat)
             {
                 var vertices = mesh.vertices;
@@ -141,9 +183,17 @@ public class FieldView : MonoBehaviour
                 mesh.vertices = vertices;
                 mesh.uv2 = references;
                 mesh.RecalculateNormals();
+                if (bankMaterial != null && bankMaterial.shader.name == "DeadSurvivor/DQ/Main surface")
+                {
+                    BankMeshMath.WeldNormals(mesh);
+                }
                 mesh.RecalculateBounds();
             }
-            AddPart("bank", mesh, new[] { groundMaterial, bankMaterial });
+            // Rounded DQ banks use the bank surface on both slots. Its physical normals
+            // avoid the shared floor's 8x height-light exaggeration turning a gentle
+            // decorative slope back into a visually vertical dark wall.
+            var bankTop = bankMaterial != null && bankMaterial.shader.name == "DeadSurvivor/DQ/Main surface" ? bankMaterial : groundMaterial;
+            AddPart("bank", mesh, new[] { bankTop, bankMaterial });
         }
         foreach (var water in layout.water)
         {
@@ -236,11 +286,23 @@ public class FieldView : MonoBehaviour
         var footprint = FieldModelMath.ProjectedSize(vertices, yaw, _tiltDegrees);
         var heightScale = sprite.bounds.size.y / footprint.y;
         var widthScale = sprite.bounds.size.x / (footprint.x * heightScale);
+        var isDQModel = entry.Material.shader.name == "DeadSurvivor/DQ/Main surface";
+        if (isDQModel && (placement.sprite.StartsWith("tree_") || placement.sprite.StartsWith("bush_")
+            || placement.sprite.StartsWith("boulder_") || placement.sprite.StartsWith("rock_")))
+        {
+            var targetHeight = placement.sprite.StartsWith("tree_") ? (56f / 48f) * (1.1f + seed % 501 / 1000f) :
+                placement.sprite.StartsWith("bush_") ? .55f : placement.sprite.StartsWith("boulder_") ? .8f : .38f;
+            heightScale = targetHeight / entry.Bounds.size.y;
+            widthScale = 1f;
+        }
         var variation = placement.sprite.StartsWith("rock_") ? FieldModelMath.StoneScale(seed) : 1f;
+        var placementScale = isDQModel && placement.sprite.StartsWith("tree_") ? 1f : placement.scale;
+        var supportRadius = isDQModel ? Mathf.Max(entry.Bounds.size.x, entry.Bounds.size.z) * heightScale * variation * placementScale * .5f :
+            sprite.bounds.size.x * placement.scale * variation * .5f;
         var root = new GameObject("3D:" + placement.group + ":" + entry.Id);
         root.transform.SetParent(_landscape, false);
-        root.transform.localPosition = new Vector3(placement.x, placement.height + TerrainHeightMath.MinUnder(_terrain, placement.x, placement.y, sprite.bounds.size.x * placement.scale * variation * .5f), placement.y);
-        root.transform.localScale = new Vector3(widthScale, 1, 1) * (variation * placement.scale);
+        root.transform.localPosition = new Vector3(placement.x, placement.height + TerrainHeightMath.MinUnder(_terrain, placement.x, placement.y, supportRadius), placement.y);
+        root.transform.localScale = new Vector3(widthScale, 1, 1) * (variation * placementScale);
         var model = Instantiate(entry.Prefab, root.transform);
         foreach (var renderer in model.GetComponentsInChildren<Renderer>())
         {
@@ -251,6 +313,7 @@ public class FieldView : MonoBehaviour
         }
         model.transform.localRotation = Quaternion.Euler(0, yaw, 0);
         model.transform.localScale = Vector3.one * heightScale;
+        ConfigureModelReference(model.GetComponentsInChildren<Renderer>(), root.transform.position.y);
         if (placement.sprite.StartsWith("tree_") || placement.sprite.StartsWith("bush_") || placement.sprite.StartsWith("boulder_"))
         {
             RegisterOccluder(root.transform, model.GetComponentsInChildren<Renderer>());
@@ -279,6 +342,7 @@ public class FieldView : MonoBehaviour
                 model.transform.localPosition = new Vector3(centers[i].x, first.height + TerrainHeightMath.MinUnder(_terrain, centers[i].x, centers[i].y, .5f), centers[i].y);
                 model.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 var renderers = model.GetComponentsInChildren<Renderer>();
+                ConfigureModelReference(renderers, model.transform.position.y);
                 foreach (var renderer in renderers)
                 {
                     foreach (var material in renderer.sharedMaterials)
@@ -383,6 +447,16 @@ public class FieldView : MonoBehaviour
                 AddWood(root.transform,new Vector3(0,.5f,0),new Vector3(.10f,1,.1f));
                 AddWood(root.transform,new Vector3(0,.82f,0),new Vector3(.8f,.36f,.08f));
             }
+            else if (placement.prop == "flag" && useModelScenery)
+            {
+                // Bind this view's wood/flag materials (another migration may swap flagMaterial) so the
+                // occluder maps both renderers to the faded pair.
+                var model = Instantiate(flagModel, root.transform);
+                foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+                {
+                    renderer.sharedMaterial = renderer.name == "Flag cloth" ? flagMaterial : woodMaterial;
+                }
+            }
             else if (placement.prop == "flag")
             {
                 AddWood(root.transform,new Vector3(0,.8f,0),new Vector3(.065f,1.6f,.065f));
@@ -390,29 +464,12 @@ public class FieldView : MonoBehaviour
                 cloth.transform.SetParent(root.transform,false);
                 cloth.transform.localPosition = new Vector3(flag.rect.width / flag.pixelsPerUnit / 2,1.6f - flag.rect.height / flag.pixelsPerUnit,0);
                 cloth.transform.rotation = Quaternion.Euler(_tiltDegrees,0,0);
-                if (useModelScenery)
-                {
-                    var mesh = new Mesh { name = "Flag cloth UV mesh" };
-                    mesh.vertices = flag.vertices.Select(v => new Vector3(v.x, v.y, 0)).ToArray();
-                    mesh.uv = flag.vertices.Select(v => (v * flag.pixelsPerUnit + flag.pivot) / flag.rect.size).ToArray();
-                    mesh.triangles = flag.triangles.Select(i => (int)i).ToArray();
-                    mesh.RecalculateNormals();
-                    mesh.RecalculateBounds();
-                    _ownedMeshList.Add(mesh);
-                    cloth.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var renderer = cloth.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = flagMaterial;
-                    renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
-                    cloth.layer = HD2DBackgroundRig.BackgroundLayer;
-                }
-                else
-                {
-                    var renderer = cloth.AddComponent<SpriteRenderer>();
-                    renderer.sprite = flag;
-                    renderer.sharedMaterial = cardMaterial;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                }
+                var renderer = cloth.AddComponent<SpriteRenderer>();
+                renderer.sprite = flag;
+                renderer.sharedMaterial = cardMaterial;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
+            ConfigureModelReference(root.GetComponentsInChildren<Renderer>(), root.transform.position.y);
             if (!_partDict.TryGetValue(placement.prop,out var partList))
             {
                 partList = new List<Renderer>();
@@ -461,9 +518,23 @@ public class FieldView : MonoBehaviour
         return renderer;
     }
 
+    private void ConfigureModelReference(Renderer[] renderers, float height)
+    {
+        var properties = new MaterialPropertyBlock();
+        foreach (var renderer in renderers)
+        {
+            renderer.GetPropertyBlock(properties);
+            properties.SetFloat("_DQBaseHeight", height);
+            properties.SetFloat("_DQModel", 1);
+            renderer.SetPropertyBlock(properties);
+        }
+    }
+
     private void ConfigureTerrainMaterial(Material material)
     {
-        if (material == null || material.shader.name != "HD2D/HD2D_FieldSurface")
+        if (material == null || (material.shader.name != "HD2D/HD2D_FieldSurface"
+            && material.shader.name != "DeadSurvivor/DQ/Main surface"
+            && material.shader.name != "DeadSurvivor/DQ/Main water"))
         {
             return;
         }
@@ -481,19 +552,8 @@ public class FieldView : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    private void RestoreTerrainMaterials()
     {
-        if (_terrainShadowMaterial != null)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(_terrainShadowMaterial);
-            }
-            else
-            {
-                DestroyImmediate(_terrainShadowMaterial);
-            }
-        }
         foreach (var pair in _terrainQueueStateDict)
         {
             if (pair.Key != null)
@@ -516,6 +576,41 @@ public class FieldView : MonoBehaviour
                 pair.Key.DisableKeyword("_TERRAIN_HEIGHT");
             }
         }
+        _terrainQueueStateDict.Clear();
+        _terrainKeywordStateDict.Clear();
+    }
+
+    private void OnDestroy()
+    {
+        if (_terrainShadowMaterial != null)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(_terrainShadowMaterial);
+            }
+            else
+            {
+                DestroyImmediate(_terrainShadowMaterial);
+            }
+        }
+        RestoreTerrainMaterials();
+        ReleaseLandscape();
+    }
+
+    private void ReleaseLandscape()
+    {
+        if (_landscape != null)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(_landscape.gameObject);
+            }
+            else
+            {
+                DestroyImmediate(_landscape.gameObject);
+            }
+            _landscape = null;
+        }
         foreach (var mesh in _ownedMeshList)
         {
             if (Application.isPlaying)
@@ -527,6 +622,10 @@ public class FieldView : MonoBehaviour
                 DestroyImmediate(mesh);
             }
         }
+        _ownedMeshList.Clear();
+        _partDict.Clear();
+        _occluderList.Clear();
+        _modelPointDict.Clear();
     }
 
     public Tilemap Tilemap => tilemap;
@@ -631,6 +730,15 @@ public sealed class FieldOccluder
     }
     public void SetFaded(bool faded)
     {
+        if (!faded)
+        {
+            foreach (var renderer in _renderers)
+            {
+                renderer.GetPropertyBlock(_properties);
+                _properties.SetInt("_OcclusionRectCount", 0);
+                renderer.SetPropertyBlock(_properties);
+            }
+        }
         if (IsFaded == faded) return;
         IsFaded = faded;
         for (var i = 0; i < _renderers.Length; i++) _renderers[i].sharedMaterials = faded ? _faded[i] : _normal[i];
