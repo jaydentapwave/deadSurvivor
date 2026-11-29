@@ -176,12 +176,13 @@ public class MonsterSpawnService
             return position;
         }
 
-        // Check every padded view side, not only the nearest one: the box is an approximation of the perspective frame.
+        // Candidates: the target projected onto the field diamond (side −1) and every padded view side.
+        // Each is checked in perspective, not only the nearest box side: the box approximates the frame.
         var target = viewCenter + direction.normalized * distance;
         var closestDistance = float.PositiveInfinity;
-        for (var side = 0; side < 4; side++)
+        for (var side = -1; side < 4; side++)
         {
-            if (!TryGetViewSideCandidate(side, target, viewCenter, limit, out var candidate)
+            if (!TryGetFallbackCandidate(side, target, viewCenter, limit, out var candidate)
                 || !PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * scale, margin * scale))
             {
                 continue;
@@ -196,6 +197,18 @@ public class MonsterSpawnService
             }
         }
         return position;
+    }
+
+    // side −1 = the target projected onto the field diamond; side 0..3 = see TryGetViewSideCandidate.
+    internal bool TryGetFallbackCandidate(int side, Vector2 target, Vector2 viewCenter, float fieldLimit, out Vector2 candidate)
+    {
+        if (side < 0)
+        {
+            candidate = PartyMoveMath.ClampToDiamond(target, fieldLimit);
+            return true;
+        }
+
+        return TryGetViewSideCandidate(side, target, viewCenter, fieldLimit, out candidate);
     }
 
     // side 0..3 = (x−, x+, y−, y+). The point just beyond that padded view side, kept inside the field diamond.

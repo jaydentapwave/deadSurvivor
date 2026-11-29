@@ -60,7 +60,7 @@ public class MonsterSpawnTests
     [Test]
     public void FieldEdgeFallbackChecksEveryViewSideInPerspective()
     {
-        // Merge review (af2e8b30): the fallback must try all four view sides, not only the nearest box side.
+        // Merge review (af2e8b30, ab642a1c): the fallback must try the field-edge projection and all four view sides in perspective.
         var context = new TestRunContext();
         var unitScale = context.RunRules.UnitScale;
         var extent = new Vector2(7.11f, 11.57f) / unitScale;
@@ -89,9 +89,9 @@ public class MonsterSpawnTests
                 }
 
                 var target = viewCenter + direction * distance;
-                for (var side = 0; side < 4; side++)
+                for (var side = -1; side < 4; side++)
                 {
-                    var hasCandidate = context.MonsterSpawnService.TryGetViewSideCandidate(side, target, viewCenter, limit, out var candidate);
+                    var hasCandidate = context.MonsterSpawnService.TryGetFallbackCandidate(side, target, viewCenter, limit, out var candidate);
                     Assert.IsFalse(hasCandidate && PerspectivePlacementMath.Outside(frame, model.PlacementTerrain, candidate * unitScale, margin * unitScale),
                         $"{partyDirection} {degree}: side {side} candidate {candidate} was outside but the placement stayed in view");
                 }
