@@ -2,15 +2,15 @@ schema: 1
 id: 20261115-pack-expedition-2d
 goal: 배낭 원정대 2D(아이소 도트)를 에디터에서 Play를 누르면 로비 → 10웨이브 → 결과 → 다시 시작까지 한 판이 도는 상태로 만든다
 created: 2026-11-15 22:10:00+09:00
-status: playable
-next_action: "다음 세션: docs/현재상태.md 맨 위 '다음 세션 시작점 — HD-2D 전환 (2026-11-18 19:0x)'부터. 3D 2부 Codex(PID 8824, 대화 01a1ed92-feee-7aa0-865e-e13e9346423a) 결과 확인 → G20 → PR → 높낮이(설계 PASS) → 6·7·8·9단계"
+status: building
+next_action: "v3 F11(옆 시점 전투 화면) director-run 실행 시작 — 구현 Codex(gpt-6.2-astra medium), 마감 리뷰 Opus. 이후 F12→F16 차례"
 direction: docs/game/direction.md
 spec:
   path: docs/game/gdd.md
-  sha256: 9bd56a67b1ad71a969e4bc99999a33d0723eac452938ed1e83b2cf82539ecff1
+  sha256: c3eeb4cd8e2cddae53a686275f987dba2e4f9505e3481ef603b14fbc426d8aa5
 art_spec:
   path: docs/art/아트-기준서.md
-  sha256: 670ea9a1d6663a7d40dbb0203f110ecc6f2a4514f32ef6a1482cf5b618586c20
+  sha256: 237a2e16634a656bc7b523dd9891e8f9f68c59bd62858d23842311db639cdd48
 start_approval:
   approved_on: '2026-11-15'
   quote: '"48px (추천)" / "이대로 승인" / "$200 (추천)" / "16개까지 허용 (추천)"'
@@ -61,6 +61,35 @@ features:
   status: done
   run: .director/runs/20261115-f6-feedback
   plan: docs/features/f6-feedback/plan.md
+- id: F11
+  title: 옆 시점 전투 화면
+  depends_on: []
+  status: pending
+- id: F12
+  title: 명령 조작
+  depends_on:
+  - F11
+  status: pending
+- id: F13
+  title: 전투 개정(기본 공격·스킬 버튼·어그로)
+  depends_on:
+  - F12
+  status: pending
+- id: F14
+  title: 등장과 스테이지 진행(웨이브·구역 맵·보스·승패)
+  depends_on:
+  - F13
+  status: pending
+- id: F15
+  title: 영혼석·상점·아이템 레벨·영웅 레벨·저장
+  depends_on:
+  - F14
+  status: pending
+- id: F16
+  title: 스테이지 지도·야영지
+  depends_on:
+  - F15
+  status: pending
 content:
 - queue: .director/worktrees/20261115-art-characters/.director/queues/20261115-art-characters/queue.yaml
   covers:
@@ -387,3 +416,4 @@ notes:
 - '2026-11-17 18:5x insert-fx 끝남 partial(효과 10장 들어감, 리뷰 $2.80 → cost 426.43). verify-step FIX 3(validator FAIL·T1·예외 관문) + 열린 질문(대각선 투사체 그림). 판단·캡처 확인은 새 세션(docs/현재상태.md 19시 절)'
 - '2026-11-18 02:4x HD-2D 완성 자율 진행. 사용자 "추가 $400 (Recommended)" → 멈춤 기준 cost_usd $827.78. "넣기 (Recommended)" → 8방향(Aether) 이번에 포함. 다리·천막 Tripo "나한테 묻질말고" → 200크레딧 이하. UI도 옥토패스 결. 계획 docs/game/hd2d-완성-실행계획.md'
 - '2026-11-18 02:4x 사용자 "그냥 상한 없앨테니 계속해서 해줘" → 비용 상한 없음(작업 비용·Aether·Tripo). 사용량 기록은 계속'
+- '2026-11-30 v3 시작 승인(사용자가 기획서 v3를 고친 뒤 "확인해보고 작업을 진행해줘"). 답: "추가 $300 (추천)" — 기준 cost_usd 427.78, 멈춤 기준 $667.78(80%), 상한 $727.78 / 옛 뱀서류 코드 "바꾸면서 지우기 (추천)"(gdd A31) / 남은 HD-2D 작업 "기록으로 저장 후 시작 (추천)" → 커밋 ce5e040a / 되살리기 "스테이지 끝에 자동 (추천)"(gdd A30). 범위 F11~F16(1-1 한 판 + 지도), 옛 F17(지역 보스·아레나)은 나중. 유료 생성 0. 구현 Codex gpt-6.2-astra medium, 마감 리뷰 Opus(모델-역할-분담). 기획서 형식 고침: 개정 번호 V→E, 시스템 첫 판 칸, G3에 V3, G7 다시 시작 — 내용 변경 없음, check_spec OK'
