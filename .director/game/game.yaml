@@ -3,8 +3,8 @@ id: 20261115-pack-expedition-2d
 goal: 배낭 원정대 2D(아이소 도트)를 에디터에서 Play를 누르면 로비 → 10웨이브 → 결과 → 다시 시작까지 한 판이 도는 상태로 만든다
 created: 2026-11-15 22:10:00+09:00
 status: building
-next_action: F11 실행 .director/runs/20261130-f11-sideview — run.yaml next_action부터(기획서
-  카메라 절을 DQ 원근 기준으로 다시 → Q6+설계 검토 → Codex 구현). DQ 합치기 끝(20261130-dq-merge done, 34b5c101)
+next_action: F12 실행 .director/runs/20261130-f12-command — 설계 검토(f12-design-r001) 결과
+  반영 → 승인 → Codex 구현(할 일에 check_data 흙길 장식 자체 시험 고치기 포함)
 direction: docs/game/direction.md
 spec:
   path: docs/game/gdd.md
@@ -66,12 +66,16 @@ features:
 - id: F11
   title: 옆 시점 전투 화면
   depends_on: []
-  status: pending
+  status: done
+  run: .director/runs/20261130-f11-sideview
+  plan: docs/features/f11-sideview/plan.md
 - id: F12
   title: 명령 조작
   depends_on:
   - F11
-  status: pending
+  status: running
+  run: .director/runs/20261130-f12-command
+  plan: docs/features/f12-command/plan.md
 - id: F13
   title: 전투 개정(기본 공격·스킬 버튼·어그로)
   depends_on:
@@ -585,3 +589,17 @@ notes:
   조정), 4:3 태블릿 유지. 기획서가 옛 직교 카메라 위에 쓰여 있어 사용자에게 물음 → "HD-2D 화면을 합친 뒤 시작 (추천)" → 실행
   20261130-dq-merge로 PR #6 갈래 합침(af2e8b30, 몬스터 생성 보정 2커밋, $9.67). 디렉터가 캡처 03-G2b-1920x1080.png
   직접 봄 — DQ 원근 화면 정상'
+reaims:
+- after: F11
+  at: '2026-11-30'
+  seen: 'yes'
+  evidence: .director/evidence/20261130-f11-sideview/2/4/play/05-G3-2520x1080.png
+    외 3장 디렉터 열람 — 옆으로 이어진 구역 1~4, 경계 깃발, 대원 4명 구역 2 도착, 노치 HUD
+  drift:
+  - v1 대량 슬라임·위협·웨이브 노드 HUD가 그대로 보임(F14 몫, 기획대로)
+  - 옛 들판 check_data 자체 시험 1건 기존 실패 → F12 할 일로
+  - 이동 중 웨이브 끝 처리 규칙 미정 → F14 기획서에서 정함
+  - ZoneData anchorX=0 의미 → F14 스키마에서 명시
+  result: keep
+  next: F12
+  reason: F12 기획서는 이미 나왔고 설계 검토 중. 사용자 처음 말("배틀하트처럼 캐릭터마다 명령")에 가장 가까운 다음 조각이 F12
