@@ -73,3 +73,22 @@ public class AggroTests
         Assert.AreEqual((party[1].Position - follower.Position).normalized, follower.DashDirection);
     }
 }
+
+public class MonsterTargetRuleTests
+{
+    [TestCase(-1, false, 1)]
+    [TestCase(0, false, 0)]
+    [TestCase(0, true, 1)]
+    public void PicksLivingAggressorOrNearestLivingMember(int aggressor, bool down, int expected)
+    {
+        var context = new TestRunContext();
+        context.SetupParty(new string[0], new string[0]);
+        var party = context.PartyModel.MemberList;
+        party[0].Position = Vector2.zero;
+        party[1].Position = Vector2.right * 100;
+        var monster = context.AddMonster(1, party[1].Position);
+        monster.AggroMember = aggressor;
+        if (down) party[0].Hp = 0;
+        Assert.AreSame(party[expected], MonsterTargetRule.Pick(monster, context.PartyModel));
+    }
+}
