@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -61,6 +62,7 @@ public class BasicAttackTests
     [TestCase(1)]
     public void NewMonsterApproachStartsCounterBeforeContact(int i)
     {
+        c = new TestRunContext();
         c.RunService.StartRun(37, 0);
         var member = c.PartyModel.MemberList[i];
         foreach (var other in c.PartyModel.MemberList) if (other != member) other.Hp = 0;
@@ -77,21 +79,31 @@ public class BasicAttackTests
     [Test]
     public void FrameSplitsProduceSameBasicHitsAndDamage()
     {
-        (int count, float damage) Simulate(int fps)
+        (List<int> steps, float damage) Simulate(int fps)
         {
             var run = new TestRunContext();
             run.RunService.StartRun(23, 0);
             var member = run.PartyModel.MemberList[0];
             var enemy = run.AddMonster(42, member.Position + Vector2.right * 50, 10000);
+            enemy.AggroMember = 0;
+            var steps = new List<int>();
             for (int frame = 0; frame < fps * 5; frame++)
+            {
                 run.RunService.AdvanceFrame(1f / fps);
-            return (run.CombatModel.GetFireCount("basic:bruno"), 10000 - enemy.Hp);
+                if (run.CombatModel.GetFireCount("basic:bruno") > steps.Count)
+                    steps.Add(Mathf.RoundToInt(run.RunModel.TotalBattleSeconds.CurrentValue / run.RunRules.SimStep));
+            }
+            return (steps, 10000 - enemy.Hp);
         }
         var expected = Simulate(30);
-        Assert.Greater(expected.count, 1);
+        Assert.Greater(expected.steps.Count, 1);
         Assert.Greater(expected.damage, 0);
-        Assert.AreEqual(expected, Simulate(60));
-        Assert.AreEqual(expected, Simulate(144));
+        foreach (int fps in new[] { 60, 144 })
+        {
+            var result = Simulate(fps);
+            CollectionAssert.AreEqual(expected.steps, result.steps);
+            Assert.AreEqual(expected.damage, result.damage);
+        }
     }
 
     [TestCase(0f, 1f)]
@@ -105,6 +117,7 @@ public class BasicAttackTests
     [Test]
     public void ArrivalStepSuppressesOnlyTheMovingStep()
     {
+        c = new TestRunContext();
         c.RunService.StartRun(1, 0);
         first = c.PartyModel.MemberList[0];
         var dest = first.Position + Vector2.right;
