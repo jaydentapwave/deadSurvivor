@@ -39,6 +39,7 @@ public static class MainSceneHudUiMigration
         ApplyLobby(canvas.transform);
         ApplyHudTop(canvas.transform);
         ApplyHudBottom(canvas.transform);
+        ApplyCommands(Find(canvas.transform, "BattleHudView").GetComponent<UI_BattleHudView>());
         ApplyPrep(canvas.transform);
         ApplyBag(canvas.transform);
         ApplyResult(canvas.transform);
@@ -132,6 +133,41 @@ public static class MainSceneHudUiMigration
         Ref(view, "pauseSprite", Sprite("U12_icon_pause"));
         Ref(view, "resumeSprite", Sprite("U12_icon_resume"));
     }
+    public static void ApplyCommands(UI_BattleHudView hud)
+    {
+        var input = CommandLayer<UI_CommandInputView>(hud.transform, "CommandInput", 0);
+        input.raycastTarget = true;
+        var line = CommandLayer<UI_CommandLineView>(hud.transform, "CommandLine", 1);
+        line.raycastTarget = false;
+        foreach (var member in hud.MemberStatusViews)
+        {
+            var hit = member.GetComponent<UI_CommandHitArea>() ?? member.gameObject.AddComponent<UI_CommandHitArea>();
+            var button = member.GetComponent<Button>() ?? member.gameObject.AddComponent<Button>();
+            button.targetGraphic = hit;
+            button.transition = Selectable.Transition.None;
+        }
+    }
+
+    private static T CommandLayer<T>(Transform parent, string name, int index) where T : Graphic
+    {
+        var child = parent.Find(name);
+        if (child == null)
+        {
+            child = new GameObject(name, typeof(RectTransform)).transform;
+            child.SetParent(parent, false);
+        }
+        child.SetSiblingIndex(index);
+        var rect = (RectTransform)child;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        var bleed = child.GetComponent<UI_SafeAreaBleed>() ?? child.gameObject.AddComponent<UI_SafeAreaBleed>();
+        var so = new SerializedObject(bleed);
+        foreach (var side in new[] { "left", "bottom", "right", "top" }) so.FindProperty(side).boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return child.GetComponent<T>() ?? child.gameObject.AddComponent<T>();
+    }
+
     private static void ApplyHudBottom(Transform canvas)
     {
         var root = Find(canvas, "BattleHudView");

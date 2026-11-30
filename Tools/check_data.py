@@ -198,12 +198,45 @@ def check(root, art_root=None):
         spec["chainBaseHits"] = (lambda v: is_int(v) and v > 0, "0보다 큰 정수여야 한다")
         check_fields("Combat/combat_rules.json", rules, spec, problems)
 
+    check_command(root, characters, problems)
     check_stages(root, len(characters), problems, notes)
 
     check_bag_loot(root, items, characters, problems, notes)
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
     return problems, notes
+
+
+def check_command(root, characters, problems):
+    label = "Command/command_rules.json"
+    data = load_single(root / label, problems)
+    if data is None:
+        return
+    spec = {key: (lambda v: is_num(v) and 0 < v < float("inf"), "양수여야 한다") for key in
+            ("memberPickHeight", "monsterPickHeight", "moveSpeed", "fallbackEngageMeters", "guardMeters", "markerSeconds")}
+    for key in ("pickRadius", "targetRadius"):
+        spec[key] = (lambda v: is_num(v) and 0 < v <= .2, "0보다 크고 0.2 이하여야 한다")
+    spec["engageRatio"] = (lambda v: is_num(v) and 0 < v <= 1, "0보다 크고 1 이하여야 한다")
+    spec["minDragFraction"] = (lambda v: is_num(v) and is_num(data.get("pickRadius")) and 0 < v < data["pickRadius"],
+                               "0보다 크고 pickRadius보다 작아야 한다")
+    check_fields(label, data, spec, problems)
+    roles = {character.get("role") for _, character in characters if is_text(character.get("role"))}
+    entries = data.get("allyCommands")
+    if not isinstance(entries, list):
+        problems.append(f"{label}: allyCommands는 목록이어야 한다")
+        return
+    seen = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            problems.append(f"{label}: allyCommands 항목은 객체여야 한다")
+            continue
+        role = entry.get("role")
+        if not is_text(role) or role not in roles or role in seen:
+            problems.append(f"{label}: allyCommands role 누락·중복·미등록")
+        else:
+            seen.add(role)
+        if entry.get("command") not in ("heal", "guard"):
+            problems.append(f"{label}: allyCommands command는 heal 또는 guard여야 한다")
 
 
 def check_field_decor(root, art_root, problems, notes):
@@ -892,11 +925,15 @@ def self_test(root, art_root):
     def break_move_style(d):
         edit_json(d / "Monster" / "puffer.json", lambda data: data.update(moveStyle="fly"))
 
+    def change_command(change):
+        return lambda d: edit_json(d / "Command/command_rules.json", change)
+
     def break_decor_center(d):
         edit_json(d / "Field/decor.json", lambda data: data["placements"][0].update(x=0, y=0))
 
     def break_decor_path(d):
-        edit_json(d / "Field/decor.json", lambda data: data["placements"][0].update(x=-24, y=2))
+        edit_json(d / "Field/decor.json", lambda data: data["placements"][0].update(
+            json.loads((d / "Field/ground_path.json").read_text())["cells"][0]))
 
     def break_decor_sprite(d):
         edit_json(d / "Field/decor.json", lambda data: data["placements"][0].update(sprite="nobody_decor"))
@@ -946,6 +983,11 @@ def self_test(root, art_root):
              ("형식이 틀린 키(../slime)", break_sprite_key, "'sprite' = '../slime'"),
              ("sprite 칸이 없는 몬스터", break_monster_sprite_field, "boar.json: 'sprite' 칸이 없다"),
              ("모르는 moveStyle", break_move_style, "'moveStyle' = 'fly'"),
+             ("고르기 반경 0", change_command(lambda s: s.update(pickRadius=0)), "'pickRadius'"),
+             ("최소 끌기 경계", change_command(lambda s: s.update(minDragFraction=s["pickRadius"])), "'minDragFraction'"),
+             ("공격 거리 비율 초과", change_command(lambda s: s.update(engageRatio=1.5)), "'engageRatio'"),
+             ("미등록 직업", change_command(lambda s: s["allyCommands"][0].update(role="없는 직업")), "allyCommands role"),
+             ("미등록 명령", change_command(lambda s: s["allyCommands"][0].update(command="shield")), "allyCommands command"),
              ("중앙 장식", break_decor_center, "가장자리 띠 밖"),
              ("흙길 위 장식", break_decor_path, "흙길과 3칸"),
              ("없는 장식 그림", break_decor_sprite, "장식 그림이 없다"),
@@ -981,7 +1023,7 @@ def self_test(root, art_root):
         for f in failures:
             print(f"  - {f}")
         return 1
-    print(f"SELF-TEST: OK (지금 데이터 통과, 틀린 데이터 {len(cases)}종 모두 실패)")
+    print(f"SELF-TEST: PASS (지금 데이터 통과, 틀린 데이터 {len(cases)}종 모두 실패)")
     return 0
 
 

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using VContainer;
 using Object = UnityEngine.Object;
 
@@ -24,6 +26,7 @@ public static partial class PlayableProbe
         Equip = 2,
         // 정비 화면이면 다음 웨이브를 누른다
         AutoNext = 4,
+        Command = 8,
     }
 
 
@@ -933,6 +936,93 @@ public static partial class PlayableProbe
 
     public static void PressNextWave() => Resolve<PrepPresenter>().OnNextWaveClicked();
 
+    private static CommandInputPresenter CommandInput => Resolve<CommandInputPresenter>();
+    private static MemberCommand Order(int i) => Resolve<CommandModel>()[i];
+    private static float UnitScale => Resolve<RunRulesData>().UnitScale;
+    public static int SelectedMember => Resolve<CommandModel>().SelectedMember.CurrentValue;
+    public static string CommandKind(int i) => Order(i).Kind.ToString();
+    public static string CommandEndReason(int i) => Order(i).EndReason.ToString();
+    public static int CommandTargetMonsterId(int i) => Order(i).Kind == global::CommandKind.Attack ? Order(i).TargetMonsterId : -1;
+    public static int CommandTargetMember(int i) => Order(i).Kind is global::CommandKind.Heal or global::CommandKind.Guard ? Order(i).TargetMember : -1;
+    public static float CommandDestinationX(int i) => Order(i).DestinationFloor.x * UnitScale;
+    public static float CommandDestinationZ(int i) => Order(i).DestinationFloor.y * UnitScale;
+    public static float MemberX(int i) => Resolve<PartyModel>().MemberList[i].Position.x * UnitScale;
+    public static float MemberZ(int i) => Resolve<PartyModel>().MemberList[i].Position.y * UnitScale;
+    public static bool IsMemberAtDestination(int i) => Order(i).Kind == global::CommandKind.Move &&
+        Resolve<PartyModel>().MemberList[i].Position.Equals(Order(i).DestinationFloor);
+    public static bool IsMemberEngaged(int i) => Resolve<CommandService>().IsEngaged(i);
+    public static bool AreAllCommandsNone => Enumerable.Range(0, Resolve<PartyModel>().MemberList.Count)
+        .All(i => Order(i).Kind == global::CommandKind.None);
+    public static bool IsCommandLineVisible => CommandInput.IsDrawing;
+    public static string CommandLinePreview => CommandInput.Preview.ToString();
+    public static int LinePreviewMonsterId => CommandInput.PreviewMonsterId;
+    public static Vector2 MemberScreenPoint(int i) => CommandInput.MemberCapsule(i).Center;
+    public static Vector2 MonsterScreenPointById(int id) => CommandInput.MonsterCapsule(Resolve<MonsterModel>().MonsterList.First(m => m.Id == id)).Center;
+    public static Vector2 GroundScreenPoint(float x, float z) => CommandInput.GroundScreenPoint(new Vector2(x,z) / UnitScale);
+
+    public static void TapMemberCard(int i)
+    {
+        var button = Resolve<UI_BattleHudView>().MemberStatusViews[i].CardButton;
+        if (!button.gameObject.activeInHierarchy || !button.interactable) throw new InvalidOperationException("Card unavailable");
+        button.onClick.Invoke();
+    }
+
+    private static Func<Vector2> _dragPoint;
+    public static void BeginCommandDrag(Vector2 px)
+    {
+        _dragPoint = () => px;
+        CommandInput.OnPointerDown(0, px);
+    }
+    private static void MoveCommandDrag(Func<Vector2> point)
+    {
+        _dragPoint = point;
+        CommandInput.OnPointerMoved(0, point());
+    }
+    public static void MoveCommandDrag(Vector2 px) => MoveCommandDrag(() => px);
+    public static void MoveCommandDragToMonster(int id) => MoveCommandDrag(() => MonsterScreenPointById(id));
+    public static void MoveCommandDragToMember(int i) => MoveCommandDrag(() => MemberScreenPoint(i));
+    public static void MoveCommandDragToGround(float x, float z) => MoveCommandDrag(() => GroundScreenPoint(x,z));
+    public static void EndCommandDrag() => CommandInput.OnPointerUp(0, _dragPoint());
+    public static void DragCommand(Vector2 from, Vector2 to) { BeginCommandDrag(from); MoveCommandDrag(to); EndCommandDrag(); }
+    public static void ReplayCommandDragToMonster(int member, int id)
+    {
+        BeginCommandDrag(MemberScreenPoint(member));
+        MoveCommandDragToMonster(id);
+    }
+
+    public static IEnumerable<int> CommandableMonsterIds(int i)
+    {
+        var presenter = CommandInput;
+        var frame = Resolve<ViewRulesData>().Frame;
+        var screen = new Rect(0, 0, frame.Height * frame.Aspect, frame.Height);
+        var origin = MemberScreenPoint(i);
+        var floor = Resolve<PartyModel>().MemberList[i].Position;
+        foreach (var m in Resolve<MonsterModel>().MonsterList.Where(m => m.CanBeTargeted).OrderBy(m => (m.Position - floor).sqrMagnitude))
+        {
+            var px = presenter.MonsterCapsule(m).Center;
+            if (screen.Contains(px) && presenter.Resolve(i, origin, px, false, out var command, out _) == CommandPreview.Attack &&
+                command.TargetMonsterId == m.Id) yield return m.Id;
+        }
+    }
+    public static int NearestCommandableMonsterId(int i) => CommandableMonsterIds(i).DefaultIfEmpty(-1).First();
+    public static int PinnedTargetId { get; internal set; } = -1;
+    public static bool IsCommandTargetFrozen => PinnedTargetId >= 0 && Time.timeScale == 0;
+    public static void ArmCommandTargetFreeze(int i)
+    {
+        PinnedTargetId = -1;
+        new GameObject("Command target capture").AddComponent<PlayableCommandFreeze>().Member = i;
+    }
+    private static float _beforeFreeze;
+    public static void FreezeTime() { _beforeFreeze = Time.timeScale; Time.timeScale = 0; }
+    public static void ReleaseTime() => Time.timeScale = _beforeFreeze;
+
+    public static int BotKillsAtStart { get; internal set; }
+    public static int BotAcceptedCommandCount { get; internal set; }
+    public static int AddedInputDeviceCount => PlayableCommandDevice.AddedCount;
+    public static bool IsDeviceDragDone => AddedInputDeviceCount == 0;
+    public static void StartDeviceDrag(string device, Vector2 from, Vector2 to) =>
+        new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device, from, to);
+
     public static void PressToLobby() => Resolve<ResultPresenter>().OnToLobbyClicked();
 
     // 다음 판 설정(게임의 시작 입력). 로비 출발이 이 값을 쓴다
@@ -1002,14 +1092,68 @@ public sealed class PlayableZoneBoundaryFreeze : MonoBehaviour
     }
 }
 
+[DefaultExecutionOrder(32000)]
+public sealed class PlayableCommandFreeze : MonoBehaviour
+{
+    public int Member;
+    private void LateUpdate()
+    {
+        int enemy = PlayableProbe.NearestCommandableMonsterId(Member);
+        if (enemy < 0) return;
+        PlayableProbe.PinnedTargetId = enemy;
+        PlayableProbe.FreezeTime();
+        Destroy(gameObject);
+    }
+}
+
+public sealed class PlayableCommandDevice : MonoBehaviour
+{
+    private InputDevice _device;
+    private Vector2 _from, _to;
+    private int _frame;
+    public static int AddedCount { get; private set; }
+
+    public void Begin(string device, Vector2 from, Vector2 to)
+    {
+        _device = device switch {
+            "touch" => InputSystem.AddDevice<Touchscreen>(),
+            "mouse" => InputSystem.AddDevice<Mouse>(),
+            _ => throw new ArgumentException(device)
+        };
+        AddedCount++;
+        _from = from; _to = to;
+    }
+
+    private void Update()
+    {
+        if (_frame == 6) { Destroy(gameObject); return; }
+        var pos = Vector2.Lerp(_from, _to, Mathf.Min(_frame, 4) / 4f);
+        if (_device is Touchscreen)
+        {
+            var phase = _frame == 0 ? UnityEngine.InputSystem.TouchPhase.Began :
+                _frame == 5 ? UnityEngine.InputSystem.TouchPhase.Ended : UnityEngine.InputSystem.TouchPhase.Moved;
+            InputSystem.QueueStateEvent(_device, new TouchState { touchId = 1, position = pos, phase = phase });
+        }
+        else InputSystem.QueueStateEvent(_device, new MouseState { position = pos }.WithButton(MouseButton.Left, _frame < 5));
+        _frame++;
+    }
+    private void OnDestroy()
+    {
+        if (_device == null) return;
+        InputSystem.RemoveDevice(_device);
+        AddedCount--;
+    }
+}
+
 public class PlayableBot : MonoBehaviour
 {
     private const PlayableProbe.BotMode SupportedModes =
-        PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip;
+        PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip | PlayableProbe.BotMode.Command;
 
     public PlayableProbe.BotMode Mode => _mode;
 
     private PlayableProbe.BotMode _mode;
+    private float _nextCommand;
     // 자동 장착을 마친 정비 화면(판 번호, 끝난 웨이브). 한 정비 화면에 한 번
     private (int, int) _equippedPrep = (-1, -1);
 
@@ -1021,12 +1165,24 @@ public class PlayableBot : MonoBehaviour
             GameLogger.LogWarning($"[PlayableBot] Not implemented yet, ignored: {unsupported}");
         }
 
+        if ((mode & PlayableProbe.BotMode.Command) != 0)
+        {
+            PlayableProbe.BotKillsAtStart = PlayableProbe.Kills;
+            PlayableProbe.BotAcceptedCommandCount = 0;
+            _nextCommand = PlayableProbe.TotalBattleSeconds;
+        }
         _mode = mode & SupportedModes;
     }
 
     private void Update()
     {
         var screen = PlayableProbe.Screen;
+        if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
+            !PlayableProbe.IsTraveling && PlayableProbe.TotalBattleSeconds >= _nextCommand)
+        {
+            _nextCommand = PlayableProbe.TotalBattleSeconds + 1;
+            GiveCommands();
+        }
         // 자동 장착(F5 E절): 정비 화면에 들어온 뒤 한 번, AutoNext보다 먼저
         if ((_mode & PlayableProbe.BotMode.Equip) != 0 && screen == nameof(RunPhase.Prep))
         {
@@ -1040,6 +1196,30 @@ public class PlayableBot : MonoBehaviour
         }
     }
 
+
+    private static void GiveCommands()
+    {
+        var party = PlayableProbe.Resolve<PartyModel>().MemberList;
+        var rules = PlayableProbe.Resolve<CommandRulesData>();
+        var characters = PlayableProbe.Resolve<CharacterRepository>();
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].IsAlive || PlayableProbe.CommandKind(i) != "None") continue;
+            int ally = -1;
+            if (rules.ForAlly(characters.Get(party[i].CharacterId).Role) == CommandKind.Heal)
+                ally = Enumerable.Range(0, party.Count).Where(j => j != i && party[j].IsAlive && party[j].Hp < .7f * party[j].MaxHp)
+                    .OrderBy(j => party[j].Hp / party[j].MaxHp).DefaultIfEmpty(-1).First();
+            int enemy = ally < 0 ? PlayableProbe.NearestCommandableMonsterId(i) : -1;
+            if (ally < 0 && enemy < 0) continue;
+            PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(i));
+            if (ally >= 0) PlayableProbe.MoveCommandDragToMember(ally);
+            else PlayableProbe.MoveCommandDragToMonster(enemy);
+            PlayableProbe.EndCommandDrag();
+            if (ally >= 0 ? PlayableProbe.CommandKind(i) == "Heal" && PlayableProbe.CommandTargetMember(i) == ally :
+                PlayableProbe.CommandKind(i) == "Attack" && PlayableProbe.CommandTargetMonsterId(i) == enemy)
+                PlayableProbe.BotAcceptedCommandCount++;
+        }
+    }
 
     // 부활 → 합성 → 점수 최대 빈 칸 놓기. 계획은 AutoEquipPlanner, 실행은 BagPresenter 처리 메서드
     private void EquipOnce()

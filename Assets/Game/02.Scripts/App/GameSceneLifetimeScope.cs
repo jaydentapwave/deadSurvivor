@@ -60,6 +60,10 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<FeedbackRulesRepository>(Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<FeedbackRulesRepository>().Rules.Haptic, Lifetime.Scoped);
 
+        builder.Register(r => r.Resolve<ResourceService>().LoadJson<CommandRulesData>("Data/Command/command_rules"), Lifetime.Scoped);
+        builder.Register<CommandModel>(Lifetime.Scoped);
+        builder.Register<CommandService>(Lifetime.Scoped);
+
         // 모델
         builder.Register(r => r.Resolve<ResourceService>().LoadJson<ViewRulesData>("Data/View/view_rules"), Lifetime.Scoped);
         builder.Register<RunModel>(Lifetime.Scoped);
@@ -113,6 +117,8 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<FieldView>();
         builder.RegisterComponentInHierarchy<UI_LobbyView>();
         builder.RegisterComponentInHierarchy<UI_BattleHudView>();
+        builder.RegisterComponentInHierarchy<UI_CommandInputView>();
+        builder.RegisterComponentInHierarchy<UI_CommandLineView>();
         builder.RegisterComponentInHierarchy<UI_ZoneHudView>();
         builder.RegisterEntryPoint<ZoneHudPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterComponentInHierarchy<UI_PrepView>();
@@ -131,6 +137,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         // Finalize shake before WorldPresenter snapshots this frame's projection.
         builder.RegisterEntryPoint<HitReactionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<WorldPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<CommandInputPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<FieldOcclusionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();

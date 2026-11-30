@@ -13,6 +13,7 @@ public class RunService
     private readonly PartyService _partyService;
     private readonly CombatService _combatService;
     private readonly MonsterService _monsterService;
+    private readonly CommandService _command;
     private readonly ZoneTravelService _travel;
     private readonly BagService _bagService;
     private readonly LootService _lootService;
@@ -25,7 +26,7 @@ public class RunService
     private WaveData CurrentWave => _waveRepository.WaveDataList[_runModel.Wave.CurrentValue - 1];
 
     public RunService(RunModel runModel, WaveRepository waveRepository, RunRulesData runRules, PartyService partyService,
-        CombatService combatService, MonsterService monsterService, ZoneTravelService travel,
+        CombatService combatService, MonsterService monsterService, ZoneTravelService travel, CommandService command,
         BagService bagService, LootService lootService)
     {
         _runModel = runModel;
@@ -35,6 +36,7 @@ public class RunService
         _combatService = combatService;
         _monsterService = monsterService;
         _travel = travel;
+        _command = command;
         _bagService = bagService;
         _lootService = lootService;
     }
@@ -53,6 +55,7 @@ public class RunService
         _finishedWaveSeconds = 0f;
         _partyService.CreateParty();
         _travel.ResetForStage();
+        _command.ResetForRun();
         // 가방을 장착 목록으로 만든다(F5 A6). 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
         _bagService.ResetRun();
         _lootService.ResetRun(runSeed);
@@ -121,12 +124,15 @@ public class RunService
         // ③ 적 생성(버닝 타임 포함)
         _monsterService.TickSpawn(deltaSeconds, elapsed, isBurningTime, burningStart);
 
+        _command.Step(deltaSeconds);
+
         // ③-1 원정대 이동(F2)
         _travel.Step(deltaSeconds);
 
         // ④ 전투 진행: 대원 순서대로 지속 효과 → 장착 순서대로 발동 → 투사체 이동·명중(F3 B절)
         // ⑤ 적 이동·접촉 공격
         StepCombat(deltaSeconds);
+        _command.ClearDowned();
 
         // ⑥ 생존 0이면 즉시 패배(시간 끝과 겹쳐도 패배가 먼저)
         if (_partyService.AliveCount == 0)
@@ -177,6 +183,7 @@ public class RunService
         _accumulatedSteps = 0d;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
+        _command.ResetForRun();
         _partyService.ClearParty();
         _bagService.Clear();
         _runModel.SetWave(0);

@@ -73,27 +73,6 @@ public class DQPerspectiveTests
     [TestCase(1920,1080)]
     [TestCase(2340,1080)]
     [TestCase(2048,1536)]
-    public void AllEightInputDirectionsAtThreeRegionsAndBothMagnitudes(int width,int height)
-    {
-        var frame=Frame(width,height);
-        foreach(var origin in new[]{Vector3.zero,new Vector3(3,.4f,5),new Vector3(8,0,-5)})
-        foreach(var normal in new[]{Vector3.up,new Vector3(-.04f,1,-.07f).normalized})
-        foreach(var magnitude in new[]{.5f,1f})
-        for(var i=0;i<8;i++)
-        {
-            var input=new Vector2(Mathf.Cos(i*Mathf.PI/4),Mathf.Sin(i*Mathf.PI/4))*magnitude;
-            var move=frame.InputDirection(origin,input,normal);
-            var delta=new Vector3(move.x,-(normal.x*move.x+normal.z*move.y)/normal.y,move.y)*.1f;
-            var projected=frame.Direction(origin,delta).normalized;
-            Assert.Less(Mathf.Abs(projected.x*input.normalized.y-projected.y*input.normalized.x),.001f);
-            Assert.Greater(Vector2.Dot(projected,input.normalized),.999f);
-            Assert.AreEqual(1,move.magnitude,.0001f);
-        }
-    }
-
-    [TestCase(1920,1080)]
-    [TestCase(2340,1080)]
-    [TestCase(2048,1536)]
     public void MaximumShakeAndEveryLegalCenterFitRenderOnlyApron(int width,int height)
     {
         var original=Frame(width,height);
@@ -169,29 +148,6 @@ public class DQPerspectiveTests
         Assert.That(bounds.Min.y, Is.EqualTo(-10.01136f).Within(.001f));
         Assert.That(bounds.Max.y, Is.EqualTo(46.5579f).Within(.002f));
         Assert.That(frame.Project(new Vector3(0, 0, 32)).y / height, Is.EqualTo(.90684f).Within(.0001f));
-    }
-
-    [TestCase(1, 0)]
-    [TestCase(0, 1)]
-    [TestCase(1, 1)]
-    [TestCase(-1, -1)]
-    [TestCase(0, 0)]
-    public void JoystickPreservesScreenDirectionAndWorldSpeed(float x, float y)
-    {
-        var frame = Frame(2340, 1080);
-        var input = new Vector2(x, y);
-        var origin = new Vector3(3, .25f, 4);
-        var normal = new Vector3(-.04f, 1, -.07f).normalized;
-        var direction = frame.InputDirection(origin, input, normal);
-        if (input == Vector2.zero)
-        {
-            Assert.That(direction, Is.EqualTo(Vector2.zero));
-            return;
-        }
-        var delta = new Vector3(direction.x, -(normal.x * direction.x + normal.z * direction.y) / normal.y, direction.y) * .001f;
-        var screenDirection = frame.Direction(origin, delta).normalized;
-        Assert.That(Vector2.Dot(screenDirection, input.normalized), Is.GreaterThan(.999f));
-        Assert.That(direction.magnitude, Is.EqualTo(1).Within(1e-6f));
     }
 
     [Test]
@@ -299,21 +255,6 @@ public class DQPerspectiveTests
         Assert.That(game.x, Is.EqualTo(halfHeight * width / height).Within(.00001f));
         Assert.That(game.y, Is.EqualTo(halfHeight * 2 + .907692f).Within(.00001f));
         Assert.That(game.y, Is.LessThan(new FloorViewBounds(Frame(width, height), 0).Max.y));
-    }
-
-    [Test]
-    public void BotFloorHeadingAndJoystickUseTheSamePerspectiveInverse()
-    {
-        var rules = new ResourceService().LoadJson<ViewRulesData>("Data/View/view_rules");
-        rules.SetProjection(Frame(1920, 1080), .0113f, TerrainHeightGrid.Flat);
-        var center = new Vector2(100, -200);
-        foreach (var direction in new[] { Vector2.right, Vector2.up, Vector2.one.normalized, new Vector2(-1, .3f).normalized })
-        {
-            var screen = rules.Direction(center, direction).normalized;
-            var world = new Vector3(center.x, 0, center.y) * .0113f;
-            var restored = rules.Frame.InputDirection(world, screen);
-            Assert.That(Vector2.Dot(restored, direction), Is.GreaterThan(.99999f));
-        }
     }
 
     [Test]

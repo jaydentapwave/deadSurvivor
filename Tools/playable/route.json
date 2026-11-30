@@ -39,16 +39,93 @@
       "capture": "all"
     },
     {
+      "id": "G3-cmd-select",
+      "name": "카드로 대원 선택",
+      "do": "PlayableProbe.TapMemberCard(0);",
+      "wait": "PlayableProbe.SelectedMember == 0"
+    },
+    {
+      "id": "G3-cmd-enemy",
+      "name": "공격 가능한 적 고정",
+      "do": "PlayableProbe.ArmCommandTargetFreeze(0);",
+      "wait": "PlayableProbe.IsCommandTargetFrozen",
+      "timeout": 20
+    },
+    {
+      "id": "G3-cmd-line",
+      "name": "선과 목표 미리보기",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMonster(PlayableProbe.PinnedTargetId);",
+      "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsCommandLineVisible && PlayableProbe.CommandLinePreview == \"Attack\" && PlayableProbe.LinePreviewMonsterId == PlayableProbe.PinnedTargetId",
+      "per_size": {
+        "do": "PlayableProbe.ReplayCommandDragToMonster(0, PlayableProbe.PinnedTargetId);",
+        "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsCommandLineVisible && PlayableProbe.CommandLinePreview == \"Attack\" && PlayableProbe.LinePreviewMonsterId == PlayableProbe.PinnedTargetId"
+      },
+      "capture": "all"
+    },
+    {
+      "id": "G3-cmd-attack",
+      "name": "공격 명령 유지",
+      "do": "PlayableProbe.EndCommandDrag();",
+      "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.CommandKind(0) == \"Attack\" && PlayableProbe.CommandTargetMonsterId(0) == PlayableProbe.PinnedTargetId && !PlayableProbe.IsCommandLineVisible && PlayableProbe.SelectedMember == 0",
+      "capture": "all"
+    },
+    {
+      "id": "G3-cmd-chase",
+      "name": "공격 거리까지 접근",
+      "do": "PlayableProbe.ReleaseTime();",
+      "wait": "PlayableProbe.IsMemberEngaged(0) || PlayableProbe.CommandEndReason(0) == \"TargetGone\"",
+      "timeout": 10
+    },
+    {
+      "id": "G3-cmd-move-touch",
+      "name": "터치로 땅 이동",
+      "do": "PlayableProbe.StartDeviceDrag(\"touch\", PlayableProbe.MemberScreenPoint(1), PlayableProbe.GroundScreenPoint(PlayableProbe.ZoneAnchor(1) - 4f, -3f));",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableProbe.CommandKind(1) == \"Move\"",
+      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CommandDestinationX(1) - (PlayableProbe.ZoneAnchor(1) - 4f)) < .05f && UnityEngine.Mathf.Abs(PlayableProbe.CommandDestinationZ(1) + 3f) < .05f"
+    },
+    {
+      "id": "G3-cmd-arrive",
+      "name": "목적지 도착",
+      "wait": "PlayableProbe.IsMemberAtDestination(1)",
+      "expect": "PlayableProbe.CommandKind(1) == \"Move\"",
+      "timeout": 10
+    },
+    {
+      "id": "G3-cmd-heal-mouse",
+      "name": "마우스로 회복 대상 지정",
+      "do": "PlayableProbe.StartDeviceDrag(\"mouse\", PlayableProbe.MemberScreenPoint(3), PlayableProbe.MemberScreenPoint(0));",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableProbe.CommandKind(3) == \"Heal\" && PlayableProbe.CommandTargetMember(3) == 0"
+    },
+    {
+      "id": "G3-cmd-cancel",
+      "name": "자기에게 돌아와 취소",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(2)); PlayableProbe.MoveCommandDrag(PlayableProbe.GroundScreenPoint(PlayableProbe.ZoneAnchor(1), 3f)); PlayableProbe.MoveCommandDrag(PlayableProbe.MemberScreenPoint(2)); PlayableProbe.EndCommandDrag();",
+      "expect": "PlayableProbe.CommandKind(2) == \"None\" && !PlayableProbe.IsCommandLineVisible && PlayableProbe.SelectedMember == 2"
+    },
+    {
+      "id": "G3-bot",
+      "name": "명령 봇 처치",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.BotAcceptedCommandCount > 0 && PlayableProbe.Kills > PlayableProbe.BotKillsAtStart",
+      "timeout": 60
+    },
+    {
       "id": "G3-travel",
       "name": "다음 구역으로 이동",
-      "do": "PlayableProbe.PressNextZone(); PlayableProbe.ArmBoundaryFreeze(2);",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.PressNextZone(); PlayableProbe.ArmBoundaryFreeze(2);",
       "wait": "PlayableProbe.IsBoundaryFrozen"
     },
     {
       "id": "G3-boundary",
       "name": "구역 경계",
-      "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsTraveling && PlayableProbe.IsZoneBoundaryInView(2)",
+      "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsTraveling && PlayableProbe.IsZoneBoundaryInView(2) && PlayableProbe.AreAllCommandsNone",
       "capture": "all"
+    },
+    {
+      "id": "G3-travel-input",
+      "name": "구역 이동 중 입력 무시",
+      "do": "PlayableProbe.DragCommand(PlayableProbe.MemberScreenPoint(1), PlayableProbe.GroundScreenPoint(PlayableProbe.ZoneAnchor(1), 0f));",
+      "expect": "PlayableProbe.IsTraveling && PlayableProbe.CommandKind(1) == \"None\" && !PlayableProbe.IsCommandLineVisible"
     },
     {
       "id": "G3",
@@ -56,7 +133,7 @@
       "do": "PlayableProbe.ReleaseBoundaryFreeze();",
       "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.AreMembersInZone(2)",
       "timeout": 20,
-      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f",
+      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f && PlayableProbe.Kills > 0 && PlayableProbe.AddedInputDeviceCount == 0 && (UnityEngine.InputSystem.Mouse.current == null || UnityEngine.InputSystem.Mouse.current.enabled)",
       "capture": "all"
     },
     {

@@ -13,6 +13,7 @@ public class CombatService
     // 회복 시계 비교 여유(예전 1e-4)
     private const float ClockTolerance = 1e-4f;
 
+    private readonly CommandModel _commands;
     private readonly CombatModel _combatModel;
     private readonly EventBus _eventBus;
     private long _visualStep;
@@ -31,9 +32,10 @@ public class CombatService
 
     public CombatService(CombatModel combatModel, PartyModel partyModel, PartyService partyService, MonsterModel monsterModel,
         MonsterService monsterService, ItemRepository itemRepository, CharacterRepository characterRepository,
-        EquipmentStatService equipmentStatService, CombatRulesRepository combatRulesRepository, ViewRulesData viewRules, EventBus eventBus = null)
+        EquipmentStatService equipmentStatService, CombatRulesRepository combatRulesRepository, ViewRulesData viewRules, CommandModel commands, EventBus eventBus = null)
     {
         _combatModel = combatModel;
+        _commands = commands;
         _eventBus = eventBus;
         _partyModel = partyModel;
         _viewRules = viewRules;
@@ -179,7 +181,7 @@ public class CombatService
             {
                 if (slot.Item.Mode != ItemMode.Passive)
                 {
-                    StepAction(member, state, slot, deltaSeconds);
+                    StepAction(_commands[i], member, state, slot, deltaSeconds);
                 }
             }
         }
@@ -373,7 +375,7 @@ public class CombatService
     }
 
     // 발동 아이템 한 칸(B5)
-    private void StepAction(PartyMember member, MemberCombatState state, BattleItemSlot slot, float deltaSeconds)
+    private void StepAction(MemberCommand command, PartyMember member, MemberCombatState state, BattleItemSlot slot, float deltaSeconds)
     {
         slot.RemainingCooldown -= deltaSeconds;
         if (slot.RemainingCooldown > 0f)
@@ -390,7 +392,14 @@ public class CombatService
         var direction = Vector2.zero;
         if (item.IsHealMode)
         {
-            FindHealTargets(member.Position, range);
+            if (command.Kind == CommandKind.Heal && item.Mode == ItemMode.Heal)
+            {
+                var ally = _partyModel.MemberList[command.TargetMember];
+                _healTargetList.Clear();
+                if (ally.IsAlive && ally.Hp < ally.MaxHp && Vector2.Distance(ally.Position, member.Position) <= range)
+                    _healTargetList.Add(ally);
+            }
+            else FindHealTargets(member.Position, range);
             if (_healTargetList.Count == 0)
             {
                 return;
@@ -401,7 +410,12 @@ public class CombatService
         }
         else
         {
-            nearest = FindNearestMonster(member.Position, range, null);
+            if (command.Kind == CommandKind.Attack)
+            {
+                nearest = command.FindTarget(_monsterModel.MonsterList);
+                if (nearest != null && Vector2.Distance(nearest.Position, member.Position) > range) return;
+            }
+            else nearest = FindNearestMonster(member.Position, range, null);
             if (nearest == null)
             {
                 return;

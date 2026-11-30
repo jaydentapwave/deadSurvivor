@@ -70,30 +70,6 @@ public readonly struct PerspectiveFrame
         return (Vector2)(Project(origin + delta) - Project(origin));
     }
 
-    // Invert the exact local XZ Jacobian, then preserve gameplay speed by normalizing.
-    public Vector2 InputDirection(Vector3 floor, Vector2 input, Vector3? groundNormal = null)
-    {
-        if (input == Vector2.zero)
-        {
-            return Vector2.zero;
-        }
-        var local = Quaternion.Inverse(Rotation) * (floor - Position);
-        var normal = groundNormal ?? Vector3.up;
-        var x = Quaternion.Inverse(Rotation) * new Vector3(1, -normal.x / normal.y, 0);
-        var z = Quaternion.Inverse(Rotation) * new Vector3(0, -normal.z / normal.y, 1);
-        var a = x.x * local.z - local.x * x.z;
-        var b = z.x * local.z - local.x * z.z;
-        var c = x.y * local.z - local.y * x.z;
-        var d = z.y * local.z - local.y * z.z;
-        var determinant = a * d - b * c;
-        if (Mathf.Abs(determinant) < 1e-7f)
-        {
-            throw new InvalidOperationException("[PerspectiveFrame] Ground input Jacobian is singular.");
-        }
-        return new Vector2((d * input.x - b * input.y) / determinant,
-            (a * input.y - c * input.x) / determinant).normalized;
-    }
-
     // Snap only a visual child in its camera-parallel plane, never its gameplay foot.
     public Vector3 SnapCard(Vector3 position, Vector2 pivot, float pixelsPerUnit, TerrainHeightGrid terrain = null)
     {

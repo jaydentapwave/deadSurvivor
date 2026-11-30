@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 원정대 상태. 1/30초마다 바뀌는 실체 값이라 R3로 감싸지 않고 Presenter가 프레임마다 읽는다.
-// 쓰는 쪽: PartyService(만들기·피해·회복), CombatService(최대 HP·유효 방어·보호막, 판·웨이브 시작과 부활의 HP), ZoneTravelService(중심·대원 좌표, F11).
+// 쓰는 쪽: PartyService(만들기·피해·회복), CombatService(최대 HP·유효 방어·보호막, 판·웨이브 시작과 부활의 HP), ZoneTravelService(중심·구역 이동 중 대원 좌표), CommandService(구역 안 대원 좌표, F12).
 public class PartyModel
 {
     private readonly List<PartyMember> _memberList = new();

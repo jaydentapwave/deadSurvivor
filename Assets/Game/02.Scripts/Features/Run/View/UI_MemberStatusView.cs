@@ -20,11 +20,14 @@ public class UI_MemberStatusView : MonoBehaviour
     [SerializeField] private Color aliveNameColor = Color.white;
     [SerializeField] private Color downedNameColor = new(0.5f, 0.5f, 0.5f, 1f);
 
+    public Button CardButton => GetComponent<Button>();
     public IReadOnlyList<UI_BattleItemView> BattleItemViews => battleItemViews;
     public UI_HpLossView HpLossView => hpLossView;
 
-    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite)
+    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false)
     {
+        CardButton.interactable = isAlive;
+        portraitFrame.color = isSelected ? new Color32(255, 211, 105, 255) : Color.white;
         portraitFrame.sprite = isAlive ? alivePortraitFrame : downedPortraitFrame;
         var hasPortrait = portraitSprite != null;
         portraitWindow.gameObject.SetActive(hasPortrait);

@@ -33,7 +33,7 @@ route.json:
 단계 하나는 적힌 것만 이 순서로 한다: do(C# 실행) → key(키 입력) → tap([가로, 세로] 0~1, 왼쪽 아래가 0,0) →
 sleep(초) → wait(식이 참이 될 때까지, timeout 초·기본 10) → expect(식이 지금 참인가) →
 burst({"count": 2~60, "time_scale": 기본 0.05} — 시간을 늦추고 기본 크기로 이어서 찍는다. 발사체·휘두름처럼 짧은 움직임용) →
-capture(true 또는 "all").
+capture(true 또는 "all"). per_size의 do·expect는 각 크기로 바꾼 다음 캡처 직전에 실행한다.
 단계가 끝날 때마다 콘솔 오류 수를 본다. 늘었으면 그 단계에서 실패한다("allow_errors": true면 넘어간다).
 오류 수를 읽지 못한 단계는 보고서 errors_unread에 남는다. 마지막 단계 뒤에도 읽지 못하면 오류 검사를 못 한 것이라
 통과로 치지 않는다(종료 코드 4).
@@ -70,7 +70,7 @@ POLL = float(os.environ.get("PLAYABLE_POLL", "0.5"))
 VIEW_TIMEOUT = float(os.environ.get("PLAYABLE_VIEW_TIMEOUT", "10"))
 FRAME_TIMEOUT = float(os.environ.get("PLAYABLE_FRAME_TIMEOUT", "15"))
 DEFAULT_SIZES = [[1080, 1920], [1080, 2340], [1080, 2520], [1536, 2048]]  # 9:16, 9:19.5, 9:21, 3:4
-STEP_KEYS = {"id", "name", "do", "key", "tap", "sleep", "wait", "timeout", "expect", "capture", "burst", "allow_errors"}
+STEP_KEYS = {"id", "name", "do", "key", "tap", "sleep", "wait", "timeout", "expect", "capture", "burst", "allow_errors", "per_size"}
 ACTIONS = ("do", "key", "tap", "sleep", "wait", "expect", "burst", "capture")
 TOP_KEYS = {"schema", "scene", "size", "sizes", "time_scale", "skip_console_errors", "steps"}
 EXIT = {"pass": 0, "fail": 1, "partial": 3, "unverified": 4}
@@ -147,6 +147,11 @@ def check_route(route):
             problems.append(f"{label}: timeout은 wait와 함께 쓴다")
         if "capture" in step and step["capture"] not in (True, "all"):
             problems.append(f"{label}: capture는 true 또는 \"all\"이다")
+        if "per_size" in step:
+            per = step["per_size"]
+            if ("capture" not in step or not isinstance(per, dict) or set(per) != {"do", "expect"}
+                    or not all(isinstance(v, str) and v.strip() for v in per.values())):
+                problems.append(f"{label}: per_size는 capture와 비어 있지 않은 do·expect가 필요하다")
         if "burst" in step:
             burst = step["burst"]
             if not (isinstance(burst, dict) and set(burst) <= {"count", "time_scale"}
@@ -371,7 +376,26 @@ def run_step(ed, step, route, out_dir, index):
         sizes = route.get("sizes", DEFAULT_SIZES) if step["capture"] == "all" else [route.get("size", DEFAULT_SIZES[0])]
         for w, h in sizes:
             path = out_dir / f"{index:02d}-{step['id']}-{w}x{h}.png"
-            rc, out = ed.capture(path, (w, h))
+            if "per_size" in step:
+                ok, reason = ed.set_game_view_resolution((w, h))
+                if not ok:
+                    return False, f"{w}x{h}: {reason}", shots
+                rc, out = ed.eval(step["per_size"]["do"])
+                if rc:
+                    return False, f"{w}x{h} per_size.do: {tail(out)}", shots
+                frame, out = ed.value("UnityEngine.Time.frameCount")
+                if not isinstance(frame, int):
+                    return False, f"{w}x{h}: 프레임 번호를 읽지 못했다", shots
+                deadline = time.monotonic() + FRAME_TIMEOUT
+                while ed.value(f"UnityEngine.Time.frameCount >= {frame + 2}")[0] is not True:
+                    if time.monotonic() >= deadline:
+                        return False, f"{w}x{h}: 두 프레임 대기 만료", shots
+                    time.sleep(POLL)
+                if ed.value(step["per_size"]["expect"])[0] is not True:
+                    return False, f"{w}x{h} per_size.expect 실패", shots
+                rc, out = ed.capture_frame(path, (w, h))
+            else:
+                rc, out = ed.capture(path, (w, h))
             if rc or not path.exists():
                 return False, f"캡처 실패({w}x{h}):\n" + tail(out), shots
             shots.append(str(path))
@@ -491,6 +515,11 @@ def self_test():
     assert command_result("not json") is None, "JSON 아님"
     # 반례: 봉투의 마지막 줄("}")만 읽던 예전 동작은 None을 냈다
     assert command_result(eval_true.splitlines()[-1]) is None
+    step = {"id": "G1", "name": "size", "expect": "true", "capture": "all",
+            "per_size": {"do": "Draw();", "expect": "Visible"}}
+    assert not check_route({"schema": 1, "steps": [step]})
+    del step["per_size"]["do"]
+    assert check_route({"schema": 1, "steps": [step]})
     print("playable.py self-test: OK")
     return 0
 

@@ -27,6 +27,8 @@ internal class TestRunContext
     public readonly CombatFeedbackModel CombatFeedbackModel = new();
     public readonly PartyService PartyService;
     public readonly CombatRulesRepository CombatRulesRepository;
+    public readonly CommandModel Commands = new();
+    public readonly CommandService Command;
     public readonly CombatModel CombatModel = new();
     public readonly EquipmentStatService EquipmentStatService;
     public readonly CombatService CombatService;
@@ -82,8 +84,10 @@ internal class TestRunContext
             rotation, 20, 16f / 9f, 1080), Vector3.zero, TerrainHeightGrid.Flat, RunRules.UnitScale);
         EquipmentStatService = new EquipmentStatService(ItemRepository, CombatRulesRepository,
             placementInfo ?? new NoBagPlacementInfo());
+        Command = new CommandService(Commands, PartyModel, MonsterModel, TravelModel, RunModel, Stage,
+            ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, EquipmentStatService);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
-            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules);
+            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands);
         ReviveService = new ReviveService(RunModel, PartyModel, CombatService);
         GradeRepository = new GradeRepository(ResourceService);
         BagRulesRepository = new BagRulesRepository(ResourceService);
@@ -93,7 +97,7 @@ internal class TestRunContext
             BagRulesRepository);
         LootService = new LootService(BagModel, BagService, PartyModel, ItemRepository, LootRulesRepository);
         RunService = new RunService(RunModel, WaveRepository, RunRules, PartyService, CombatService, MonsterService,
-            Travel, BagService, LootService);
+            Travel, Command, BagService, LootService);
         MonsterService.SetViewHalfExtent(ReferenceViewHalfExtent);
     }
 

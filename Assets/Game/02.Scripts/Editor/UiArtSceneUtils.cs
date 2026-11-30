@@ -191,7 +191,7 @@ public static class UiArtSceneUtils
         }
 
         // 소형 표지·등급 테두리·입력용 투명 Image에는 버튼 그림. 패널 8px 모서리를 찌그러뜨리지 않는다.
-        if (name == "Border" || name == "Color" || name == "New" || name == "JoystickArea"
+        if (name == "Border" || name == "Color" || name == "New"
             || image.GetComponentInParent<UI_BattleItemView>() != null
             || image.GetComponentInParent<UI_StashItemView>() != null
             || image.transform.parent.name == "Preview")

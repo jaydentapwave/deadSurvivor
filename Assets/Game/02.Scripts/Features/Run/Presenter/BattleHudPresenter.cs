@@ -5,6 +5,8 @@ using VContainer.Unity;
 // 전투 화면 표시줄(V2): 상단 값과 하단 캐릭터별 칸을 매 프레임 갱신하고, 배속·일시정지 버튼을 규칙에 넘긴다
 public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 {
+    private readonly CommandModel _commands;
+    private int _selected;
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
@@ -18,8 +20,9 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules, WaveRepository waveRepository,
         PartyModel partyModel, MonsterService monsterService, CharacterRepository characterRepository,
-        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView)
+        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands)
     {
+        _commands = commands;
         _runModel = runModel;
         _runService = runService;
         _runRules = runRules;
@@ -33,6 +36,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     public void Initialize()
     {
+        _commands.SelectedMember.Subscribe(i => _selected = i).AddTo(_disposables);
         if (_characterRepository.CharacterDataList.Count > _battleHudView.MemberStatusViews.Count)
         {
             GameLogger.LogError($"[BattleHudPresenter] characters {_characterRepository.CharacterDataList.Count} > status views {_battleHudView.MemberStatusViews.Count}");
@@ -78,7 +82,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             var data = _characterRepository.Get(member.CharacterId);
             var portraitSprite = string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
-            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite);
+            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i);
         }
     }
 }
