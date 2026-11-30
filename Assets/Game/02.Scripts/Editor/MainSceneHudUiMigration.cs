@@ -141,6 +141,7 @@ public static class MainSceneHudUiMigration
         line.raycastTarget = false;
         foreach (var member in hud.MemberStatusViews)
         {
+            if (!member.TryGetComponent<CanvasRenderer>(out _)) member.gameObject.AddComponent<CanvasRenderer>();
             var hit = member.GetComponent<UI_CommandHitArea>() ?? member.gameObject.AddComponent<UI_CommandHitArea>();
             var button = member.GetComponent<Button>() ?? member.gameObject.AddComponent<Button>();
             button.targetGraphic = hit;
@@ -165,6 +166,7 @@ public static class MainSceneHudUiMigration
         var so = new SerializedObject(bleed);
         foreach (var side in new[] { "left", "bottom", "right", "top" }) so.FindProperty(side).boolValue = true;
         so.ApplyModifiedPropertiesWithoutUndo();
+        if (!child.TryGetComponent<CanvasRenderer>(out _)) child.gameObject.AddComponent<CanvasRenderer>();
         return child.GetComponent<T>() ?? child.gameObject.AddComponent<T>();
     }
 

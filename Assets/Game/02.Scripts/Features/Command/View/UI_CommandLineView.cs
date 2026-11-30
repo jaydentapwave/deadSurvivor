@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+[UnityEngine.RequireComponent(typeof(UnityEngine.CanvasRenderer))]
 public sealed class UI_CommandLineView : MaskableGraphic
 {
     private Vector2? _selected, _command, _marker, _start;

@@ -33514,6 +33514,7 @@ GameObject:
   - component: {fileID: 801852949}
   - component: {fileID: 801852951}
   - component: {fileID: 801852950}
+  - component: {fileID: 801852952}
   m_Layer: 0
   m_Name: CommandLine
   m_TagString: Untagged
@@ -33576,6 +33577,14 @@ MonoBehaviour:
   bottom: 1
   right: 1
   top: 1
+--- !u!222 &801852952
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801852948}
+  m_CullTransparentMesh: 1
 --- !u!1 &803574271
 GameObject:
   m_ObjectHideFlags: 0
@@ -42281,6 +42290,7 @@ GameObject:
   - component: {fileID: 994414701}
   - component: {fileID: 994414703}
   - component: {fileID: 994414702}
+  - component: {fileID: 994414704}
   m_Layer: 0
   m_Name: CommandInput
   m_TagString: Untagged
@@ -42343,6 +42353,14 @@ MonoBehaviour:
   bottom: 1
   right: 1
   top: 1
+--- !u!222 &994414704
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 994414700}
+  m_CullTransparentMesh: 1
 --- !u!1 &995611927
 GameObject:
   m_ObjectHideFlags: 0
