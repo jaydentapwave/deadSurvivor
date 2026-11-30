@@ -33,6 +33,8 @@ public class CombatDeterminismTests
         Assert.Greater(bySecond.RunModel.Kills.CurrentValue, 0);
         Assert.Greater(bySecond.CombatModel.GetFireCount("basic:mira"), 0, "mage basic attack");
         Assert.Greater(bySecond.CombatModel.GetFireCount("basic:lena"), 0, "archer basic attack");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:bruno"), 0, "warrior basic attack");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:bolt"), 0, "healer basic attack");
         Assert.Greater(bySecond.CombatModel.MemberStateList[2].ShieldRefill, 0f, "shield item active");
         Assert.AreEqual(bySecond.RunModel.Kills.CurrentValue, bySixtieth.RunModel.Kills.CurrentValue);
         Assert.AreEqual(bySecond.MonsterModel.MonsterList.Count, bySixtieth.MonsterModel.MonsterList.Count);
@@ -63,6 +65,9 @@ public class CombatDeterminismTests
         members[3].Equip("t_censer");
         members[3].Equip("t_scripture");
         context.CombatService.PrepareWave();
+        // 지시 없는 대원은 자신을 쫓는 적만 반격한다. 두 실행에서 같은 적을 공격하게 한다.
+        context.OrderFirstEnemy();
+        members[3].Hp = members[3].MaxHp * .5f;
         return context;
     }
 }

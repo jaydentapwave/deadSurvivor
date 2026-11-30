@@ -800,6 +800,7 @@ public static partial class PlayableProbe
     public static void PressMapDepart() => Click(MapView.DepartButton);
     public static void PressMapAbandon() => Click(MapView.AbandonButton);
     public static void PressPauseAbandon() => Click(Hud.AbandonButton);
+    public static void PressSpeed() => Click(Hud.SpeedButton);
     public static void PressPause() => Click(Hud.PauseButton);
     public static bool IsPauseAbandonVisible => Hud.AbandonButton.gameObject.activeInHierarchy;
     public static bool IsPaused => Resolve<RunModel>().IsPaused.CurrentValue;
@@ -914,6 +915,7 @@ public static partial class PlayableProbe
 
     private static int _moveOrderCount;
     private static int _lastMoveOwner;
+    private static float _circleStartSeconds;
     private static Vector2[] _previousPositions;
     public static int AttackHealCommandsSinceArm { get; private set; }
     public static int CircleMoveAcceptedCount { get; private set; }
@@ -923,6 +925,7 @@ public static partial class PlayableProbe
     {
         ObserveCommandAssignments();
         AttackHealCommandsSinceArm = 0;
+        _circleStartSeconds = BattleSeconds;
         _previousPositions = Resolve<PartyModel>().MemberList.Select(m => m.Position).ToArray();
         CircleMoveAcceptedCount = 0;
         CircleMovedMeters = 0;
@@ -959,7 +962,7 @@ public static partial class PlayableProbe
             _previousPositions = party.Select(m => m.Position).ToArray();
         }
 
-        var angle = BattleSeconds * Mathf.PI * .5f;
+        var angle = (BattleSeconds - _circleStartSeconds) * Mathf.PI * .5f;
         for (int i = 0; i < party.Count; i++)
         {
             var member = party[i];
