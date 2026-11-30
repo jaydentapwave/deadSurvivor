@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 // AC14 — 판·웨이브 시작(기획서 B7)
 public class CombatWaveTests
@@ -30,8 +31,6 @@ public class CombatWaveTests
             Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:" + itemId), itemId);
         }
 
-        Assert.AreEqual(0, context.CombatModel.ReviveCount.CurrentValue);
-        Assert.AreEqual(-1, context.CombatModel.LastRevivedMember);
         for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
         {
             var member = context.PartyModel.MemberList[i];
@@ -92,15 +91,16 @@ public class CombatWaveTests
     {
         var context = new TestRunContext();
         context.RunService.StartRun(5, 1f);
-        var sawProjectile = false;
-        while (context.RunModel.Phase.CurrentValue == RunPhase.Battle)
-        {
-            context.RunService.Step(context.RunRules.SimStep);
-            sawProjectile |= context.CombatModel.ProjectileList.Count > 0;
-        }
+        context.PrepareZoneClearStep();
+        var origin = context.PartyModel.Center;
+        context.CombatModel.AddProjectile(new ProjectileState(1, origin, Vector2.right, 1f, 1f,
+            100f, 0, false, 0f, origin + Vector2.right * 100f));
+        context.CombatModel.AddBurst(new BurstState(2, origin, 10f, 1f, kind: BurstEffectKind.Explosion));
+        Assert.IsNotEmpty(context.CombatModel.ProjectileList);
+        Assert.IsNotEmpty(context.CombatModel.BurstList);
 
-        Assert.IsTrue(sawProjectile);
-        Assert.AreEqual(RunPhase.Prep, context.RunModel.Phase.CurrentValue);
+        context.RunService.Step(context.RunRules.SimStep);
+        Assert.AreEqual(RunPhase.Map, context.RunModel.Phase.CurrentValue);
         Assert.AreEqual(0, context.CombatModel.ProjectileList.Count);
         Assert.AreEqual(0, context.CombatModel.BurstList.Count);
     }

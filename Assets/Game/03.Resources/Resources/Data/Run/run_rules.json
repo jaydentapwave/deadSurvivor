@@ -1,7 +1,5 @@
 {
   "simStep": 0.0333333333,
-  "burningStartRatio": 0.5,
-  "burningSeconds": 10,
   "speedOptions": [
     1,
     2
@@ -11,5 +9,6 @@
   "unitScale": 0.0113,
   "fieldCells": 64,
   "stageId": "stage_1_1",
-  "zoneTravelSpeed": 3.0
+  "zoneTravelSpeed": 3.0,
+  "waveGapSeconds": 2.0
 }

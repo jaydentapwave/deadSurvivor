@@ -7,16 +7,13 @@ using UnityEngine;
 // 쓰는 쪽: MonsterService와 그 아래 생성·재배치·행동·투사체 서비스, CombatService(HP).
 public class MonsterModel
 {
-    private static readonly int BehaviorCount = Enum.GetValues(typeof(MonsterBehavior)).Length;
 
     private readonly List<Monster> _monsterList = new();
     private readonly List<EnemyShot> _enemyShotList = new();
-    private readonly int[] _behaviorSpawnCounts = new int[BehaviorCount];
 
     public IReadOnlyList<Monster> MonsterList => _monsterList;
     public IReadOnlyList<EnemyShot> EnemyShotList => _enemyShotList;
     // 카메라가 보는 바닥 영역의 반 크기(바닥 단위)
-    public Vector2 ViewHalfExtent { get; set; }
     private readonly StageData _stage;
     private readonly RunRulesData _rules;
     private readonly ViewRulesData _view;
@@ -43,32 +40,11 @@ public class MonsterModel
 
     // 이번 웨이브 셈. Clear()는 지우지 않고 ResetWaveCounts()(다음 웨이브 시작)만 지운다
     public int SpawnedCount { get; set; }
-    public int BurningSpawnedCount { get; set; }
-
-    // 생성 상태
     public int SpawnTarget { get; set; }
-    public float SpawnInterval { get; set; }
-    public float SpawnClock { get; set; }
-    public float BurningAngle { get; set; }
-    public int BombGroupCount { get; set; }
-    public float BombGroupAngle { get; set; }
-
-    // 재배치 상태. PartyHeading = 지난 걸음 대비 원정대 중심 변화, 멈춰 있으면 0
-    public float RecycleClock { get; set; }
-    public Vector2 LastPartyCenter { get; set; }
-    public Vector2 PartyHeading { get; set; }
-    public bool IsPartyMoving => PartyHeading != Vector2.zero;
-
-    public int SpawnCountOf(MonsterBehavior behavior) => _behaviorSpawnCounts[(int)behavior];
-
-    public void AddSpawnCount(MonsterBehavior behavior) => _behaviorSpawnCounts[(int)behavior]++;
-
-    public void ResetWaveCounts()
-    {
-        SpawnedCount = 0;
-        BurningSpawnedCount = 0;
-        Array.Clear(_behaviorSpawnCounts, 0, _behaviorSpawnCounts.Length);
-    }
+    private readonly Dictionary<string,int> _patternCounts = new();
+    public int BossPatternCount(string type) => _patternCounts.TryGetValue(type, out int count) ? count : 0;
+    public void RecordPattern(string type) => _patternCounts[type] = BossPatternCount(type) + 1;
+    public void ResetPatterns() => _patternCounts.Clear();
 
     public void Add(Monster monster) => _monsterList.Add(monster);
 
@@ -89,6 +65,9 @@ public class MonsterModel
 
 public class Monster
 {
+    public float[] PatternClockList { get; }
+    public int ActivePattern { get; set; } = -1;
+    public float PatternWindup { get; set; }
     public int AggroMember { get; set; } = -1;
     public float TauntSeconds { get; set; }
     public bool PlacementBoundaryConstrained { get; set; }
@@ -120,6 +99,7 @@ public class Monster
     {
         Id = id;
         Data = data;
+        if (data.Boss != null) PatternClockList = Array.ConvertAll(data.Boss.patterns, p => p.interval);
         Position = position;
         Hp = hp;
         MaxHp = hp;

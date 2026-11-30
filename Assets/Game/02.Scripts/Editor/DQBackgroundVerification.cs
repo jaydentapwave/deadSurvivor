@@ -615,6 +615,16 @@ public static class DQBackgroundVerification
         var frame = -1;
         var deadline = EditorApplication.timeSinceStartup + 110;
         var originalBackground = Application.runInBackground;
+        var existingBot = Object.FindAnyObjectByType<PlayableBot>();
+        var previousMode = existingBot != null ? existingBot.Mode : PlayableProbe.BotMode.None;
+        PlayableProbe.StartBot(PlayableProbe.BotMode.Command);
+        void RestoreTourState()
+        {
+            Application.runInBackground = originalBackground;
+            if (!Application.isPlaying) return;
+            if (existingBot != null) existingBot.SetMode(previousMode);
+            else PlayableProbe.StopBot();
+        }
         Application.runInBackground = true;
         EditorApplication.CallbackFunction callback = null;
         callback = () =>
@@ -622,11 +632,9 @@ public static class DQBackgroundVerification
             try
             {
                 EditorApplication.QueuePlayerLoopUpdate();
-                if (Application.isPlaying && PlayableProbe.Screen == "Prep")
-                {
-                    PlayableProbe.PressNextWave();
-                }
-                if (!Application.isPlaying || EditorApplication.timeSinceStartup > deadline || PlayableProbe.Screen != "Battle")
+                var screen = PlayableProbe.Screen;
+                if (!Application.isPlaying || EditorApplication.timeSinceStartup > deadline ||
+                    (screen != "Battle" && screen != "Map"))
                 {
                     throw new InvalidOperationException("Normal-input tour interrupted or timed out: " + PlayableProbe.Screen);
                 }
@@ -637,6 +645,12 @@ public static class DQBackgroundVerification
                 frame = Time.frameCount;
                 var position = new Vector2(PlayableProbe.PartyX, PlayableProbe.PartyY) * scale;
                 var zone = zones[stage];
+                if (screen == "Map")
+                {
+                    PlayableProbe.TapMapCell(zone.id);
+                    PlayableProbe.PressMapDepart();
+                    return;
+                }
                 if (!PlayableProbe.IsTraveling && PlayableProbe.ZoneOrder == zone.order)
                 {
                     CaptureAspectSet(zone.id);
@@ -647,16 +661,15 @@ public static class DQBackgroundVerification
                     {
                         File.WriteAllText(Path.Combine(Path.GetDirectoryName(Output), "tour.json"), Newtonsoft.Json.JsonConvert.SerializeObject(new { utc = DateTime.UtcNow.ToString("O"), success = true, rows }, Newtonsoft.Json.Formatting.Indented));
                         EditorApplication.update -= callback;
-                        Application.runInBackground = originalBackground;
+                        RestoreTourState();
                         return;
                     }
                 }
-                else if (!PlayableProbe.IsTraveling) PlayableProbe.PressNextZone();
             }
             catch (Exception exception)
             {
                 EditorApplication.update -= callback;
-                Application.runInBackground = originalBackground;
+                RestoreTourState();
                 File.WriteAllText("output/hd2d-dq/apply/6/tour-error.json", Newtonsoft.Json.JsonConvert.SerializeObject(new { utc = DateTime.UtcNow.ToString("O"), stage, frame, error = exception.ToString(), rows }, Newtonsoft.Json.Formatting.Indented));
             }
         };

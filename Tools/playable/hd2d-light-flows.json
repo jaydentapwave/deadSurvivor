@@ -21,15 +21,6 @@
       "capture": true
     },
     {
-      "id": "BATTLE",
-      "name": "웨이브6 60번째 프레임",
-      "do": "HD2DLightCapture.Arm(6,60); PlayableProbe.StartBot(PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip); UnityEngine.Time.timeScale=10f;",
-      "wait": "HD2DLightCapture.IsFrozen",
-      "timeout": 240,
-      "expect": "PlayableProbe.Wave == 6 && HD2DLightCapture.WaveFrame >= 60 && PlayableProbe.DamageNumberCount > 0 && PlayableProbe.MonsterHpBarCount > 0",
-      "capture": true
-    },
-    {
       "id": "MOTION",
       "name": "시간 흐름 0.25초 간격8장",
       "do": "System.IO.Directory.CreateDirectory(\"output/hd2d-light/L5\"); System.IO.File.WriteAllText(\"output/hd2d-light/L5/states.csv\",\"sample,unityFrame,time,count,rate,limit,pose\\n\"); HD2DLightCapture.CaptureMotion(i=>{HD2DMainPlateCapture.CaptureStill(\"output/hd2d-light/L5/motion-\"+i+\".png\");var c=UnityEngine.Object.FindAnyObjectByType<GameSceneLifetimeScope>().Container;var a=(AmbientEffectsPresenter)c.Resolve(typeof(AmbientEffectsPresenter));System.IO.File.AppendAllText(\"output/hd2d-light/L5/states.csv\",i+\",\"+UnityEngine.Time.frameCount+\",\"+UnityEngine.Time.time+\",\"+a.DustCount+\",\"+a.DustRate+\",\"+a.DustLimit+\",\"+a.MotionFrame+\"\\n\");});",

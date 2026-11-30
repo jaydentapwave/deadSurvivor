@@ -5,15 +5,17 @@ using System.Collections.Generic;
 public class MonsterBehaviorService
 {
     private readonly MonsterModel _monsterModel;
+    private readonly BossPatternService _patterns;
     private readonly PartyModel _party;
     private readonly UnityEngine.Rect _lane;
     // MonsterBehavior 값 → 행동 객체
     private readonly IMonsterBehavior[] _behaviorTable;
 
-    public MonsterBehaviorService(MonsterModel monsterModel, PartyModel party, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository, StageData stage)
+    public MonsterBehaviorService(MonsterModel monsterModel, PartyModel party, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository, StageData stage, BossPatternService patterns)
     {
         _monsterModel = monsterModel;
         _party = party;
+        _patterns = patterns;
         _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
         var kinds = (MonsterBehavior[])Enum.GetValues(typeof(MonsterBehavior));
         _behaviorTable = new IMonsterBehavior[kinds.Length];
@@ -39,7 +41,8 @@ public class MonsterBehaviorService
     public void Tick(float deltaSeconds)
     {
         var monsterList = _monsterModel.MonsterList;
-        for (var i = 0; i < monsterList.Count; i++)
+        int count = monsterList.Count;
+        for (var i = 0; i < count; i++)
         {
             var monster = monsterList[i];
             if (!monster.IsAlive || monster.IsWaitingForEncounter)
@@ -54,6 +57,7 @@ public class MonsterBehaviorService
                 monster.AggroMember = -1;
                 monster.TauntSeconds = 0;
             }
+            if (monster.Data.Boss != null && _patterns.Tick(monster, deltaSeconds)) continue;
             var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {

@@ -52,25 +52,58 @@ public class CommandServiceTests
     }
 
     [Test]
-    public void LastStepDeathThenReviveDoesNotRestoreCommand()
+    public void ClearDownedMarksMemberAndAllyDown()
     {
         c.Command.Select(1);
-        var target = c.CreateMonster(81,"slime",Member(1).Position);
-        c.MonsterModel.Add(target);
-        Member(1).Hp = .01f;
-        c.Command.TrySetCommand(1,new MemberCommand(CommandKind.Attack,monsterId:81,version:target.PlacementVersion));
-        c.Command.TrySetCommand(3,new MemberCommand(CommandKind.Heal,ally:1));
-        c.RunModel.SetRemainingSeconds(c.RunRules.SimStep);
+        c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Move, Member(1).Position));
+        c.Command.TrySetCommand(3, new MemberCommand(CommandKind.Heal, ally: 1));
+        Member(1).Hp = 0f;
+        c.Command.ClearDowned();
+
+        Assert.AreEqual(-1, c.Commands.SelectedMember.CurrentValue);
+        Assert.AreEqual(CommandKind.None, c.Commands[1].Kind);
+        Assert.AreEqual(CommandEndReason.MemberDown, c.Commands[1].EndReason);
+        Assert.AreEqual(CommandKind.None, c.Commands[3].Kind);
+        Assert.AreEqual(CommandEndReason.AllyDown, c.Commands[3].EndReason);
+    }
+
+    [Test]
+    public void LastStepDeathIsNotRestoredAfterMapAndDepart()
+    {
+        c = new TestRunContext();
+        c.RunService.StartRun(1, 1f);
+        c.PrepareZoneClearStep();
+        c.Command.Select(1);
+        c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Move, Member(1).Position));
+        c.Command.TrySetCommand(3, new MemberCommand(CommandKind.Heal, ally: 1));
+        c.MonsterModel.AddEnemyShot(new EnemyShot(701, Member(1).Position, Vector2.right,
+            1f, 100000f, 100f, 1f, "#ffffff"));
+        Assert.IsTrue(Member(1).IsAlive);
         c.RunService.Step(c.RunRules.SimStep);
-        Assert.AreEqual(RunPhase.Prep,c.RunModel.Phase.CurrentValue);
-        Assert.IsTrue(c.ReviveService.Revive(1));
-        c.RunService.NextWave();
+        Assert.IsFalse(Member(1).IsAlive);
+        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(-1, c.Commands.SelectedMember.CurrentValue);
+        for (int i = 0; i < c.PartyModel.MemberList.Count; i++)
+        {
+            Assert.AreEqual(CommandKind.None, c.Commands[i].Kind);
+            Assert.AreEqual(CommandEndReason.Reset, c.Commands[i].EndReason);
+        }
+
+        c.RunService.Depart(c.Stage.zones[1].id);
         c.RunService.Step(c.RunRules.SimStep);
-        Assert.AreEqual(-1,c.Commands.SelectedMember.CurrentValue);
-        Assert.AreEqual(CommandKind.None,c.Commands[1].Kind);
-        Assert.AreEqual(CommandEndReason.MemberDown,c.Commands[1].EndReason);
-        Assert.AreEqual(CommandKind.None,c.Commands[3].Kind);
-        Assert.AreEqual(CommandEndReason.AllyDown,c.Commands[3].EndReason);
+        Assert.IsTrue(c.TravelModel.IsTraveling);
+        for (int i = 0; i < c.PartyModel.MemberList.Count; i++)
+        {
+            Assert.AreEqual(CommandKind.None, c.Commands[i].Kind);
+            Assert.AreEqual(i == 1 ? CommandEndReason.MemberDown : CommandEndReason.Travel, c.Commands[i].EndReason);
+        }
+        for (int step = 0; c.TravelModel.IsTraveling && step < 1000; step++)
+            c.RunService.Step(c.RunRules.SimStep);
+        Assert.AreSame(c.Stage.zones[1], c.TravelModel.CurrentZone.CurrentValue);
+        c.RunService.Step(c.RunRules.SimStep);
+        Assert.AreEqual(0f, Member(1).Hp);
+        Assert.AreEqual(CommandKind.None, c.Commands[1].Kind);
+        Assert.AreEqual(CommandKind.None, c.Commands[3].Kind);
     }
 
     [Test]
@@ -79,7 +112,10 @@ public class CommandServiceTests
         var zone = c.Stage.zones[1];
         c.Command.TrySetCommand(0,new MemberCommand(CommandKind.Move,Member(0).Position + Vector2.right * 100));
         c.Command.Step(1);
-        Assert.IsTrue(c.Travel.TryBeginTravel(zone.id));
+        c.Map.MarkCleared(c.TravelModel.CurrentZone.CurrentValue);
+        c.RunModel.SetPhase(RunPhase.Map);
+        c.RunService.Depart(zone.id);
+        Assert.IsTrue(c.TravelModel.IsTraveling);
         Assert.IsFalse(c.Command.TrySetCommand(0,new MemberCommand(CommandKind.Guard,ally:1)));
         int steps=0;
         while(c.TravelModel.IsTraveling && ++steps < 1000)

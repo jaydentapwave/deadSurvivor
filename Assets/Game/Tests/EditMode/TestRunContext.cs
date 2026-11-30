@@ -15,12 +15,13 @@ internal class TestRunContext
     public readonly PlaceholderCombatData CombatData;
     public readonly CharacterRepository CharacterRepository;
     public readonly ItemRepository ItemRepository;
-    public readonly WaveRepository WaveRepository;
     public readonly MonsterRepository MonsterRepository;
     public readonly RunModel RunModel = new();
     public readonly PartyModel PartyModel = new();
     public readonly MonsterModel MonsterModel;
     public readonly StageData Stage;
+    public readonly ZoneMapModel MapModel = new();
+    public readonly ZoneMapService Map;
     public readonly ZoneTravelService Travel;
     public readonly ZoneTravelModel TravelModel = new();
     public Rect Lane => StageLaneMath.FloorBounds(Stage, RunRules.UnitScale, MonsterRepository.SpawnRules.FieldEdgeMargin);
@@ -32,18 +33,14 @@ internal class TestRunContext
     public readonly CombatModel CombatModel = new();
     public readonly EquipmentStatService EquipmentStatService;
     public readonly CombatService CombatService;
-    public readonly ReviveService ReviveService;
     public readonly MonsterSpawnService MonsterSpawnService;
-    public readonly MonsterRecycleService MonsterRecycleService;
     public readonly MonsterBehaviorService MonsterBehaviorService;
     public readonly EnemyShotService EnemyShotService;
     public readonly MonsterService MonsterService;
     public readonly GradeRepository GradeRepository;
     public readonly BagRulesRepository BagRulesRepository;
-    public readonly LootRulesRepository LootRulesRepository;
     public readonly BagModel BagModel;
     public readonly BagService BagService;
-    public readonly LootService LootService;
     public readonly RunService RunService;
 
     // 기준 화면 640×360px(PPU 48)이 보는 바닥 영역의 반 크기(바닥 단위)
@@ -53,13 +50,14 @@ internal class TestRunContext
 
     // itemRepository·placementInfo: 시험용 아이템 목록·가짜 배치 정보(없으면 실제 데이터 파일·가방 없음).
     // bagModel: 배치 정보 시험이 BagPlacementInfo와 같은 가방 모델을 쓸 때(없으면 새로)
-    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false)
+    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false, StageData stage = null)
     {
         ViewRules = ResourceService.LoadJson<ViewRulesData>("Data/View/view_rules");
         RunRules = ResourceService.LoadJson<RunRulesData>("Data/Run/run_rules");
-        Stage = new StageRepository(ResourceService).Get(RunRules.StageId);
+        Stage = stage ?? new StageRepository(ResourceService).Get(RunRules.StageId);
         MonsterModel = new MonsterModel(Stage, RunRules, ViewRules);
-        Travel = new ZoneTravelService(Stage, TravelModel, PartyModel, RunRules, RunModel, new EventBus());
+        Map = new ZoneMapService(Stage, MapModel, TravelModel);
+        Travel = new ZoneTravelService(Stage, TravelModel, PartyModel, RunRules, RunModel, new EventBus(), MapModel);
         CombatData = ResourceService.LoadJson<PlaceholderCombatData>("Data/Run/placeholder_combat");
         CharacterRepository = new CharacterRepository(ResourceService);
         if (disableBasicAttack)
@@ -70,20 +68,18 @@ internal class TestRunContext
         }
         ItemRepository = itemRepository ?? new ItemRepository(ResourceService);
         CombatRulesRepository = new CombatRulesRepository(ResourceService);
-        WaveRepository = new WaveRepository(ResourceService);
         PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel);
         MonsterRepository = new MonsterRepository(ResourceService);
         MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
-        MonsterRecycleService = new MonsterRecycleService(MonsterModel, PartyModel, MonsterRepository, MonsterSpawnService);
         MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyModel, new IMonsterBehavior[]
         {
             new ContactBehavior(PartyService),
             new ProjectileBehavior(MonsterModel),
             new ChargeBehavior(MonsterModel, PartyModel, PartyService),
             new BombBehavior(MonsterModel, PartyModel, PartyService),
-        }, RunRules, MonsterRepository, Stage);
+        }, RunRules, MonsterRepository, Stage, new BossPatternService(MonsterModel, MonsterSpawnService, MonsterRepository));
         EnemyShotService = new EnemyShotService(MonsterModel, PartyModel, PartyService);
-        MonsterService = new MonsterService(MonsterModel, MonsterSpawnService, MonsterRecycleService, MonsterBehaviorService,
+        MonsterService = new MonsterService(MonsterModel, MonsterSpawnService, MonsterBehaviorService,
             EnemyShotService, CombatFeedbackModel, CombatRulesRepository);
         var rotation = Quaternion.Euler(18, 0, 0);
         MonsterService.SetPlacementProjection(new PerspectiveFrame(new Vector3(0, .95f, 0) - rotation * Vector3.forward * TiltedCameraRig.DQDistance,
@@ -94,17 +90,13 @@ internal class TestRunContext
             ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules);
-        ReviveService = new ReviveService(RunModel, PartyModel, CombatService);
         GradeRepository = new GradeRepository(ResourceService);
         BagRulesRepository = new BagRulesRepository(ResourceService);
-        LootRulesRepository = new LootRulesRepository(ResourceService);
         BagModel = bagModel ?? new BagModel();
         BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository, GradeRepository,
             BagRulesRepository);
-        LootService = new LootService(BagModel, BagService, PartyModel, ItemRepository, LootRulesRepository);
-        RunService = new RunService(RunModel, WaveRepository, RunRules, PartyService, CombatService, MonsterService,
-            Travel, Command, BagService, LootService);
-        MonsterService.SetViewHalfExtent(ReferenceViewHalfExtent);
+        RunService = new RunService(RunModel, TravelModel, RunRules, PartyService, CombatService, MonsterService,
+            Travel, Command, BagService, Map);
     }
 
     // 데이터 순서의 캐릭터로 대원을 만들어(F1 자리) 각자 itemIds를 장착하고 전투 판·웨이브를 연다
@@ -220,7 +212,7 @@ internal class TestRunContext
     }
 
     // 웨이브 하나를 시작 상태로(원정대 만들기 + 생성 BeginRun·BeginWave). 무기·이동 없이 생성·행동만 볼 때
-    public WaveData BeginWaveOnly(int wave, int seed, float enemyCountScale = 1f)
+    public ZoneWave BeginWaveOnly(int wave, int seed, float enemyCountScale = 1f)
     {
         PartyService.CreateParty();
         Travel.ResetForStage();
@@ -230,25 +222,32 @@ internal class TestRunContext
         MonsterService.SetPlacementProjection(new PerspectiveFrame(oldFrame.Position + focus - model.PlacementFocus,
             oldFrame.Rotation, oldFrame.FieldOfView, oldFrame.Aspect, oldFrame.Height, oldFrame.Near, oldFrame.Far),
             focus, model.PlacementTerrain, RunRules.UnitScale);
-        var waveData = WaveRepository.WaveDataList[wave - 1];
+        var waveData = TravelModel.CurrentZone.CurrentValue.waves[wave - 1];
         MonsterService.BeginRun(seed);
         MonsterService.BeginWave(waveData, enemyCountScale);
         return waveData;
     }
 
     // BeginWaveOnly 뒤 웨이브 끝까지 생성만 돌린다(RunService.Step ②·③과 같은 시간 계산). onStep은 걸음마다(경과 시간)
-    public void SpawnWholeWave(WaveData waveData, System.Action<float> onStep = null)
+    public void SpawnWholeWave(ZoneWave wave, System.Action<float> onStep = null)
     {
-        var burningStart = waveData.Duration * RunRules.BurningStartRatio;
-        var remaining = waveData.Duration;
-        while (remaining > 0f)
+        int steps = 0;
+        while (MonsterModel.SpawnedCount < MonsterModel.SpawnTarget)
         {
-            var delta = Mathf.Min(RunRules.SimStep, remaining);
-            remaining -= delta;
-            var elapsed = waveData.Duration - remaining;
-            var isBurningTime = waveData.HasBurningTime && elapsed >= burningStart && elapsed < burningStart + RunRules.BurningSeconds;
-            MonsterService.TickSpawn(delta, elapsed, isBurningTime, burningStart);
-            onStep?.Invoke(elapsed);
+            MonsterService.TickSpawn(RunRules.SimStep);
+            onStep?.Invoke(++steps * RunRules.SimStep);
         }
+    }
+
+    public void PrepareZoneClearStep()
+    {
+        for (int step = 0; step < 2000; step++)
+        {
+            foreach (var m in MonsterModel.MonsterList) m.Hp = 0;
+            if (RunModel.Wave.CurrentValue == RunModel.WaveCount.CurrentValue && MonsterModel.SpawnedCount > 0 &&
+                MonsterModel.SpawnedCount == MonsterModel.SpawnTarget) return;
+            RunService.Step(RunRules.SimStep);
+        }
+        NUnit.Framework.Assert.Fail("Zone did not reach its final spawn.");
     }
 }

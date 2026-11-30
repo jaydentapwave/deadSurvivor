@@ -72,7 +72,6 @@ public class CombatService
         _combatModel.CounterAttackCount = 0;
         _combatModel.SetMemberStates(stateList);
         _combatModel.ClearFireCounts();
-        _combatModel.SetRevive(0, -1);
         _combatModel.ClearProjectiles();
         for (var i = 0; i < memberList.Count; i++)
         {
@@ -135,22 +134,6 @@ public class CombatService
         }
     }
 
-    // 무료 부활의 상태 초기화(기획서 E절). 조건 확인은 ReviveService가 한다
-    public void ReviveMember(int memberIndex)
-    {
-        _eventBus?.Publish(new GameEvent.MemberVisualResetEvent { MemberIndex = memberIndex, Reason = "revive" });
-        var member = _partyModel.MemberList[memberIndex];
-        var state = _combatModel.MemberStateList[memberIndex];
-        member.Hp = member.MaxHp;
-        member.Shield = 0f;
-        state.ResetClocks();
-        foreach (var slot in state.SlotList)
-        {
-            slot.ResetCooldown();
-        }
-
-        _combatModel.SetRevive(_combatModel.ReviveCount.CurrentValue + 1, memberIndex);
-    }
 
     // 한 걸음(RunService.Step ④): 나눔 제공자 → 대원 순서대로 지속 효과·발동 → 투사체 이동·명중 → 고리 시간
     public void Step(float deltaSeconds)

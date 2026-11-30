@@ -1,0 +1,46 @@
+{
+  "id": "boar_chief",
+  "name": "우두머리 멧돼지",
+  "behavior": "charge",
+  "hp": 1500,
+  "damage": 14,
+  "speed": 80,
+  "radius": 30,
+  "contactGap": 5,
+  "color": "#eea04c",
+  "sprite": "boar",
+  "moveStyle": "hop",
+  "charge": {
+    "triggerRange": 280,
+    "rallyRadius": 300,
+    "rallyMax": 15,
+    "windupSeconds": 0.8,
+    "dashSeconds": 0.7,
+    "dashSpeed": 460,
+    "dashHitRadius": 28,
+    "recoverSeconds": 0.8,
+    "cooldown": 4
+  },
+  "viewScale": 1.6,
+  "tint": "#ffb08a",
+  "boss": {
+    "kind": "chief",
+    "patterns": [
+      {
+        "type": "roar",
+        "interval": 14,
+        "windup": 1.0
+      },
+      {
+        "type": "summon",
+        "interval": 18,
+        "windup": 1.0,
+        "monster": "slime",
+        "count": 2,
+        "hpScale": 6,
+        "damageScale": 1,
+        "maxAlive": 6
+      }
+    ]
+  }
+}

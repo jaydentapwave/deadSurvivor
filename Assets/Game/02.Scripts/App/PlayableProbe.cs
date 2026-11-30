@@ -22,10 +22,8 @@ public static partial class PlayableProbe
     public enum BotMode
     {
         None = 0,
-        // 보관함 전리품 자동 장착(F5가 채운다)
-        Equip = 2,
-        // 정비 화면이면 다음 웨이브를 누른다
-        AutoNext = 4,
+        Map = 1,
+        Circle = 2,
         Command = 8,
     }
 
@@ -43,16 +41,12 @@ public static partial class PlayableProbe
     public static int CardCount => Resolve<LobbyPresenter>().CardCount;
     public static bool CanDepart => Resolve<LobbyPresenter>().CanDepart;
     public static int Wave => Resolve<RunModel>().Wave.CurrentValue;
-    public static int CompletedWave => Resolve<RunModel>().CompletedWave.CurrentValue;
-    public static float WaveSeconds => Resolve<RunModel>().WaveSeconds.CurrentValue;
-    public static float RemainingSeconds => Resolve<RunModel>().RemainingSeconds.CurrentValue;
-    public static bool IsBurningTime => Resolve<RunModel>().IsBurningTime.CurrentValue;
     public static int AliveCount => Resolve<PartyService>().AliveCount;
     public static int Kills => Resolve<RunModel>().Kills.CurrentValue;
     public static int EnemyCount => Resolve<MonsterService>().AliveCount;
     public static string Outcome => Resolve<RunModel>().Outcome.CurrentValue.ToString();
-    public static int WavesSurvived => Resolve<RunModel>().WavesSurvived.CurrentValue;
-    public static float TotalBattleSeconds => Resolve<RunModel>().TotalBattleSeconds.CurrentValue;
+    public static float TotalBattleSeconds => BattleSeconds;
+    public static float BattleSeconds => Resolve<RunModel>().TotalBattleSeconds.CurrentValue;
     // Play 뒤 시작한 판 수
     public static int RunCount => Resolve<RunModel>().RunCount.CurrentValue;
 
@@ -90,10 +84,6 @@ public static partial class PlayableProbe
     public static string ItemState(int member, int slot) => Resolve<BattleItemListPresenter>().GetItemState(member, slot).ToString();
     // 이번 판 그 아이템의 원정대 전체 발동 수
     public static int FireCount(string itemId) => Resolve<CombatModel>().GetFireCount(itemId);
-    public static bool CanRevive(int member) => Resolve<ReviveService>().CanRevive(member);
-    // 없으면 −1
-    public static int LastRevivedMember => Resolve<CombatModel>().LastRevivedMember;
-
     // 전투 아이템 칸(발동 목록)에 그 id가 있는가. F5의 IsPlacedItemActive가 이것을 부른다
     public static bool HasBattleItem(int member, string itemId)
     {
@@ -126,9 +116,6 @@ public static partial class PlayableProbe
         }
     }
 
-    // 부활 버튼 onClick과 같은 길
-    public static void PressRevive(int member) => Resolve<RevivePresenter>().OnReviveClicked(member);
-
     // 원정대 중심(바닥 좌표)
     public static float PartyX => Resolve<PartyModel>().Center.x;
     public static float PartyY => Resolve<PartyModel>().Center.y;
@@ -148,7 +135,7 @@ public static partial class PlayableProbe
         }
     }
 
-    // F4 — 몬스터 5종·웨이브 목표값(F4 기획서 E절). 기록은 PlayableMetricsRecorder가 맡는다
+    // 전투에 살아 있는 행동 종류와 적 투사체를 센다.
     // 지금 살아 있는 몬스터의 행동 종류 수
     public static int AliveBehaviorKinds
     {
@@ -184,28 +171,6 @@ public static partial class PlayableProbe
             return count;
         }
     }
-
-    public static bool IsSpawnCountAsData => Recorder != null && Recorder.IsSpawnCountAsData;
-    public static float BurningFrameMsP95 => Recorder != null ? Recorder.BurningFrameMsP95 : -1f;
-    public static int MaxAliveEnemies => Recorder != null ? Recorder.MaxAliveEnemies : 0;
-
-    // 기록기를 만들고 이후 모든 판을 기록한다. 웨이브 끝·판 끝마다 path에 파일 전체를 다시 쓴다
-    public static void StartWaveMetrics(string path, bool shouldCollectFrameTimes = true) =>
-        GetOrCreateRecorder().StartRecording(path, shouldCollectFrameTimes);
-
-    // 다음에 그 웨이브 전투가 시작되면 Time.timeScale = 1, Application.runInBackground = true(한 번만)
-    public static void UseRealTimeAtWave(int wave) => GetOrCreateRecorder().UseRealTimeAtWave(wave);
-
-    // 마지막 기록 판의 그 웨이브 정규 생성 수(기록 없으면 −1)
-    public static int SpawnedCountOf(int wave) => Recorder != null ? Recorder.SpawnedCountOf(wave) : -1;
-
-    // 마지막 기록 판의 모든 웨이브가 끝까지 갔고 각 생성 수가 first → last 직선 목표 ± tolerance 안(M2)
-    public static bool IsSpawnCountNear(int first, int last, float tolerance) =>
-        Recorder != null && Recorder.IsSpawnCountNear(first, last, tolerance);
-
-    // 웨이브 1부터 기록한 마지막 판에서 그 행동(contact·projectile·charge·armored·bomb)이 처음 나온 웨이브, 없으면 0(M3)
-    public static int FirstWaveOf(string behavior) =>
-        Recorder != null ? Recorder.FirstWaveOf(behavior) : 0;
 
     // F5 가방·전리품(기획서 H절). 읽기는 BagModel·Presenter를 읽기만, 조작은 BagPresenter 처리 메서드(사람이 누르는 길)만 부른다
     public static int StashCount => Resolve<BagModel>().StashList.Count;
@@ -908,7 +873,6 @@ public static partial class PlayableProbe
         float scale = Resolve<RunRulesData>().UnitScale;
         for (int i = 0; i < members.Count; i++)
         {
-            if (!members[i].IsAlive) continue;
             float x = members[i].Position.x * scale;
             if (x < zone.x || x >= zone.x + zone.length || !members[i].Position.Equals(service.Spot(zone, i))) return false;
         }
@@ -921,20 +885,164 @@ public static partial class PlayableProbe
         var screen = Resolve<Camera>().WorldToViewportPoint(point);
         return screen.z > 0 && screen.x >= .25f && screen.x <= .75f;
     }
-    public static void PressNextZone()
-    {
-        var button = Resolve<UI_ZoneHudView>().NextButton;
-        if (!button.gameObject.activeInHierarchy || !button.interactable)
-            throw new InvalidOperationException("Next zone button is unavailable");
-        button.onClick.Invoke();
-    }
     public static void ArmBoundaryFreeze(int order) =>
         new GameObject("Zone boundary capture").AddComponent<PlayableZoneBoundaryFreeze>().Arm(order);
     public static bool IsBoundaryFrozen => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>()?.FrozenFrame >= 0;
     public static void ReleaseBoundaryFreeze() => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>().Release();
     public static bool NotImplemented(string feature) => throw new NotImplementedException($"경로의 다음 단계는 {feature}이 채운다");
 
-    public static void PressNextWave() => Resolve<PrepPresenter>().OnNextWaveClicked();
+
+    private static UI_ZoneMapView MapView => Resolve<UI_ZoneMapView>();
+    private static UI_BattleHudView Hud => Resolve<UI_BattleHudView>();
+    public static int WaveCount => Resolve<RunModel>().WaveCount.CurrentValue;
+    public static int EnemiesRemaining => Resolve<RunModel>().EnemiesRemaining.CurrentValue;
+    public static string HudEnemiesText => Hud.EnemiesText;
+    public static string ZoneState(string id) => Resolve<ZoneMapModel>().State(id).ToString();
+    public static string CurrentZoneKind => Resolve<ZoneTravelModel>().CurrentZone.CurrentValue.kind;
+    public static int MapVisibleCellCount => MapView.Cells.Count(c => c.gameObject.activeInHierarchy);
+    public static bool IsMapCellChecked(string id) => MapView.Cells.Single(c => c.ZoneId == id).Checked;
+    public static string SelectedMapZone => Resolve<ZoneMapModel>().Selected.CurrentValue;
+    public static bool CanPressMapDepart => MapView.DepartButton.isActiveAndEnabled && MapView.DepartButton.IsInteractable();
+    public static int MapPreviewWaveCount => MapView.PreviewWaveCount;
+    public static int MapMemberHpLineCount => MapView.HpLineCount;
+    public static bool IsMapInsideSafeArea => MapView.InsideSafeArea;
+    public static bool MapElementsOverlap => MapView.ElementsOverlap;
+
+    private static void Click(UnityEngine.UI.Button button)
+    {
+        if (!button.isActiveAndEnabled || !button.IsInteractable())
+            throw new InvalidOperationException($"Button unavailable: {button.name}");
+        button.onClick.Invoke();
+    }
+
+    public static void TapMapCell(string id) => Click(MapView.Cells.Single(c => c.ZoneId == id).Button);
+    public static void PressMapPrep() => Click(MapView.PrepButton);
+    public static void PressPrepToMap() => Click(Resolve<UI_PrepView>().BackToMapButton);
+    public static void PressMapDepart() => Click(MapView.DepartButton);
+    public static void PressMapAbandon() => Click(MapView.AbandonButton);
+    public static void PressPauseAbandon() => Click(Hud.AbandonButton);
+    public static void PressPause() => Click(Hud.PauseButton);
+    public static bool IsPauseAbandonVisible => Hud.AbandonButton.gameObject.activeInHierarchy;
+    public static bool IsPaused => Resolve<RunModel>().IsPaused.CurrentValue;
+    public static bool IsAbandoned => Resolve<RunModel>().IsAbandoned.CurrentValue;
+    public static string ResultTitle => Resolve<UI_ResultView>().Title;
+    public static string ResultClearedZonesText => Resolve<UI_ResultView>().ClearedZonesText;
+    public static int BossAliveCount => Resolve<MonsterModel>().MonsterList.Count(m => m.IsAlive && m.Data.Boss != null);
+    public static int BossPatternCount(string type) => Resolve<MonsterModel>().BossPatternCount(type);
+    public static int RunSeed => Resolve<RunModel>().RunSeed.CurrentValue;
+
+    public static void ReloadWithStage(string id)
+    {
+        PlayableStageOverride.StageId = id;
+        var path = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path,
+            new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+    }
+
+    public static void RefreshLayout()
+    {
+        Canvas.ForceUpdateCanvases();
+        foreach (var panel in Object.FindObjectsByType<UI_SafeAreaPanel>(FindObjectsSortMode.None))
+            panel.Apply();
+        Canvas.ForceUpdateCanvases();
+    }
+
+    private static Rect ScreenRect(RectTransform rect)
+    {
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var a = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+        var b = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+        return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+    }
+
+    private static IEnumerable<RectTransform> ActiveControls(Transform root)
+    {
+        foreach (var button in root.GetComponentsInChildren<UnityEngine.UI.Button>())
+            if (button.isActiveAndEnabled) yield return (RectTransform)button.transform;
+        foreach (var label in root.GetComponentsInChildren<UnityEngine.UI.Text>())
+            if (label.isActiveAndEnabled && !string.IsNullOrEmpty(label.text) &&
+                label.GetComponentInParent<UnityEngine.UI.Button>() == null)
+                yield return label.rectTransform;
+    }
+
+    private static IEnumerable<RectTransform> HudElements()
+    {
+        foreach (var control in ActiveControls(Hud.transform.Find("TopBar"))) yield return control;
+        if (IsPauseAbandonVisible) yield return (RectTransform)Hud.AbandonButton.transform;
+        foreach (var card in Hud.MemberStatusViews)
+            if (card.gameObject.activeInHierarchy) yield return (RectTransform)card.transform;
+    }
+
+    private static bool InsideSafeArea(IEnumerable<RectTransform> controls)
+    {
+        var safe = UI_SafeAreaPanel.CurrentSafeArea;
+        var rects = controls.Select(ScreenRect).ToArray();
+        return rects.Length > 0 && rects.All(r => r.width > 0 && r.height > 0 &&
+            r.xMin >= safe.xMin - .01f && r.yMin >= safe.yMin - .01f &&
+            r.xMax <= safe.xMax + .01f && r.yMax <= safe.yMax + .01f);
+    }
+
+    public static bool IsHudInsideSafeArea => InsideSafeArea(HudElements());
+    public static bool IsResultInsideSafeArea => InsideSafeArea(ActiveControls(Resolve<UI_ResultView>().transform));
+    public static bool HudElementsOverlap
+    {
+        get
+        {
+            var rects = HudElements().Distinct().Select(ScreenRect).ToArray();
+            for (int i = 0; i < rects.Length; i++)
+                for (int j = i + 1; j < rects.Length; j++)
+                    if (rects[i].Overlaps(rects[j])) return true;
+            return false;
+        }
+    }
+
+    private static int _ordersAtArm;
+    private static Vector2[] _previousPositions;
+    public static int AttackHealCommandsSinceArm => Resolve<CommandModel>().TargetOrderCount - _ordersAtArm;
+    public static int CircleMoveAcceptedCount { get; private set; }
+    public static float CircleMovedMeters { get; private set; }
+
+    public static void ArmCommandTally()
+    {
+        _ordersAtArm = Resolve<CommandModel>().TargetOrderCount;
+        _previousPositions = Resolve<PartyModel>().MemberList.Select(m => m.Position).ToArray();
+        CircleMoveAcceptedCount = 0;
+        CircleMovedMeters = 0;
+    }
+
+    internal static void GiveCircleMoves()
+    {
+        var commands = Resolve<CommandModel>();
+        var party = Resolve<PartyModel>().MemberList;
+        var input = CommandInput;
+        var bounds = Resolve<CommandService>().FloorBounds;
+        float scale = UnitScale;
+        if (_previousPositions == null || _previousPositions.Length != party.Count)
+            _previousPositions = party.Select(m => m.Position).ToArray();
+        var angle = BattleSeconds * Mathf.PI * .5f;
+        for (int i = 0; i < party.Count; i++)
+        {
+            var member = party[i];
+            if (!member.IsAlive) continue;
+            CircleMovedMeters += Vector2.Distance(_previousPositions[i], member.Position) * scale;
+            _previousPositions[i] = member.Position;
+            var from = input.MemberCapsule(i).Center;
+            for (int turn = 0; turn < 8; turn++)
+            {
+                float direction = angle + turn * Mathf.PI * .25f;
+                var floor = member.Position + new Vector2(Mathf.Sin(direction), Mathf.Cos(direction)) * (1.5f / scale);
+                var to = input.GroundScreenPoint(CommandPickMath.ClampToZone(floor, bounds));
+                if (input.Resolve(i, from, to, false, out _, out _) != CommandPreview.Move) continue;
+                var accepted = commands.MoveOrderCount;
+                DragCommand(from, to);
+                if (commands.MoveOrderCount > accepted && commands.LastMoveOwner == i) CircleMoveAcceptedCount++;
+                break;
+            }
+        }
+    }
 
     private static CommandInputPresenter CommandInput => Resolve<CommandInputPresenter>();
     private static MemberCommand Order(int i) => Resolve<CommandModel>()[i];
@@ -1244,18 +1352,10 @@ public static partial class PlayableProbe
         var bot = Object.FindAnyObjectByType<PlayableBot>();
         if (bot != null)
         {
-            // Move가 빠지면 0을 한 번 보낸다. 같은 식에서 바로 StartBot을 부르면 새 봇을 만들도록 즉시 지운다
+            // 같은 프레임에 StartBot을 다시 부르면 새 봇으로 시작한다.
             bot.SetMode(BotMode.None);
             Object.DestroyImmediate(bot.gameObject);
         }
-    }
-
-    private static PlayableMetricsRecorder Recorder => Object.FindAnyObjectByType<PlayableMetricsRecorder>();
-
-    private static PlayableMetricsRecorder GetOrCreateRecorder()
-    {
-        var recorder = Recorder;
-        return recorder != null ? recorder : new GameObject(nameof(PlayableMetricsRecorder)).AddComponent<PlayableMetricsRecorder>();
     }
 
     internal static T Resolve<T>()
@@ -1271,7 +1371,7 @@ public static partial class PlayableProbe
 
 }
 
-// 판정용 자동 플레이. Move(F2)·Equip(F5)·AutoNext를 한다. 없는 동작이 들어오면 경고를 남기고 무시한다.
+// 구역 경계에 도달한 프레임을 고정한다.
 [DefaultExecutionOrder(32000)]
 public sealed class PlayableZoneBoundaryFreeze : MonoBehaviour
 {
@@ -1385,7 +1485,7 @@ public sealed class PlayableCommandDevice : MonoBehaviour
 public class PlayableBot : MonoBehaviour
 {
     private const PlayableProbe.BotMode SupportedModes =
-        PlayableProbe.BotMode.AutoNext | PlayableProbe.BotMode.Equip | PlayableProbe.BotMode.Command;
+        PlayableProbe.BotMode.Map | PlayableProbe.BotMode.Circle | PlayableProbe.BotMode.Command;
 
     public PlayableProbe.BotMode Mode => _mode;
 
@@ -1393,9 +1493,6 @@ public class PlayableBot : MonoBehaviour
     private float _nextCommand;
     private int _skillMember = -1, _skillFrame, _startingCount;
     private bool _tapped;
-    // 자동 장착을 마친 정비 화면(판 번호, 끝난 웨이브). 한 정비 화면에 한 번
-    private (int, int) _equippedPrep = (-1, -1);
-
     public void SetMode(PlayableProbe.BotMode mode)
     {
         var unsupported = mode & ~SupportedModes;
@@ -1410,7 +1507,7 @@ public class PlayableBot : MonoBehaviour
             PlayableProbe.BotAcceptedCommandCount = 0;
             _skillMember = -1;
             PlayableProbe.BotSkillUseCount = 0;
-            _nextCommand = PlayableProbe.TotalBattleSeconds;
+            _nextCommand = PlayableProbe.BattleSeconds;
         }
         _mode = mode & SupportedModes;
     }
@@ -1434,9 +1531,9 @@ public class PlayableBot : MonoBehaviour
             else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
         }
         if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
-            !PlayableProbe.IsTraveling && PlayableProbe.TotalBattleSeconds >= _nextCommand)
+            !PlayableProbe.IsTraveling && PlayableProbe.BattleSeconds >= _nextCommand)
         {
-            _nextCommand = PlayableProbe.TotalBattleSeconds + 1;
+            _nextCommand = PlayableProbe.BattleSeconds + 1;
             GiveCommands();
             if (_skillMember < 0)
             {
@@ -1453,19 +1550,14 @@ public class PlayableBot : MonoBehaviour
                 }
             }
         }
-        // 자동 장착(F5 E절): 정비 화면에 들어온 뒤 한 번, AutoNext보다 먼저
-        if ((_mode & PlayableProbe.BotMode.Equip) != 0 && screen == nameof(RunPhase.Prep))
-        {
-            EquipOnce();
-        }
+        if ((_mode & PlayableProbe.BotMode.Map) != 0 && screen == nameof(RunPhase.Map) &&
+            PlayableProbe.CanPressMapDepart)
+            PlayableProbe.PressMapDepart();
 
-
-        if ((_mode & PlayableProbe.BotMode.AutoNext) != 0 && screen == nameof(RunPhase.Prep))
-        {
-            PlayableProbe.PressNextWave();
-        }
+        if ((_mode & PlayableProbe.BotMode.Circle) != 0 && screen == nameof(RunPhase.Battle) &&
+            !PlayableProbe.IsTraveling && !PlayableProbe.IsPaused)
+            PlayableProbe.GiveCircleMoves();
     }
-
 
     private static void GiveCommands()
     {
@@ -1491,34 +1583,8 @@ public class PlayableBot : MonoBehaviour
         }
     }
 
-    // 부활 → 합성 → 점수 최대 빈 칸 놓기. 계획은 AutoEquipPlanner, 실행은 BagPresenter 처리 메서드
-    private void EquipOnce()
-    {
-        var prep = (PlayableProbe.RunCount, PlayableProbe.CompletedWave);
-        if (_equippedPrep == prep)
-        {
-            return;
-        }
-
-        _equippedPrep = prep;
-        var planner = PlayableProbe.Resolve<AutoEquipPlanner>();
-        foreach (var member in planner.GetReviveMemberList())
-        {
-            PlayableProbe.PressRevive(member);
-        }
-
-        foreach (var step in planner.Plan())
-        {
-            if (step.Kind == BagPlanStepKind.Merge)
-            {
-                PlayableProbe.PressDrop(step.Uid, 0, PlayableProbe.GetMergeTarget(step.TargetUid));
-                continue;
-            }
-
-            PlayableProbe.PressDrop(step.Uid, step.Rotation, BagTarget.Cell(step.Member, step.X, step.Y));
-        }
-    }
 }
+
 // 판정용 프레임 시간·적 수·그리기 호출 표본(F6 기획서 H절 MarkFrameStats, 그림 넣기 기획서 I절). 표시 뒤 매 프레임
 // Time.unscaledDeltaTime, 살아 있는 몬스터 수, 직전 프레임의 UnityStats.drawCalls(Unity 6.4에는 batches가 없다)·setPassCalls를 모은다
 public class PlayableFrameSampler : MonoBehaviour
@@ -1559,7 +1625,7 @@ public class PlayableFrameSampler : MonoBehaviour
         EnemyPeak = Mathf.Max(EnemyPeak, PlayableProbe.EnemyCount);
     }
 
-    // 가장 가까운 순위(ceil(n × p)번째), 표본 없으면 −1(PlayableMetricsRecorder와 같은 백분위)
+    // 가장 가까운 순위(ceil(n × p)번째), 표본 없으면 −1
     private float GetP95(List<float> sampleList)
     {
         if (sampleList.Count == 0)

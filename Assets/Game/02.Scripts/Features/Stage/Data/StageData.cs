@@ -4,6 +4,7 @@ using System;
 public class StageData
 {
     public string id, label, region, bossKind, shopTable, heightFile, layoutFile, startZone;
+    public bool isTrial;
     public int order, exp;
     public float xMin, xMax, laneZMin, laneZMax;
     public PartySpot[] partySpots;

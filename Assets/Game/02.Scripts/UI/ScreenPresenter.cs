@@ -6,6 +6,7 @@ using VContainer.Unity;
 public class ScreenPresenter : IInitializable, IDisposable
 {
     private readonly RunModel _runModel;
+    private readonly UI_ZoneMapView _map;
     private readonly UI_LobbyView _lobbyView;
     private readonly UI_BattleHudView _battleHudView;
     private readonly UI_PrepView _prepView;
@@ -13,8 +14,9 @@ public class ScreenPresenter : IInitializable, IDisposable
     private readonly CompositeDisposable _disposables = new();
 
     public ScreenPresenter(RunModel runModel, UI_LobbyView lobbyView, UI_BattleHudView battleHudView, UI_PrepView prepView,
-        UI_ResultView resultView)
+        UI_ResultView resultView, UI_ZoneMapView map)
     {
+        _map = map;
         _runModel = runModel;
         _lobbyView = lobbyView;
         _battleHudView = battleHudView;
@@ -33,6 +35,7 @@ public class ScreenPresenter : IInitializable, IDisposable
     {
         _lobbyView.gameObject.SetActive(phase == RunPhase.Lobby);
         _battleHudView.gameObject.SetActive(phase == RunPhase.Battle);
+        _map.gameObject.SetActive(phase == RunPhase.Map);
         _prepView.gameObject.SetActive(phase == RunPhase.Prep);
         _resultView.gameObject.SetActive(phase == RunPhase.Result);
     }

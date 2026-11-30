@@ -1,5 +1,6 @@
 {
   "id": "puffer",
+  "name": "복어",
   "behavior": "bomb",
   "hp": 14,
   "damage": 14,
@@ -24,5 +25,6 @@
     "steerRate": 7,
     "groupSize": 6,
     "groupSpread": 0.24
-  }
+  },
+  "viewScale": 1
 }

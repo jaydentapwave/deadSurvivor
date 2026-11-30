@@ -92,7 +92,7 @@ public class MemberAttackMotionTests
     }
 
     [Test]
-    public void DownedBeforeHitCancelsDamageAndReviveStartsFresh()
+    public void DownedBeforeHitCancelsDamage()
     {
         var context = new TestRunContext(disableBasicAttack: true);
         context.SetupParty(new[] { "sword" });
@@ -105,12 +105,6 @@ public class MemberAttackMotionTests
         var state = context.CombatModel.MemberStateList[0];
         Assert.IsFalse(state.AttackMotion.IsPlaying);
         Assert.AreEqual(0, state.PendingActionList.Count);
-        Assert.AreEqual(1000f, target.Hp);
-        context.CombatService.ReviveMember(0);
-        context.UseSkill(0);
-        context.CombatService.Step(0f);
-        Assert.IsTrue(state.AttackMotion.IsPreparing);
-        Assert.AreEqual(0f, state.AttackMotion.Elapsed);
         Assert.AreEqual(1000f, target.Hp);
     }
 

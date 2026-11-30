@@ -36,7 +36,7 @@ public class UI_SafeAreaPanel : MonoBehaviour
         }
     }
 
-    private void Apply()
+    public void Apply()
     {
         // Resolution is briefly zero while the active display changes orientation.
         if (Screen.width <= 0 || Screen.height <= 0) return;

@@ -24,8 +24,12 @@ public class StageDataLoadTests
         var c = new TestRunContext();
         var party = new PartyModel();
         party.Add(new PartyMember("walker", 1, 0, Vector2.zero));
-        var travel = new ZoneTravelService(stage, c.TravelModel, party, c.RunRules, c.RunModel, new EventBus());
+        var mapModel = new ZoneMapModel();
+        var map = new ZoneMapService(stage, mapModel, c.TravelModel);
+        var travel = new ZoneTravelService(stage, c.TravelModel, party, c.RunRules, c.RunModel, new EventBus(), mapModel);
         travel.ResetForStage();
+        map.ResetForStage();
+        map.MarkCleared(c.TravelModel.CurrentZone.CurrentValue);
         c.RunModel.SetPhase(RunPhase.Battle);
         Assert.IsTrue(travel.TryBeginTravel("offshoot"));
         travel.Step(10);

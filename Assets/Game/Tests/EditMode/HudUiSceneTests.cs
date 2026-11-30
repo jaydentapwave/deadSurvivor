@@ -82,7 +82,7 @@ public class HudUiSceneTests
         rect.anchorMin = rect.anchorMax = Vector2.zero;
         rect.sizeDelta = new Vector2(480, 52);
         var timer = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.transform.Find("Remaining"));
-        foreach (var name in new[] { "Wave", "Kills", "Threat" })
+        foreach (var name in new[] { "Wave", "Kills" })
         {
             var label = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.transform.Find(name));
             Assert.Less(label.max.x, timer.min.x, name);
@@ -200,10 +200,8 @@ public class HudUiSceneTests
                 var fill = (RectTransform)serialized.FindProperty("memberHpFills").GetArrayElementAtIndex(i).objectReferenceValue;
                 var nameBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, member.transform);
                 var hpBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, fill.parent);
-                var revive = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.ReviveViews[i].transform);
                 Assert.AreEqual(column.center.x, nameBounds.center.x + 22, 0.001f, "name column " + i);
                 Assert.AreEqual(column.center.x, hpBounds.center.x + 22, 0.001f, "HP column " + i);
-                Assert.AreEqual(column.center.x, revive.center.x - 36, 0.001f, "revive column " + i);
                 Assert.GreaterOrEqual(column.min.y + 0.001f, stash.max.y, "bag column " + i);
             }
         }

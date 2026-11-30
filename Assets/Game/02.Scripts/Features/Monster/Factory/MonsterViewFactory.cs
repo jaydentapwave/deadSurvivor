@@ -53,6 +53,8 @@ public class MonsterViewFactory
         var view = _poolManager.Get(PoolKey, _prefab, parent);
         var body = GetBodySprite(data);
         view.Initialize(body.sprite, body.warningSprite, body.hasArt, _dashLineSprite, _blastAreaSprite, dashLength, blastRadius, _runRules.UnitScale);
+        view.BodyRenderer.transform.localScale = Vector3.one * data.ViewScale;
+        view.BodyRenderer.color = ColorUtility.TryParseHtmlString(data.Tint, out var tint) ? tint : Color.white;
         view.InitializeEffects(_effectSpriteCache);
         if (data.Behavior == MonsterBehavior.Charge)
         {
@@ -70,7 +72,7 @@ public class MonsterViewFactory
             }
             view.InitializeDirections(directions.body, directions.warning);
         }
-        var dq = _spriteAtlasService.DQ.Get(data.Id);
+        var dq = _spriteAtlasService.DQ.Get(data.Sprite);
         if (dq != null)
         {
             view.InitializeDQ(dq);
@@ -119,6 +121,7 @@ public class MonsterViewFactory
             height = Mathf.Max(height, vertex.y);
         }
 
+        height *= data.ViewScale;
         _headHeightDict.Add(data.Id, height);
         return height;
     }

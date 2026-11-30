@@ -8,8 +8,7 @@ public class UI_PrepView : MonoBehaviour
     [SerializeField] private RectTransform[] memberHpFills;
     [SerializeField] private Text titleText;
     [SerializeField] private Text[] memberTexts;
-    [SerializeField] private Button nextWaveButton;
-    [SerializeField] private UI_ReviveView[] reviveViews;
+    [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("nextWaveButton")] private Button backToMapButton;
     // F5 가방·보관함·설명과 선택 취소(BagPresenter가 그린다)
     [SerializeField] private UI_BagView[] bagViews;
     [SerializeField] private UI_StashView stashView;
@@ -18,9 +17,7 @@ public class UI_PrepView : MonoBehaviour
 
     private Vector2 _layoutSize;
 
-    public Button NextWaveButton => nextWaveButton;
-    // 대원 자리 순서(F3 RevivePresenter가 그린다)
-    public IReadOnlyList<UI_ReviveView> ReviveViews => reviveViews;
+    public Button BackToMapButton => backToMapButton;
     // 대원 자리 순서
     public IReadOnlyList<UI_BagView> BagViews => bagViews;
     public UI_StashView StashView => stashView;
@@ -65,9 +62,6 @@ public class UI_PrepView : MonoBehaviour
             var bar = (RectTransform)memberHpFills[i].parent;
             bar.anchorMin = bar.anchorMax = anchor;
             bar.anchoredPosition = new Vector2(x - 22, compact ? -60 : -79);
-            var revive = (RectTransform)reviveViews[i].transform;
-            revive.anchorMin = revive.anchorMax = anchor;
-            revive.anchoredPosition = new Vector2(x + 36, compact ? -42 : -68);
         }
     }
 
@@ -78,9 +72,9 @@ public class UI_PrepView : MonoBehaviour
             : new Color(168f / 255, 172f / 255, 175f / 255);
     }
 
-    public void UpdateUI(int completedWave, IReadOnlyList<string> memberLineList, IReadOnlyList<float> memberHpRatioList)
+    public void UpdateUI(IReadOnlyList<string> memberLineList, IReadOnlyList<float> memberHpRatioList)
     {
-        titleText.text = $"웨이브 {completedWave} 완료";
+        titleText.text = "정비";
         for (var i = 0; i < memberTexts.Length; i++)
         {
             var hasMember = i < memberLineList.Count;

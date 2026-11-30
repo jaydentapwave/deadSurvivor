@@ -4,21 +4,18 @@ using R3;
 
 // 전투 실행 상태(기획서 데이터 스키마 "실행 중 상태", 저장 안 함). 1/30초마다 바뀌는 값이라 R3로 감싸지 않고
 // Presenter가 프레임마다 읽는다. 부활 수만 정비 화면이 다시 그리도록 R3로 노출한다. 쓰는 쪽: CombatService만.
-public class CombatModel : IDisposable
+public class CombatModel
 {
     private readonly List<MemberCombatState> _memberStateList = new();
     private readonly List<ProjectileState> _projectileList = new();
     private readonly List<BurstState> _burstList = new();
     private readonly Dictionary<string, int> _fireCountDict = new();
-    private readonly ReactiveProperty<int> _reviveCount = new(0);
 
     // 대원 번호 순(PartyModel.MemberList와 같은 순서)
     public IReadOnlyList<MemberCombatState> MemberStateList => _memberStateList;
     public IReadOnlyList<ProjectileState> ProjectileList => _projectileList;
     public IReadOnlyList<BurstState> BurstList => _burstList;
-    public ReadOnlyReactiveProperty<int> ReviveCount => _reviveCount;
     // 마지막으로 부활한 대원 번호, 없으면 −1
-    public int LastRevivedMember { get; private set; } = -1;
     public int CounterAttackCount { get; internal set; }
     public int NextVisualId { get; private set; }
 
@@ -36,11 +33,6 @@ public class CombatModel : IDisposable
 
     public void ClearFireCounts() => _fireCountDict.Clear();
 
-    public void SetRevive(int reviveCount, int lastRevivedMember)
-    {
-        LastRevivedMember = lastRevivedMember;
-        _reviveCount.Value = reviveCount;
-    }
 
     // 투사체·고리 그림 번호(판이 바뀌어도 이어서 늘린다 — 지난 판 그림이 등록부에 남아 있을 수 있다)
     public int TakeVisualId() => ++NextVisualId;
@@ -59,7 +51,6 @@ public class CombatModel : IDisposable
         _burstList.Clear();
     }
 
-    public void Dispose() => _reviveCount.Dispose();
 }
 
 // 대원 하나의 전투 상태

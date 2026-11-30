@@ -6,8 +6,7 @@ using UnityEngine;
 public class RunRulesData
 {
     [SerializeField] private float simStep;
-    [SerializeField] private float burningStartRatio;
-    [SerializeField] private float burningSeconds;
+    [SerializeField] private float waveGapSeconds;
     [SerializeField] private float[] speedOptions;
     [SerializeField] private int defaultSeed;
     [SerializeField] private float defaultEnemyCountScale;
@@ -20,8 +19,7 @@ public class RunRulesData
     public float ZoneTravelSpeed => zoneTravelSpeed;
 
     public float SimStep => simStep;
-    public float BurningStartRatio => burningStartRatio;
-    public float BurningSeconds => burningSeconds;
+    public float WaveGapSeconds => waveGapSeconds;
     public IReadOnlyList<float> SpeedOptions => speedOptions;
     public int DefaultSeed => defaultSeed;
     public float DefaultEnemyCountScale => defaultEnemyCountScale;

@@ -292,9 +292,7 @@ public static class MainSceneBuilder
         var hudView = root.gameObject.AddComponent<UI_BattleHudView>();
         SetReference(hudView, "waveText", waveText);
         SetReference(hudView, "killsText", killsText);
-        SetReference(hudView, "threatText", threatText);
         SetReference(hudView, "remainingText", remainingText);
-        SetReference(hudView, "burningLabel", burningText.gameObject);
         SetReference(hudView, "speedButton", speedButton);
         SetReference(hudView, "speedText", speedButton.GetComponentInChildren<Text>());
         SetReference(hudView, "pauseButton", pauseButton);
@@ -372,7 +370,7 @@ public static class MainSceneBuilder
         var view = root.gameObject.AddComponent<UI_PrepView>();
         SetReference(view, "titleText", title);
         SetReferenceArray(view, "memberTexts", memberTexts);
-        SetReference(view, "nextWaveButton", nextWaveButton);
+        SetReference(view, "backToMapButton", nextWaveButton);
     }
 
     private static void CreateResultView(Transform parent)

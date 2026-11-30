@@ -12,6 +12,8 @@ public class SkillUseTests
         c = new TestRunContext();
         c.SetupParty(new[] { "sword", "axe" });
         c.Travel.ResetForStage();
+        c.Map.ResetForStage();
+        c.Map.MarkCleared(c.TravelModel.CurrentZone.CurrentValue);
         state = c.CombatModel.MemberStateList[0];
     }
     [Test]
@@ -117,7 +119,5 @@ public class SkillUseTests
         c.CombatService.Step(0);
         c.CombatService.PrepareWave();
         Assert.AreEqual(8, state.SkillSlotList[0].SkillCooldown);
-        c.CombatService.ReviveMember(0);
-        Assert.AreEqual(0, state.SkillSlotList[0].SkillCooldown);
     }
 }

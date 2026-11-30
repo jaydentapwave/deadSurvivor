@@ -92,7 +92,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             if (e.MemberIndex < 0 || e.MemberIndex == i)
             {
                 _dqHits[i].Clear(e.Reason);
-                if (e.Reason == "run-start" || e.Reason == "revive")
+                if (e.Reason == "run-start")
                 {
                     _memberViewList[i].ResetDQVisualState();
                 }
@@ -196,12 +196,11 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
 
     private readonly HashSet<int> _aliveMonsterIdSet = new();
     private readonly List<int> _releaseIdList = new();
-    private Vector2 _viewHalfExtent;
     private readonly float[] _lastHps;
     private readonly string[] _visibleCharacterIds;
     private readonly HitFlash[] _hitFlashes;
     private float _motionClock;
-    private float _lastRemainingSeconds;
+    private float _lastTotalBattleSeconds;
     private readonly bool[] _isMemberMovings;
     private readonly float[] _downedSeconds;
     private readonly float[] _walkClocks;
@@ -311,7 +310,6 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             _spriteAtlasService.Get("flag_01", SpriteAtlasService.GroundAtlasPath),
             _spriteAtlasService.Get("shadow", SpriteAtlasService.CharactersAtlasPath));
         InitializeMemberViews();
-        UpdateViewExtent();
     }
 
     public void LateTick()
@@ -321,7 +319,6 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             return;
         }
         _rig.UpdateScreen(_camera.pixelWidth, _camera.pixelHeight);
-        UpdateViewExtent();
         // Work branch: the camera stops at the ground edge (view centre), DQ: judgment-grid perspective focus.
         var center = CameraFocus();
         _rig.SetFocus(center);
@@ -332,8 +329,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         var lastClock = _motionClock;
         _motionClock = SpriteMotion.Advance(_motionClock, Time.deltaTime, isRunning);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
-        var hasStepped = _runModel.RemainingSeconds.CurrentValue != _lastRemainingSeconds;
-        _lastRemainingSeconds = _runModel.RemainingSeconds.CurrentValue;
+        var hasStepped = _runModel.TotalBattleSeconds.CurrentValue != _lastTotalBattleSeconds;
+        _lastTotalBattleSeconds = _runModel.TotalBattleSeconds.CurrentValue;
         var isRunStarted = _runModel.RunCount.CurrentValue != _lastRunCount;
         _lastRunCount = _runModel.RunCount.CurrentValue;
         if (isRunStarted)
@@ -500,19 +497,6 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         float halfWidth = SideCameraMath.TanHalfFov * _rig.Distance * _camera.aspect;
         float x = SideCameraMath.FocusX(_travel.AnchorX.CurrentValue, _stage.xMin, _stage.xMax, halfWidth);
         return new Vector3(x, TerrainHeightMath.Sample(_judgmentTerrain, x, _stage.LaneCenterZ), _stage.LaneCenterZ);
-    }
-
-    private void UpdateViewExtent()
-    {
-        var floorHalfExtent = _viewRules.GameplayHalfExtent(_camera.pixelWidth, _camera.pixelHeight) / _runRules.UnitScale;
-        if (floorHalfExtent == _viewHalfExtent)
-        {
-            return;
-        }
-
-        _viewHalfExtent = floorHalfExtent;
-        _monsterService.SetViewHalfExtent(floorHalfExtent);
-
     }
 
     public void BeginPlacementObservation()
@@ -721,7 +705,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             _lastMonsterFloors[monster.Id] = monster.Position;
             _lastMonsterDict[monster.Id] = monster;
             view.UpdateView(position);
-            view.UpdateState(monster.Phase, monster.DashDirection, DQPhaseElapsed(monster));
+            view.UpdateState(monster.Phase, monster.DashDirection, DQPhaseElapsed(monster), monster.ActivePattern >= 0);
             view.SetTerrain(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _fieldView.TerrainShadowMaterial);
             if (isRunning)
             {

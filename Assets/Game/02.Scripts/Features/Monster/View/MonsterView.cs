@@ -464,23 +464,24 @@ public class MonsterView : MonoBehaviour
     }
 
     // dashDirection: 바닥 평면 단위 벡터(Windup일 때만 쓴다)
-    public void UpdateState(MonsterPhase phase, Vector2 dashDirection, float phaseSeconds = -1)
+    public void UpdateState(MonsterPhase phase, Vector2 dashDirection, float phaseSeconds = -1, bool patternWarning = false)
     {
         var wasWindup = _lastPhase == MonsterPhase.Windup;
         if (_dqDead)
         {
             return;
         }
-        if (_dq != null && phase != _dqPhase)
+        var bodyPhase = patternWarning ? MonsterPhase.Windup : phase;
+        if (_dq != null && bodyPhase != _dqPhase)
         {
-            _dqPhase = phase;
+            _dqPhase = bodyPhase;
             _dqPhaseClock = 0;
         }
         if (_dq != null && phaseSeconds >= 0)
         {
             _dqPhaseClock = phaseSeconds;
         }
-        var isWarning = _warningSprite != null && (phase == MonsterPhase.Windup || phase == MonsterPhase.Fuse);
+        var isWarning = _warningSprite != null && (patternWarning || phase == MonsterPhase.Windup || phase == MonsterPhase.Fuse);
         if (isWarning != IsWarning)
         {
             IsWarning = isWarning;

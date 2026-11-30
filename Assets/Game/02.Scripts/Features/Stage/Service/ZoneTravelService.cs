@@ -3,6 +3,7 @@ using UnityEngine;
 
 public sealed class ZoneTravelService
 {
+    private readonly ZoneMapModel _map;
     private readonly StageData _stage;
     private readonly ZoneTravelModel _travel;
     private readonly PartyModel _party;
@@ -11,8 +12,9 @@ public sealed class ZoneTravelService
     private readonly EventBus _events;
 
     public ZoneTravelService(StageData stage, ZoneTravelModel travel, PartyModel party, RunRulesData rules,
-        RunModel run, EventBus events)
+        RunModel run, EventBus events, ZoneMapModel map)
     {
+        _map = map;
         _stage = stage;
         _travel = travel;
         _party = party;
@@ -40,12 +42,20 @@ public sealed class ZoneTravelService
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle || _travel.IsTraveling) return false;
         var from = _travel.CurrentZone.CurrentValue;
-        if (Array.IndexOf(from.links, zoneId) < 0)
+        if (_map.State(zoneId) != ZoneState.Open || from.id == zoneId)
         {
-            GameLogger.LogWarning($"[ZoneTravelService] No link from {from.id} to {zoneId}");
+            GameLogger.LogWarning($"[ZoneTravelService] Zone unavailable from {from.id} to {zoneId}");
             return false;
         }
-        _travel.Begin(Array.Find(_stage.zones, z => z.id == zoneId));
+        var to = Array.Find(_stage.zones, z => z.id == zoneId);
+        if (!ZoneLinkMath.IsAdjacent(from, to))
+        {
+            SetAnchor(to.Anchor);
+            for (int i = 0; i < _party.MemberList.Count; i++) _party.MemberList[i].Position = Spot(to, i);
+            Enter(to);
+            return true;
+        }
+        _travel.Begin(to);
         _events.Publish(new GameEvent.ZoneTravelStarted { From = from.id, To = zoneId });
         return true;
     }

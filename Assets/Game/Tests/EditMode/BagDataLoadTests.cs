@@ -31,19 +31,6 @@ public class BagDataLoadTests
     }
 
     [Test]
-    public void LootRulesMatchSchema()
-    {
-        var rules = new LootRulesRepository(new ResourceService()).Rules;
-
-        Assert.AreEqual((3, 5), (rules.MinCount, rules.MaxCount));
-        Assert.AreEqual(3, rules.EarlyWaveMax);
-        Assert.AreEqual(2f, rules.EarlyBonusFactor);
-        Assert.AreEqual(4, rules.MergeWaveMin);
-        Assert.AreEqual(1.5f, rules.MergeFactor);
-        Assert.AreEqual(7919, rules.LootSeedOffset);
-    }
-
-    [Test]
     public void MissingLootWeightReadsAsOne()
     {
         // 아이템 파일에는 lootWeight 칸이 없다

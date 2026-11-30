@@ -41,7 +41,11 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<GroundPathData>(GroundPathPath), Lifetime.Scoped);
         builder.Register<StageRepository>(Lifetime.Scoped);
         builder.Register<RegionRepository>(Lifetime.Scoped);
-        builder.Register(r => r.Resolve<StageRepository>().Get(r.Resolve<RunRulesData>().StageId), Lifetime.Scoped);
+        builder.Register(r => r.Resolve<StageRepository>().Get(
+#if UNITY_EDITOR
+            PlayableStageOverride.StageId ??
+#endif
+            r.Resolve<RunRulesData>().StageId), Lifetime.Scoped);
         builder.Register(r => r.Resolve<RegionRepository>().Get(r.Resolve<StageData>().region), Lifetime.Scoped);
         builder.Register(r => r.Resolve<ResourceService>().LoadJson<FieldLayoutData>(r.Resolve<StageData>().layoutFile), Lifetime.Scoped);
         builder.Register(r => new JudgmentTerrain(CreateTerrainGrid(r.Resolve<ResourceService>()
@@ -51,12 +55,10 @@ public class GameSceneLifetimeScope : LifetimeScope
             Lifetime.Scoped);
         builder.Register<CharacterRepository>(Lifetime.Scoped);
         builder.Register<ItemRepository>(Lifetime.Scoped);
-        builder.Register<WaveRepository>(Lifetime.Scoped);
         builder.Register<CombatRulesRepository>(Lifetime.Scoped);
         builder.Register<MonsterRepository>(Lifetime.Scoped);
         builder.Register<GradeRepository>(Lifetime.Scoped);
         builder.Register<BagRulesRepository>(Lifetime.Scoped);
-        builder.Register<LootRulesRepository>(Lifetime.Scoped);
         builder.Register<FeedbackRulesRepository>(Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<FeedbackRulesRepository>().Rules.Haptic, Lifetime.Scoped);
 
@@ -75,6 +77,11 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<CombatFeedbackModel>(Lifetime.Scoped);
 
         // 서비스
+        builder.Register<ZoneMapService>(Lifetime.Scoped);
+        builder.Register<ZoneMapModel>(Lifetime.Scoped);
+        builder.Register<BossPatternService>(Lifetime.Scoped);
+        builder.RegisterComponentInHierarchy<UI_ZoneMapView>();
+        builder.RegisterEntryPoint<ZoneMapPresenter>(Lifetime.Scoped).AsSelf();
         builder.Register<ZoneTravelService>(Lifetime.Scoped);
         builder.Register<ZoneTravelModel>(Lifetime.Scoped);
         builder.Register<RunService>(Lifetime.Scoped);
@@ -82,10 +89,8 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<IItemPlacementInfo, BagPlacementInfo>(Lifetime.Scoped);
         builder.Register<EquipmentStatService>(Lifetime.Scoped);
         builder.Register<CombatService>(Lifetime.Scoped);
-        builder.Register<ReviveService>(Lifetime.Scoped);
         builder.Register<MonsterService>(Lifetime.Scoped);
         builder.Register<MonsterSpawnService>(Lifetime.Scoped);
-        builder.Register<MonsterRecycleService>(Lifetime.Scoped);
         builder.Register<MonsterBehaviorService>(Lifetime.Scoped);
         builder.Register<ContactBehavior>(Lifetime.Scoped).As<IMonsterBehavior>();
         builder.Register<ProjectileBehavior>(Lifetime.Scoped).As<IMonsterBehavior>();
@@ -94,9 +99,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<EnemyShotService>(Lifetime.Scoped);
         builder.Register<BagService>(Lifetime.Scoped);
         builder.Register<BagPreviewService>(Lifetime.Scoped);
-        builder.Register<LootService>(Lifetime.Scoped);
         // 판정 봇(PlayableBot)과 시험이 쓰는 자동 장착 계획(F5 E절)
-        builder.Register<AutoEquipPlanner>(Lifetime.Scoped);
         builder.Register<HapticService>(Lifetime.Scoped);
 
         // 생성·등록부
@@ -142,7 +145,6 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<SkillButtonPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<RevivePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<CombatWorldPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<MonsterStatePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<EnemyShotPresenter>(Lifetime.Scoped).AsSelf();

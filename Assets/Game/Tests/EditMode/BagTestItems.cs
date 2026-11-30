@@ -78,10 +78,6 @@ internal static class BagTestItems
         new(context.BagModel, context.BagService, context.PartyModel, context.ItemRepository, context.CharacterRepository,
             context.CombatRulesRepository, context.GradeRepository, context.BagRulesRepository);
 
-    public static AutoEquipPlanner CreatePlanner(TestRunContext context) =>
-        new(context.BagModel, context.BagService, CreatePreview(context), context.PartyModel, context.GradeRepository,
-            context.BagRulesRepository, context.CombatRulesRepository);
-
     public static BagItem BagItemAt(TestRunContext context, int member, int index) => context.BagModel.GetBag(member)[index];
 
     public static ItemData Create(string id, string name, string mode, (int x, int y)[] shape, float power = 0f,

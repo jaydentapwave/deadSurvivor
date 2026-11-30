@@ -1,5 +1,6 @@
 {
   "id": "rock",
+  "name": "가시 바위",
   "behavior": "armored",
   "hp": 60,
   "damage": 12,
@@ -11,5 +12,6 @@
   "moveStyle": "squash",
   "contact": {
     "interval": 1.8
-  }
+  },
+  "viewScale": 1
 }

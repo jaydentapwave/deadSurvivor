@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""게임 데이터 검사(에디터 없이). 스키마: docs/features/f1-skeleton/plan.md·f2-movement/plan.md·f3-combat/plan.md·f4-monsters/plan.md·f5-bag/plan.md·f6-feedback/plan.md "데이터 스키마".
+"""게임 데이터 검사(에디터 없이). 스키마: docs/features/f1-skeleton/plan.md·f2-movement/plan.md·f3-combat/plan.md·f4-monsters/plan.md·f5-bag/plan.md·f6-feedback/plan.md·f14-stage/plan.md "데이터 스키마".
 
   python3 -B ./tools/check_data.py              지금 데이터를 검사한다. 문제가 있으면 줄마다 출력하고 exit 1
-  python3 -B ./tools/check_data.py --root <폴더> 다른 데이터 폴더를 검사한다(Character/ Item/ Wave/ Run/ Monster/ Spawn/ 이 있는 곳)
+  python3 -B ./tools/check_data.py --root <폴더> 다른 데이터 폴더를 검사한다(Character/ Item/ Stage/ Run/ Monster/ Spawn/ 이 있는 곳)
   python3 -B ./tools/check_data.py --art-root <폴더> 그림 폴더(AIGenerated/가 있는 곳). 기본은 데이터 폴더 기준 ../../Art
   python3 -B ./tools/check_data.py --self-test  변조 사례가 검사에서 거부되는지 확인한다.
 
@@ -27,7 +27,6 @@ COUNT_EFFECTS = ("pierce", "extraShots", "chain")
 BONUS_TARGETS = ("", "attack") + tuple(m for m in MODES if m != "passive")
 SHAPE_SIZE = 4
 SHAPE_MAX_CELLS = 16
-WAVE_RANGE = (1, 20)
 MONSTER_RANGE = (1, 20)
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 SPRITE_KEY = re.compile(r"[a-z0-9_]*")
@@ -144,34 +143,16 @@ def check(root, art_root=None):
     if orders != list(range(1, len(characters) + 1)):
         problems.append(f"Character: order {orders} — 1..{len(characters)} 중복·빈칸 없이여야 한다")
 
-    waves = load_kind(root, "Wave", problems)
-    for stem, data in waves:
-        check_fields(f"Wave/{stem}.json", data, {
-            "id": (is_text, "글자여야 한다"),
-            "order": (is_int, "정수여야 한다"),
-            "duration": (lambda v: is_num(v) and v > 0, "0보다 큰 초여야 한다"),
-            "hasBurningTime": (lambda v: isinstance(v, bool), "true/false여야 한다"),
-        }, problems)
-    check_ids("Wave", waves, problems)
-    if not WAVE_RANGE[0] <= len(waves) <= WAVE_RANGE[1]:
-        problems.append(f"Wave: {len(waves)}개 — {WAVE_RANGE[0]}~{WAVE_RANGE[1]}개여야 한다")
-    wave_orders = sorted(d["order"] for _, d in waves if is_int(d.get("order")))
-    if wave_orders != list(range(1, len(waves) + 1)):
-        problems.append(f"Wave: order {wave_orders} — 1..{len(waves)} 중복·빈칸 없이여야 한다")
-    total = sum(d["duration"] for _, d in waves if is_num(d.get("duration")))
-    notes.append(f"웨이브 {len(waves)}개, 시간 합 {total:g}초")
-
-    check_monsters(root, waves, problems)
-    # 몬스터 파일 형식 문제는 check_monsters가 이미 적었다
-    check_sprites(art_root, characters, load_kind(root, "Monster", []), problems, notes)
+    monsters = dict(load_kind(root, "Monster", problems))
+    check_monsters(root, monsters, problems)
+    check_sprites(art_root, characters, monsters.items(), problems, notes)
 
     rules_path = root / "Run" / "run_rules.json"
     rules = load_single(rules_path, problems)
     if rules is not None:
         check_fields("Run/run_rules.json", rules, {
             "simStep": (lambda v: is_num(v) and 0 < v <= 0.1, "0보다 크고 0.1 이하인 초여야 한다"),
-            "burningStartRatio": (lambda v: is_num(v) and 0 <= v <= 1, "0~1이어야 한다"),
-            "burningSeconds": (lambda v: is_num(v) and v > 0, "0보다 큰 초여야 한다"),
+            "waveGapSeconds": (lambda v: is_num(v) and v > 0, "0보다 큰 초여야 한다"),
             "speedOptions": (lambda v: isinstance(v, list) and v and all(is_num(n) and n > 0 for n in v),
                              "0보다 큰 수의 목록이어야 한다"),
             "defaultSeed": (lambda v: is_int(v) and v >= 0, "0 이상 정수여야 한다(0 = 시작 시각에서 뽑음)"),
@@ -179,6 +160,10 @@ def check(root, art_root=None):
             "unitScale": (lambda v: is_num(v) and v > 0, "0보다 커야 한다"),
             "fieldCells": (lambda v: is_int(v) and v > 0, "0보다 큰 정수여야 한다"),
         }, problems)
+
+        for field in ("burningStartRatio", "burningSeconds"):
+            if field in rules:
+                problems.append(f"Run/run_rules.json: 지운 칸 {field}가 남아 있다")
 
     combat_path = root / "Run" / "placeholder_combat.json"
     combat = load_single(combat_path, problems)
@@ -201,9 +186,9 @@ def check(root, art_root=None):
         check_fields("Combat/combat_rules.json", rules, spec, problems)
 
     check_command(root, characters, problems)
-    check_stages(root, len(characters), problems, notes)
+    check_stages(root, len(characters), monsters, problems, notes)
 
-    check_bag_loot(root, items, characters, problems, notes)
+    check_bag(root, items, characters, problems, notes)
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
     return problems, notes
@@ -344,10 +329,9 @@ def check_field_decor(root, art_root, problems, notes):
     notes.append(f"장식 {len(placements)}개, 가장자리 띠 {band}칸")
 
 
-def check_stages(root, member_count, problems, notes):
+def check_stages(root, member_count, monsters, problems, notes):
     stages = dict(load_kind(root, "Stage", problems))
     regions = dict(load_kind(root, "Region", problems))
-    monsters = {name for name, _ in load_kind(root, "Monster", [])}
     for kind, entries in (("Stage", stages), ("Region", regions)):
         check_ids(kind, entries.items(), problems)
     view = load_single(root / "View/view_rules.json", problems) or {}
@@ -374,7 +358,9 @@ def check_stages(root, member_count, problems, notes):
     for key, stage in stages.items():
         label = f"Stage/{key}"
         region = stage.get("region")
-        if not is_text(region) or region not in regions or key not in (regions[region].get("stages") or []):
+        trial = stage.get("isTrial", False)
+        listed = regions.get(region, {}).get("stages") if is_text(region) else None
+        if not isinstance(trial, bool) or not isinstance(listed, list) or (key in listed) == trial:
             problems.append(f"{label}: region 참조 오류")
         if (stage.get("id") != key or not is_text(stage.get("label")) or not is_int(stage.get("order"))
                 or not 1 <= stage["order"] <= 10 or stage.get("bossKind") not in ("boss", "regionBoss")
@@ -405,6 +391,8 @@ def check_stages(root, member_count, problems, notes):
         ids = [z.get("id") for z in zones]
         if not all(is_text(k) for k in ids) or len(set(ids)) != len(zones) or stage.get("startZone") not in ids:
             problems.append(f"{label}: 구역 id/startZone 오류")
+            continue
+        check_zone_graph(label, zones, stage["startZone"], problems)
         if sorted(z["order"] for z in zones if is_int(z.get("order"))) != list(range(1,len(zones)+1)):
             problems.append(f"{label}: 구역 order 오류")
         if sum(z.get("kind") == "boss" for z in zones) != 1:
@@ -414,7 +402,8 @@ def check_stages(root, member_count, problems, notes):
             kind, links = z.get("kind"), z.get("links")
             if kind not in ("main","deadend","boss") or z.get("background") not in ("meadow_path","stream_bridge","rocky_grove","camp_flags"):
                 problems.append(f"{label}: 구역 종류/배경 오류")
-            if not isinstance(links,list) or any(k not in ids for k in links) or (kind == "boss" and links):
+            if (not isinstance(links, list) or any(k not in ids for k in links)
+                    or (kind in ("boss", "deadend") and links) or (kind == "main" and not links)):
                 problems.append(f"{label}: links 오류")
             if all(is_num(z.get(k)) for k in ("x","length","anchorX")):
                 x, length = z["x"], z["length"]
@@ -427,29 +416,80 @@ def check_stages(root, member_count, problems, notes):
             else:
                 problems.append(f"{label}: 구역 좌표 형식 오류")
             reward = z.get("reward")
-            if not isinstance(reward,dict) or any(not is_int(reward.get(k)) or reward[k] != 0 for k in ("soulStones","shopBonusSlots")):
+            if (not isinstance(reward, dict)
+                    or any(not is_int(reward.get(k)) or reward[k] < 0 or (kind != "deadend" and reward[k] != 0)
+                           for k in ("soulStones", "shopBonusSlots"))):
                 problems.append(f"{label}: reward 오류")
-            waves = z.get("waves")
-            if not isinstance(waves,list):
-                problems.append(f"{label}: waves 형식 오류")
-                continue
-            for wave in waves:
-                if not isinstance(wave,dict) or not isinstance(wave.get("enemies"),list):
-                    problems.append(f"{label}: enemies 형식 오류")
-                    continue
-                for enemy in wave["enemies"]:
-                    if (not isinstance(enemy,dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
-                            or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left","right","both")
-                            or any(not is_num(enemy.get(k)) or enemy[k] <= 0 for k in ("hpScale","damageScale"))):
-                        problems.append(f"{label}: waves enemy 오류")
+            check_zone_waves(f"{label}/{z['id']}", z, trial, monsters, problems)
         intervals.sort()
         if any(first[1] > second[0] for first,second in zip(intervals,intervals[1:])):
             problems.append(f"{label}: 구역 겹침")
     notes.append(f"스테이지 {len(stages)}개, 지역 {len(regions)}개")
 
 
-def check_bag_loot(root, items, characters, problems, notes):
-    """F5: 등급 파일, 가방 규칙(4×4, 시작 칸, 아이템이 들어감), 전리품 규칙, 아이템 lootWeight."""
+def check_zone_graph(label, zones, start, problems):
+    by_id = {zone["id"]: zone for zone in zones}
+    cells, edges = set(), set()
+    for zone in zones:
+        col, row = zone.get("mapCol"), zone.get("mapRow")
+        if not (is_int(col) and 0 <= col <= 6 and is_int(row) and -1 <= row <= 1):
+            problems.append(f"{label}/{zone['id']}: mapCol/mapRow 범위 오류")
+        elif (col, row) in cells:
+            problems.append(f"{label}/{zone['id']}: 맵 자리 중복")
+        else:
+            cells.add((col, row))
+        links = zone.get("links")
+        if isinstance(links, list):
+            edges.update(tuple(sorted((zone["id"], other))) for other in links if is_text(other) and other in by_id)
+    if len(edges) > 12:
+        problems.append(f"{label}: 무방향 선 {len(edges)}개 — 12개 이하여야 한다")
+
+    visited, pending = set(), [start]
+    while pending:
+        key = pending.pop()
+        if key in visited:
+            continue
+        visited.add(key)
+        zone = by_id[key]
+        links = zone.get("links")
+        if zone.get("kind") != "deadend" and isinstance(links, list):
+            pending.extend(k for k in links if is_text(k) and k in by_id and k not in visited)
+    if len(visited) != len(zones):
+        problems.append(f"{label}: 시작점에서 갈 수 없는 구역 {sorted(by_id.keys() - visited)}")
+
+
+def check_zone_waves(label, zone, trial, monsters, problems):
+    kind = zone.get("kind")
+    lo, hi = (1, 3) if trial else (1, 2) if kind == "deadend" else (2, 3)
+    waves = zone.get("waves")
+    if not isinstance(waves, list) or not lo <= len(waves) <= hi:
+        problems.append(f"{label}: 웨이브 수는 {lo}~{hi}개여야 한다")
+        return
+    for number, wave in enumerate(waves, 1):
+        enemies = wave.get("enemies") if isinstance(wave, dict) else None
+        if not isinstance(enemies, list) or not enemies:
+            problems.append(f"{label}: enemies 형식 오류")
+            continue
+        count, has_boss = 0, False
+        for enemy in enemies:
+            if (not isinstance(enemy, dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
+                    or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left", "right", "both")
+                    or any(not is_num(enemy.get(k)) or enemy[k] <= 0 for k in ("hpScale", "damageScale"))):
+                problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
+                continue
+            count += enemy["count"]
+            if "boss" in monsters[enemy["monster"]]:
+                has_boss = True
+        if not 3 <= count <= 12:
+            problems.append(f"{label} 웨이브 {number}: 적 수 {count} — 3~12여야 한다")
+        if kind != "boss" and has_boss:
+            problems.append(f"{label}: 일반 구역에 보스 몬스터가 있다")
+        if kind == "boss" and number == len(waves) and not has_boss:
+            problems.append(f"{label}: 보스 구역 마지막 웨이브에 보스가 없다")
+
+
+def check_bag(root, items, characters, problems, notes):
+    """F5: 등급 파일, 가방 규칙(4×4, 시작 칸, 아이템이 들어감), 아이템 lootWeight."""
     grades = load_single(root / "Grade" / "grades.json", problems)
     if grades is not None:
         grade_list = grades.get("grades")
@@ -504,23 +544,6 @@ def check_bag_loot(root, items, characters, problems, notes):
                 if cells is not None and any(not (0 <= sx + x < width and 0 <= sy + y < height) for x, y in cells):
                     problems.append(f"Character/{stem}.json: 시작 아이템 '{data.get('startItem')}'이 시작 칸 ({sx}, {sy})에서 "
                                     f"가방에 들어가지 않는다")
-
-    loot = load_single(root / "Loot" / "loot_rules.json", problems)
-    if loot is not None:
-        label = "Loot/loot_rules.json"
-        positive = (lambda v: is_num(v) and v > 0, "0보다 커야 한다")
-        check_fields(label, loot, {
-            "minCount": (lambda v: is_int(v) and v >= 1, "1 이상 정수여야 한다"),
-            "maxCount": (lambda v: is_int(v) and v >= 1, "1 이상 정수여야 한다"),
-            "earlyWaveMax": (lambda v: is_int(v) and v >= 0, "0 이상 정수여야 한다"),
-            "earlyBonusFactor": positive,
-            "mergeWaveMin": (lambda v: is_int(v) and v >= 0, "0 이상 정수여야 한다"),
-            "mergeFactor": positive,
-            "lootSeedOffset": (is_int, "정수여야 한다"),
-        }, problems)
-        lo, hi = loot.get("minCount"), loot.get("maxCount")
-        if is_int(lo) and is_int(hi) and lo > hi:
-            problems.append(f"{label}: minCount {lo} > maxCount {hi} — 1 ≤ minCount ≤ maxCount여야 한다")
 
     weights = []
     for stem, data in items:
@@ -617,8 +640,8 @@ def check_shape(label, shape, problems):
         problems.append(f"{label}: 'shape' {cells} — 상하좌우로 이어지지 않은(끊긴) 칸이 있다")
 
 
-def check_monsters(root, waves, problems):
-    """F4: 몬스터 5종 파일, 생성 규칙, 웨이브의 네 칸(spawnCount·hpScale·damageScale·typeWeights)."""
+def check_monsters(root, monsters, problems):
+    """일반 몬스터·우두머리 행동과 구역 웨이브 등장 규칙."""
     positive = (lambda v: is_num(v) and v > 0, "0보다 커야 한다")
     ratio = (lambda v: is_num(v) and 0 < v <= 1, "0보다 크고 1 이하여야 한다")
     count = (lambda v: is_int(v) and v >= 1, "1 이상 정수여야 한다")
@@ -637,12 +660,12 @@ def check_monsters(root, waves, problems):
     }
     group_of = {"contact": "contact", "armored": "contact", "projectile": "projectile", "charge": "charge", "bomb": "bomb"}
 
-    monsters = load_kind(root, "Monster", problems)
-    for stem, data in monsters:
+    for stem, data in monsters.items():
         label = f"Monster/{stem}.json"
         check_fields(label, data, {
             "id": (is_text, "글자여야 한다"),
-            "behavior": (lambda v: v in group_of, f"{'·'.join(group_of)} 중 하나여야 한다"),
+            "name": (is_text, "글자여야 한다"),
+            "behavior": (lambda v: is_text(v) and v in group_of, f"{'·'.join(group_of)} 중 하나여야 한다"),
             "hp": positive,
             "damage": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
             "speed": positive,
@@ -650,7 +673,14 @@ def check_monsters(root, waves, problems):
             "contactGap": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
             "color": color,
         }, problems)
-        group = group_of.get(data.get("behavior"))
+        if "viewScale" in data:
+            check_fields(label, data, {"viewScale": positive}, problems)
+        if "tint" in data:
+            check_fields(label, data, {"tint": color}, problems)
+        if "boss" in data:
+            check_boss(label, data["boss"], monsters, problems)
+        behavior = data.get("behavior")
+        group = group_of.get(behavior) if is_text(behavior) else None
         if group is None:
             continue
         if not isinstance(data.get(group), dict):
@@ -660,39 +690,9 @@ def check_monsters(root, waves, problems):
         if group == "projectile" and all(is_num(data[group].get(k)) for k in ("approachRatio", "retreatRatio")) \
                 and data[group]["retreatRatio"] >= data[group]["approachRatio"]:
             problems.append(f"{label} projectile: retreatRatio가 approachRatio보다 작아야 한다")
-    monster_ids = check_ids("Monster", monsters, problems)
+    check_ids("Monster", monsters.items(), problems)
     if not MONSTER_RANGE[0] <= len(monsters) <= MONSTER_RANGE[1]:
         problems.append(f"Monster: {len(monsters)}개 — {MONSTER_RANGE[0]}~{MONSTER_RANGE[1]}개여야 한다")
-
-    def check_weights(label, weights):
-        if not isinstance(weights, list) or not weights:
-            problems.append(f"{label}: 가중치가 1개 이상인 목록이어야 한다")
-            return
-        seen = set()
-        for entry in weights:
-            if not isinstance(entry, dict):
-                problems.append(f"{label}: {entry!r} — {{monster, weight}} 객체여야 한다")
-                continue
-            monster, weight = entry.get("monster"), entry.get("weight")
-            if monster in seen:
-                problems.append(f"{label}: 몬스터 '{monster}'가 두 번 있다")
-            seen.add(monster)
-            if monster not in monster_ids:
-                problems.append(f"{label}: 가리키는 몬스터 '{monster}'가 없다")
-            if not (is_num(weight) and weight > 0):
-                problems.append(f"{label}: '{monster}' weight = {weight!r} — 0보다 커야 한다")
-
-    for stem, data in waves:
-        label = f"Wave/{stem}.json"
-        check_fields(label, data, {
-            "spawnCount": (lambda v: is_int(v) and v >= 0, "0 이상 정수여야 한다"),
-            "hpScale": positive,
-            "damageScale": positive,
-        }, problems)
-        if "typeWeights" not in data:
-            problems.append(f"{label}: 'typeWeights' 칸이 없다")
-        else:
-            check_weights(f"{label} typeWeights", data["typeWeights"])
 
     spawn = load_single(root / "Spawn" / "spawn_rules.json", problems)
     if spawn is None:
@@ -700,36 +700,37 @@ def check_monsters(root, waves, problems):
     label = "Spawn/spawn_rules.json"
     check_fields(label, spawn, {
         "spawnMargin": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
-        "spawnEndGap": (lambda v: is_num(v) and v >= 0, "0 이상인 초여야 한다"),
+        "fieldEdgeMargin": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
         "initialAttackDelay": (lambda v: is_num(v) and v >= 0, "0 이상인 초여야 한다"),
-        "burningIntervalScale": positive,
-        "burningSpread": (lambda v: is_num(v) and v >= 0, "0 이상인 라디안이어야 한다"),
-        "heading": (lambda v: isinstance(v, dict), "객체여야 한다"),
-        "recycle": (lambda v: isinstance(v, dict), "객체여야 한다"),
+        "entryInterval": positive,
+        "entryDepthMargin": positive,
     }, problems)
-    if "burningTypeWeights" not in spawn:
-        problems.append(f"{label}: 'burningTypeWeights' 칸이 없다")
-    else:
-        check_weights(f"{label} burningTypeWeights", spawn["burningTypeWeights"])
-    heading = spawn.get("heading")
-    if isinstance(heading, dict):
-        share = (lambda v: is_num(v) and 0 <= v <= 1, "0~1이어야 한다")
-        check_fields(f"{label} heading", heading, {"front": share, "left": share, "right": share, "back": share,
-                                                   "jitter": (lambda v: is_num(v) and v >= 0, "0 이상인 라디안이어야 한다")},
-                     problems)
-        parts = [heading.get(k) for k in ("front", "left", "right", "back")]
-        if all(is_num(v) for v in parts) and abs(sum(parts) - 1) > 1e-6:
-            problems.append(f"{label} heading: front+left+right+back = {sum(parts):g} — 1이어야 한다")
-    recycle = spawn.get("recycle")
-    if isinstance(recycle, dict):
-        check_fields(f"{label} recycle", recycle, {
-            "outsideMargin": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
-            "holdSeconds": positive,
-            "placeMargin": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다"),
-            "maxPerCheck": count,
-            "checkInterval": positive,
-            "minAttackDelay": (lambda v: is_num(v) and v >= 0, "0 이상인 초여야 한다"),
-        }, problems)
+    for field in ("spawnEndGap", "burningIntervalScale", "burningSpread", "burningTypeWeights", "heading", "recycle"):
+        if field in spawn:
+            problems.append(f"{label}: 지운 칸 {field}가 남아 있다")
+
+
+def check_boss(label, boss, monsters, problems):
+    if not isinstance(boss, dict) or boss.get("kind") != "chief":
+        problems.append(f"{label}: boss.kind는 chief여야 한다")
+        return
+    patterns = boss.get("patterns")
+    if not isinstance(patterns, list) or not 1 <= len(patterns) <= 2:
+        problems.append(f"{label}: boss.patterns는 1~2개여야 한다")
+        return
+    positive = (lambda v: is_num(v) and v > 0, "0보다 커야 한다")
+    count = (lambda v: is_int(v) and v >= 1, "1 이상 정수여야 한다")
+    for pattern in patterns:
+        if not isinstance(pattern, dict) or pattern.get("type") not in ("roar", "summon"):
+            problems.append(f"{label}: 보스 패턴 type 오류")
+            continue
+        fields = {"interval": positive, "windup": (lambda v: is_num(v) and v >= 0, "0 이상이어야 한다")}
+        if pattern["type"] == "summon":
+            fields.update(count=count, maxAlive=count, hpScale=positive, damageScale=positive)
+            target = pattern.get("monster")
+            if not is_text(target) or target not in monsters or "boss" in monsters[target]:
+                problems.append(f"{label}: summon.monster는 등록된 일반 몬스터여야 한다")
+        check_fields(f"{label} {pattern['type']}", pattern, fields, problems)
 
 
 def check_sprites(art_root, characters, monsters, problems, notes):
@@ -884,10 +885,6 @@ def self_test(root, art_root):
         first = sorted((d / "Character").glob("*.json"))[0]
         edit_json(first, lambda data: data.update(startItem="no_such_item"))
 
-    def break_wave_gap(d):
-        middle = sorted((d / "Wave").glob("*.json"))[1]
-        middle.unlink()
-
     def break_character_count(d):
         sorted((d / "Character").glob("*.json"))[-1].unlink()
 
@@ -921,28 +918,17 @@ def self_test(root, art_root):
         edit_json(d / "Run" / "placeholder_combat.json",
                   lambda data: data.update(memberSpots=[{"x": 0, "y": 0}] * 4))
 
-    def break_weight_target(d):
-        edit_json(d / "Wave" / "wave01.json", lambda data: data["typeWeights"].append({"monster": "no_such_monster", "weight": 1}))
-
     def break_behavior(d):
         edit_json(d / "Monster" / "slime.json", lambda data: data.update(behavior="fly"))
 
     def break_behavior_group(d):
         edit_json(d / "Monster" / "mushroom.json", lambda data: data.pop("projectile"))
 
-    def break_weight_zero(d):
-        edit_json(d / "Wave" / "wave01.json", lambda data: data["typeWeights"][0].update(weight=0))
-
     def break_monster_duplicate(d):
         shutil.copy(d / "Monster" / "slime.json", d / "Monster" / "slime_copy.json")
 
-    def break_wave_weights(d):
-        edit_json(d / "Wave" / "wave03.json", lambda data: data.pop("typeWeights"))
     def break_grade_mult(d):
         edit_json(d / "Grade" / "grades.json", lambda data: data["grades"][2].update(mult=1.2))
-
-    def break_loot_count(d):
-        edit_json(d / "Loot" / "loot_rules.json", lambda data: data.update(minCount=6, maxCount=5))
 
     def break_loot_weight(d):
         for path in sorted((d / "Item").glob("*.json")):
@@ -1007,7 +993,7 @@ def self_test(root, art_root):
         (tmp_art(d) / "Characters/bruno/walk_front/bruno_walk_front_00.png").unlink()
 
     cases = [("id 중복", break_duplicate, "중복"), ("없는 startItem", break_start_item, "startItem"),
-             ("웨이브 order 빈칸", break_wave_gap, "Wave: order"), ("캐릭터 수 4 아님", break_character_count, "Character: 3개"),
+             ("캐릭터 수 4 아님", break_character_count, "Character: 3개"),
              ("구역 겹침", change_stage(lambda s: s["zones"][1].update(x=23)), "구역 겹침"),
              ("없는 link", change_stage(lambda s: s["zones"][0].update(links=["missing"])), "links"),
              ("보스 없음", change_stage(lambda s: s["zones"][-1].update(kind="main")), "보스 수"),
@@ -1022,13 +1008,10 @@ def self_test(root, art_root):
              ("모르는 mode", break_mode, "'mode'"), ("interval 0인 발동 아이템", break_interval, "'interval'"),
              ("4×4 밖이거나 끊긴 shape", break_shape, "'shape'"), ("모르는 효과 종류", break_effect, "'baseEffect'"),
              ("passive 시작 아이템", break_passive_start, "passive"),
-             ("없는 몬스터를 가리키는 가중치", break_weight_target, "몬스터 'no_such_monster'가 없다"),
              ("다섯 밖의 행동", break_behavior, "'behavior' = 'fly'"),
              ("행동 칸 묶음 빠짐", break_behavior_group, "'projectile' 칸 묶음이 없다"),
-             ("weight 0", break_weight_zero, "weight = 0"),
              ("몬스터 id 중복", break_monster_duplicate, "Monster: id 'slime' 중복"),
-             ("가중치 없는 웨이브", break_wave_weights, "wave03.json: 'typeWeights' 칸이 없다"),
-             ("등급 배수 줄어듦", break_grade_mult, "'mult'"), ("minCount > maxCount", break_loot_count, "minCount"),
+             ("등급 배수 줄어듦", break_grade_mult, "'mult'"),
              ("모든 lootWeight 0", break_loot_weight, "lootWeight > 0"), ("시작 칸 (3, 3)", break_start_cell, "시작 칸 (3, 3)"),
              ("피해 숫자 maxActive 0", break_feedback_max, "damageNumber: 'maxActive'"),
              ("다섯 밖의 alwaysShowBehaviors", break_feedback_behavior, "alwaysShowBehaviors 'boss'"),
@@ -1054,7 +1037,29 @@ def self_test(root, art_root):
     def change_file(path, change):
         return lambda root: edit_json(root / path, change)
 
+    def thirteen_edges(stage):
+        # 6개 구역 중 본길 5곳에서 뒤쪽을 잇는다. 보스에서 나가는 선은 없다.
+        from copy import deepcopy
+        zones = stage["zones"]
+        for i in range(4, 6):
+            zone = deepcopy(zones[0])
+            zone.update(id=f"extra{i}", order=i + 1, mapCol=i, x=80 + (i - 4) * 10, length=10)
+            zones.append(zone)
+        stage["xMax"] = 100
+        zones[3]["length"] = 16
+        ordered = [zones[i] for i in (0, 1, 2, 4, 5, 3)]
+        for i, zone in enumerate(ordered):
+            zone["links"] = [later["id"] for later in ordered[i + 1:]]
+        del ordered[0]["links"][1:3]
+
     cases.extend([
+        ("적 13마리", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(count=13)), "적 수 13"),
+        ("막다른 구역 링크", change_file("Stage/stage_1_1_trial.json",
+                                lambda s: next(z for z in s["zones"] if z["kind"] == "deadend").update(links=["z1"])), "links 오류"),
+        ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),
+        ("버닝 칸 남음", change_file("Run/run_rules.json", lambda d: d.update(burningSeconds=10)), "지운 칸 burningSeconds"),
+        ("배포 본길 웨이브 1개", change_stage(lambda s: s["zones"][0]["waves"].pop()), "웨이브 수는 2~3"),
+        ("무방향 선 13개", change_stage(thirteen_edges), "무방향 선 13개"),
         ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
         ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),
         ("공용 장검", change_file("Item/sword.json", lambda d: d.update(role="공용")), "발동 아이템 직업"),

@@ -24,6 +24,14 @@ public class MonsterData : ISerializationCallbackReceiver
     private MonsterBehavior _behavior;
     private MonsterMoveStyle _moveStyle;
 
+    [SerializeField] private string name, tint;
+    [SerializeField] private float viewScale = 1;
+    [SerializeField] private MonsterBossData boss;
+    public string Name => name;
+    public string Tint => tint;
+    public float ViewScale => viewScale;
+    public MonsterBossData Boss => string.IsNullOrEmpty(boss?.kind) ? null : boss;
+
     public string Id => id;
     public MonsterBehavior Behavior => _behavior;
     public float Hp => hp;

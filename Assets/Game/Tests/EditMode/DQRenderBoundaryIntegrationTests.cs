@@ -204,11 +204,10 @@ public class DQRenderBoundaryIntegrationTests
             Assert.That(world.DQHitAudit, Does.Contain("90001").And.Contain("suppressed-by-death"));
             member.Hp = member.MaxHp;
             world.LateTick();
-            foreach (var reason in new[] { "revive", "wave-start", "run-start" })
+            foreach (var reason in new[] { "wave-start", "run-start" })
             {
                 Enqueue(90002);
-                if (reason == "revive") combat.ReviveMember(0);
-                else if (reason == "wave-start") combat.PrepareWave();
+                if (reason == "wave-start") combat.PrepareWave();
                 else combat.ResetRun();
                 Assert.AreEqual(0, world.DQHitsPending);
                 Assert.That(world.DQHitAudit, Does.Contain(reason));

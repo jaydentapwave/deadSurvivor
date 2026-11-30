@@ -4,7 +4,7 @@ using UnityEngine;
 public class ZoneTravelServiceTests
 {
     [Test]
-    public void OnlyLinkedZonesCanBeEnteredOnceDuringBattle()
+    public void OnlyOpenZonesCanBeEntered()
     {
         var c = new TestRunContext();
         var model = c.TravelModel;
@@ -16,6 +16,9 @@ public class ZoneTravelServiceTests
         {
             var from = model.CurrentZone.CurrentValue;
             var to = c.Stage.zones[i];
+            Assert.IsFalse(c.Travel.TryBeginTravel(to.id));
+            c.Map.MarkCleared(from);
+            Assert.IsFalse(c.Travel.TryBeginTravel(from.id));
             Assert.IsTrue(c.Travel.TryBeginTravel(to.id));
             Assert.IsFalse(c.Travel.TryBeginTravel(to.id));
             int steps = 0;
@@ -42,6 +45,7 @@ public class ZoneTravelServiceTests
             var members = c.PartyModel.MemberList;
             var origin = members[2].Position;
             members[2].Hp = 0;
+            c.Map.MarkCleared(c.TravelModel.CurrentZone.CurrentValue);
             Assert.IsTrue(c.Travel.TryBeginTravel(target.id));
             int frames = 0;
             while (c.TravelModel.IsTraveling && frames++ < fps * 10)

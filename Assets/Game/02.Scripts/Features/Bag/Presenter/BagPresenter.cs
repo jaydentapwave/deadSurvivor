@@ -19,7 +19,6 @@ public class BagPresenter : IInitializable, IDisposable
     private readonly BagPreviewService _bagPreviewService;
     private readonly RunModel _runModel;
     private readonly PartyModel _partyModel;
-    private readonly CombatModel _combatModel;
     private readonly ItemRepository _itemRepository;
     private readonly SpriteAtlasService _spriteAtlasService;
     private readonly GradeRepository _gradeRepository;
@@ -52,7 +51,7 @@ public class BagPresenter : IInitializable, IDisposable
     public int PickedRotation => _pickedRotation;
 
     public BagPresenter(BagModel bagModel, BagService bagService, BagPreviewService bagPreviewService, RunModel runModel,
-        PartyModel partyModel, CombatModel combatModel, ItemRepository itemRepository, GradeRepository gradeRepository,
+        PartyModel partyModel, ItemRepository itemRepository, GradeRepository gradeRepository,
         CharacterRepository characterRepository, CombatRulesRepository combatRulesRepository,
         EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository, PoolManager poolManager,
         UI_PrepView prepView, SpriteAtlasService spriteAtlasService)
@@ -62,7 +61,6 @@ public class BagPresenter : IInitializable, IDisposable
         _bagPreviewService = bagPreviewService;
         _runModel = runModel;
         _partyModel = partyModel;
-        _combatModel = combatModel;
         _itemRepository = itemRepository;
         _spriteAtlasService = spriteAtlasService;
         _gradeRepository = gradeRepository;
@@ -107,7 +105,6 @@ public class BagPresenter : IInitializable, IDisposable
         _prepView.ItemInfoView.DetailButton.OnClickAsObservable().Subscribe(_ => OnDetailClicked()).AddTo(_disposables);
         _bagModel.Version.Subscribe(_ => OnBagChanged()).AddTo(_disposables);
         _runModel.Phase.Where(phase => phase == RunPhase.Prep).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
-        _combatModel.ReviveCount.Subscribe(_ => OnMemberRevived()).AddTo(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();
@@ -233,7 +230,6 @@ public class BagPresenter : IInitializable, IDisposable
         Render();
     }
 
-    private void OnMemberRevived() => Render();
 
     // View 입력 사실 → 처리 메서드(설계 브리핑 "입력 분기 계약")
     private void OnViewPressed(int uid)

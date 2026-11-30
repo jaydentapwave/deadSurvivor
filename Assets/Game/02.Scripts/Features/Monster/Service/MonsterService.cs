@@ -7,7 +7,6 @@ public class MonsterService
     private readonly CombatRulesData _rules;
     private readonly MonsterModel _monsterModel;
     private readonly MonsterSpawnService _monsterSpawnService;
-    private readonly MonsterRecycleService _monsterRecycleService;
     private readonly MonsterBehaviorService _monsterBehaviorService;
     private readonly EnemyShotService _enemyShotService;
     private readonly CombatFeedbackModel _combatFeedbackModel;
@@ -31,22 +30,16 @@ public class MonsterService
     }
 
     public MonsterService(MonsterModel monsterModel, MonsterSpawnService monsterSpawnService,
-        MonsterRecycleService monsterRecycleService, MonsterBehaviorService monsterBehaviorService, EnemyShotService enemyShotService,
+        MonsterBehaviorService monsterBehaviorService, EnemyShotService enemyShotService,
         CombatFeedbackModel combatFeedbackModel, CombatRulesRepository combatRules)
     {
         _rules = combatRules.Rules;
         _monsterModel = monsterModel;
         _monsterSpawnService = monsterSpawnService;
-        _monsterRecycleService = monsterRecycleService;
+
         _monsterBehaviorService = monsterBehaviorService;
         _enemyShotService = enemyShotService;
         _combatFeedbackModel = combatFeedbackModel;
-    }
-
-    // 카메라가 보는 바닥 영역의 반 크기(바닥 단위). 생성 거리 = 이 대각선 + 생성 여유, 재배치 상자도 이 값
-    public void SetViewHalfExtent(Vector2 floorHalfExtent)
-    {
-        _monsterModel.ViewHalfExtent = floorHalfExtent;
     }
 
     public void SetPlacementProjection(PerspectiveFrame frame, Vector3 focus, TerrainHeightGrid terrain, float scale)
@@ -64,28 +57,23 @@ public class MonsterService
         _monsterModel.Clear();
     }
 
-    public void BeginWave(WaveData waveData, float enemyCountScale)
+    public void BeginWave(ZoneWave waveData, float enemyCountScale)
     {
         _monsterModel.Clear();
         _monsterSpawnService.BeginWave(waveData, enemyCountScale);
-        _monsterRecycleService.BeginWave();
     }
 
     // 몬스터·적 투사체를 비운다. 이번 웨이브 셈은 남긴다(웨이브 끝 기록이 읽는다)
     public void ClearMonsters() => _monsterModel.Clear();
 
-    // 정규 생성과 버닝 타임 추가 생성. elapsedSeconds는 이번 걸음까지 지난 웨이브 시간
-    public void TickSpawn(float deltaSeconds, float elapsedSeconds, bool isBurningTime, float burningStartSeconds)
-    {
-        _monsterSpawnService.Tick(deltaSeconds, elapsedSeconds, isBurningTime, burningStartSeconds);
-    }
+    public int EnemiesRemaining => _monsterModel.SpawnTarget - _monsterModel.SpawnedCount + AliveCount;
+    public bool WaveCleared => _monsterModel.SpawnTarget > 0 && EnemiesRemaining == 0;
+    public void TickSpawn(float dt) => _monsterSpawnService.Tick(dt);
 
     // 원정대 이동 방향 → 재배치 → 산 몬스터 행동 → 적 투사체 → 폭발로 사라진 몬스터·사라진 투사체 정리(A절 걸음 순서).
     // 여기서 빠지는 몬스터는 처치 수에 들지 않는다(무기로 쓰러진 적은 ④ RemoveDead에서 이미 빠졌다)
     public void TickMove(float deltaSeconds)
     {
-        _monsterRecycleService.UpdatePartyHeading();
-        _monsterRecycleService.Tick(deltaSeconds);
         _monsterBehaviorService.Tick(deltaSeconds);
         _enemyShotService.Tick(deltaSeconds);
         _monsterModel.RemoveDead();

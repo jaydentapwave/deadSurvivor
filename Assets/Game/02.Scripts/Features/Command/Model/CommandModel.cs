@@ -12,10 +12,23 @@ public sealed class CommandModel : IDisposable
     public ReadOnlyReactiveProperty<int> SelectedMember => _selected;
     public MemberCommand this[int index] => index < _commands.Count ? _commands[index] : default;
     internal void Select(int index) => _selected.Value = index;
+#if UNITY_EDITOR
+    public int TargetOrderCount { get; private set; }
+    public int MoveOrderCount { get; private set; }
+    public int LastMoveOwner { get; private set; } = -1;
+#endif
     internal void Set(int index, MemberCommand command)
     {
         while (_commands.Count <= index) _commands.Add(default);
         _commands[index] = command;
+#if UNITY_EDITOR
+        if (command.Kind is CommandKind.Attack or CommandKind.Heal or CommandKind.Guard) TargetOrderCount++;
+        if (command.Kind == CommandKind.Move)
+        {
+            MoveOrderCount++;
+            LastMoveOwner = index;
+        }
+#endif
     }
     public void Dispose() => _selected.Dispose();
 }

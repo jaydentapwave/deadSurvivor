@@ -7,15 +7,15 @@ public class ResultPresenter : IInitializable, IDisposable
 {
     private readonly RunModel _runModel;
     private readonly RunService _runService;
-    private readonly WaveRepository _waveRepository;
+    private readonly StageData _stage;
     private readonly UI_ResultView _resultView;
     private readonly CompositeDisposable _disposables = new();
 
-    public ResultPresenter(RunModel runModel, RunService runService, WaveRepository waveRepository, UI_ResultView resultView)
+    public ResultPresenter(RunModel runModel, RunService runService, StageData stage, UI_ResultView resultView)
     {
         _runModel = runModel;
         _runService = runService;
-        _waveRepository = waveRepository;
+        _stage = stage;
         _resultView = resultView;
     }
 
@@ -31,7 +31,7 @@ public class ResultPresenter : IInitializable, IDisposable
 
     private void OnResultEntered()
     {
-        _resultView.UpdateUI(_runModel.Outcome.CurrentValue, _runModel.WavesSurvived.CurrentValue,
-            _waveRepository.WaveDataList.Count, _runModel.Kills.CurrentValue, _runModel.TotalBattleSeconds.CurrentValue);
+        _resultView.UpdateUI(_runModel.Outcome.CurrentValue, _runModel.IsAbandoned.CurrentValue, _runModel.ClearedZoneCount.CurrentValue,
+            _stage.zones.Length, _runModel.Kills.CurrentValue, _runModel.TotalBattleSeconds.CurrentValue);
     }
 }

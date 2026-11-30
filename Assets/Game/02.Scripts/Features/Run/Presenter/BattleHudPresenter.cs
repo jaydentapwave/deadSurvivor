@@ -10,25 +10,21 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
-    private readonly WaveRepository _waveRepository;
     private readonly PartyModel _partyModel;
-    private readonly MonsterService _monsterService;
     private readonly CharacterRepository _characterRepository;
     private readonly SpriteAtlasService _spriteAtlasService;
     private readonly UI_BattleHudView _battleHudView;
     private readonly CompositeDisposable _disposables = new();
 
-    public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules, WaveRepository waveRepository,
-        PartyModel partyModel, MonsterService monsterService, CharacterRepository characterRepository,
+    public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules,
+        PartyModel partyModel, CharacterRepository characterRepository,
         SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands)
     {
         _commands = commands;
         _runModel = runModel;
         _runService = runService;
         _runRules = runRules;
-        _waveRepository = waveRepository;
         _partyModel = partyModel;
-        _monsterService = monsterService;
         _characterRepository = characterRepository;
         _spriteAtlasService = spriteAtlasService;
         _battleHudView = battleHudView;
@@ -42,6 +38,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             GameLogger.LogError($"[BattleHudPresenter] characters {_characterRepository.CharacterDataList.Count} > status views {_battleHudView.MemberStatusViews.Count}");
         }
 
+        _battleHudView.AbandonButton.OnClickAsObservable().Subscribe(_ => _runService.Abandon()).AddTo(_disposables);
         _battleHudView.SpeedButton.OnClickAsObservable().Subscribe(_ => OnSpeedClicked()).AddTo(_disposables);
         _battleHudView.PauseButton.OnClickAsObservable().Subscribe(_ => OnPauseClicked()).AddTo(_disposables);
     }
@@ -53,8 +50,8 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             return;
         }
 
-        _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _waveRepository.WaveDataList.Count, _runModel.Kills.CurrentValue,
-            _monsterService.AliveCount, _runModel.RemainingSeconds.CurrentValue, _runModel.IsBurningTime.CurrentValue,
+        _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
+            _runModel.EnemiesRemaining.CurrentValue,
             _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
         UpdateMemberStatusViews();
     }

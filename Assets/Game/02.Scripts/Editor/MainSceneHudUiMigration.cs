@@ -44,6 +44,7 @@ public static class MainSceneHudUiMigration
         ApplyPrep(canvas.transform);
         ApplyBag(canvas.transform);
         ApplyResult(canvas.transform);
+        ApplyStage(canvas.transform);
     }
 
     private static void ApplyLobby(Transform canvas)
@@ -95,22 +96,10 @@ public static class MainSceneHudUiMigration
         ((RectTransform)top).sizeDelta = new Vector2(0, 52);
         Band(top, "U6_band_top", true, false, false);
         Place((RectTransform)top.Find("Wave"), new Vector2(0, 1), new Vector2(28, -35), new Vector2(36, 14));
-        Picture("WaveLine", top, "U10_wave_line", new Vector2(0, 1), new Vector2(95, -18), new Vector2(162, 4));
-        var nodes = new Image[10];
-        for (var i = 0; i < nodes.Length; i++)
-        {
-            nodes[i] = Picture("Node" + i, top, "U10_wave_node_remaining", new Vector2(0, 1), new Vector2(14 + i * 18, -18), new Vector2(8, 8));
-        }
         var view = root.GetComponent<UI_BattleHudView>();
-        Refs(view, "waveNodes", nodes);
-        Ref(view, "passedNode", Sprite("U10_wave_node_passed"));
-        Ref(view, "currentNode", Sprite("U10_wave_node_current"));
-        Ref(view, "remainingNode", Sprite("U10_wave_node_remaining"));
         Place((RectTransform)top.Find("Kills"), new Vector2(0, 1), new Vector2(93, -36), new Vector2(60, 16));
-        Place((RectTransform)top.Find("Threat"), new Vector2(0, 1), new Vector2(160, -36), new Vector2(70, 16));
         top.Find("Kills").GetComponent<Text>().color = Muted;
-        top.Find("Threat").GetComponent<Text>().color = Muted;
-        foreach (var name in new[] { "Kills", "Threat" })
+        foreach (var name in new[] { "Kills" })
         {
             var text = top.Find(name);
             var shadow = text.GetComponent<Shadow>() ?? text.gameObject.AddComponent<Shadow>();
@@ -119,10 +108,6 @@ public static class MainSceneHudUiMigration
         }
         Place((RectTransform)top.Find("Remaining"), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(60, 24));
         top.Find("Remaining").GetComponent<Text>().fontSize = 14;
-        var burning = top.Find("Burning");
-        Place((RectTransform)burning, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(80, 16));
-        burning.GetComponent<Text>().fontSize = 10;
-        burning.GetComponent<Text>().color = Hex("f7ea81");
         var speed = top.Find("SpeedButton").GetComponent<Button>();
         IconButton(speed, "U12_icon_speed", new Vector2(-78, -26));
         var label = speed.GetComponentInChildren<Text>();
@@ -347,7 +332,7 @@ public static class MainSceneHudUiMigration
         var title = box.Find("Title").GetComponent<Text>();
         title.fontSize = 14;
         Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(210, 22));
-        var next = box.Find("NextWaveButton").GetComponent<Button>();
+        var next = root.GetComponent<UI_PrepView>().BackToMapButton;
         ButtonArt(next, true);
         Place((RectTransform)next.transform, new Vector2(1, 1), new Vector2(-64, -24), new Vector2(110, 44));
         var fills = new RectTransform[4];
@@ -364,9 +349,6 @@ public static class MainSceneHudUiMigration
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
             fill.color = Hex("568757");
             fills[i] = fill.rectTransform;
-            var revive = box.Find("Revive" + (i + 1)).GetComponent<Button>();
-            ButtonArt(revive, false, true);
-            Place((RectTransform)revive.transform, new Vector2(0.5f, 1), new Vector2(x + 36, -68), new Vector2(44, 44));
         }
         Refs(root.GetComponent<UI_PrepView>(), "memberHpFills", fills);
         for (var i = 0; i < 4; i++)
@@ -529,6 +511,141 @@ public static class MainSceneHudUiMigration
         help.anchoredPosition = Vector2.zero;
         help.sizeDelta = new Vector2(0, 24);
         Band(help, "U6_band_bottom", false, true, false);
+    }
+
+    [MenuItem("DeadSurvivor/Stage/Apply stage screens")]
+    public static void ApplyStageScreens()
+    {
+        if (Application.isPlaying) throw new InvalidOperationException("Edit Mode required");
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var hud = Object.FindAnyObjectByType<UI_BattleHudView>(FindObjectsInactive.Include);
+        ApplyStage(hud.GetComponentInParent<Canvas>(true).transform);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void Remove(Transform item)
+    {
+        if (item != null) Object.DestroyImmediate(item.gameObject);
+    }
+
+    private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+    {
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private static Text StageLabel(string name, Transform parent, string value, int size)
+    {
+        var rect = Rect(name,parent);
+        var text = rect.GetComponent<Text>() ?? rect.gameObject.AddComponent<Text>();
+        text.font = AssetDatabase.LoadAssetAtPath<Font>(BodyFontPath);
+        text.fontSize = size;
+        text.text = value;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = White;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button StageButton(string name, Transform parent, string value, bool primary)
+    {
+        var rect = Rect(name,parent);
+        var image = rect.GetComponent<Image>() ?? rect.gameObject.AddComponent<Image>();
+        Art(image, primary ? "U3_button_highlight" : "U3_button_normal");
+        var button = rect.GetComponent<Button>() ?? rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        var label = StageLabel("Label",rect,value,12);
+        Stretch(label.rectTransform,Vector2.zero,Vector2.one);
+        return button;
+    }
+
+    private static void ApplyStage(Transform canvas)
+    {
+        var hud = Find(canvas,"BattleHudView").GetComponent<UI_BattleHudView>();
+        var top = hud.transform.Find("TopBar");
+        foreach (var name in new[] {"Threat","Burning","WaveLine"}) Remove(top.Find(name));
+        for (int i=0;i<10;i++) Remove(top.Find("Node"+i));
+        var zoneHud = hud.GetComponentInChildren<UI_ZoneHudView>(true);
+        Remove(zoneHud.transform.Find("NextZoneButton"));
+        Place((RectTransform)top.Find("Wave"),new Vector2(0,1),new Vector2(46,-35),new Vector2(84,18));
+        Place((RectTransform)top.Find("Kills"),new Vector2(0,1),new Vector2(123,-35),new Vector2(65,18));
+        Place((RectTransform)top.Find("Remaining"),new Vector2(.5f,1),new Vector2(0,-22),new Vector2(95,24));
+        var giveUp = StageButton("AbandonButton",top,"포기",false);
+        Place((RectTransform)giveUp.transform,new Vector2(1,1),new Vector2(-140,-26),new Vector2(60,44));
+        Ref(hud,"abandonButton",giveUp);
+        giveUp.gameObject.SetActive(false);
+        var prep = Find(canvas,"PrepView").GetComponent<UI_PrepView>();
+        var box = prep.transform.Find("Box");
+        for (int i=1;i<=4;i++) Remove(box.Find("Revive"+i));
+        prep.BackToMapButton.name = "BackToMapButton";
+        prep.BackToMapButton.GetComponentInChildren<Text>(true).text = "맵으로";
+        box.Find("Title").GetComponent<Text>().text = "정비";
+        var result = Find(canvas,"ResultView").GetComponent<UI_ResultView>();
+        box = result.transform.Find("Box");
+        int row = 0;
+        foreach (var name in new[]{"Waves","Kills","Time","Stones","Experience"})
+        {
+            var label = StageLabel(name,box,name=="Stones" ? "영혼석 —" : name=="Experience" ? "경험치 —" : "",12);
+            Remove(label.transform.Find("Caption"));
+            Place(label.rectTransform,Vector2.one*.5f,new Vector2(0,40 - row++ * 20),new Vector2(225,20));
+        }
+        result.ToLobbyButton.GetComponentInChildren<Text>(true).text = "상점으로";
+        var root = Rect("ZoneMapView",prep.transform.parent);
+        Stretch(root,Vector2.zero,Vector2.one);
+        Band(root,"U1_panel_menu",true,true,false);
+        var view = root.GetComponent<UI_ZoneMapView>() ?? root.gameObject.AddComponent<UI_ZoneMapView>();
+        var title = StageLabel("Title",root,"구역 선택",18);
+        Place(title.rectTransform,new Vector2(.5f,1),new Vector2(0,-25),new Vector2(200,32));
+        var grid = Rect("Grid",root);
+        Stretch(grid,new Vector2(.03f,.40f),new Vector2(.71f,.85f));
+        Ref(view,"grid",grid);
+        var lines = new RectTransform[12];
+        for (int i=0;i<lines.Length;i++)
+            lines[i] = Picture("Link"+i,grid,"U7_bar_fill",Vector2.one*.5f,Vector2.zero,Vector2.one).rectTransform;
+        Refs(view,"links",lines);
+        var cells = new UI_ZoneMapCellView[8];
+        for (int i=0;i<cells.Length;i++)
+        {
+            var button = StageButton("Cell"+i,grid,"",false);
+            Place((RectTransform)button.transform,Vector2.one*.5f,Vector2.zero,new Vector2(64,44));
+            cells[i] = button.GetComponent<UI_ZoneMapCellView>() ?? button.gameObject.AddComponent<UI_ZoneMapCellView>();
+            Ref(cells[i],"button",button);
+            Ref(cells[i],"label",button.GetComponentInChildren<Text>(true));
+        }
+        Refs(view,"cells",cells);
+        var preview = StageLabel("Preview",root,"",13);
+        Stretch(preview.rectTransform,new Vector2(.73f,.41f),new Vector2(.97f,.84f));
+        Ref(view,"preview",preview);
+        var hpLabels = new Text[4];
+        var bars = new Image[4];
+        for (int i=0;i<4;i++)
+        {
+            var anchor = new Vector2(.04f + .22f*(i%2), .26f - .135f*(i/2));
+            hpLabels[i] = StageLabel("Member"+i,root,"",10);
+            hpLabels[i].alignment = TextAnchor.MiddleLeft;
+            Stretch(hpLabels[i].rectTransform,anchor,anchor+new Vector2(.21f,.075f));
+            var track = Picture("Track"+i,root,"U7_bar_track",anchor,Vector2.zero,Vector2.one);
+            Stretch(track.rectTransform,anchor-new Vector2(0,.02f),anchor+new Vector2(.18f,-.01f));
+            bars[i] = Picture("Fill",track.transform,"U7_bar_fill",Vector2.zero,Vector2.zero,Vector2.one);
+            Stretch(bars[i].rectTransform,Vector2.zero,Vector2.one);
+            bars[i].type = Image.Type.Filled;
+            bars[i].fillMethod = Image.FillMethod.Horizontal;
+            bars[i].color = Hex("72ac7c");
+        }
+        Refs(view,"hpLines",hpLabels);
+        Refs(view,"hpBars",bars);
+        int col=0;
+        foreach (var pair in new[]{("prep","배낭 정비"),("depart","출발"),("abandon","포기")})
+        {
+            var button = StageButton(pair.Item1,root,pair.Item2,pair.Item1=="depart");
+            var rect = (RectTransform)button.transform;
+            Stretch(rect,new Vector2(.50f+col*.16f,.09f),new Vector2(.65f+col*.16f,.25f));
+            Ref(view,pair.Item1,button);
+            col++;
+        }
+        root.gameObject.SetActive(false);
     }
 
     private static void Refs(Object owner, string field, Object[] values)

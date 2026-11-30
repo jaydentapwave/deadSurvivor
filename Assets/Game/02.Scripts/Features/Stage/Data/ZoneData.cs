@@ -4,6 +4,7 @@ using System;
 public class ZoneData
 {
     public string id, kind, background;
+    public int mapCol, mapRow;
     public int order;
     public float x, length, anchorX;
     public string[] links;

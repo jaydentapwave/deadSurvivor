@@ -6,18 +6,12 @@ using UnityEngine.UI;
 public class UI_BattleHudView : MonoBehaviour
 {
     [SerializeField] private RectTransform bottomPanel;
-    [SerializeField] private Image[] waveNodes;
-    [SerializeField] private Sprite passedNode;
-    [SerializeField] private Sprite currentNode;
-    [SerializeField] private Sprite remainingNode;
     [SerializeField] private Image pauseIcon;
     [SerializeField] private Sprite pauseSprite;
     [SerializeField] private Sprite resumeSprite;
     [SerializeField] private Text waveText;
     [SerializeField] private Text killsText;
-    [SerializeField] private Text threatText;
     [SerializeField] private Text remainingText;
-    [SerializeField] private GameObject burningLabel;
     [SerializeField] private Button speedButton;
     [SerializeField] private Text speedText;
     [SerializeField] private Button pauseButton;
@@ -49,22 +43,17 @@ public class UI_BattleHudView : MonoBehaviour
         bottomPanel.sizeDelta = new Vector2(0, height);
     }
 
-    public void UpdateUI(int wave, int waveCount, int kills, int threat, float remainingSeconds, bool isBurningTime,
-        float speed, bool isPaused, bool hasEncounter = false)
+    [SerializeField] private Button abandonButton;
+    public Button AbandonButton => abandonButton;
+    public string EnemiesText => remainingText.text;
+
+    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused)
     {
-        waveText.text = $"{wave}/{waveCount}";
-        for (var i = 0; i < waveNodes.Length; i++)
-        {
-            var state = WaveProgressMath.Resolve(i, wave, waveCount);
-            waveNodes[i].sprite = state == WaveNodeState.Passed ? passedNode : state == WaveNodeState.Current ? currentNode : remainingNode;
-            waveNodes[i].rectTransform.sizeDelta = Vector2.one * (state == WaveNodeState.Current ? 12 : 8);
-        }
-        pauseIcon.sprite = isPaused ? resumeSprite : pauseSprite;
+        waveText.text = $"웨이브 {wave}/{waveCount}";
         killsText.text = $"처치 {kills}";
-        threatText.text = $"위협 {threat}";
-        var seconds = Mathf.CeilToInt(remainingSeconds);
-        remainingText.text = hasEncounter ? "—" : $"{seconds / 60}:{seconds % 60:00}";
-        burningLabel.SetActive(isBurningTime);
+        remainingText.text = $"남은 적 {remaining}";
+        pauseIcon.sprite = isPaused ? resumeSprite : pauseSprite;
+        abandonButton.gameObject.SetActive(isPaused);
         speedText.text = $"×{speed:0.#}";
         pauseText.text = "";
     }

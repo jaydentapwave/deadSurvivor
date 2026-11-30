@@ -10,7 +10,6 @@ public class PrepPresenter : IInitializable, IDisposable
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly PartyModel _partyModel;
-    private readonly CombatModel _combatModel;
     private readonly CharacterRepository _characterRepository;
     private readonly UI_PrepView _prepView;
     private readonly CompositeDisposable _disposables = new();
@@ -23,7 +22,6 @@ public class PrepPresenter : IInitializable, IDisposable
         _runModel = runModel;
         _runService = runService;
         _partyModel = partyModel;
-        _combatModel = combatModel;
         _characterRepository = characterRepository;
         _prepView = prepView;
     }
@@ -31,17 +29,13 @@ public class PrepPresenter : IInitializable, IDisposable
     public void Initialize()
     {
         _runModel.Phase.Where(phase => phase == RunPhase.Prep).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
-        _prepView.NextWaveButton.OnClickAsObservable().Subscribe(_ => OnNextWaveClicked()).AddTo(_disposables);
-        // 부활 뒤 대원 자리 HP를 바로 다시 그린다(F3 E절)
-        _combatModel.ReviveCount.Where(_ => _runModel.Phase.CurrentValue == RunPhase.Prep).Subscribe(_ => OnMemberRevived())
-            .AddTo(_disposables);
+        _prepView.BackToMapButton.OnClickAsObservable().Subscribe(_ => OnBackToMapClicked()).AddTo(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();
 
-    public void OnNextWaveClicked() => _runService.NextWave();
+    public void OnBackToMapClicked() => _runService.ReturnToMap();
 
-    private void OnMemberRevived() => OnPrepEntered();
 
     private void OnPrepEntered()
     {
@@ -55,6 +49,6 @@ public class PrepPresenter : IInitializable, IDisposable
             _memberHpRatioList.Add(member.Hp / member.MaxHp);
         }
 
-        _prepView.UpdateUI(_runModel.CompletedWave.CurrentValue, _memberLineList, _memberHpRatioList);
+        _prepView.UpdateUI(_memberLineList, _memberHpRatioList);
     }
 }

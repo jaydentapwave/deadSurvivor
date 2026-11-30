@@ -8,7 +8,9 @@ public class MonsterDataTests
     public void FiveMonstersOnePerBehavior()
     {
         var context = new TestRunContext();
-        var monsters = context.MonsterRepository.MonsterDataList;
+        var all = context.MonsterRepository.MonsterDataList;
+        var monsters = all.Where(m => m.Boss == null).ToArray();
+        CollectionAssert.AreEqual(new[] { "boar_chief" }, all.Where(m => m.Boss != null).Select(m => m.Id));
 
         CollectionAssert.AreEquivalent(new[] { "slime", "mushroom", "boar", "rock", "puffer" }, monsters.Select(m => m.Id).ToArray());
         CollectionAssert.AreEquivalent(
@@ -29,35 +31,30 @@ public class MonsterDataTests
     public void WavesHaveSpawnFields()
     {
         var context = new TestRunContext();
-        var waves = context.WaveRepository.WaveDataList;
-
-        // 대표 웨이브 1·3·6(기획서 C절). 나머지 7개는 콘텐츠 대기열이 채운다(MA1, 5c33b44..0c5d324)
-        CollectionAssert.AreEqual(new[] { 98, 167, 270 }, new[] { waves[0].SpawnCount, waves[2].SpawnCount, waves[5].SpawnCount });
-        foreach (var wave in waves)
+        foreach (var zone in context.Stage.zones)
         {
-            Assert.Greater(wave.HpScale, 0f, wave.Id);
-            Assert.Greater(wave.DamageScale, 0f, wave.Id);
-            Assert.GreaterOrEqual(wave.TypeWeights.Count, 1, wave.Id);
-            foreach (var entry in wave.TypeWeights)
+            Assert.IsNotEmpty(zone.waves, zone.id);
+            foreach (var wave in zone.waves)
             {
-                Assert.IsNotNull(context.MonsterRepository.Get(entry.Monster), $"{wave.Id} {entry.Monster}");
-                Assert.Greater(entry.Weight, 0f, $"{wave.Id} {entry.Monster}");
+                Assert.IsNotEmpty(wave.enemies, zone.id);
+                foreach (var entry in wave.enemies)
+                {
+                    Assert.IsNotNull(context.MonsterRepository.Get(entry.monster), entry.monster);
+                    Assert.Greater(entry.count, 0, zone.id);
+                    Assert.Greater(entry.hpScale, 0f, zone.id);
+                    Assert.Greater(entry.damageScale, 0f, zone.id);
+                    CollectionAssert.Contains(new[] { "left", "right", "both" }, entry.side);
+                }
             }
         }
-
-        Assert.AreEqual(0.924f, waves[2].HpScale, 1e-6f);
-        Assert.AreEqual(1.5f, waves[5].DamageScale, 1e-6f);
     }
 
     [Test]
     public void SpawnRulesLoad()
     {
         var rules = new TestRunContext().MonsterRepository.SpawnRules;
-
-        Assert.AreEqual(4f, rules.SpawnEndGap);
         Assert.AreEqual(1f, rules.InitialAttackDelay);
-        CollectionAssert.AreEqual(new[] { "slime", "boar" }, rules.BurningTypeWeights.Select(w => w.Monster).ToArray());
-        Assert.AreEqual(1f, rules.Heading.Front + rules.Heading.Left + rules.Heading.Right + rules.Heading.Back, 1e-6f);
-        Assert.AreEqual(2, rules.Recycle.MaxPerCheck);
+        Assert.AreEqual(0.6f, rules.EntryInterval);
+        Assert.AreEqual(0.8f, rules.EntryDepthMargin);
     }
 }
