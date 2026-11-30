@@ -36,7 +36,7 @@
       "name": "숲길 첫 방문",
       "do": "PlayableProbe.PressLobbyToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
-      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\" && PlayableProbe.StageMapVisibleSlotCount == 10 && PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapSlotVisible(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_2_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_2_2\") == \"Locked\" && PlayableProbe.SelectedMapStage == \"stage_2_1\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapInfoStateText == \"준비 중\" && PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && !PlayableProbe.IsStageMapSlotVisible(\"stage_3_1\")",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\" && PlayableProbe.StageMapVisibleSlotCount == 10 && PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapSlotVisible(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_2_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_2_2\") == \"Locked\" && PlayableProbe.SelectedMapStage == \"stage_2_1\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.IsStageMapDepartVisiblyDisabled && PlayableProbe.StageMapInfoStateText == \"준비 중\" && PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && !PlayableProbe.IsStageMapSlotVisible(\"stage_3_1\")",
       "capture": "all",
       "per_size": {
         "do": "PlayableProbe.RefreshLayout();",

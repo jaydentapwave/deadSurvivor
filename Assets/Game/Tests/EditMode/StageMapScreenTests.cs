@@ -137,6 +137,7 @@ namespace F16
             Assert.IsTrue(view.Slots[1].LockVisible);
             Assert.AreEqual("잠김 — 앞 스테이지를 깨면 열립니다", view.StateText);
             Assert.IsFalse(view.Depart.interactable);
+            Assert.AreEqual("U3_button_disabled", view.Depart.image.overrideSprite.name);
             c.RunService.ReturnToLobby();
             var next = c.Progress.Snapshot();
             next.clearedStageIdList.Add(c.Stage.id);
@@ -146,6 +147,7 @@ namespace F16
             Assert.AreEqual("깸 ✓", view.StateText);
             Assert.AreEqual("다시 하기", view.DepartText);
             Assert.IsTrue(view.Depart.interactable);
+            Assert.AreEqual("U3_button_highlight", view.Depart.image.overrideSprite.name);
             view.Slots[1].Button.onClick.Invoke();
             Assert.IsFalse(view.Slots[1].LockVisible);
             Assert.IsTrue(view.Slots[1].ReadyLabelVisible);
@@ -153,6 +155,7 @@ namespace F16
             Assert.IsFalse(view.transform.Find("Info/Level").gameObject.activeSelf);
             Assert.IsFalse(view.transform.Find("Info/Enemies").gameObject.activeSelf);
             Assert.IsFalse(view.Depart.interactable);
+            Assert.AreEqual("U3_button_disabled", view.Depart.image.overrideSprite.name);
         }
 
         [Test]

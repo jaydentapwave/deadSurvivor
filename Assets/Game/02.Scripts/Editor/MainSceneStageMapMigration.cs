@@ -92,6 +92,12 @@ public static class MainSceneStageMapMigration
         Ref(view, "enemies", Label(info, "Enemies", "", 11, .04f, .34f, .96f, .52f));
         Ref(view, "recommended", Label(info, "Level", "", 11, .04f, .23f, .96f, .34f));
         var depart = StageButton("Depart", info, "출전", true);
+        depart.transition = Selectable.Transition.SpriteSwap;
+        depart.spriteState = new SpriteState
+        {
+            pressedSprite = Sprite("U3_button_pressed"),
+            disabledSprite = Sprite("U3_button_disabled")
+        };
         Stretch((RectTransform)depart.transform, new Vector2(.09f, .03f), new Vector2(.91f, .22f));
         Ref(view, "depart", depart);
         Ref(view, "departLabel", depart.GetComponentInChildren<Text>(true));

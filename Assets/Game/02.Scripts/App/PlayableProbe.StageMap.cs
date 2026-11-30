@@ -40,6 +40,16 @@ public static partial class PlayableProbe
     public static string SelectedMapStage => Resolve<StageMapModel>().Selected.CurrentValue;
     public static void TapStageMapSlot(string id) => Click(SlotView(id).Button);
     public static bool CanPressStageMapDepart => StageMapView.Depart.isActiveAndEnabled && StageMapView.Depart.IsInteractable();
+    public static bool IsStageMapDepartVisiblyDisabled
+    {
+        get
+        {
+            var button = StageMapView.Depart;
+            var disabled = button.spriteState.disabledSprite;
+            return button.isActiveAndEnabled && !button.IsInteractable() && disabled != null &&
+                button.image.overrideSprite == disabled && button.image.sprite != disabled;
+        }
+    }
     public static string StageMapDepartText => StageMapView.DepartText;
     public static string StageMapInfoStateText => StageMapView.StateText;
     public static void PressStageMapDepart() => Click(StageMapView.Depart);
