@@ -618,6 +618,7 @@ public static class MainSceneHudUiMigration
         Place(bagRect, new Vector2(.75f, .445f), Vector2.zero, bagRect.sizeDelta);
         // 전투 캐릭터가 빈 가방 칸 안에 비치지 않도록 격자 뒤에 불투명 바탕을 둔다.
         var backing = bag.GetComponent<Image>() ?? bag.gameObject.AddComponent<Image>();
+        Art(backing, "U7_bar_fill");
         backing.color = new Color32(80, 87, 83, 255);
         backing.raycastTarget = false;
         Ref(view, "bag", bag);
@@ -686,6 +687,7 @@ public static class MainSceneHudUiMigration
         var dim = Rect("Dim", root);
         Stretch(dim, Vector2.zero, Vector2.one);
         var shade = dim.GetComponent<Image>() ?? dim.gameObject.AddComponent<Image>();
+        Art(shade, "U7_bar_track");
         shade.color = new Color(.04f, .06f, .10f, .70f);
         shade.raycastTarget = true;
         var bleed = dim.GetComponent<UI_SafeAreaBleed>() ?? dim.gameObject.AddComponent<UI_SafeAreaBleed>();

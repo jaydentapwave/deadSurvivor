@@ -912,23 +912,44 @@ public static partial class PlayableProbe
         }
     }
 
-    private static int _ordersAtArm;
+    private static int _moveOrderCount;
+    private static int _lastMoveOwner;
     private static Vector2[] _previousPositions;
-    public static int AttackHealCommandsSinceArm => Resolve<CommandModel>().TargetOrderCount - _ordersAtArm;
+    public static int AttackHealCommandsSinceArm { get; private set; }
     public static int CircleMoveAcceptedCount { get; private set; }
     public static float CircleMovedMeters { get; private set; }
 
     public static void ArmCommandTally()
     {
-        _ordersAtArm = Resolve<CommandModel>().TargetOrderCount;
+        ObserveCommandAssignments();
+        AttackHealCommandsSinceArm = 0;
         _previousPositions = Resolve<PartyModel>().MemberList.Select(m => m.Position).ToArray();
         CircleMoveAcceptedCount = 0;
         CircleMovedMeters = 0;
     }
 
+    private static void ObserveCommandAssignments()
+    {
+        var model = Resolve<CommandModel>();
+        model.CommandAssigned -= OnCommandAssigned;
+        model.CommandAssigned += OnCommandAssigned;
+    }
+
+    private static void OnCommandAssigned(int member, MemberCommand command)
+    {
+        if (command.Kind == global::CommandKind.Move)
+        {
+            _moveOrderCount++;
+            _lastMoveOwner = member;
+        }
+        else if (command.Kind is global::CommandKind.Attack or global::CommandKind.Heal or global::CommandKind.Guard)
+        {
+            AttackHealCommandsSinceArm++;
+        }
+    }
+
     internal static void GiveCircleMoves()
     {
-        var commands = Resolve<CommandModel>();
         var party = Resolve<PartyModel>().MemberList;
         var input = CommandInput;
         var bounds = Resolve<CommandService>().FloorBounds;
@@ -960,9 +981,9 @@ public static partial class PlayableProbe
                     continue;
                 }
 
-                var accepted = commands.MoveOrderCount;
+                var accepted = _moveOrderCount;
                 DragCommand(from, to);
-                if (commands.MoveOrderCount > accepted && commands.LastMoveOwner == i)
+                if (_moveOrderCount > accepted && _lastMoveOwner == i)
                 {
                     CircleMoveAcceptedCount++;
                 }
@@ -1286,6 +1307,7 @@ public static partial class PlayableProbe
             bot = new GameObject(nameof(PlayableBot)).AddComponent<PlayableBot>();
         }
 
+        if ((mode & BotMode.Circle) != 0) ObserveCommandAssignments();
         bot.SetMode(mode);
     }
 
