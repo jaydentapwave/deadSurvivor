@@ -185,12 +185,18 @@ public class SpriteAtlasService : IDisposable
         {
             if (sprite != null)
             {
-                Object.Destroy(sprite);
+                DestroyOwned(sprite);
             }
         }
 
         _spriteDict.Clear();
         _visibleWidthDict.Clear();
-        Object.Destroy(_readback);
+        if (_readback != null) DestroyOwned(_readback);
+    }
+
+    private static void DestroyOwned(Object value)
+    {
+        if (Application.isPlaying) Object.Destroy(value);
+        else Object.DestroyImmediate(value);
     }
 }
