@@ -105,7 +105,7 @@
     {
       "id": "G3-cmd-move-touch",
       "name": "터치로 땅 이동",
-      "do": "PlayableProbe.ReleaseTime(); PlayableProbe.StartDeviceDrag(\"touch\", PlayableProbe.MemberScreenPoint(1), PlayableProbe.GroundScreenPoint(PlayableProbe.ZoneAnchor(1) - 4f, -3f));",
+      "do": "PlayableProbe.ReleaseTime(); PlayableProbe.StartDeviceDrag(\"touch\", 1, () => PlayableProbe.GroundScreenPoint(PlayableProbe.ZoneAnchor(1) - 4f, -3f), CommandPreview.Move);",
       "wait": "PlayableProbe.IsDeviceDragDone && PlayableProbe.CommandKind(1) == \"Move\"",
       "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CommandDestinationX(1) - (PlayableProbe.ZoneAnchor(1) - 4f)) < .05f && UnityEngine.Mathf.Abs(PlayableProbe.CommandDestinationZ(1) + 3f) < .05f && PlayableProbe.TimeScaleBeforeFreeze > 0 && UnityEngine.Time.timeScale == PlayableProbe.TimeScaleBeforeFreeze"
     },
@@ -119,7 +119,7 @@
     {
       "id": "G3-cmd-heal-mouse",
       "name": "마우스로 회복 대상 지정",
-      "do": "PlayableProbe.StartDeviceDrag(\"mouse\", PlayableProbe.MemberScreenPoint(3), PlayableProbe.MemberScreenPoint(0));",
+      "do": "PlayableProbe.StartDeviceDrag(\"mouse\", 3, () => PlayableProbe.MemberScreenPoint(0), CommandPreview.Heal);",
       "wait": "PlayableProbe.IsDeviceDragDone && PlayableProbe.CommandKind(3) == \"Heal\" && PlayableProbe.CommandTargetMember(3) == 0"
     },
     {

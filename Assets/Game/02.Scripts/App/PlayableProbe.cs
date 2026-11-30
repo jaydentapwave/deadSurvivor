@@ -1214,7 +1214,14 @@ public static partial class PlayableProbe
     public static int AddedInputDeviceCount => PlayableCommandDevice.AddedCount;
     public static bool IsDeviceDragDone => AddedInputDeviceCount == 0;
     public static void StartDeviceDrag(string device, Vector2 from, Vector2 to) =>
-        new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device, from, to);
+        new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device, () => from, () => to, null);
+
+    public static void StartDeviceDrag(string device, int member, Func<Vector2> destination, CommandPreview expected)
+    {
+        new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device,
+            () => MemberScreenPoint(member), destination,
+            (from, to) => CommandInput.Resolve(member, from, to, true, out _, out _) == expected);
+    }
 
     public static void PressToLobby() => Resolve<ResultPresenter>().OnToLobbyClicked();
 
@@ -1315,25 +1322,40 @@ public sealed class PlayableSkillFreeze : MonoBehaviour
 public sealed class PlayableCommandDevice : MonoBehaviour
 {
     private InputDevice _device;
-    private Vector2 _from, _to;
+    private string _deviceName;
+    private Func<Vector2> _origin, _destination;
+    private Func<Vector2, Vector2, bool> _canRelease;
+    private Vector2 _from;
     private int _frame;
     public static int AddedCount { get; private set; }
 
-    public void Begin(string device, Vector2 from, Vector2 to)
+    public void Begin(string device, Func<Vector2> origin, Func<Vector2> destination,
+        Func<Vector2, Vector2, bool> canRelease)
     {
-        _device = device switch {
-            "touch" => InputSystem.AddDevice<Touchscreen>(),
-            "mouse" => InputSystem.AddDevice<Mouse>(),
-            _ => throw new ArgumentException(device)
-        };
-        AddedCount++;
-        _from = from; _to = to;
+        _deviceName = device;
+        _origin = origin;
+        _destination = destination;
+        _canRelease = canRelease;
     }
 
     private void Update()
     {
         if (_frame == 6) { Destroy(gameObject); return; }
-        var pos = Vector2.Lerp(_from, _to, Mathf.Min(_frame, 4) / 4f);
+        var to = _destination();
+        if (_frame == 0)
+        {
+            _from = _origin();
+            if (_canRelease != null && !_canRelease(_from, to)) return;
+            _device = _deviceName switch {
+                "touch" => InputSystem.AddDevice<Touchscreen>(),
+                "mouse" => InputSystem.AddDevice<Mouse>(),
+                _ => throw new ArgumentException(_deviceName)
+            };
+            AddedCount++;
+        }
+        // Wait with the pointer held if a monster crosses the intended ground or ally.
+        if (_frame == 5 && _canRelease != null && !_canRelease(_from, to)) return;
+        var pos = Vector2.Lerp(_from, to, Mathf.Min(_frame, 4) / 4f);
         if (_device is Touchscreen)
         {
             var phase = _frame == 0 ? UnityEngine.InputSystem.TouchPhase.Began :
