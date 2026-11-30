@@ -57,15 +57,21 @@ public static class SaveRepairUtils
 
             data.heroes.Add(hero);
             var placed = new List<BagItem>();
-            var candidates = exists ? saved.items : new List<SavedItem>
+            var candidates = saved?.items;
+            if (!exists)
             {
-                new()
+                var start = bagRules.StartCell;
+                var shape = items.Get(character.StartItem).Shape;
+                if (!BagRules.FindFirstPlace(placed, 0, shape, items, bagRules, out var first,
+                        allowRotation: false, startX: start.X, startY: start.Y))
                 {
-                    itemId = character.StartItem,
-                    x = bagRules.StartCell.X,
-                    y = bagRules.StartCell.Y
+                    warnings.Add(character.Id + " 시작 아이템을 놓을 자리가 없음");
+                    continue;
                 }
-            };
+
+                candidates = new List<SavedItem> { new() { itemId = character.StartItem, x = first.x, y = first.y } };
+            }
+
             if (candidates == null)
             {
                 continue;

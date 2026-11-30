@@ -129,7 +129,7 @@ public sealed class ShopService
         }
         else
         {
-            if (!FindPlace(copy, _shop.Member, slot.ItemId, 0, out var place))
+            if (!BagRules.FindFirstPlace(copy.GetBag(_shop.Member), 0, _items.Get(slot.ItemId).Shape, _items, _size, out var place))
             {
                 return Finish(ShopResult.NoSpace);
             }
@@ -171,7 +171,7 @@ public sealed class ShopService
             return Finish(ShopResult.NotFound);
         }
 
-        if (!FindPlace(_bags, target, item.ItemId, uid, out var place))
+        if (!BagRules.FindFirstPlace(_bags.GetBag(target), uid, _items.Get(item.ItemId).Shape, _items, _size, out var place))
         {
             return Finish(ShopResult.NoSpace);
         }
@@ -198,28 +198,6 @@ public sealed class ShopService
         }
 
         return Commit(copy, 0, ShopResult.Moved);
-    }
-
-    private bool FindPlace(BagModel bags, int member, string itemId, int exclude, out (int rotation, int x, int y) place)
-    {
-        var shape = _items.Get(itemId).Shape;
-        for (int rotation = 0; rotation < 4; rotation++)
-        {
-            for (int y = 0; y < _size.BagHeight; y++)
-            {
-                for (int x = 0; x < _size.BagWidth; x++)
-                {
-                    if (BagRules.Fits(bags.GetBag(member), exclude, shape, rotation, x, y, _items, _size.BagWidth, _size.BagHeight, out _))
-                    {
-                        place = (rotation, x, y);
-                        return true;
-                    }
-                }
-            }
-        }
-
-        place = default;
-        return false;
     }
 
     private ShopResult Commit(BagModel copy, int priceDelta, ShopResult success, ShopSlot sold = null)

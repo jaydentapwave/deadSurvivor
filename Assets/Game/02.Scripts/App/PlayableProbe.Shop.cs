@@ -129,7 +129,10 @@ public static partial class PlayableProbe
             throw new InvalidOperationException("선택한 대원의 배낭에 없는 아이템");
         }
 
-        int index = item.Y * 4 + item.X;
+        var occupied = new System.Collections.Generic.List<Vector2Int>();
+        BagRules.GetItemCells(item, Resolve<ItemRepository>(), occupied);
+        var first = occupied[0];
+        int index = first.y * Resolve<BagRulesRepository>().Rules.BagWidth + first.x;
         var cell = ShopView.Bag.GetCellGraphic(index).GetComponentInParent<UI_BagCellView>();
         cell.OnPointerDown(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
     }
@@ -150,14 +153,14 @@ public static partial class PlayableProbe
     public static int HeroLevel(int i) => Progress.Hero(Resolve<CharacterRepository>().CharacterDataList[i].Id).level;
     public static string LobbyCardName(int i) => Resolve<UI_LobbyView>().CardName(i);
     public static string ExpectedLobbyCardName(int i) => $"{Resolve<CharacterRepository>().CharacterDataList[i].Name} Lv {HeroLevel(i)}";
-    public static string ArmedExpectedLobbyCardName { get; private set; }
+    public static string ArmedLobbyCardName { get; private set; }
     public static int ArmedHeroLevel { get; private set; }
 
     public static void ArmPersistCheck()
     {
         ArmShopTally();
         ArmedHeroLevel = HeroLevel(0);
-        ArmedExpectedLobbyCardName = ExpectedLobbyCardName(0);
+        ArmedLobbyCardName = LobbyCardName(0);
     }
 }
 #endif

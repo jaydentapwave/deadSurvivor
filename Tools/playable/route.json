@@ -319,7 +319,7 @@
       "id": "G5",
       "name": "다시 연 장면에서 지갑·배낭·레벨 확인",
       "do": "PlayableProbe.ArmPersistCheck(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
-      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HeroLevel(0) == PlayableProbe.ArmedHeroLevel && PlayableProbe.LobbyCardName(0) == PlayableProbe.ArmedExpectedLobbyCardName",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HeroLevel(0) == PlayableProbe.ArmedHeroLevel && PlayableProbe.LobbyCardName(0) == PlayableProbe.ArmedLobbyCardName",
       "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.SceneLoadCount > PlayableProbe.ArmedSceneLoadCount"
     },
     {

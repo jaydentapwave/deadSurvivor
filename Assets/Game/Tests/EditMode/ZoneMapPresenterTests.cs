@@ -65,6 +65,34 @@ public class ResultPresenterTests
             Assert.Contains(expected, lines.ToArray());
         }
     }
+
+    [TestCase(1, false)]
+    [TestCase(120, true)]
+    public void SettlementShowsActualGainsAndOnlyNamesHeroesWhoLeveled(int kills, bool levelUp)
+    {
+        var c = new TestRunContext(files: new F15.ShopTestFiles());
+        var view = ZoneMapPresenterTests.SceneView<UI_ResultView>();
+        using var presenter = new ResultPresenter(c.RunModel, c.RunService, c.Stage, view, c.CharacterRepository);
+        presenter.Initialize();
+        c.RunService.StartRun(17, 1);
+        c.RunModel.AddReward(7, 0);
+        c.RunModel.SetKills(kills);
+        F15.ShopTestSetup.Abandon(c);
+
+        Assert.AreEqual("영혼석 +3", view.SoulText);
+        var labels = view.GetComponentsInChildren<Text>(true);
+        Assert.IsTrue(labels.Any(label => label.text == $"경험치 +{kills / 2}"));
+        var levelLine = labels.Single(label => label.name == "LevelUp");
+        Assert.AreEqual(levelUp, levelLine.gameObject.activeSelf);
+        if (levelUp)
+        {
+            StringAssert.StartsWith("레벨 업 ", levelLine.text);
+            foreach (var hero in c.CharacterRepository.CharacterDataList)
+            {
+                StringAssert.Contains(hero.Name, levelLine.text);
+            }
+        }
+    }
 }
 
 public class BattleHudPresenterTests

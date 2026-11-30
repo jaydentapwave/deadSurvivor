@@ -527,6 +527,16 @@ namespace F15
 
     public class SaveLoadRepairTests
     {
+        [Test]
+        public void StartItemScansForwardFromConfiguredCellWithoutRotating()
+        {
+            var c = new TestRunContext();
+            var rules = JsonUtility.FromJson<BagRulesData>("{\"bagWidth\":4,\"bagHeight\":4,\"startCell\":{\"x\":3,\"y\":0}}");
+            var data = SaveRepairUtils.Restore(null, c.CharacterRepository, c.ItemRepository, rules, 4, 10, new());
+            var sword = data.heroes.Single(hero => hero.characterId == "bruno").items.Single();
+            Assert.AreEqual((0, 0, 1), (sword.rotation, sword.x, sword.y));
+        }
+
         [TestCase("{"), TestCase("{\"version\":2}")]
         public void BadSaveBackedUpWithoutReplacingEarlierBackup(string malformed)
         {
@@ -688,6 +698,9 @@ namespace F15
             view.gameObject.SetActive(true);
             var offer = ShopTestSetup.Offer(c, "sword", 1);
             offer.Bonus = true;
+            var progress = c.Progress.Snapshot();
+            progress.heroes.Single(hero => hero.characterId == "bruno").level = 2;
+            Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(progress));
             c.RunModel.LeveledHeroes.Add("bruno");
             using var presenter = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel, c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService), view);
             presenter.Initialize();
@@ -698,7 +711,7 @@ namespace F15
             StringAssert.Contains("60", label.text);
             ColorUtility.TryParseHtmlString(c.GradeRepository.Get(1).Color, out var expectedColor);
             Assert.AreEqual(expectedColor, label.color);
-            StringAssert.Contains("브루노 Lv 1 ▲", view.Tabs[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            StringAssert.Contains("브루노 Lv 2 ▲", view.Tabs[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
             view.Slots[0].onClick.Invoke();
             string Display() => string.Join("\n", view.GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text));
             StringAssert.Contains("레벨 업 일반 → 고급", Display());
