@@ -33,8 +33,14 @@ public class MonsterDataTests
         var c = new TestRunContext();
         var repository = c.MonsterRepository;
         var sprites = repository.MonsterDataList.Where(m => m.Boss == null).Select(m => m.Sprite).ToArray();
+        var motion = new DQMotionLibrary(c.ResourceService, new SpriteAtlasService(c.ResourceService));
         foreach (var boss in repository.MonsterDataList.Where(m => m.Boss != null))
+        {
             CollectionAssert.Contains(sprites, boss.Sprite);
+            var actor = motion.Get(boss.Sprite);
+            foreach (FacingDirection direction in System.Enum.GetValues(typeof(FacingDirection)))
+                Assert.IsNotNull(actor.Clip(actor.PhaseAction(MonsterPhase.Windup), direction), $"{boss.Id}/{direction}");
+        }
         foreach (var stage in new RegionRepository(c.ResourceService).Get(c.Stage.region).stages
                      .Select(new StageRepository(c.ResourceService).Get))
         foreach (var entry in stage.zones.SelectMany(z => z.waves).SelectMany(w => w.enemies))

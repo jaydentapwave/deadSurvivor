@@ -9952,7 +9952,7 @@
         },
         {
           "phase": "Windup",
-          "action": "windup"
+          "action": "contact"
         },
         {
           "phase": "Dash",
@@ -10843,7 +10843,7 @@
         },
         {
           "phase": "Windup",
-          "action": "windup"
+          "action": "shoot"
         },
         {
           "phase": "Dash",
@@ -11743,7 +11743,7 @@
         },
         {
           "phase": "Windup",
-          "action": "windup"
+          "action": "contact"
         },
         {
           "phase": "Dash",
