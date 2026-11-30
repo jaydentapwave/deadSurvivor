@@ -57,7 +57,7 @@ public sealed class UI_ShopView : MonoBehaviour
                 continue;
             }
 
-            tabs[i].GetComponentInChildren<Text>().text = heroes[i];
+            tabs[i].GetComponentInChildren<Text>().text = i == member ? "✓ " + heroes[i] : heroes[i];
             tabs[i].image.color = i == member ? new Color(1f, .86f, .60f) : Color.white;
         }
 

@@ -616,6 +616,10 @@ public static class MainSceneHudUiMigration
         bag.name = "Bag";
         var bagRect = (RectTransform)bag.transform;
         Place(bagRect, new Vector2(.75f, .445f), Vector2.zero, bagRect.sizeDelta);
+        // 전투 캐릭터가 빈 가방 칸 안에 비치지 않도록 격자 뒤에 불투명 바탕을 둔다.
+        var backing = bag.GetComponent<Image>() ?? bag.gameObject.AddComponent<Image>();
+        backing.color = new Color32(80, 87, 83, 255);
+        backing.raycastTarget = false;
         Ref(view, "bag", bag);
         var description = root.Find("Description")?.GetComponent<UI_ItemInfoView>() ?? Object.Instantiate(prep.ItemInfoView, root, false);
         description.name = "Description";
