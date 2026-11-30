@@ -409,7 +409,7 @@ def check_stages(root, member_count, monsters, problems, notes, shops):
         seen_slots.update(ids)
         if region.get("bossStage") != ids[-1]:
             problems.append(f"{label}: bossStage 마지막 칸 필요")
-        if region["order"] == 1 and ids[0] not in stages:
+        if region.get("order") == 1 and ids[0] not in stages:
             problems.append(f"{label}: stages 첫 칸 파일 필요")
         for index, slot in enumerate(ids, 1):
             if slot in stages and (stages[slot].get("region"), stages[slot].get("order")) != (key, index):

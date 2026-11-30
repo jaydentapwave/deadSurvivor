@@ -28,7 +28,7 @@
     {
       "id": "G1",
       "name": "시작: 야영지, 대원 카드 4장, 지도로 버튼이 눌리는 상태",
-      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart && PlayableProbe.LobbyMainButtonText == \"지도로\"",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart && PlayableProbe.LobbyMainButtonText == \"지도로\" && PlayableProbe.LobbyExperienceVisible",
       "capture": "all",
       "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0"
     },
@@ -355,7 +355,7 @@
       "id": "G7-lobby",
       "name": "야영지로 돌아가기",
       "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressStageMapToLobby();",
-      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.LobbyCardName(0) == PlayableProbe.ExpectedLobbyCardName(0) && PlayableProbe.LobbyMainButtonText == \"지도로\"",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.LobbyCardName(0) == PlayableProbe.ExpectedLobbyCardName(0) && PlayableProbe.LobbyMainButtonText == \"지도로\" && PlayableProbe.LobbyExperienceVisible",
       "wait": "PlayableProbe.Screen == \"Lobby\"",
       "timeout": 10
     },

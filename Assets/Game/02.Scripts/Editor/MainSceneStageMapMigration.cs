@@ -37,7 +37,9 @@ public static class MainSceneStageMapMigration
         {
             var exp = StageLabel("ExpText", card.transform, "경험치", 10);
             var layout = exp.GetComponent<LayoutElement>() ?? exp.gameObject.AddComponent<LayoutElement>();
-            layout.preferredHeight = 14;
+            layout.minHeight = 18;
+            layout.preferredHeight = 18;
+            exp.verticalOverflow = VerticalWrapMode.Overflow;
             Ref(card, "expText", exp);
         }
 

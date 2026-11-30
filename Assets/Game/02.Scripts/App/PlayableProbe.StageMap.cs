@@ -9,6 +9,8 @@ public static partial class PlayableProbe
     private static StageMapSlot Slot(string id) => Resolve<StageMapModel>().Slots.Single(s => s.Id == id);
     public static string LoadedMapStage => Resolve<StageData>().MapStageId;
     public static string LobbyMainButtonText => Resolve<UI_LobbyView>().ToMapButton.GetComponentInChildren<Text>(true).text;
+    public static bool LobbyExperienceVisible => Resolve<UI_LobbyView>()
+        .GetComponentsInChildren<UI_CharacterCardView>().All(card => card.HasExperienceGlyphs);
     public static void PressLobbyToMap() => Click(Resolve<UI_LobbyView>().ToMapButton);
     public static int StageMapRegionCount => StageMapView.Regions.Count;
     public static int StageMapSlotCount => StageMapView.Slots.Count;

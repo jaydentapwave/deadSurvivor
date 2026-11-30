@@ -20,6 +20,9 @@ public class UI_CharacterCardView : MonoBehaviour
     [SerializeField] private Text itemText;
     [SerializeField] private Text expText;
 
+#if UNITY_EDITOR
+    public bool HasExperienceGlyphs => expText.isActiveAndEnabled && expText.cachedTextGenerator.vertexCount > 4;
+#endif
     public string NameText => nameText.text;
     public bool HasPortrait => portraitSlot.gameObject.activeSelf && portraitImage.sprite != null;
 
