@@ -250,7 +250,7 @@ def main(argv):
     build = commands.add_parser("route")
     build.add_argument("--stages", nargs="+", choices=stage_ids(), default=stage_ids())
     build.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
-    build.add_argument("--time-scale", type=float, default=8)
+    build.add_argument("--time-scale", type=float, default=24)
     build.add_argument("--output", type=Path, default=ROUTE)
     args = parser.parse_args(["self-test"] if argv == ["--self-test"] else argv)
     if args.command == "data":

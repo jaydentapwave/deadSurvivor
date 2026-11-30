@@ -56,8 +56,8 @@
             {
               "monster": "slime",
               "count": 3,
-              "hpScale": 4.3,
-              "damageScale": 0.98,
+              "hpScale": 2.4,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -67,8 +67,8 @@
             {
               "monster": "slime",
               "count": 5,
-              "hpScale": 4.3,
-              "damageScale": 0.98,
+              "hpScale": 2.4,
+              "damageScale": 1.0,
               "side": "both"
             }
           ]
@@ -98,22 +98,22 @@
             {
               "monster": "slime",
               "count": 3,
-              "hpScale": 5.59,
-              "damageScale": 0.98,
+              "hpScale": 3.12,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 5.59,
-              "damageScale": 0.98,
+              "hpScale": 3.12,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "boar",
               "count": 1,
-              "hpScale": 5.59,
-              "damageScale": 0.98,
+              "hpScale": 3.12,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -123,22 +123,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 5.805,
-              "damageScale": 0.98,
+              "hpScale": 3.24,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 5.805,
-              "damageScale": 0.98,
+              "hpScale": 3.24,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "rock",
               "count": 1,
-              "hpScale": 5.805,
-              "damageScale": 0.98,
+              "hpScale": 3.24,
+              "damageScale": 1.0,
               "side": "left"
             }
           ]
@@ -168,22 +168,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.02,
-              "damageScale": 0.98,
+              "hpScale": 3.36,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.02,
-              "damageScale": 0.98,
+              "hpScale": 3.36,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "puffer",
               "count": 1,
-              "hpScale": 6.02,
-              "damageScale": 0.98,
+              "hpScale": 3.36,
+              "damageScale": 1.0,
               "side": "left"
             }
           ]
@@ -193,22 +193,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.235,
-              "damageScale": 0.98,
+              "hpScale": 3.48,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.235,
-              "damageScale": 0.98,
+              "hpScale": 3.48,
+              "damageScale": 1.0,
               "side": "right"
             },
             {
               "monster": "rock",
               "count": 1,
-              "hpScale": 6.235,
-              "damageScale": 0.98,
+              "hpScale": 3.48,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -238,22 +238,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.45,
-              "damageScale": 0.98,
+              "hpScale": 3.6,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.45,
-              "damageScale": 0.98,
+              "hpScale": 3.6,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "boar",
               "count": 1,
-              "hpScale": 6.45,
-              "damageScale": 0.98,
+              "hpScale": 3.6,
+              "damageScale": 1.0,
               "side": "left"
             }
           ]
@@ -263,22 +263,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 3,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "puffer",
               "count": 1,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -309,22 +309,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 3,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "rock",
               "count": 1,
-              "hpScale": 6.665,
-              "damageScale": 0.98,
+              "hpScale": 3.72,
+              "damageScale": 1.0,
               "side": "left"
             }
           ]
@@ -334,22 +334,22 @@
             {
               "monster": "slime",
               "count": 4,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 3,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "boar",
               "count": 1,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -377,15 +377,15 @@
             {
               "monster": "slime",
               "count": 5,
-              "hpScale": 7.74,
-              "damageScale": 0.98,
+              "hpScale": 4.32,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 3,
-              "hpScale": 7.74,
-              "damageScale": 0.98,
+              "hpScale": 4.32,
+              "damageScale": 1.0,
               "side": "both"
             }
           ]
@@ -395,22 +395,22 @@
             {
               "monster": "slime",
               "count": 8,
-              "hpScale": 8.6,
-              "damageScale": 0.98,
+              "hpScale": 4.8,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 3,
-              "hpScale": 8.6,
-              "damageScale": 0.98,
+              "hpScale": 4.8,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "meadow_lord",
               "count": 1,
-              "hpScale": 8.6,
-              "damageScale": 0.78,
+              "hpScale": 4.8,
+              "damageScale": 0.8,
               "side": "right"
             }
           ]
@@ -438,15 +438,15 @@
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "rock",
               "count": 1,
-              "hpScale": 13.76,
-              "damageScale": 0.98,
+              "hpScale": 7.68,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]
@@ -474,15 +474,15 @@
             {
               "monster": "slime",
               "count": 3,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "puffer",
               "count": 2,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "left"
             }
           ]
@@ -492,15 +492,15 @@
             {
               "monster": "slime",
               "count": 2,
-              "hpScale": 6.88,
-              "damageScale": 0.98,
+              "hpScale": 3.84,
+              "damageScale": 1.0,
               "side": "both"
             },
             {
               "monster": "boar",
               "count": 1,
-              "hpScale": 13.76,
-              "damageScale": 0.98,
+              "hpScale": 7.68,
+              "damageScale": 1.0,
               "side": "right"
             }
           ]

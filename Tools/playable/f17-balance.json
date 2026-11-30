@@ -5,7 +5,7 @@
     1920,
     1080
   ],
-  "time_scale": 8,
+  "time_scale": 24,
   "steps": [
     {
       "id": "G1",
@@ -15,7 +15,7 @@
     {
       "id": "Clock",
       "name": "한 입력 프레임에 전투 한 걸음",
-      "do": "var oldRate = UnityEngine.Application.targetFrameRate;\nvar oldDelta = UnityEngine.Time.captureDeltaTime;\nvar oldInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;\nSystem.Action<UnityEditor.PlayModeStateChange> restore = null;\nrestore = state => {\n    if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;\n    UnityEngine.Application.targetFrameRate = oldRate;\n    UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = oldInterval;\n    UnityEngine.Time.captureDeltaTime = oldDelta;\n    UnityEditor.EditorApplication.playModeStateChanged -= restore;\n};\nUnityEditor.EditorApplication.playModeStateChanged += restore;\nUnityEngine.Application.targetFrameRate = 240;\nUnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 8;\nUnityEngine.Time.captureDeltaTime = 0.0333333333f / 8.00000000f;",
+      "do": "var oldRate = UnityEngine.Application.targetFrameRate;\nvar oldDelta = UnityEngine.Time.captureDeltaTime;\nvar oldInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;\nSystem.Action<UnityEditor.PlayModeStateChange> restore = null;\nrestore = state => {\n    if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;\n    UnityEngine.Application.targetFrameRate = oldRate;\n    UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = oldInterval;\n    UnityEngine.Time.captureDeltaTime = oldDelta;\n    UnityEditor.EditorApplication.playModeStateChanged -= restore;\n};\nUnityEditor.EditorApplication.playModeStateChanged += restore;\nUnityEngine.Application.targetFrameRate = 720;\nUnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 24;\nUnityEngine.Time.captureDeltaTime = 0.0333333333f / 24.00000000f;",
       "wait": "UnityEngine.Mathf.Abs(UnityEngine.Time.deltaTime - 0.0333333333f) < 0.0001f"
     },
     {

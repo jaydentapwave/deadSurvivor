@@ -2,7 +2,7 @@
   "id": "rock_chief",
   "name": "큰 가시 바위",
   "behavior": "armored",
-  "hp": 2000,
+  "hp": 1450,
   "damage": 16,
   "speed": 34,
   "radius": 34,
