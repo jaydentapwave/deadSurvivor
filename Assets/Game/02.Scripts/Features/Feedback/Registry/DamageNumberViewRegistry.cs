@@ -17,17 +17,19 @@ public class DamageNumberViewRegistry
 public class DamageNumberEntry
 {
     public DamageNumberView View { get; }
-    // 시작 자리(월드)
-    public Vector3 StartPosition { get; }
+    // 피격 지점과 몸 높이는 고정하고, 숫자의 시작 자리는 현재 투영에 맞춘다.
+    public Vector3 StartPosition { get; internal set; }
+    public float HeadHeight { get; }
     public Vector3 AnchorPosition { get; }
     public float Age { get; set; }
     public int MonsterId { get; }
 
-    public DamageNumberEntry(DamageNumberView view, Vector3 startPosition, Vector3 anchorPosition, int monsterId = -1)
+    public DamageNumberEntry(DamageNumberView view, Vector3 startPosition, Vector3 anchorPosition, int monsterId = -1, float headHeight = 0f)
     {
         View = view;
         StartPosition = startPosition;
         AnchorPosition = anchorPosition;
         MonsterId = monsterId;
+        HeadHeight = headHeight;
     }
 }

@@ -183,6 +183,24 @@ public class DamageNumberMotionTests
                 var h = monsters.GetHeadHeight(monster)+rules.Rules.DamageNumber.OffsetPx/Const.PixelsPerUnit
                     +DamageNumberMotion.GetRisePx(.3f,rules.Rules.DamageNumber)/Const.PixelsPerUnit;
                 Assert.That(Vector3.Distance(anchor+TiltedViewMath.UprightOffset(h,context.ViewRules.TiltDegrees),entry.View.transform.position),Is.LessThan(1e-4));
+                // 정지 상태에서 같은 숫자를 다른 Game 뷰 크기·화각으로 그려도 머리 위 픽셀 간격은 유지된다.
+                var head = anchor + TiltedViewMath.UprightOffset(monsters.GetHeadHeight(monster), context.ViewRules.TiltDegrees);
+                var camera = head + Vector3.back * 10;
+                var frames = new[]
+                {
+                    new PerspectiveFrame(camera, Quaternion.identity, 35, 4f / 3, 1536),
+                    new PerspectiveFrame(camera, Quaternion.identity, 25, 16f / 9, 1080)
+                };
+                foreach (var frame in frames)
+                {
+                    context.ViewRules.SetProjection(frame, context.RunRules.UnitScale, terrain);
+                    presenter.LateTick();
+                    var offset = frame.Project(entry.View.transform.position) - frame.Project(head);
+                    var expected = rules.Rules.DamageNumber.OffsetPx + DamageNumberMotion.GetRisePx(.3f, rules.Rules.DamageNumber);
+                    Assert.AreEqual(expected * frame.Height / 540f, offset.y, .01f);
+                    Assert.AreEqual(0f, offset.x, .01f);
+                }
+                context.ViewRules.Frame = default;
                 if(previous != null) Assert.AreSame(previous,entry.View);
                 previous=entry.View;
                 factory.Release(0);
