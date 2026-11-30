@@ -2366,6 +2366,7 @@ MonoBehaviour:
   button: {fileID: 41846394}
   label: {fileID: 765177747}
   lockIcon: {fileID: 13166146}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &41846394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39398,6 +39399,7 @@ MonoBehaviour:
   button: {fileID: 888767591}
   label: {fileID: 1578284549}
   lockIcon: {fileID: 1292621134}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &888767591
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43645,6 +43647,7 @@ MonoBehaviour:
   button: {fileID: 972323011}
   label: {fileID: 1283689311}
   lockIcon: {fileID: 306644623}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &972323011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44032,6 +44035,7 @@ MonoBehaviour:
   button: {fileID: 974783655}
   label: {fileID: 269091503}
   lockIcon: {fileID: 1373782253}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &974783655
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -49382,6 +49386,7 @@ MonoBehaviour:
   button: {fileID: 1074086032}
   label: {fileID: 379699272}
   lockIcon: {fileID: 1131285420}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &1074086032
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -53404,6 +53409,7 @@ MonoBehaviour:
   button: {fileID: 1177152883}
   label: {fileID: 806524989}
   lockIcon: {fileID: 1749604436}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &1177152883
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -68427,6 +68433,7 @@ MonoBehaviour:
   button: {fileID: 1513199746}
   label: {fileID: 820282853}
   lockIcon: {fileID: 705822435}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &1513199746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85904,6 +85911,7 @@ MonoBehaviour:
   button: {fileID: 1891368502}
   label: {fileID: 1788066267}
   lockIcon: {fileID: 1375690325}
+  selectedArt: {fileID: 21300000, guid: e3be393ec0c664619b4fbff960dfe35a, type: 3}
 --- !u!114 &1891368502
 MonoBehaviour:
   m_ObjectHideFlags: 0

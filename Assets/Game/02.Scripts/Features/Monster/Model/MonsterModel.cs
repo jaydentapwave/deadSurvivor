@@ -38,7 +38,7 @@ public class MonsterModel
     public TerrainHeightGrid PlacementTerrain { get; set; }
     public float PlacementScale { get; set; }
 
-    // 이번 웨이브 셈. Clear()는 지우지 않고 ResetWaveCounts()(다음 웨이브 시작)만 지운다
+    // 이번 웨이브의 등장 수는 BeginWave에서 초기화하고 패턴 횟수는 판 동안 누적한다.
     public int SpawnedCount { get; set; }
     public int SpawnTarget { get; set; }
     private readonly Dictionary<string,int> _patternCounts = new();

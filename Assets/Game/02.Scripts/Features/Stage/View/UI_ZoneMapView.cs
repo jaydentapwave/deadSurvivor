@@ -60,7 +60,12 @@ public sealed class UI_ZoneMapView : MonoBehaviour
                 var link = links[line++];
                 link.gameObject.SetActive(true);
                 link.anchoredPosition = (from + to) * .5f;
-                link.sizeDelta = new Vector2((to - from).magnitude, 2);
+                var delta = to - from;
+                var direction = delta.normalized;
+                var size = ((RectTransform)cells[i].transform).sizeDelta;
+                // Clip the segment at both cell edges so it never crosses their labels.
+                float covered = 1f / Mathf.Max(Mathf.Abs(direction.x) / size.x, Mathf.Abs(direction.y) / size.y);
+                link.sizeDelta = new Vector2(Mathf.Max(0, delta.magnitude - covered), 2);
                 link.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg);
             }
         }

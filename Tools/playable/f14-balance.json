@@ -5,7 +5,8 @@
     {
       "id": "G1",
       "name": "로비 출발 준비",
-      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart"
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart",
+      "capture": true
     },
     {
       "id": "BALANCE",
@@ -20,5 +21,9 @@
       "name": "시드별 승패·전투 시간·생존 인원 기록",
       "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText($\"Logs/playable/f14-balance-{PlayableProbe.RunSeed}.txt\", System.FormattableString.Invariant($\"seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount}\"));"
     }
+  ],
+  "size": [
+    1920,
+    1080
   ]
 }

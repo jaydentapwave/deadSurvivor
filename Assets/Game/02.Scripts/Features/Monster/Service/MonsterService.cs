@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// 몬스터 5종의 생성·이동·공격(F4 기획서 A·B절). RunService.Step의 ③ 생성, ④ 처치 정리, ⑤ 이동·공격 자리를 그대로 두고
-// 안쪽은 생성·재배치·행동·적 투사체 서비스에 맡긴다.
+// 구역 웨이브의 등장·처치·몬스터 행동과 적 투사체를 진행한다.
 public class MonsterService
 {
     private readonly CombatRulesData _rules;
@@ -11,7 +10,7 @@ public class MonsterService
     private readonly EnemyShotService _enemyShotService;
     private readonly CombatFeedbackModel _combatFeedbackModel;
 
-    // 살아 있는 몬스터 수(HUD 위협). 적 투사체는 세지 않는다
+    // 살아 있는 몬스터 수. 적 투사체는 세지 않는다.
     public int AliveCount
     {
         get
@@ -54,6 +53,7 @@ public class MonsterService
     public void BeginRun(int seed)
     {
         _monsterSpawnService.BeginRun(seed);
+        _monsterModel.ResetPatterns();
         _monsterModel.Clear();
     }
 
@@ -70,7 +70,7 @@ public class MonsterService
     public bool WaveCleared => _monsterModel.SpawnTarget > 0 && EnemiesRemaining == 0;
     public void TickSpawn(float dt) => _monsterSpawnService.Tick(dt);
 
-    // 원정대 이동 방향 → 재배치 → 산 몬스터 행동 → 적 투사체 → 폭발로 사라진 몬스터·사라진 투사체 정리(A절 걸음 순서).
+    // 산 몬스터와 적 투사체를 진행한 뒤 폭발한 몬스터와 끝난 투사체를 정리한다.
     // 여기서 빠지는 몬스터는 처치 수에 들지 않는다(무기로 쓰러진 적은 ④ RemoveDead에서 이미 빠졌다)
     public void TickMove(float deltaSeconds)
     {

@@ -652,6 +652,7 @@ public static class MainSceneHudUiMigration
                 new Vector2(9, -9), new Vector2(10, 10));
             lockIcon.raycastTarget = false;
             Ref(cells[i], "lockIcon", lockIcon);
+            Ref(cells[i], "selectedArt", Sprite("U3_button_highlight"));
         }
         Refs(view, "cells", cells);
         var preview = StageLabel("Preview", root, "", 13);

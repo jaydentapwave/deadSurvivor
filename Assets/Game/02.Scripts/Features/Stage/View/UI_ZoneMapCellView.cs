@@ -6,6 +6,7 @@ public sealed class UI_ZoneMapCellView : MonoBehaviour
     [SerializeField] private Button button;
     [SerializeField] private Text label;
     [SerializeField] private Image lockIcon;
+    [SerializeField] private Sprite selectedArt;
     public Button Button => button;
     public string ZoneId { get; private set; }
     public bool Checked { get; private set; }
@@ -17,6 +18,7 @@ public sealed class UI_ZoneMapCellView : MonoBehaviour
         var status = Checked ? "✓" : state == ZoneState.Locked ? "잠김" : "열림";
         lockIcon.gameObject.SetActive(state == ZoneState.Locked);
         label.text = $"{kind} {zone.order}\n{status}" + (here ? " · 지금" : "");
+        button.image.overrideSprite = selected ? selectedArt : null;
         button.image.color = selected ? new Color(1f, .89f, .55f) :
             state == ZoneState.Locked ? new Color(.49f, .49f, .49f) : Color.white;
     }

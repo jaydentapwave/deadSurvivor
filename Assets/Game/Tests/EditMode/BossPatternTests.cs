@@ -75,6 +75,22 @@ public class BossPatternTests
         Assert.AreEqual(0, c.MonsterModel.BossPatternCount("summon"));
     }
 
+    [Test]
+    public void PatternCountSurvivesWaveEndAndResetsForNewRun()
+    {
+        var c = Setup(out var boss);
+        boss.PatternClockList[0] = 0;
+        c.MonsterBehaviorService.Tick(.1f);
+        c.MonsterBehaviorService.Tick(1f);
+        Assert.AreEqual(1, c.MonsterModel.BossPatternCount("roar"));
+        c.RunService.TogglePause();
+        c.RunService.Abandon();
+        Assert.AreEqual(1, c.MonsterModel.BossPatternCount("roar"));
+        c.RunService.ReturnToLobby();
+        c.RunService.StartRun(101, 1);
+        Assert.AreEqual(0, c.MonsterModel.BossPatternCount("roar"));
+    }
+
     [TestCase(30)]
     [TestCase(144)]
     public void PatternStepAcrossFrameRates(int fps)
