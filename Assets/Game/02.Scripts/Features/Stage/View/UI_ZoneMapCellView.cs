@@ -15,7 +15,7 @@ public sealed class UI_ZoneMapCellView : MonoBehaviour
         var kind = zone.kind == "boss" ? "보스" : zone.kind == "deadend" ? "막다른 길" : "본길";
         var status = Checked ? "✓" : state == ZoneState.Locked ? "잠김" : "열림";
         label.text = $"{kind} {zone.order}\n{status}" + (here ? " · 지금" : "");
-        button.image.color = selected ? new Color(1f,.89f,.55f) :
-            state == ZoneState.Locked ? new Color(.49f,.49f,.49f) : Color.white;
+        button.image.color = selected ? new Color(1f, .89f, .55f) :
+            state == ZoneState.Locked ? new Color(.49f, .49f, .49f) : Color.white;
     }
 }

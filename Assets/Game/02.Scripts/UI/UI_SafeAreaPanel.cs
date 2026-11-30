@@ -23,6 +23,8 @@ public class UI_SafeAreaPanel : MonoBehaviour
         }
     }
 
+    // Last area measured by the Game view during its own frame. Editor callbacks can see another window.
+    public Rect AppliedSafeArea => _appliedSafeArea;
     private Rect _appliedSafeArea;
     private Vector2Int _appliedScreenSize;
 

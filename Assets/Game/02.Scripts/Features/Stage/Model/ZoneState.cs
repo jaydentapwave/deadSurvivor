@@ -1,1 +1,6 @@
-public enum ZoneState { Locked, Open, Cleared }
+public enum ZoneState
+{
+    Locked,
+    Open,
+    Cleared
+}

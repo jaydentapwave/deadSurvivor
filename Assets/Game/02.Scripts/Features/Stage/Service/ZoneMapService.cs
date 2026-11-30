@@ -24,7 +24,13 @@ public sealed class ZoneMapService
     {
         _map.Set(zone.id, ZoneState.Cleared);
         foreach (var link in zone.links)
-            if (_map.State(link) == ZoneState.Locked) _map.Set(link, ZoneState.Open);
+        {
+            if (_map.State(link) == ZoneState.Locked)
+            {
+                _map.Set(link, ZoneState.Open);
+            }
+        }
+
         SelectDefault();
     }
 
@@ -33,10 +39,16 @@ public sealed class ZoneMapService
         ZoneData selected = null;
         foreach (var zone in _stage.zones)
         {
-            if (!CanDepart(zone.id)) continue;
+            if (!CanDepart(zone.id))
+            {
+                continue;
+            }
+
             if (selected == null || (zone.kind == "deadend" && selected.kind != "deadend") ||
-                ((zone.kind == "deadend") == (selected.kind == "deadend") && zone.order < selected.order))
+                            ((zone.kind == "deadend") == (selected.kind == "deadend") && zone.order < selected.order))
+            {
                 selected = zone;
+            }
         }
         _map.Select(selected?.id);
     }
@@ -44,6 +56,9 @@ public sealed class ZoneMapService
     public bool CanDepart(string id) => _map.State(id) == ZoneState.Open && _travel.CurrentZone.CurrentValue?.id != id;
     public void Select(string id)
     {
-        if (Array.Exists(_stage.zones, z => z.id == id)) _map.Select(id);
+        if (Array.Exists(_stage.zones, z => z.id == id))
+        {
+            _map.Select(id);
+        }
     }
 }

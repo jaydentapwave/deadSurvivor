@@ -978,8 +978,10 @@ public static partial class PlayableProbe
 
     private static bool InsideSafeArea(IEnumerable<RectTransform> controls)
     {
-        var safe = UI_SafeAreaPanel.CurrentSafeArea;
-        var rects = controls.Select(ScreenRect).ToArray();
+        var elements = controls.Distinct().ToArray();
+        if (elements.Length == 0) return false;
+        var safe = elements[0].GetComponentInParent<UI_SafeAreaPanel>().AppliedSafeArea;
+        var rects = elements.Select(ScreenRect).ToArray();
         return rects.Length > 0 && rects.All(r => r.width > 0 && r.height > 0 &&
             r.xMin >= safe.xMin - .01f && r.yMin >= safe.yMin - .01f &&
             r.xMax <= safe.xMax + .01f && r.yMax <= safe.yMax + .01f);

@@ -15,24 +15,24 @@ public class ZoneMapPresenterTests
     [Test]
     public void MapCellsPreviewRewardPartyAndDepartureReflectSelection()
     {
-        var c = new TestRunContext(stage:new StageRepository(new ResourceService()).Get("stage_1_1_trial"));
-        c.RunService.StartRun(1,1);
-        c.PartyModel.MemberList[2].Hp=0;
+        var c = new TestRunContext(stage: new StageRepository(new ResourceService()).Get("stage_1_1_trial"));
+        c.RunService.StartRun(1, 1);
+        c.PartyModel.MemberList[2].Hp = 0;
         var view = SceneView<UI_ZoneMapView>();
         view.gameObject.SetActive(true);
-        using var presenter = new ZoneMapPresenter(c.Map,c.MapModel,c.TravelModel,c.RunModel,c.RunService,c.Stage,
-            c.MonsterRepository,c.CharacterRepository,c.PartyModel,view);
+        using var presenter = new ZoneMapPresenter(c.Map, c.MapModel, c.TravelModel, c.RunModel, c.RunService, c.Stage,
+            c.MonsterRepository, c.CharacterRepository, c.PartyModel, view);
         presenter.Initialize();
         c.Map.MarkCleared(c.Stage.zones[0]);
         c.Map.MarkCleared(c.Stage.zones[1]);
         c.RunModel.SetPhase(RunPhase.Map);
-        Assert.AreEqual(5,view.Cells.Count(cell=>cell.gameObject.activeSelf));
+        Assert.AreEqual(5, view.Cells.Count(cell => cell.gameObject.activeSelf));
         Assert.IsTrue(view.Cells[0].Checked);
-        Assert.AreEqual(4,view.HpLineCount);
-        var lines = view.GetComponentsInChildren<Text>().Select(t=>t.text).ToArray();
-        Assert.IsTrue(lines.Any(t=>t.Contains("지금") && t.Contains("✓")));
-        Assert.IsTrue(lines.Any(t=>t.Contains("쓰러짐")));
-        Assert.IsTrue(lines.Any(t=>t.Contains("슬라임") && t.Contains("웨이브 1") &&
+        Assert.AreEqual(4, view.HpLineCount);
+        var lines = view.GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
+        Assert.IsTrue(lines.Any(t => t.Contains("지금") && t.Contains("✓")));
+        Assert.IsTrue(lines.Any(t => t.Contains("쓰러짐")));
+        Assert.IsTrue(lines.Any(t => t.Contains("슬라임") && t.Contains("웨이브 1") &&
             t.Contains("영혼석 +30") && t.Contains("상점 진열 +1")));
         Assert.IsTrue(view.DepartButton.interactable);
         c.Map.Select("z4");
@@ -42,14 +42,14 @@ public class ZoneMapPresenterTests
 
 public class ResultPresenterTests
 {
-    [TestCase(RunOutcome.Win,false,"승리")]
-    [TestCase(RunOutcome.Lose,false,"패배")]
-    [TestCase(RunOutcome.Lose,true,"패배 — 포기")]
-    public void ResultDisplaysFinalValues(RunOutcome outcome,bool abandoned,string title)
+    [TestCase(RunOutcome.Win, false, "승리")]
+    [TestCase(RunOutcome.Lose, false, "패배")]
+    [TestCase(RunOutcome.Lose, true, "패배 — 포기")]
+    public void ResultDisplaysFinalValues(RunOutcome outcome, bool abandoned, string title)
     {
         var c = new TestRunContext();
         var view = ZoneMapPresenterTests.SceneView<UI_ResultView>();
-        using var presenter = new ResultPresenter(c.RunModel,c.RunService,c.Stage,view);
+        using var presenter = new ResultPresenter(c.RunModel, c.RunService, c.Stage, view);
         presenter.Initialize();
         c.RunModel.SetOutcome(outcome);
         c.RunModel.SetIsAbandoned(abandoned);
@@ -57,11 +57,13 @@ public class ResultPresenterTests
         c.RunModel.SetClearedZoneCount(2);
         c.RunModel.SetTotalBattleSeconds(65.9f);
         c.RunModel.SetPhase(RunPhase.Result);
-        Assert.AreEqual(title,view.Title);
-        Assert.AreEqual("깬 구역 2/4",view.ClearedZonesText);
-        var lines = view.GetComponentsInChildren<Text>(true).Select(t=>t.text);
-        foreach (var expected in new[]{"처치 15","전투 시간 1:05","영혼석 —","경험치 —","상점으로"})
-            Assert.Contains(expected,lines.ToArray());
+        Assert.AreEqual(title, view.Title);
+        Assert.AreEqual("깬 구역 2/4", view.ClearedZonesText);
+        var lines = view.GetComponentsInChildren<Text>(true).Select(t => t.text);
+        foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 —", "경험치 —", "상점으로" })
+        {
+            Assert.Contains(expected, lines.ToArray());
+        }
     }
 }
 
@@ -71,11 +73,11 @@ public class BattleHudPresenterTests
     public void WaveRemainingAndPausedControls()
     {
         var view = ZoneMapPresenterTests.SceneView<UI_BattleHudView>();
-        view.UpdateUI(2,3,7,5,1,true);
-        Assert.AreEqual("남은 적 5",view.EnemiesText);
-        Assert.AreEqual("웨이브 2/3",view.transform.Find("TopBar/Wave").GetComponent<Text>().text);
+        view.UpdateUI(2, 3, 7, 5, 1, true);
+        Assert.AreEqual("남은 적 5", view.EnemiesText);
+        Assert.AreEqual("웨이브 2/3", view.transform.Find("TopBar/Wave").GetComponent<Text>().text);
         Assert.IsTrue(view.AbandonButton.gameObject.activeSelf);
-        view.UpdateUI(2,3,8,4,1,false);
+        view.UpdateUI(2, 3, 8, 4, 1, false);
         Assert.IsFalse(view.AbandonButton.gameObject.activeSelf);
     }
 }

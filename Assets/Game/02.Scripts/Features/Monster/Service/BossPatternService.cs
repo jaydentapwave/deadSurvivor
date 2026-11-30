@@ -16,23 +16,47 @@ public sealed class BossPatternService
     public bool Tick(Monster boss, float dt)
     {
         var patterns = boss.Data.Boss.patterns;
-        for (int i = 0; i < patterns.Length; i++) boss.PatternClockList[i] -= dt;
+        for (int i = 0; i < patterns.Length; i++)
+        {
+            boss.PatternClockList[i] -= dt;
+        }
+
         if (boss.ActivePattern < 0)
         {
-            if (boss.Phase != MonsterPhase.Approach) return false;
+            if (boss.Phase != MonsterPhase.Approach)
+            {
+                return false;
+            }
+
             int next = System.Array.FindIndex(boss.PatternClockList, t => t <= 0);
-            if (next < 0) return false;
+            if (next < 0)
+            {
+                return false;
+            }
+
             boss.ActivePattern = next;
             boss.PatternWindup = patterns[next].windup;
         }
-        else boss.PatternWindup -= dt;
-        if (boss.PatternWindup > 0) return true;
+        else
+        {
+            boss.PatternWindup -= dt;
+        }
+
+        if (boss.PatternWindup > 0)
+        {
+            return true;
+        }
+
         var pattern = patterns[boss.ActivePattern];
         if (pattern.type == "roar")
         {
             foreach (var monster in _monsters.MonsterList)
             {
-                if (!monster.IsAlive) continue;
+                if (!monster.IsAlive)
+                {
+                    continue;
+                }
+
                 monster.AggroMember = -1;
                 monster.TauntSeconds = 0;
             }

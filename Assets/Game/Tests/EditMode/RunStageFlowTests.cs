@@ -13,13 +13,20 @@ public class RunStageFlowTests
 
     private static void Step(TestRunContext c, int count = 1)
     {
-        for (int i = 0; i < count; i++) c.RunService.Step(c.RunRules.SimStep);
+        for (int i = 0; i < count; i++)
+        {
+            c.RunService.Step(c.RunRules.SimStep);
+        }
     }
 
     private static void CloseFirstWave(TestRunContext c)
     {
         c.SpawnWholeWave(c.Stage.zones[0].waves[0]);
-        foreach (var enemy in c.MonsterModel.MonsterList) enemy.Hp = 0;
+        foreach (var enemy in c.MonsterModel.MonsterList)
+        {
+            enemy.Hp = 0;
+        }
+
         Step(c);
         Assert.IsTrue(c.RunModel.IsWaveGap.CurrentValue);
     }
@@ -35,13 +42,13 @@ public class RunStageFlowTests
     {
         var c = Start();
         CloseFirstWave(c);
-        Step(c,59);
-        Assert.AreEqual(1,c.RunModel.Wave.CurrentValue);
+        Step(c, 59);
+        Assert.AreEqual(1, c.RunModel.Wave.CurrentValue);
         Step(c);
-        Assert.AreEqual(2,c.RunModel.Wave.CurrentValue);
-        Assert.AreEqual(0,c.MonsterModel.SpawnedCount);
+        Assert.AreEqual(2, c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(0, c.MonsterModel.SpawnedCount);
         Step(c);
-        Assert.AreEqual(1,c.MonsterModel.SpawnedCount);
+        Assert.AreEqual(1, c.MonsterModel.SpawnedCount);
     }
 
     [Test]
@@ -51,8 +58,8 @@ public class RunStageFlowTests
         JsonUtility.FromJsonOverwrite("{\"waveGapSeconds\":0.01}", c.RunRules);
         CloseFirstWave(c);
         Step(c);
-        Assert.AreEqual(2,c.RunModel.Wave.CurrentValue);
-        Assert.AreEqual(0,c.MonsterModel.SpawnedCount);
+        Assert.AreEqual(2, c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(0, c.MonsterModel.SpawnedCount);
     }
 
     [TestCase(30)]
@@ -62,28 +69,39 @@ public class RunStageFlowTests
     {
         var c = Start();
         CloseFirstWave(c);
-        for (int i=0; i<2*fps-1; i++) c.RunService.AdvanceFrame(1f/fps);
-        Assert.AreEqual(1,c.RunModel.Wave.CurrentValue);
-        c.RunService.AdvanceFrame(1f/fps);
-        Assert.AreEqual(2,c.RunModel.Wave.CurrentValue);
-        Assert.AreEqual(0,c.MonsterModel.SpawnedCount);
+        for (int i = 0; i < 2 * fps - 1; i++)
+        {
+            c.RunService.AdvanceFrame(1f / fps);
+        }
+
+        Assert.AreEqual(1, c.RunModel.Wave.CurrentValue);
+        c.RunService.AdvanceFrame(1f / fps);
+        Assert.AreEqual(2, c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(0, c.MonsterModel.SpawnedCount);
         c.RunService.AdvanceFrame(c.RunRules.SimStep);
-        Assert.AreEqual(1,c.MonsterModel.SpawnedCount);
-        Assert.AreEqual(62*c.RunRules.SimStep,c.RunModel.TotalBattleSeconds.CurrentValue,1e-5f);
+        Assert.AreEqual(1, c.MonsterModel.SpawnedCount);
+        Assert.AreEqual(62 * c.RunRules.SimStep, c.RunModel.TotalBattleSeconds.CurrentValue, 1e-5f);
     }
 
     [Test]
     public void LongFrameAcrossGapBoundary()
     {
-        var a = Start(); var b = Start();
-        CloseFirstWave(a); CloseFirstWave(b);
-        Step(a,55); Step(b,55);
+        var a = Start();
+        var b = Start();
+        CloseFirstWave(a);
+        CloseFirstWave(b);
+        Step(a, 55);
+        Step(b, 55);
         a.RunService.AdvanceFrame(.5f);
-        for (int i=0;i<30;i++) b.RunService.AdvanceFrame(1f/60);
-        Assert.AreEqual(2,a.RunModel.Wave.CurrentValue);
-        Assert.AreEqual(1,a.MonsterModel.SpawnedCount);
-        Assert.AreEqual(a.MonsterModel.SpawnedCount,b.MonsterModel.SpawnedCount);
-        Assert.AreEqual(a.RunModel.TotalBattleSeconds.CurrentValue,b.RunModel.TotalBattleSeconds.CurrentValue);
+        for (int i = 0; i < 30; i++)
+        {
+            b.RunService.AdvanceFrame(1f / 60);
+        }
+
+        Assert.AreEqual(2, a.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(1, a.MonsterModel.SpawnedCount);
+        Assert.AreEqual(a.MonsterModel.SpawnedCount, b.MonsterModel.SpawnedCount);
+        Assert.AreEqual(a.RunModel.TotalBattleSeconds.CurrentValue, b.RunModel.TotalBattleSeconds.CurrentValue);
     }
 
     [Test]
@@ -94,9 +112,9 @@ public class RunStageFlowTests
         var time = c.RunModel.TotalBattleSeconds.CurrentValue;
         c.RunService.TogglePause();
         c.RunService.AdvanceFrame(30);
-        Assert.AreEqual(time,c.RunModel.TotalBattleSeconds.CurrentValue);
+        Assert.AreEqual(time, c.RunModel.TotalBattleSeconds.CurrentValue);
         c.RunService.TogglePause();
-        Step(c,59);
+        Step(c, 59);
         Assert.IsTrue(c.RunModel.IsWaveGap.CurrentValue);
     }
 
@@ -105,10 +123,14 @@ public class RunStageFlowTests
     {
         var c = Start();
         c.PrepareZoneClearStep();
-        foreach (var m in c.PartyModel.MemberList) m.Hp = 0;
+        foreach (var m in c.PartyModel.MemberList)
+        {
+            m.Hp = 0;
+        }
+
         Step(c);
-        Assert.AreEqual(RunOutcome.Lose,c.RunModel.Outcome.CurrentValue);
-        Assert.AreEqual(0,c.RunModel.ClearedZoneCount.CurrentValue);
+        Assert.AreEqual(RunOutcome.Lose, c.RunModel.Outcome.CurrentValue);
+        Assert.AreEqual(0, c.RunModel.ClearedZoneCount.CurrentValue);
     }
 
     [Test]
@@ -116,9 +138,9 @@ public class RunStageFlowTests
     {
         var c = Start(0);
         c.RunService.AdvanceFrame(80);
-        Assert.AreEqual(RunPhase.Battle,c.RunModel.Phase.CurrentValue);
-        Assert.AreEqual(1,c.RunModel.Wave.CurrentValue);
-        Assert.AreEqual(0,c.RunModel.EnemiesRemaining.CurrentValue);
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(1, c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(0, c.RunModel.EnemiesRemaining.CurrentValue);
     }
 
     [Test]
@@ -126,11 +148,11 @@ public class RunStageFlowTests
     {
         var c = Start();
         ClearZone(c);
-        Assert.AreEqual(RunPhase.Map,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
         c.RunService.OpenPrep();
-        Assert.AreEqual(RunPhase.Prep,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunPhase.Prep, c.RunModel.Phase.CurrentValue);
         c.RunService.ReturnToMap();
-        Assert.AreEqual(RunPhase.Map,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
     }
 
     [Test]
@@ -139,16 +161,21 @@ public class RunStageFlowTests
         var c = Start();
         c.PrepareZoneClearStep();
         var member = c.PartyModel.MemberList[0];
-        c.MonsterModel.AddEnemyShot(new EnemyShot(1,member.Position + Vector2.right*40,Vector2.left,100,10,300,5,"#ffffff"));
+        c.MonsterModel.AddEnemyShot(new EnemyShot(1, member.Position + Vector2.right * 40,
+            Vector2.left, 100, 10, 300, 5, "#ffffff"));
         Step(c);
-        Assert.AreEqual(RunPhase.Map,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
         Assert.IsEmpty(c.MonsterModel.EnemyShotList);
         Assert.IsEmpty(c.CombatModel.ProjectileList);
         Assert.IsEmpty(c.CombatModel.BurstList);
         var hp = c.PartyModel.MemberList.Select(m => m.Hp).ToArray();
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);
-        while (c.TravelModel.IsTraveling) Step(c);
-        CollectionAssert.AreEqual(hp,c.PartyModel.MemberList.Select(m => m.Hp));
+        while (c.TravelModel.IsTraveling)
+        {
+            Step(c);
+        }
+
+        CollectionAssert.AreEqual(hp, c.PartyModel.MemberList.Select(m => m.Hp));
     }
 
     [Test]
@@ -158,15 +185,15 @@ public class RunStageFlowTests
         ClearZone(c);
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);
         Assert.IsTrue(c.TravelModel.IsTraveling);
-        for (int i=0;c.TravelModel.IsTraveling && i<1000;i++)
+        for (int i = 0; c.TravelModel.IsTraveling && i < 1000; i++)
         {
             Step(c);
             Assert.IsEmpty(c.MonsterModel.MonsterList);
         }
         Assert.IsFalse(c.TravelModel.IsTraveling);
-        Assert.AreEqual(1,c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(1, c.RunModel.Wave.CurrentValue);
         Step(c);
-        Assert.AreEqual(1,c.MonsterModel.MonsterList.Count);
+        Assert.AreEqual(1, c.MonsterModel.MonsterList.Count);
     }
 
     [Test]
@@ -176,16 +203,16 @@ public class RunStageFlowTests
         c.PartyModel.MemberList[1].Hp = 0;
         ClearZone(c);
         c.RunService.OpenPrep();
-        Assert.AreEqual(0,c.PartyModel.MemberList[1].Hp);
+        Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
         c.RunService.ReturnToMap();
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);
-        Step(c,200);
-        Assert.AreEqual(0,c.PartyModel.MemberList[1].Hp);
+        Step(c, 200);
+        Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
         c.RunService.TogglePause();
         c.RunService.Abandon();
         c.RunService.ReturnToLobby();
-        c.RunService.StartRun(101,1);
-        Assert.IsTrue(c.PartyModel.MemberList.All(m => m.Hp==m.MaxHp));
+        c.RunService.StartRun(101, 1);
+        Assert.IsTrue(c.PartyModel.MemberList.All(m => m.Hp == m.MaxHp));
     }
 
     [TestCase(true)]
@@ -197,36 +224,47 @@ public class RunStageFlowTests
         c.RunService.ReturnToMap();
         c.RunService.Depart(c.Stage.startZone);
         c.RunService.Abandon();
-        Assert.AreEqual(RunPhase.Battle,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
         if (fromMap)
         {
             ClearZone(c);
             c.RunService.OpenPrep();
             c.RunService.Abandon();
-            Assert.AreEqual(RunPhase.Prep,c.RunModel.Phase.CurrentValue);
+            Assert.AreEqual(RunPhase.Prep, c.RunModel.Phase.CurrentValue);
             c.RunService.ReturnToMap();
         }
-        else c.RunService.TogglePause();
+        else
+        {
+            c.RunService.TogglePause();
+        }
+
         c.RunService.Abandon();
         Assert.IsTrue(c.RunModel.IsAbandoned.CurrentValue);
-        Assert.AreEqual(RunOutcome.Lose,c.RunModel.Outcome.CurrentValue);
-        Assert.AreEqual(RunPhase.Result,c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(RunOutcome.Lose, c.RunModel.Outcome.CurrentValue);
+        Assert.AreEqual(RunPhase.Result, c.RunModel.Phase.CurrentValue);
     }
 
     [Test]
     public void BossZoneClearWins()
     {
         var stage = new StageRepository(new ResourceService()).Get("stage_1_1_trial");
-        var c = new TestRunContext(stage:stage);
-        c.RunService.StartRun(5101,1);
-        for (int i=0;i<stage.zones.Length;i++)
+        var c = new TestRunContext(stage: stage);
+        c.RunService.StartRun(5101, 1);
+        for (int i = 0; i < stage.zones.Length; i++)
         {
             ClearZone(c);
-            if (c.RunModel.Phase.CurrentValue == RunPhase.Result) break;
+            if (c.RunModel.Phase.CurrentValue == RunPhase.Result)
+            {
+                break;
+            }
+
             c.RunService.Depart(c.MapModel.Selected.CurrentValue);
-            for (int t=0;c.TravelModel.IsTraveling && t<1500;t++) Step(c);
+            for (int t = 0; c.TravelModel.IsTraveling && t < 1500; t++)
+            {
+                Step(c);
+            }
         }
-        Assert.AreEqual(RunOutcome.Win,c.RunModel.Outcome.CurrentValue);
-        Assert.AreEqual(stage.zones.Length,c.RunModel.ClearedZoneCount.CurrentValue);
+        Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
+        Assert.AreEqual(stage.zones.Length, c.RunModel.ClearedZoneCount.CurrentValue);
     }
 }

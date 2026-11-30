@@ -594,7 +594,17 @@ public static class MainSceneHudUiMigration
         result.ToLobbyButton.GetComponentInChildren<Text>(true).text = "상점으로";
         var root = Rect("ZoneMapView",prep.transform.parent);
         Stretch(root,Vector2.zero,Vector2.one);
+        var dim = Rect("Dim",root);
+        Stretch(dim,Vector2.zero,Vector2.one);
+        var shade = dim.GetComponent<Image>() ?? dim.gameObject.AddComponent<Image>();
+        shade.color = new Color(.04f,.06f,.10f,.70f);
+        shade.raycastTarget = true;
+        var bleed = dim.GetComponent<UI_SafeAreaBleed>() ?? dim.gameObject.AddComponent<UI_SafeAreaBleed>();
+        var settings = new SerializedObject(bleed);
+        foreach (var edge in new[]{"top","bottom","left","right"}) settings.FindProperty(edge).boolValue = true;
+        settings.ApplyModifiedPropertiesWithoutUndo();
         Band(root,"U1_panel_menu",true,true,false);
+        dim.SetAsFirstSibling();
         var view = root.GetComponent<UI_ZoneMapView>() ?? root.gameObject.AddComponent<UI_ZoneMapView>();
         var title = StageLabel("Title",root,"구역 선택",18);
         Place(title.rectTransform,new Vector2(.5f,1),new Vector2(0,-25),new Vector2(200,32));
