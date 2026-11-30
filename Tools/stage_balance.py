@@ -116,6 +116,29 @@ def data(doc=None):
 
 def route(ids, seeds, scale):
     steps = [dict(id="G1", name="판정용 임시 저장 확인", wait='PlayableProbe.Screen == "Lobby" && PlayableProbe.IsTempSave')]
+    # 봇은 Update에서 명령을 내린다. 배속만 올리면 한 입력 사이에 여러 전투 걸음이
+    # 진행된다. Unity의 캡처 시계로 입력마다 같은 게임 시간을 주고 Play 종료 시 복원한다.
+    step = read(DATA / "Run/run_rules.json")["simStep"]
+    hz = round(1 / step)
+    setup = f"""
+var oldRate = UnityEngine.Application.targetFrameRate;
+var oldDelta = UnityEngine.Time.captureDeltaTime;
+var oldInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;
+System.Action<UnityEditor.PlayModeStateChange> restore = null;
+restore = state => {{
+    if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+    UnityEngine.Application.targetFrameRate = oldRate;
+    UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = oldInterval;
+    UnityEngine.Time.captureDeltaTime = oldDelta;
+    UnityEditor.EditorApplication.playModeStateChanged -= restore;
+}};
+UnityEditor.EditorApplication.playModeStateChanged += restore;
+UnityEngine.Application.targetFrameRate = {max(1, round(hz * scale))};
+UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = {max(1, round(scale))};
+UnityEngine.Time.captureDeltaTime = {step:.10f}f / {scale:.8f}f;
+""".strip()
+    steps.append(dict(id="Clock", name="한 입력 프레임에 전투 한 걸음", **{
+        "do": setup, "wait": f"UnityEngine.Mathf.Abs(UnityEngine.Time.deltaTime - {step:.10f}f) < 0.0001f"}))
     for sid in ids:
         for seed in seeds:
             prefix = f"{sid}_{seed}"
@@ -227,7 +250,7 @@ def main(argv):
     build = commands.add_parser("route")
     build.add_argument("--stages", nargs="+", choices=stage_ids(), default=stage_ids())
     build.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
-    build.add_argument("--time-scale", type=float, default=1)
+    build.add_argument("--time-scale", type=float, default=8)
     build.add_argument("--output", type=Path, default=ROUTE)
     args = parser.parse_args(["self-test"] if argv == ["--self-test"] else argv)
     if args.command == "data":

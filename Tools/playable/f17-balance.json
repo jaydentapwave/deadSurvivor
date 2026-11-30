@@ -5,12 +5,18 @@
     1920,
     1080
   ],
-  "time_scale": 1,
+  "time_scale": 8,
   "steps": [
     {
       "id": "G1",
       "name": "판정용 임시 저장 확인",
       "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "Clock",
+      "name": "한 입력 프레임에 전투 한 걸음",
+      "do": "var oldRate = UnityEngine.Application.targetFrameRate;\nvar oldDelta = UnityEngine.Time.captureDeltaTime;\nvar oldInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;\nSystem.Action<UnityEditor.PlayModeStateChange> restore = null;\nrestore = state => {\n    if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;\n    UnityEngine.Application.targetFrameRate = oldRate;\n    UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = oldInterval;\n    UnityEngine.Time.captureDeltaTime = oldDelta;\n    UnityEditor.EditorApplication.playModeStateChanged -= restore;\n};\nUnityEditor.EditorApplication.playModeStateChanged += restore;\nUnityEngine.Application.targetFrameRate = 240;\nUnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 8;\nUnityEngine.Time.captureDeltaTime = 0.0333333333f / 8.00000000f;",
+      "wait": "UnityEngine.Mathf.Abs(UnityEngine.Time.deltaTime - 0.0333333333f) < 0.0001f"
     },
     {
       "id": "stage_1_1_101_load",
