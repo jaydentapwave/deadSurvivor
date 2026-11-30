@@ -1078,6 +1078,13 @@ public static partial class PlayableProbe
     private static HashSet<DamageNumberEntry> _beforeNumbers;
     private static DamageNumberEntry _number;
     private static MonsterData _primaryData;
+    public static void ArmFreezeOnSkillTargets(int i, int k)
+    {
+        var capture = new GameObject("Capture skill targets").AddComponent<PlayableSkillFreeze>();
+        capture.When = () => IsSkillButtonVisible(i, k) && IsSkillReady(i, k) &&
+            SkillPrimaryTargetId(i, k) >= 0 && TauntCandidates(i, k).Any();
+    }
+
     public static void ArmSkillCapture(int i, int k)
     {
         _member = i; _slot = k;
@@ -1087,7 +1094,7 @@ public static partial class PlayableProbe
         _beforeHit = SkillSlot(i, k).SkillHitCount;
         _beforeNumbers = new HashSet<DamageNumberEntry>(Resolve<DamageNumberViewRegistry>().EntryList);
         _number = null;
-        new GameObject("Capture skill impact").AddComponent<PlayableSkillFreeze>();
+        new GameObject("Capture skill impact").AddComponent<PlayableSkillFreeze>().When = () => SkillImpactOccurred;
     }
     internal static bool SkillImpactOccurred => SkillSlot(_member, _slot).SkillHitCount > _beforeHit;
     public static bool IsSkillCaptureReady
@@ -1288,9 +1295,11 @@ public sealed class PlayableCommandFreeze : MonoBehaviour
 [DefaultExecutionOrder(32000)]
 public sealed class PlayableSkillFreeze : MonoBehaviour
 {
+    public Func<bool> When { private get; set; }
+
     private void LateUpdate()
     {
-        if (!PlayableProbe.SkillImpactOccurred) return;
+        if (!When()) return;
         PlayableProbe.FreezeTime();
         Destroy(gameObject);
     }

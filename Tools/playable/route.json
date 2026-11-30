@@ -80,14 +80,14 @@
     {
       "id": "G3-skill-ready",
       "name": "장검 근접 표적과 바깥 도발 대상 확보",
-      "do": "PlayableProbe.TapMemberCard(0);",
-      "wait": "PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillReady(0, 0) && PlayableProbe.SkillPrimaryTargetId(0, 0) >= 0 && PlayableProbe.TauntCandidateCount(0) > 0",
+      "do": "PlayableProbe.TapMemberCard(0); PlayableProbe.ArmFreezeOnSkillTargets(0, 0);",
+      "wait": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillReady(0, 0) && PlayableProbe.SkillPrimaryTargetId(0, 0) >= 0 && PlayableProbe.TauntCandidateCount(0) > 0",
       "timeout": 30
     },
     {
       "id": "G3-skill-use",
       "name": "도발 일격 명중",
-      "do": "PlayableProbe.ArmSkillCapture(0, 0); PlayableProbe.TapSkillButton(0, 0);",
+      "do": "PlayableProbe.ArmSkillCapture(0, 0); PlayableProbe.TapSkillButton(0, 0); PlayableProbe.ReleaseTime();",
       "wait": "PlayableProbe.IsSkillCaptureReady",
       "timeout": 5,
       "expect": "UnityEngine.Time.timeScale == 0f && PlayableProbe.SkillFireCount(0, 0) == 1 && PlayableProbe.SkillCooldown(0, 0) > 0 && !PlayableProbe.IsSkillReady(0, 0) && PlayableProbe.PrimaryHitConfirmed && PlayableProbe.TauntProofCount > 0"
