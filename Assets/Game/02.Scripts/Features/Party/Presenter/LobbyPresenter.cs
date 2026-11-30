@@ -67,6 +67,9 @@ public class LobbyPresenter : IInitializable, IDisposable
     }
 
     public void Dispose() => _disposables.Dispose();
+#if UNITY_EDITOR
+    public void RefreshForCheat() => Render();
+#endif
 
     public void OnToMapClicked() =>
         _runService.OpenStageMap();

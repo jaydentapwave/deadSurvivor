@@ -149,6 +149,9 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         // 진입점(판정 진입점이 꺼낼 수 있게 자기 형으로도 등록)
         builder.RegisterEntryPoint<ScreenPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<LobbyPresenter>(Lifetime.Scoped).AsSelf();
+#if UNITY_EDITOR
+        builder.RegisterEntryPoint<TestCheatPresenter>(Lifetime.Scoped);
+#endif
         builder.RegisterEntryPoint<BattlePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleHudPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<PrepPresenter>(Lifetime.Scoped).AsSelf();
