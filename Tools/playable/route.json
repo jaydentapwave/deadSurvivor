@@ -34,7 +34,7 @@
     {
       "id": "G2",
       "name": "구역 1 출발",
-      "do": "PlayableProbe.PressDepart();",
+      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressDepart();",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/4\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3",
       "capture": "all"
     },
@@ -73,14 +73,13 @@
     {
       "id": "G3-cmd-chase",
       "name": "공격 거리까지 접근",
-      "do": "PlayableProbe.ReleaseTime();",
+      "do": "PlayableProbe.ArmFreezeOnSkillTargets(0, 0); PlayableProbe.ReleaseTime();",
       "wait": "PlayableProbe.IsMemberEngaged(0) || PlayableProbe.CommandEndReason(0) == \"TargetGone\"",
       "timeout": 10
     },
     {
       "id": "G3-skill-ready",
       "name": "장검 근접 표적과 바깥 도발 대상 확보",
-      "do": "PlayableProbe.TapMemberCard(0); PlayableProbe.ArmFreezeOnSkillTargets(0, 0);",
       "wait": "UnityEngine.Time.timeScale == 0f && PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillReady(0, 0) && PlayableProbe.SkillPrimaryTargetId(0, 0) >= 0 && PlayableProbe.TauntCandidateCount(0) > 0",
       "timeout": 30
     },

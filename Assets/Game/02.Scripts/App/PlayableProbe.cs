@@ -943,7 +943,10 @@ public static partial class PlayableProbe
     {
         Canvas.ForceUpdateCanvases();
         foreach (var panel in Object.FindObjectsByType<UI_SafeAreaPanel>(FindObjectsSortMode.None))
+        {
             panel.Apply();
+        }
+
         Canvas.ForceUpdateCanvases();
     }
 
@@ -961,25 +964,52 @@ public static partial class PlayableProbe
     private static IEnumerable<RectTransform> ActiveControls(Transform root)
     {
         foreach (var button in root.GetComponentsInChildren<UnityEngine.UI.Button>())
-            if (button.isActiveAndEnabled) yield return (RectTransform)button.transform;
+        {
+            if (button.isActiveAndEnabled)
+            {
+                yield return (RectTransform)button.transform;
+            }
+        }
+
         foreach (var label in root.GetComponentsInChildren<UnityEngine.UI.Text>())
+        {
             if (label.isActiveAndEnabled && !string.IsNullOrEmpty(label.text) &&
-                label.GetComponentInParent<UnityEngine.UI.Button>() == null)
+                        label.GetComponentInParent<UnityEngine.UI.Button>() == null)
+            {
                 yield return label.rectTransform;
+            }
+        }
     }
 
     private static IEnumerable<RectTransform> HudElements()
     {
-        foreach (var control in ActiveControls(Hud.transform.Find("TopBar"))) yield return control;
-        if (IsPauseAbandonVisible) yield return (RectTransform)Hud.AbandonButton.transform;
+        foreach (var control in ActiveControls(Hud.transform.Find("TopBar")))
+        {
+            yield return control;
+        }
+
+        if (IsPauseAbandonVisible)
+        {
+            yield return (RectTransform)Hud.AbandonButton.transform;
+        }
+
         foreach (var card in Hud.MemberStatusViews)
-            if (card.gameObject.activeInHierarchy) yield return (RectTransform)card.transform;
+        {
+            if (card.gameObject.activeInHierarchy)
+            {
+                yield return (RectTransform)card.transform;
+            }
+        }
     }
 
     private static bool InsideSafeArea(IEnumerable<RectTransform> controls)
     {
         var elements = controls.Distinct().ToArray();
-        if (elements.Length == 0) return false;
+        if (elements.Length == 0)
+        {
+            return false;
+        }
+
         var safe = elements[0].GetComponentInParent<UI_SafeAreaPanel>().AppliedSafeArea;
         var rects = elements.Select(ScreenRect).ToArray();
         return rects.Length > 0 && rects.All(r => r.width > 0 && r.height > 0 &&
@@ -1023,12 +1053,19 @@ public static partial class PlayableProbe
         var bounds = Resolve<CommandService>().FloorBounds;
         float scale = UnitScale;
         if (_previousPositions == null || _previousPositions.Length != party.Count)
+        {
             _previousPositions = party.Select(m => m.Position).ToArray();
+        }
+
         var angle = BattleSeconds * Mathf.PI * .5f;
         for (int i = 0; i < party.Count; i++)
         {
             var member = party[i];
-            if (!member.IsAlive) continue;
+            if (!member.IsAlive)
+            {
+                continue;
+            }
+
             CircleMovedMeters += Vector2.Distance(_previousPositions[i], member.Position) * scale;
             _previousPositions[i] = member.Position;
             var from = input.MemberCapsule(i).Center;
@@ -1037,10 +1074,18 @@ public static partial class PlayableProbe
                 float direction = angle + turn * Mathf.PI * .25f;
                 var floor = member.Position + new Vector2(Mathf.Sin(direction), Mathf.Cos(direction)) * (1.5f / scale);
                 var to = input.GroundScreenPoint(CommandPickMath.ClampToZone(floor, bounds));
-                if (input.Resolve(i, from, to, false, out _, out _) != CommandPreview.Move) continue;
+                if (input.Resolve(i, from, to, false, out _, out _) != CommandPreview.Move)
+                {
+                    continue;
+                }
+
                 var accepted = commands.MoveOrderCount;
                 DragCommand(from, to);
-                if (commands.MoveOrderCount > accepted && commands.LastMoveOwner == i) CircleMoveAcceptedCount++;
+                if (commands.MoveOrderCount > accepted && commands.LastMoveOwner == i)
+                {
+                    CircleMoveAcceptedCount++;
+                }
+
                 break;
             }
         }

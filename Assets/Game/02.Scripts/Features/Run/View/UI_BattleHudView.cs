@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 전투 화면(V2) 표시줄: 상단(웨이브·처치·위협·남은 시간·버닝 타임·배속·일시정지), 하단 캐릭터별 칸
+// 전투 화면 상단의 웨이브·처치·남은 적·재생 조작과 하단 대원 카드.
 public class UI_BattleHudView : MonoBehaviour
 {
     [SerializeField] private RectTransform bottomPanel;

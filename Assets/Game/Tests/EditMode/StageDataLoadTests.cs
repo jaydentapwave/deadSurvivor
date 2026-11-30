@@ -15,6 +15,34 @@ public class StageDataLoadTests
     }
 
     [Test]
+    public void TrialCanWinAfterVisitingItsDeadEnd()
+    {
+        var stage = new StageRepository(new ResourceService()).Get("stage_1_1_trial");
+        var c = new TestRunContext(stage: stage);
+        c.RunService.StartRun(5101, 1);
+        var visited = new System.Collections.Generic.List<string>();
+        while (visited.Count < stage.zones.Length)
+        {
+            visited.Add(c.TravelModel.CurrentZone.CurrentValue.kind);
+            c.PrepareZoneClearStep();
+            c.RunService.Step(c.RunRules.SimStep);
+            if (c.RunModel.Phase.CurrentValue == RunPhase.Result)
+            {
+                break;
+            }
+            c.RunService.Depart(c.MapModel.Selected.CurrentValue);
+            for (int step = 0; c.TravelModel.IsTraveling && step < 1500; step++)
+            {
+                c.RunService.Step(c.RunRules.SimStep);
+            }
+            Assert.IsFalse(c.TravelModel.IsTraveling);
+        }
+        Assert.Contains("deadend", visited);
+        Assert.AreEqual("boss", visited.Last());
+        Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
+    }
+
+    [Test]
     public void AlternativeThreeZoneStageCanTravelToItsDeadEnd()
     {
         var stage = JsonUtility.FromJson<StageData>(@"{""startZone"":""fork"",""partySpots"":[{""x"":1,""z"":0}],

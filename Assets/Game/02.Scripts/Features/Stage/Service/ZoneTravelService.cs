@@ -34,13 +34,20 @@ public sealed class ZoneTravelService
         var zone = Array.Find(_stage.zones, z => z.id == _stage.startZone);
         SetAnchor(zone.Anchor);
         for (int i = 0; i < _party.MemberList.Count; i++)
+        {
             _party.MemberList[i].Position = Spot(zone, i);
+        }
+
         Enter(zone);
     }
 
     public bool TryBeginTravel(string zoneId)
     {
-        if (_run.Phase.CurrentValue != RunPhase.Battle || _travel.IsTraveling) return false;
+        if (_run.Phase.CurrentValue != RunPhase.Battle || _travel.IsTraveling)
+        {
+            return false;
+        }
+
         var from = _travel.CurrentZone.CurrentValue;
         if (_map.State(zoneId) != ZoneState.Open || from.id == zoneId)
         {
@@ -51,7 +58,11 @@ public sealed class ZoneTravelService
         if (!ZoneLinkMath.IsAdjacent(from, to))
         {
             SetAnchor(to.Anchor);
-            for (int i = 0; i < _party.MemberList.Count; i++) _party.MemberList[i].Position = Spot(to, i);
+            for (int i = 0; i < _party.MemberList.Count; i++)
+            {
+                _party.MemberList[i].Position = Spot(to, i);
+            }
+
             Enter(to);
             return true;
         }
@@ -63,21 +74,39 @@ public sealed class ZoneTravelService
     public void Step(float dt)
     {
         var target = _travel.Target.CurrentValue;
-        if (target == null) return;
+        if (target == null)
+        {
+            return;
+        }
+
         float distance = _rules.ZoneTravelSpeed * dt;
         SetAnchor(Mathf.MoveTowards(_travel.AnchorX.CurrentValue, target.Anchor, distance));
         bool arrived = _travel.AnchorX.CurrentValue == target.Anchor;
         for (int i = 0; i < _party.MemberList.Count; i++)
         {
             var member = _party.MemberList[i];
-            if (!member.IsAlive) continue;
+            if (!member.IsAlive)
+            {
+                continue;
+            }
+
             var spot = Spot(target, i);
             member.Position = Vector2.MoveTowards(member.Position, spot, distance / _rules.UnitScale);
             arrived &= member.Position.Equals(spot);
         }
-        if (!arrived) return;
+        if (!arrived)
+        {
+            return;
+        }
+
         for (int i = 0; i < _party.MemberList.Count; i++)
-            if (!_party.MemberList[i].IsAlive) _party.MemberList[i].Position = Spot(target, i);
+        {
+            if (!_party.MemberList[i].IsAlive)
+            {
+                _party.MemberList[i].Position = Spot(target, i);
+            }
+        }
+
         Enter(target);
     }
 

@@ -259,17 +259,12 @@ public static class MainSceneBuilder
         var left = new Vector2(0f, 0.5f);
         var center = new Vector2(0.5f, 0.5f);
         var right = new Vector2(1f, 0.5f);
-        var waveText = CreateText("Wave", topBar, "웨이브 1/10", 10, TextAnchor.MiddleLeft, Color.white, FontStyle.Normal,
+        var waveText = CreateText("Wave", topBar, "웨이브", 10, TextAnchor.MiddleLeft, Color.white, FontStyle.Normal,
             left, new Vector2(6f, 0f), new Vector2(72f, 20f));
         var killsText = CreateText("Kills", topBar, "처치 0", 10, TextAnchor.MiddleLeft, Color.white, FontStyle.Normal,
             left, new Vector2(80f, 0f), new Vector2(62f, 20f));
-        var threatText = CreateText("Threat", topBar, "위협 0", 10, TextAnchor.MiddleLeft, Color.white, FontStyle.Normal,
-            left, new Vector2(144f, 0f), new Vector2(62f, 20f));
-        var remainingText = CreateText("Remaining", topBar, "0:30", 13, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold,
+        var remainingText = CreateText("Remaining", topBar, "남은 적", 13, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold,
             center, Vector2.zero, new Vector2(52f, 20f));
-        var burningText = CreateText("Burning", topBar, "버닝 타임!", 10, TextAnchor.MiddleLeft, new Color(1f, 0.55f, 0.15f, 1f),
-            FontStyle.Bold, center, new Vector2(30f, 0f), new Vector2(72f, 20f));
-        burningText.rectTransform.pivot = new Vector2(0f, 0.5f);
         var speedButton = CreateButton("SpeedButton", topBar, "×1", 10, right, new Vector2(-62f, 0f), new Vector2(36f, 18f));
         var pauseButton = CreateButton("PauseButton", topBar, "일시정지", 9, right, new Vector2(-6f, 0f), new Vector2(52f, 18f));
 
@@ -356,7 +351,7 @@ public static class MainSceneBuilder
             new Vector2(280f, 210f));
         box.gameObject.AddComponent<Image>().color = PanelColor;
         var top = new Vector2(0.5f, 1f);
-        var title = CreateText("Title", box, "웨이브 1 완료", 16, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold,
+        var title = CreateText("Title", box, "정비", 16, TextAnchor.MiddleCenter, Color.white, FontStyle.Bold,
             top, new Vector2(0f, -10f), new Vector2(260f, 24f));
         var memberTexts = new Text[MemberCount];
         for (var i = 0; i < MemberCount; i++)
@@ -365,12 +360,12 @@ public static class MainSceneBuilder
                 top, new Vector2(0f, -44f - i * 20f), new Vector2(240f, 18f));
         }
 
-        var nextWaveButton = CreateButton("NextWaveButton", box, "다음 웨이브", 13, new Vector2(0.5f, 0f), new Vector2(0f, 12f),
+        var backToMapButton = CreateButton("BackToMapButton", box, "맵으로", 13, new Vector2(0.5f, 0f), new Vector2(0f, 12f),
             new Vector2(150f, 30f));
         var view = root.gameObject.AddComponent<UI_PrepView>();
         SetReference(view, "titleText", title);
         SetReferenceArray(view, "memberTexts", memberTexts);
-        SetReference(view, "backToMapButton", nextWaveButton);
+        SetReference(view, "backToMapButton", backToMapButton);
     }
 
     private static void CreateResultView(Transform parent)

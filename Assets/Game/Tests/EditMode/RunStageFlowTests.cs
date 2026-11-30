@@ -1,6 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public class RunStageFlowTests
 {
@@ -144,6 +145,39 @@ public class RunStageFlowTests
     }
 
     [Test]
+    public void IncorrectPhaseCallsWarnAndPreserveRun()
+    {
+        var c = Start();
+        LogAssert.Expect(LogType.Warning, "[RunService] StartRun in Battle");
+        c.RunService.StartRun(202, 1);
+        LogAssert.Expect(LogType.Warning, "[RunService] Expected Map, currently Battle");
+        c.RunService.Depart(c.Stage.startZone);
+        LogAssert.Expect(LogType.Warning, "[RunService] Expected Map, currently Battle");
+        c.RunService.OpenPrep();
+        LogAssert.Expect(LogType.Warning, "[RunService] Expected Prep, currently Battle");
+        c.RunService.ReturnToMap();
+        LogAssert.Expect(LogType.Warning, "[RunService] ReturnToLobby in Battle");
+        c.RunService.ReturnToLobby();
+        LogAssert.Expect(LogType.Warning, "[RunService] Abandon requires map or paused battle");
+        c.RunService.Abandon();
+        Assert.AreEqual(101, c.RunModel.RunSeed.CurrentValue);
+        Assert.AreEqual(1, c.RunModel.RunCount.CurrentValue);
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+        Assert.AreEqual(1, c.RunModel.Wave.CurrentValue);
+
+        ClearZone(c);
+        LogAssert.Expect(LogType.Warning, $"[RunService] Zone unavailable: {c.Stage.startZone}");
+        c.RunService.Depart(c.Stage.startZone);
+        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
+        c.RunService.Abandon();
+        LogAssert.Expect(LogType.Warning, "[RunService] Abandon requires map or paused battle");
+        c.RunService.Abandon();
+        Assert.AreEqual(RunPhase.Result, c.RunModel.Phase.CurrentValue);
+        c.RunService.ReturnToLobby();
+        Assert.AreEqual(RunPhase.Lobby, c.RunModel.Phase.CurrentValue);
+    }
+
+    [Test]
     public void LastWaveOpensMap()
     {
         var c = Start();
@@ -204,6 +238,9 @@ public class RunStageFlowTests
         ClearZone(c);
         c.RunService.OpenPrep();
         Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
+        var item = c.BagModel.GetBag(1)[0];
+        Assert.IsFalse(c.BagService.Unequip(item.Uid, out var reason));
+        Assert.AreEqual(BagFailReason.Locked, reason);
         c.RunService.ReturnToMap();
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);
         Step(c, 200);
@@ -248,23 +285,14 @@ public class RunStageFlowTests
     public void BossZoneClearWins()
     {
         var stage = new StageRepository(new ResourceService()).Get("stage_1_1_trial");
+        stage.startZone = stage.zones.Single(zone => zone.kind == "boss").id;
         var c = new TestRunContext(stage: stage);
         c.RunService.StartRun(5101, 1);
-        for (int i = 0; i < stage.zones.Length; i++)
-        {
-            ClearZone(c);
-            if (c.RunModel.Phase.CurrentValue == RunPhase.Result)
-            {
-                break;
-            }
-
-            c.RunService.Depart(c.MapModel.Selected.CurrentValue);
-            for (int t = 0; c.TravelModel.IsTraveling && t < 1500; t++)
-            {
-                Step(c);
-            }
-        }
+        c.PrepareZoneClearStep();
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+        Step(c);
+        Assert.AreEqual(RunPhase.Result, c.RunModel.Phase.CurrentValue);
         Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
-        Assert.AreEqual(stage.zones.Length, c.RunModel.ClearedZoneCount.CurrentValue);
+        Assert.AreEqual(1, c.RunModel.ClearedZoneCount.CurrentValue);
     }
 }

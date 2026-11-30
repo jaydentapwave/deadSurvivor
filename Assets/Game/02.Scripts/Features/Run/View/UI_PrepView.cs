@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 정비 화면(V3): "웨이브 n 완료", 캐릭터 4명 자리(이름·HP), 다음 웨이브 버튼
+// 맵에서 연 정비 화면의 대원별 HP·배낭과 복귀 버튼.
 public class UI_PrepView : MonoBehaviour
 {
     [SerializeField] private RectTransform[] memberHpFills;

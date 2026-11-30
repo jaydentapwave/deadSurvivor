@@ -114,7 +114,11 @@ public class RunService
         _battleSeconds += stepSeconds;
         _runModel.SetTotalBattleSeconds((float)_battleSeconds);
         bool traveling = _zones.IsTraveling;
-        if (_waveOpen && !traveling) _monsterService.TickSpawn(stepSeconds);
+        if (_waveOpen && !traveling)
+        {
+            _monsterService.TickSpawn(stepSeconds);
+        }
+
         _command.Step(stepSeconds);
         _travel.Step(stepSeconds);
         StepCombat(stepSeconds);
@@ -133,7 +137,10 @@ public class RunService
         if (_waveOpen)
         {
             _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
-            if (_monsterService.WaveCleared) FinishWave();
+            if (_monsterService.WaveCleared)
+            {
+                FinishWave();
+            }
         }
         else if (_gapSteps > 0 && --_gapSteps == 0)
         {
@@ -150,19 +157,30 @@ public class RunService
 
     public void OpenPrep()
     {
-        if (InPhase(RunPhase.Map)) _runModel.SetPhase(RunPhase.Prep);
+        if (InPhase(RunPhase.Map))
+        {
+            _runModel.SetPhase(RunPhase.Prep);
+        }
     }
 
     public void ReturnToMap()
     {
-        if (!InPhase(RunPhase.Prep)) return;
+        if (!InPhase(RunPhase.Prep))
+        {
+            return;
+        }
+
         _map.SelectDefault();
         _runModel.SetPhase(RunPhase.Map);
     }
 
     public void Depart(string zoneId)
     {
-        if (!InPhase(RunPhase.Map)) return;
+        if (!InPhase(RunPhase.Map))
+        {
+            return;
+        }
+
         if (!_map.CanDepart(zoneId))
         {
             GameLogger.LogWarning($"[RunService] Zone unavailable: {zoneId}");
@@ -172,7 +190,10 @@ public class RunService
         _runModel.SetWaveCount(0);
         _runModel.SetPhase(RunPhase.Battle);
         _travel.TryBeginTravel(zoneId);
-        if (!_zones.IsTraveling) BeginWave(1);
+        if (!_zones.IsTraveling)
+        {
+            BeginWave(1);
+        }
     }
 
     public void Abandon()
@@ -189,7 +210,11 @@ public class RunService
 
     private bool InPhase(RunPhase phase)
     {
-        if (_runModel.Phase.CurrentValue == phase) return true;
+        if (_runModel.Phase.CurrentValue == phase)
+        {
+            return true;
+        }
+
         GameLogger.LogWarning($"[RunService] Expected {phase}, currently {_runModel.Phase.CurrentValue}");
         return false;
     }
@@ -267,7 +292,10 @@ public class RunService
         }
         _map.MarkCleared(Zone);
         _runModel.SetClearedZoneCount(_runModel.ClearedZoneCount.CurrentValue + 1);
-        if (Zone.kind == "boss") EndRun(RunOutcome.Win);
+        if (Zone.kind == "boss")
+        {
+            EndRun(RunOutcome.Win);
+        }
         else
         {
             ClearBattle();

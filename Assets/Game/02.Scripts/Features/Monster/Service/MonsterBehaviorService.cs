@@ -57,7 +57,11 @@ public class MonsterBehaviorService
                 monster.AggroMember = -1;
                 monster.TauntSeconds = 0;
             }
-            if (monster.Data.Boss != null && _patterns.Tick(monster, deltaSeconds)) continue;
+            if (monster.Data.Boss != null && _patterns.Tick(monster, deltaSeconds))
+            {
+                continue;
+            }
+
             var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {

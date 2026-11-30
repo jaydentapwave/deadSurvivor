@@ -40,7 +40,9 @@ public class MonsterSpawnService
         {
             int count = Mathf.RoundToInt(enemy.count * enemyCountScale);
             for (int i = 0; i < count; i++)
+            {
                 _entries.Enqueue((enemy, SideEntryMath.Side(enemy.side, i)));
+            }
         }
         _stepsUntilEntry = 0;
         _monsterModel.SpawnedCount = 0;
@@ -49,7 +51,11 @@ public class MonsterSpawnService
 
     public void Tick(float dt)
     {
-        if (_entries.Count == 0 || --_stepsUntilEntry > 0) return;
+        if (_entries.Count == 0 || --_stepsUntilEntry > 0)
+        {
+            return;
+        }
+
         var entry = _entries.Dequeue();
         SpawnNow(_monsterRepository.Get(entry.enemy.monster), entry.side, entry.enemy.hpScale, entry.enemy.damageScale);
         _stepsUntilEntry = _entrySteps;

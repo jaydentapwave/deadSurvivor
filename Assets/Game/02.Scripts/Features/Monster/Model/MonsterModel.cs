@@ -90,8 +90,6 @@ public class Monster
     public float PhaseClock { get; set; }
     public Vector2 DashDirection { get; set; }
     public Vector2 FlockDirection { get; set; }
-    // 재배치 조건(화면 밖·뒤쪽)을 이어서 만족한 시간
-    public float OutsideSeconds { get; set; }
     public IReadOnlyList<PartyMember> DashHitMemberList => _dashHitMemberList;
     public bool IsAlive => Hp > 0f;
 
