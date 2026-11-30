@@ -12,6 +12,10 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var target = KeepOnly(context, 0);
+        var zone = context.Stage.zones[0];
+        zone.x = context.Stage.xMin;
+        zone.length = context.Stage.xMax - zone.x;
+        context.TravelModel.Enter(zone);
         var limit = context.Lane.xMax;
         var start = new Vector2(limit - 1f, 0f);
         target.Position = start - new Vector2(40, -30);
@@ -26,6 +30,31 @@ public class MonsterBehaviorTests
         Assert.AreEqual(beforeSlide.x, monster.Position.x, .001f);
         Assert.Less(monster.Position.y, beforeSlide.y);
         Assert.AreEqual(limit, monster.Position.x, .001f);
+    }
+
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void ProjectileStopsAndFiresAtCurrentZoneEdge(int side)
+    {
+        var context = new TestRunContext();
+        var target = KeepOnly(context, 0);
+        context.TravelModel.Enter(context.Stage.zones[2]);
+        var bounds = context.Command.FloorBounds;
+        float edge = side < 0 ? bounds.xMin : bounds.xMax;
+        var start = new Vector2(edge - side, bounds.center.y);
+        target.Position = start - new Vector2(40 * side, 30);
+        var monster = context.CreateMonster(1, "mushroom", start);
+        context.MonsterModel.Add(monster);
+
+        context.MonsterBehaviorService.Tick(1f);
+        var stopped = monster.Position;
+        Assert.AreEqual(edge, stopped.x, Tolerance);
+        Assert.AreEqual(start.y + .75f, stopped.y, Tolerance);
+        StepBehavior(context, monster.Data.Projectile.Interval + context.RunRules.SimStep);
+
+        Assert.AreEqual(stopped, monster.Position);
+        Assert.AreEqual(2, context.MonsterModel.EnemyShotList.Count);
+        Assert.AreEqual(stopped, context.MonsterModel.EnemyShotList[1].Position);
     }
 
     [Test]
@@ -151,7 +180,8 @@ public class MonsterBehaviorTests
         {
             var context = new TestRunContext();
             var bruno = KeepOnly(context, 0);
-            bruno.Position = context.Lane.center;
+            context.Travel.ResetForStage();
+            bruno.Position = context.Travel.FloorBounds.center;
             bruno.Hp = 1e6f;
             var monster = context.CreateMonster(1, "mushroom", bruno.Position + Vector2.left * start);
             context.MonsterModel.Add(monster);
@@ -169,6 +199,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        context.Travel.ResetForStage();
         var monster = context.CreateMonster(1, "mushroom", bruno.Position + Vector2.left * 200f);
         context.MonsterModel.Add(monster);
         var shotTimeList = new List<float>();

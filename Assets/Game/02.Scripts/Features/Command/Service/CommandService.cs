@@ -7,7 +7,7 @@ public sealed class CommandService
     private readonly MonsterModel _monsters;
     private readonly ZoneTravelModel _travel;
     private readonly RunModel _run;
-    private readonly StageData _stage;
+    private readonly ZoneTravelService _zoneTravel;
     private readonly CommandRulesData _rules;
     private readonly float _scale;
     private readonly CombatModel _combat;
@@ -16,21 +16,13 @@ public sealed class CommandService
     private ZoneData _travelTarget;
 
     public CommandService(CommandModel commands, PartyModel party, MonsterModel monsters, ZoneTravelModel travel,
-        RunModel run, StageData stage, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules)
+        RunModel run, ZoneTravelService zoneTravel, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules)
     {
         _commands = commands; _party = party; _monsters = monsters; _travel = travel; _run = run;
-        _stage = stage; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
+        _zoneTravel = zoneTravel; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
     }
 
-    public Rect FloorBounds
-    {
-        get
-        {
-            var zone = _travel.CurrentZone.CurrentValue;
-            return Rect.MinMaxRect(zone.x / _scale, _stage.laneZMin / _scale,
-                (zone.x + zone.length) / _scale, _stage.laneZMax / _scale);
-        }
-    }
+    public Rect FloorBounds => _zoneTravel.FloorBounds;
 
     public bool CanDraw => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
     public void Select(int member)

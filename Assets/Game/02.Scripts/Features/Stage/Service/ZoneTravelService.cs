@@ -23,6 +23,16 @@ public sealed class ZoneTravelService
         _events = events;
     }
 
+    public Rect FloorBounds
+    {
+        get
+        {
+            var zone = _travel.CurrentZone.CurrentValue;
+            return Rect.MinMaxRect(zone.x / _rules.UnitScale, _stage.laneZMin / _rules.UnitScale,
+                (zone.x + zone.length) / _rules.UnitScale, _stage.laneZMax / _rules.UnitScale);
+        }
+    }
+
     public Vector2 Spot(ZoneData zone, int i)
     {
         var spot = _stage.partySpots[i];

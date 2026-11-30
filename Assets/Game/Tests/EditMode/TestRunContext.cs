@@ -74,7 +74,7 @@ internal class TestRunContext
         MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyModel, new IMonsterBehavior[]
         {
             new ContactBehavior(PartyService),
-            new ProjectileBehavior(MonsterModel),
+            new ProjectileBehavior(MonsterModel, Travel),
             new ChargeBehavior(MonsterModel, PartyModel, PartyService),
             new BombBehavior(MonsterModel, PartyModel, PartyService),
         }, RunRules, MonsterRepository, Stage, new BossPatternService(MonsterModel, MonsterSpawnService, MonsterRepository));
@@ -86,7 +86,7 @@ internal class TestRunContext
             rotation, 20, 16f / 9f, 1080), Vector3.zero, TerrainHeightGrid.Flat, RunRules.UnitScale);
         EquipmentStatService = new EquipmentStatService(ItemRepository, CombatRulesRepository,
             placementInfo ?? new NoBagPlacementInfo());
-        Command = new CommandService(Commands, PartyModel, MonsterModel, TravelModel, RunModel, Stage,
+        Command = new CommandService(Commands, PartyModel, MonsterModel, TravelModel, RunModel, Travel,
             ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules);
