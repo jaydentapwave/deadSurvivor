@@ -139,8 +139,20 @@ public static class MainSceneHudUiMigration
         input.raycastTarget = true;
         var line = CommandLayer<UI_CommandLineView>(hud.transform, "CommandLine", 1);
         line.raycastTarget = false;
-        foreach (var member in hud.MemberStatusViews)
+        // 비활성 HUD에서도 첫 입력 프레임의 카드가 전투 중의 균등 배치와 같은 크기를 가진다.
+        var row = hud.transform.Find("BottomPanel").GetComponent<HorizontalLayoutGroup>();
+        int count = hud.MemberStatusViews.Count;
+        float reserved = row.padding.horizontal + (count - 1) * row.spacing;
+        for (int i = 0; i < count; i++)
         {
+            var member = hud.MemberStatusViews[i];
+            var rect = (RectTransform)member.transform;
+            float left = i / (float)count;
+            float right = (i + 1) / (float)count;
+            rect.anchorMin = new Vector2(left, 0);
+            rect.anchorMax = new Vector2(right, 1);
+            rect.offsetMin = new Vector2(row.padding.left + i * row.spacing - left * reserved, row.padding.bottom);
+            rect.offsetMax = new Vector2(row.padding.left + i * row.spacing - right * reserved, -row.padding.top);
             if (!member.TryGetComponent<CanvasRenderer>(out _)) member.gameObject.AddComponent<CanvasRenderer>();
             var hit = member.GetComponent<UI_CommandHitArea>() ?? member.gameObject.AddComponent<UI_CommandHitArea>();
             var button = member.GetComponent<Button>() ?? member.gameObject.AddComponent<Button>();
