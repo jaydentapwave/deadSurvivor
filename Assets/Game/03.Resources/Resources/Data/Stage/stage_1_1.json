@@ -190,7 +190,7 @@
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.22,
+              "hpScale": 1.2,
               "damageScale": 0.54,
               "side": "both"
             },
@@ -222,7 +222,7 @@
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.22,
+              "hpScale": 1.2,
               "damageScale": 0.54,
               "side": "both"
             }
@@ -258,7 +258,7 @@
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 6.64,
+              "hpScale": 1.2,
               "damageScale": 0.54,
               "side": "both"
             }
