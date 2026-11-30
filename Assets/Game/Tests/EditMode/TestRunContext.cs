@@ -50,7 +50,7 @@ internal class TestRunContext
 
     // itemRepository·placementInfo: 시험용 아이템 목록·가짜 배치 정보(없으면 실제 데이터 파일·가방 없음).
     // bagModel: 배치 정보 시험이 BagPlacementInfo와 같은 가방 모델을 쓸 때(없으면 새로)
-    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false, StageData stage = null)
+    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false, StageData stage = null, string spawnRulesOverride = null)
     {
         ViewRules = ResourceService.LoadJson<ViewRulesData>("Data/View/view_rules");
         RunRules = ResourceService.LoadJson<RunRulesData>("Data/Run/run_rules");
@@ -70,6 +70,7 @@ internal class TestRunContext
         CombatRulesRepository = new CombatRulesRepository(ResourceService);
         PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel);
         MonsterRepository = new MonsterRepository(ResourceService);
+        if (spawnRulesOverride != null) JsonUtility.FromJsonOverwrite(spawnRulesOverride, MonsterRepository.SpawnRules);
         MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
         MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyModel, new IMonsterBehavior[]
         {

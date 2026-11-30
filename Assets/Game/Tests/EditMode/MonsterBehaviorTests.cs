@@ -10,10 +10,10 @@ public class MonsterBehaviorTests
     [Test]
     public void B3ProjectileRetreatStopsAtBoundaryAndSlidesAlongIt()
     {
-        var context = new TestRunContext();
+        // 구역의 끝과 분리된 필드 여백에서 기존 축별 미끄러짐을 검증한다.
+        var context = new TestRunContext(spawnRulesOverride: "{\"fieldEdgeMargin\":100}");
         var target = KeepOnly(context, 0);
-        var zone = context.Stage.zones[0];
-        zone.x = context.Stage.xMin;
+        var zone = context.Stage.zones[context.Stage.zones.Length - 1];
         zone.length = context.Stage.xMax - zone.x;
         context.TravelModel.Enter(zone);
         var limit = context.Lane.xMax;
