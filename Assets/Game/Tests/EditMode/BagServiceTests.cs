@@ -19,22 +19,11 @@ public class BagServiceTests
     [TearDown]
     public void TearDown() => _context.RunModel.Dispose();
 
-    [Test]
-    public void DropFromStashAppendsToBagAndSyncsEquipped()
-    {
-        var uid = BagTestItems.AddToStash(_context, "b_whet");
-
-        Assert.IsTrue(_context.BagService.Drop(uid, Lena, 0, 1, 0, out var reason), reason.ToString());
-
-        Assert.AreEqual(0, _context.BagModel.StashList.Count);
-        Assert.AreEqual(uid, BagTestItems.BagItemAt(_context, Lena, 1).Uid);
-        AssertEquippedMatchesBag(Lena);
-    }
 
     [Test]
     public void MoveToOtherMemberSyncsBothMembers()
     {
-        var whetUid = BagTestItems.AddToStash(_context, "b_whet");
+        var whetUid = BagTestItems.AddToBag(_context, "b_whet");
         _context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _);
 
         Assert.IsTrue(_context.BagService.Drop(whetUid, Bruno, 3, 3, 0, out _));
@@ -48,7 +37,7 @@ public class BagServiceTests
     [Test]
     public void MoveInsideSameBagGoesToEnd()
     {
-        var whetUid = BagTestItems.AddToStash(_context, "b_whet");
+        var whetUid = BagTestItems.AddToBag(_context, "b_whet");
         _context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _);
         var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
 
@@ -59,22 +48,17 @@ public class BagServiceTests
     }
 
     [Test]
-    public void UnequipGoesToStashEnd()
+    public void DropOutsideCancels()
     {
-        BagTestItems.AddToStash(_context, "b_whet");
-        var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
-
-        Assert.IsTrue(_context.BagService.Unequip(bowUid, out _));
-
-        Assert.AreEqual(bowUid, _context.BagModel.StashList.Last().Uid);
-        Assert.AreEqual(0, _context.BagModel.GetBag(Lena).Count);
-        Assert.AreEqual(0, _context.PartyModel.MemberList[Lena].EquippedItemIdList.Count);
+        var before = _context.BagModel.GetBag(Lena).Select(item => (item.Uid, item.X, item.Y, item.Rotation)).ToArray();
+        Assert.IsFalse(_context.BagService.Drop(before[0].Uid, Lena, -1, 0, 0, out _));
+        CollectionAssert.AreEqual(before, _context.BagModel.GetBag(Lena).Select(item => (item.Uid, item.X, item.Y, item.Rotation)));
     }
 
     [Test]
     public void OutOfBagOverlapAndNotPrepAreRejectedWithoutChange()
     {
-        var uid = BagTestItems.AddToStash(_context, "b_wand");
+        var uid = BagTestItems.AddToBag(_context, "b_wand");
         var version = _context.BagModel.Version.CurrentValue;
 
         Assert.IsFalse(_context.BagService.Drop(uid, Lena, 2, 1, 0, out var outReason));
@@ -86,74 +70,25 @@ public class BagServiceTests
         Assert.AreEqual(BagFailReason.NotPrep, phaseReason);
 
         Assert.AreEqual(version, _context.BagModel.Version.CurrentValue);
-        Assert.AreEqual(1, _context.BagModel.StashList.Count);
         Assert.AreEqual(1, _context.BagModel.GetBag(Lena).Count);
         CollectionAssert.AreEqual(new[] { "b_bow" }, _context.PartyModel.MemberList[Lena].EquippedItemIdList);
     }
 
-    [Test]
-    public void MergeOntoBagItemKeepsPlaceAndOrder()
-    {
-        var whetUid = BagTestItems.AddToStash(_context, "b_whet");
-        _context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _);
-        var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
-        var sourceUid = BagTestItems.AddToStash(_context, "b_bow");
 
-        Assert.IsTrue(_context.BagService.Merge(sourceUid, bowUid, out _));
 
-        var bow = BagTestItems.BagItemAt(_context, Lena, 0);
-        Assert.AreEqual(bowUid, bow.Uid);
-        Assert.AreEqual(1, bow.Grade);
-        Assert.AreEqual((0, 0, 0), (bow.X, bow.Y, bow.Rotation));
-        Assert.IsNull(_context.BagModel.FindItem(sourceUid, out _));
-        CollectionAssert.AreEqual(new[] { "b_bow", "b_whet" }, _context.PartyModel.MemberList[Lena].EquippedItemIdList);
-    }
 
     [Test]
-    public void MergeOntoStashItemKeepsStashPlace()
-    {
-        var first = BagTestItems.AddToStash(_context, "b_whet");
-        var target = BagTestItems.AddToStash(_context, "b_whet");
-        var last = BagTestItems.AddToStash(_context, "b_ring");
-
-        Assert.IsTrue(_context.BagService.Merge(first, target, out _));
-
-        CollectionAssert.AreEqual(new[] { target, last }, _context.BagModel.StashList.Select(item => item.Uid));
-        Assert.AreEqual(1, _context.BagModel.StashList[0].Grade);
-    }
-
-    [Test]
-    public void MergeRejectsDifferentIdGradeLegendaryAndSelf()
+    public void DropOnSameKindRejectsOverlap()
     {
         var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
-        var sword = BagTestItems.AddToStash(_context, "b_sword");
-        var gradedBow = BagTestItems.AddToStash(_context, "b_bow");
-        _context.BagModel.FindItem(gradedBow, out _).Grade = 1;
-        var legendA = BagTestItems.AddToStash(_context, "b_whet");
-        var legendB = BagTestItems.AddToStash(_context, "b_whet");
-        _context.BagModel.FindItem(legendA, out _).Grade = _context.GradeRepository.LastGrade;
-        _context.BagModel.FindItem(legendB, out _).Grade = _context.GradeRepository.LastGrade;
-
-        Assert.IsFalse(_context.BagService.Merge(sword, bowUid, out var idReason));
-        Assert.AreEqual(BagFailReason.CannotMerge, idReason);
-        Assert.IsFalse(_context.BagService.Merge(gradedBow, bowUid, out _));
-        Assert.IsFalse(_context.BagService.Merge(legendA, legendB, out _));
-        Assert.IsFalse(_context.BagService.Merge(bowUid, bowUid, out _));
-        Assert.AreEqual(0, BagTestItems.BagItemAt(_context, Lena, 0).Grade);
-    }
-
-    [Test]
-    public void DropOnMergeableCellMergesInsteadOfPlacing()
-    {
-        var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
-        var sourceUid = BagTestItems.AddToStash(_context, "b_bow");
+        var sourceUid = BagTestItems.AddToBag(_context, "b_bow");
 
         // (2, 0)은 단궁의 셋째 칸
-        Assert.IsTrue(_context.BagService.Drop(sourceUid, Lena, 2, 0, 1, out _));
+        Assert.IsFalse(_context.BagService.Drop(sourceUid, Lena, 2, 0, 1, out var reason));
+        Assert.AreEqual(BagFailReason.Overlap, reason);
 
         Assert.AreEqual(1, _context.BagModel.GetBag(Lena).Count);
-        Assert.AreEqual(1, _context.BagModel.FindItem(bowUid, out _).Grade);
-        Assert.AreEqual(0, _context.BagModel.StashList.Count);
+        Assert.AreEqual(0, _context.BagModel.FindItem(bowUid, out _).Grade);
     }
 
     [Test]
@@ -161,34 +96,26 @@ public class BagServiceTests
     {
         var lena = _context.PartyModel.MemberList[Lena];
         var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
-        var whetUid = BagTestItems.AddToStash(_context, "b_whet");
-        var bowCopy = BagTestItems.AddToStash(_context, "b_bow");
+        var whetUid = BagTestItems.AddToBag(_context, "b_whet");
         lena.Hp = 0f;
 
         Assert.IsFalse(_context.BagService.Drop(whetUid, Lena, 0, 1, 0, out var intoReason));
         Assert.AreEqual(BagFailReason.Locked, intoReason);
         Assert.IsFalse(_context.BagService.Drop(bowUid, Bruno, 0, 1, 0, out var outReason));
         Assert.AreEqual(BagFailReason.Locked, outReason);
-        Assert.IsFalse(_context.BagService.Unequip(bowUid, out var unequipReason));
-        Assert.AreEqual(BagFailReason.Locked, unequipReason);
-        Assert.IsFalse(_context.BagService.Merge(bowUid, bowCopy, out var sourceReason));
-        Assert.AreEqual(BagFailReason.Locked, sourceReason);
-        Assert.IsFalse(_context.BagService.Merge(bowCopy, bowUid, out var targetReason));
-        Assert.AreEqual(BagFailReason.Locked, targetReason);
-        Assert.AreEqual(2, _context.BagModel.StashList.Count);
-
+        Assert.IsFalse(_context.BagService.Drop(bowUid, Lena, 0, 2, 0, out var locked));
+        Assert.AreEqual(BagFailReason.Locked, locked);
+        Assert.AreEqual((0, 0), (_context.BagModel.GetBag(Lena)[0].X, _context.BagModel.GetBag(Lena)[0].Y));
         lena.Hp = lena.MaxHp;
         Assert.IsTrue(_context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _));
-        Assert.IsTrue(_context.BagService.Merge(bowCopy, bowUid, out _));
     }
 
     [Test]
-    public void ResetRun()
+    public void NewProgressStartsWithStartItems()
     {
         var context = BagTestItems.CreateContext();
         context.RunService.StartRun(7, 0f);
 
-        Assert.AreEqual(0, context.BagModel.StashList.Count);
         var memberList = context.PartyModel.MemberList;
         for (var member = 0; member < memberList.Count; member++)
         {
@@ -206,21 +133,18 @@ public class BagServiceTests
         var context = BagTestItems.CreateContext();
         context.RunService.StartRun(7, 0f);
         context.RunModel.SetPhase(RunPhase.Prep);
-        BagTestItems.AddToStash(context, "b_whet");
-        var swordUid = BagTestItems.BagItemAt(context, Bruno, 0).Uid;
-        Assert.IsTrue(context.BagService.Unequip(swordUid, out _));
-
-        context.RunModel.SetPhase(RunPhase.Result);
+        int uid = context.BagModel.GetBag(Bruno)[0].Uid;
+        Assert.IsTrue(context.BagService.Drop(uid, Lena, 0, 1, 0, out _));
+        int nextUid = context.BagModel.NextUid;
+        context.RunModel.SetPhase(RunPhase.Map);
+        context.RunService.Abandon();
         context.RunService.ReturnToLobby();
         Assert.AreEqual(0, context.BagModel.MemberCount);
-        Assert.AreEqual(0, context.BagModel.StashList.Count);
 
         context.RunService.StartRun(7, 0f);
-        Assert.AreEqual(0, context.BagModel.StashList.Count);
-        Assert.AreEqual(1, context.BagModel.GetBag(Bruno).Count);
-        // Uid도 1부터 다시
-        Assert.AreEqual(1, context.BagModel.GetBag(Bruno)[0].Uid);
-        Assert.AreEqual(0, context.BagModel.GetBag(Bruno)[0].Grade);
+        Assert.AreEqual(0, context.BagModel.GetBag(Bruno).Count);
+        Assert.AreEqual(uid, context.BagModel.GetBag(Lena).Last().Uid);
+        Assert.AreEqual(nextUid, context.BagModel.NextUid);
     }
 
     private void AssertEquippedMatchesBag(int member)

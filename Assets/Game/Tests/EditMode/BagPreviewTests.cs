@@ -21,7 +21,7 @@ public class BagPreviewTests
     [Test]
     public void WhetstoneNextToShortbowImprovesDamageWithoutChangingState()
     {
-        var uid = BagTestItems.AddToStash(_context, "b_whet");
+        var uid = BagTestItems.AddToBag(_context, "b_whet");
         var version = _context.BagModel.Version.CurrentValue;
 
         var result = _preview.Preview(uid, 0, BagTarget.Cell(Lena, 0, 1));
@@ -32,7 +32,9 @@ public class BagPreviewTests
         CollectionAssert.Contains(result.LineList, "[개선] 레나 단궁 피해 15.6 → 18.72");
         CollectionAssert.Contains(result.LineList, "[개선] 레나 공격 증가 0% → 6%");
         Assert.AreEqual(version, _context.BagModel.Version.CurrentValue);
-        Assert.AreEqual(1, _context.BagModel.StashList.Count);
+        var original = _context.BagModel.FindItem(uid, out int owner);
+        Assert.AreEqual((0, 0, 3, 0), (owner, original.X, original.Y, original.Rotation));
+        Assert.AreEqual(2, _context.BagModel.GetBag(owner).Count);
         Assert.AreEqual(1, _context.BagModel.GetBag(Lena).Count);
         CollectionAssert.AreEqual(new[] { "b_bow" }, _context.PartyModel.MemberList[Lena].EquippedItemIdList);
     }
@@ -40,7 +42,7 @@ public class BagPreviewTests
     [Test]
     public void OverlapPreviewFails()
     {
-        var uid = BagTestItems.AddToStash(_context, "b_whet");
+        var uid = BagTestItems.AddToBag(_context, "b_whet");
 
         var result = _preview.Preview(uid, 0, BagTarget.Cell(Lena, 1, 0));
 
@@ -53,7 +55,7 @@ public class BagPreviewTests
     [Test]
     public void DownMemberBagPreviewIsLocked()
     {
-        var uid = BagTestItems.AddToStash(_context, "b_whet");
+        var uid = BagTestItems.AddToBag(_context, "b_whet");
         _context.PartyModel.MemberList[Mira].Hp = 0f;
 
         var result = _preview.Preview(uid, 0, BagTarget.Cell(Mira, 0, 3));
@@ -65,7 +67,7 @@ public class BagPreviewTests
     [Test]
     public void ShorterPeriodIsImprovement()
     {
-        var uid = BagTestItems.AddToStash(_context, "b_ring");
+        var uid = BagTestItems.AddToBag(_context, "b_ring");
 
         var result = _preview.Preview(uid, 0, BagTarget.Cell(Lena, 3, 0));
 
@@ -74,12 +76,12 @@ public class BagPreviewTests
     }
 
     [Test]
-    public void UnequipPreviewShowsDecrease()
+    public void MovePreviewShowsDecrease()
     {
-        var whetUid = BagTestItems.AddToStash(_context, "b_whet");
+        var whetUid = BagTestItems.AddToBag(_context, "b_whet");
         Assert.IsTrue(_context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _));
 
-        var result = _preview.Preview(whetUid, 0, BagTarget.StashEmpty());
+        var result = _preview.Preview(whetUid, 0, BagTarget.Cell(0, 0, 3));
 
         Assert.IsTrue(result.IsSuccess);
         CollectionAssert.Contains(result.LineList, "[감소] 레나 단궁 피해 18.72 → 15.6");

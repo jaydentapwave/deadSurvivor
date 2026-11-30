@@ -42,6 +42,13 @@ internal class TestRunContext
     public readonly BagModel BagModel;
     public readonly BagService BagService;
     public readonly RunService RunService;
+    public readonly ProgressModel Progress = new();
+    public readonly ProgressService ProgressService;
+    public readonly ShopModel Shop = new();
+    public readonly ShopService ShopService;
+    public readonly SaveService Save;
+    public readonly ShopRulesData ShopRules;
+    public readonly HeroLevelData HeroLevels;
 
     // 기준 화면 640×360px(PPU 48)이 보는 바닥 영역의 반 크기(바닥 단위)
     public Vector2 ReferenceViewHalfExtent => TiltedViewMath.Footprint(360f / Const.PixelsPerUnit / 2f, 16f/9f, .5f) / RunRules.UnitScale;
@@ -50,7 +57,7 @@ internal class TestRunContext
 
     // itemRepository·placementInfo: 시험용 아이템 목록·가짜 배치 정보(없으면 실제 데이터 파일·가방 없음).
     // bagModel: 배치 정보 시험이 BagPlacementInfo와 같은 가방 모델을 쓸 때(없으면 새로)
-    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false, StageData stage = null, string spawnRulesOverride = null)
+    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false, StageData stage = null, string spawnRulesOverride = null, ISaveFileSystem files = null, string saveDirectory = null)
     {
         ViewRules = ResourceService.LoadJson<ViewRulesData>("Data/View/view_rules");
         RunRules = ResourceService.LoadJson<RunRulesData>("Data/Run/run_rules");
@@ -68,7 +75,18 @@ internal class TestRunContext
         }
         ItemRepository = itemRepository ?? new ItemRepository(ResourceService);
         CombatRulesRepository = new CombatRulesRepository(ResourceService);
-        PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel);
+        GradeRepository = new GradeRepository(ResourceService);
+        BagRulesRepository = new BagRulesRepository(ResourceService);
+        Save = new SaveService(files ?? new SaveFileSystem(), saveDirectory ?? System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "deadsurvivor-test-" + System.Guid.NewGuid().ToString("N")));
+        HeroLevels = new HeroLevelRepository(ResourceService).Rules;
+        string table = Stage.shopTable;
+        if (string.IsNullOrEmpty(table)) table = new StageRepository(ResourceService).Get(RunRules.StageId).shopTable;
+        ShopRules = new ShopRulesRepository(ResourceService).Get(table);
+        ProgressService = new ProgressService(Progress, Save, CharacterRepository, new ItemRepository(ResourceService),
+            BagRulesRepository, GradeRepository, HeroLevels);
+        ProgressService.Load();
+        PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel, Progress);
         MonsterRepository = new MonsterRepository(ResourceService);
         if (spawnRulesOverride != null) JsonUtility.FromJsonOverwrite(spawnRulesOverride, MonsterRepository.SpawnRules);
         MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
@@ -91,13 +109,13 @@ internal class TestRunContext
             ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules);
-        GradeRepository = new GradeRepository(ResourceService);
-        BagRulesRepository = new BagRulesRepository(ResourceService);
         BagModel = bagModel ?? new BagModel();
-        BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository, GradeRepository,
-            BagRulesRepository);
+        BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository,
+            BagRulesRepository, Progress, ProgressService);
+        ShopService = new ShopService(Shop, ShopRules, RunModel, Progress, ProgressService, PartyModel,
+            CharacterRepository, BagModel, BagService, BagRulesRepository, ItemRepository, GradeRepository);
         RunService = new RunService(RunModel, TravelModel, RunRules, PartyService, CombatService, MonsterService,
-            Travel, Command, BagService, Map);
+            Travel, Command, BagService, Map, PartyModel, BagModel, Stage, ShopRules, ProgressService, ShopService);
     }
 
     // 데이터 순서의 캐릭터로 대원을 만들어(F1 자리) 각자 itemIds를 장착하고 전투 판·웨이브를 연다

@@ -18,6 +18,9 @@ public class CharacterData
     // 그림 없는 임시 도형에서는 생략할 수 있다.
     [SerializeField] private MemberMotionData motion;
 
+    [SerializeField] private HeroLevelGain levelUp;
+    public HeroLevelGain LevelUp => levelUp;
+
     public BasicAttackData BasicAttack => basicAttack;
     public string Id => id;
     public int Order => order;

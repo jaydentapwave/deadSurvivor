@@ -17,12 +17,14 @@ public class LobbyPresenter : IInitializable, IDisposable
     private readonly UI_LobbyView _lobbyView;
     private readonly CompositeDisposable _disposables = new();
 
+    private readonly ProgressModel _progress;
+
     public int CardCount { get; private set; }
     public bool CanDepart => _runModel.Phase.CurrentValue == RunPhase.Lobby && CardCount > 0 && _lobbyView.IsDepartInteractable;
 
     public LobbyPresenter(RunModel runModel, RunSettingsModel runSettingsModel, RunService runService,
         CharacterRepository characterRepository, ItemRepository itemRepository,
-        PlaceholderSpriteFactory placeholderSpriteFactory, SpriteAtlasService spriteAtlasService, UI_LobbyView lobbyView)
+        PlaceholderSpriteFactory placeholderSpriteFactory, SpriteAtlasService spriteAtlasService, UI_LobbyView lobbyView, ProgressModel progress)
     {
         _runModel = runModel;
         _runSettingsModel = runSettingsModel;
@@ -31,10 +33,17 @@ public class LobbyPresenter : IInitializable, IDisposable
         _itemRepository = itemRepository;
         _placeholderSpriteFactory = placeholderSpriteFactory;
         _spriteAtlasService = spriteAtlasService;
+        _progress = progress;
         _lobbyView = lobbyView;
     }
 
     public void Initialize()
+    {
+        _runModel.Phase.Where(phase => phase == RunPhase.Lobby).Subscribe(_ => Render()).AddTo(_disposables);
+        _lobbyView.DepartButton.OnClickAsObservable().Subscribe(_ => OnDepartClicked()).AddTo(_disposables);
+    }
+
+    private void Render()
     {
         var characterDataList = _characterRepository.CharacterDataList;
         if (characterDataList.Count > _lobbyView.CardSlotCount)
@@ -53,9 +62,8 @@ public class LobbyPresenter : IInitializable, IDisposable
             portraitSpriteList.Add(string.IsNullOrEmpty(data.Sprite) ? null : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix));
         }
 
-        _lobbyView.UpdateUI(characterDataList, startItemNameList, colorList, portraitSpriteList);
+        _lobbyView.UpdateUI(characterDataList, startItemNameList, colorList, portraitSpriteList, _progress);
         CardCount = Mathf.Min(characterDataList.Count, _lobbyView.CardSlotCount);
-        _lobbyView.DepartButton.OnClickAsObservable().Subscribe(_ => OnDepartClicked()).AddTo(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();

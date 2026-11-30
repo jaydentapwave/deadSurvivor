@@ -74,29 +74,6 @@ public static class UiArtSceneUtils
             SetColor(item, "firedTextColor", new Color(1f, 0.75f, 0.3f, 1f));
         }
 
-        foreach (var stash in canvas.GetComponentsInChildren<UI_StashView>(true))
-        {
-            // 180px 판넬의 양쪽 8px 테두리 안에 3열(52×3 + 간격4×2)을 넣는다.
-            var viewport = (RectTransform)stash.Content.parent;
-            Undo.RecordObject(viewport, "Stash art inset");
-            viewport.offsetMin = new Vector2(8f, viewport.offsetMin.y);
-            viewport.offsetMax = new Vector2(-8f, viewport.offsetMax.y);
-            var grid = stash.Content.GetComponent<GridLayoutGroup>();
-            Undo.RecordObject(grid, "Stash card width");
-            grid.cellSize = new Vector2(52f, grid.cellSize.y);
-        }
-
-        foreach (var item in canvas.GetComponentsInChildren<UI_StashItemView>(true))
-        {
-            SetColor(item, "itemColor", Color.white);
-            var name = (RectTransform)item.transform.Find("Name");
-            Undo.RecordObject(name, "Stash name width");
-            name.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 46f);
-            var mark = (RectTransform)item.transform.Find("New");
-            Undo.RecordObject(mark, "New label padding");
-            mark.sizeDelta = new Vector2(18f, 16f);
-        }
-
     }
 
     private static void ApplyMemberPortrait(UI_MemberStatusView member)
@@ -193,7 +170,6 @@ public static class UiArtSceneUtils
         // 소형 표지·등급 테두리·입력용 투명 Image에는 버튼 그림. 패널 8px 모서리를 찌그러뜨리지 않는다.
         if (name == "Border" || name == "Color" || name == "New"
             || image.GetComponentInParent<UI_BattleItemView>() != null
-            || image.GetComponentInParent<UI_StashItemView>() != null
             || image.transform.parent.name == "Preview")
         {
             return "button";

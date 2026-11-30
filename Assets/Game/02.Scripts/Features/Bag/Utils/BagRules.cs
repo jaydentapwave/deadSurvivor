@@ -142,7 +142,4 @@ public static class BagRules
         return false;
     }
 
-    // 합성 가능: 서로 다른 Uid, 같은 아이템 id, 같은 등급, 등급 < 마지막 등급 번호
-    public static bool CanMerge(BagItem source, BagItem target, int lastGrade) =>
-        source.Uid != target.Uid && source.ItemId == target.ItemId && source.Grade == target.Grade && target.Grade < lastGrade;
 }

@@ -224,7 +224,7 @@ public class CombatService
         var state = _combatModel.MemberStateList[memberIndex];
         var character = _characterRepository.Get(member.CharacterId);
         var equipped = state.EquippedItemIdList;
-        state.Stats = _equipmentStatService.Calculate(memberIndex, character, equipped, -1);
+        state.Stats = _equipmentStatService.Calculate(memberIndex, character, equipped, -1, member.Level);
         state.ShieldRefill = 0f;
         state.HasShare = false;
         for (var slotIndex = 0; slotIndex < state.SlotList.Count; slotIndex++)
@@ -234,7 +234,7 @@ public class CombatService
             slot.GradeMultiplier = _equipmentStatService.GetGradeMultiplier(memberIndex, slotIndex);
             slot.Stats = item.Mode == ItemMode.Passive
                 ? state.Stats
-                : _equipmentStatService.Calculate(memberIndex, character, equipped, slotIndex);
+                : _equipmentStatService.Calculate(memberIndex, character, equipped, slotIndex, member.Level);
             var isBonusActive = _equipmentStatService.IsBonusActive(memberIndex, equipped, slotIndex);
             slot.IsPulse = isBonusActive && item.BonusEffect == ItemEffectKind.Pulse;
             if (isBonusActive && item.BonusEffect == ItemEffectKind.Shield)
@@ -449,14 +449,14 @@ public class CombatService
         float power;
         if (item == null)
         {
-            power = BasicAttackMath.Power(basic, character, state.Stats);
+            power = BasicAttackMath.Power(basic, character, state.Stats, member.Level);
             state.BasicAttackCooldown = BasicAttackMath.Period(basic, state.Stats);
             _combatModel.AddFireCount("basic:" + character.Id);
             if (nearest != null && command.Kind != CommandKind.Attack) _combatModel.CounterAttackCount++;
         }
         else
         {
-            power = _equipmentStatService.GetPower(item, slot.GradeMultiplier, character, slot.Stats) * skill.PowerScale;
+            power = _equipmentStatService.GetPower(item, slot.GradeMultiplier, character, slot.Stats, member.Level) * skill.PowerScale;
             slot.LastPeriod = slot.SkillCooldown = skill.Cooldown / (1 + slot.Stats.Haste);
             slot.FiredSeconds = _rules.FiredSeconds;
             _combatModel.AddFireCount("skill:" + item.Id);

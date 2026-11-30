@@ -51,7 +51,20 @@ public class MonsterModel
     public void AddEnemyShot(EnemyShot shot) => _enemyShotList.Add(shot);
 
     // 쓰러진 적을 빼고 뺀 수를 돌려준다
-    public int RemoveDead() => _monsterList.RemoveAll(monster => !monster.IsAlive);
+    public int RemoveDead() => RemoveDead(out _);
+
+    public int RemoveDead(out int bosses)
+    {
+        int bossCount = 0;
+        int total = _monsterList.RemoveAll(monster =>
+        {
+            if (monster.IsAlive) return false;
+            if (monster.Data.Boss != null) bossCount++;
+            return true;
+        });
+        bosses = bossCount;
+        return total;
+    }
 
     public void RemoveDeadShots() => _enemyShotList.RemoveAll(shot => !shot.IsAlive);
 

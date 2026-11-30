@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using R3;
+using UnityEngine;
+using VContainer.Unity;
+
+public sealed class ShopPresenter : IInitializable, IDisposable
+{
+    private readonly ShopModel _shop;
+    private readonly ShopService _service;
+    private readonly RunModel _run;
+    private readonly RunService _flow;
+    private readonly ProgressModel _progress;
+    private readonly PartyModel _party;
+    private readonly BagModel _bags;
+    private readonly CharacterRepository _characters;
+    private readonly ItemRepository _items;
+    private readonly GradeRepository _grades;
+    private readonly SpriteAtlasService _sprites;
+    private readonly UI_ShopView _view;
+    private readonly CompositeDisposable _subscriptions = new();
+    public ShopPresenter(ShopModel shop, ShopService service, RunModel run, RunService flow, ProgressModel progress, PartyModel party, BagModel bags, CharacterRepository characters, ItemRepository items, GradeRepository grades, SpriteAtlasService sprites, UI_ShopView view)
+    {
+        _shop = shop;
+        _service = service;
+        _run = run;
+        _flow = flow;
+        _progress = progress;
+        _party = party;
+        _bags = bags;
+        _characters = characters;
+        _items = items;
+        _grades = grades;
+        _sprites = sprites;
+        _view = view;
+    }
+
+    public void Initialize()
+    {
+        for (int i = 0; i < _view.Slots.Count; i++)
+        {
+            int slot = i;
+            _view.Slots[i].OnClickAsObservable().Subscribe(_ => _service.SelectSlot(slot)).AddTo(_subscriptions);
+        }
+
+        for (int i = 0; i < _view.Tabs.Count; i++)
+        {
+            int member = i;
+            _view.Tabs[i].OnClickAsObservable().Subscribe(_ => _service.SelectMember(member)).AddTo(_subscriptions);
+        }
+
+        _view.Bag.Pressed.Where(uid => uid > 0).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+        _view.Bag.Dropped.Subscribe(target =>
+        {
+            if (!target.HasValue || _shop.SelectedUid < 0)
+            {
+                return;
+            }
+
+            var place = target.Value;
+            if (place.Member != _shop.Member)
+            {
+                _service.TryMoveToMember(_shop.SelectedUid, place.Member);
+            }
+            else
+            {
+                var item = _bags.FindItem(_shop.SelectedUid, out _);
+                _service.TryDrop(item.Uid, place.Member, place.X, place.Y, item.Rotation);
+            }
+        }).AddTo(_subscriptions);
+        _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
+        _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
+        _view.Leave.OnClickAsObservable().Subscribe(_ => _flow.ReturnToLobby()).AddTo(_subscriptions);
+        _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
+        _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
+    }
+
+    private Sprite Icon(ItemData item) => string.IsNullOrEmpty(item.Icon) ? null : _sprites.Get(item.Icon);
+    private Color GradeColor(int index)
+    {
+        ColorUtility.TryParseHtmlString(_grades.Get(index).Color, out var color);
+        return color;
+    }
+
+    private void Render()
+    {
+        var offers = _shop.Slots.Select((s, i) =>
+        {
+            var data = _items.Get(s.ItemId);
+            string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
+            return new ShopSlotDisplay
+            {
+                Label = $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
+                Color = GradeColor(s.Grade),
+                Icon = Icon(data),
+                Sold = s.Sold
+            };
+        }).ToArray();
+        var tabs = _party.MemberList.Select(m => $"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}" + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
+        var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, 16).ToList();
+        var occupied = new List<Vector2Int>();
+        foreach (var item in _bags.GetBag(_shop.Member))
+        {
+            var definition = _items.Get(item.ItemId);
+            var icon = Icon(definition);
+            BagRules.GetItemCells(item, _items, occupied);
+            var size = icon == null ? Vector2Int.one : ItemIconUtils.GetSize(icon, item.Rotation);
+            foreach (var pos in occupied)
+            {
+                cells[pos.y * 4 + pos.x] = new BagCellDisplay
+                {
+                    Uid = item.Uid,
+                    GradeColor = GradeColor(item.Grade),
+                    IsPicked = item.Uid == _shop.SelectedUid,
+                    Icon = icon,
+                    Rotation = item.Rotation,
+                    IconUv = ItemIconUtils.GetCellUv(pos - new Vector2Int(item.X, item.Y), size),
+                    Label = pos == occupied[0] ? definition.Name : ""
+                };
+            }
+        }
+
+        string description = "";
+        bool buying = _shop.SelectedSlot >= 0;
+        bool selling = _shop.SelectedUid > 0;
+        if (buying)
+        {
+            var slot = _shop.Slots[_shop.SelectedSlot];
+            var owned = _service.Owned(slot.ItemId);
+            string prediction = "새 아이템";
+            if (owned != null)
+            {
+                var after = owned.Clone();
+                ItemLevelMath.AddDuplicate(after, slot.Grade, _grades.GradeDataList);
+                prediction = after.Grade == owned.Grade ? $"경험치 {owned.Exp}/{_grades.Get(owned.Grade).ExpToNext} → {after.Exp}/{_grades.Get(after.Grade).ExpToNext}" : $"레벨 업 {_grades.Get(owned.Grade).Name} → {_grades.Get(after.Grade).Name}";
+            }
+
+            description = $"{_items.Get(slot.ItemId).Name} · {_grades.Get(slot.Grade).Name}\n{prediction}";
+        }
+
+        if (selling)
+        {
+            var item = _bags.FindItem(_shop.SelectedUid, out _);
+            description = $"{_items.Get(item.ItemId).Name} · {_grades.Get(item.Grade).Name}\n경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext} · 판매 {_service.SalePrice(item.Grade)}";
+        }
+
+        string message = _shop.LastResult switch
+        {
+            ShopResult.NotEnoughSoulStones => "영혼석이 모자랍니다",
+            ShopResult.NoSpace => "빈칸이 없습니다",
+            ShopResult.SaveFailed => "저장하지 못했습니다",
+            _ => ""
+        };
+        _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, cells, description, message, buying, selling);
+    }
+
+    public void Dispose() => _subscriptions.Dispose();
+}

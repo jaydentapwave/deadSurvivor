@@ -175,7 +175,7 @@ public class HudUiSceneTests
     [TestCase(697.846f, 354f)]
     [TestCase(697.846f, 354.4615f)]
     [TestCase(697.846f, 360f)]
-    public void PrepReflowsWithoutOverlappingBagAndStash(float width, float height)
+    public void PrepReflowsWithoutOverlappingBags(float width, float height)
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var source = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_PrepView>(true) != null).GetComponentInChildren<UI_PrepView>(true);
@@ -190,8 +190,8 @@ public class HudUiSceneTests
             Assert.IsFalse(Array.Exists(clone.GetComponentsInChildren<Button>(true), button => button.name == "RotateButton"));
             Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.CancelButton.GetComponentInChildren<Text>(true).color);
             var bag = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.BagViews[0].transform);
-            var stash = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.StashView.transform);
-            Assert.GreaterOrEqual(bag.min.y + 0.001f, stash.max.y);
+            var info = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.ItemInfoView.transform);
+            Assert.GreaterOrEqual(bag.min.y + 0.001f, info.max.y);
             var serialized = new SerializedObject(clone);
             for (var i = 0; i < clone.BagViews.Count; i++)
             {
@@ -202,7 +202,7 @@ public class HudUiSceneTests
                 var hpBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, fill.parent);
                 Assert.AreEqual(column.center.x, nameBounds.center.x + 22, 0.001f, "name column " + i);
                 Assert.AreEqual(column.center.x, hpBounds.center.x + 22, 0.001f, "HP column " + i);
-                Assert.GreaterOrEqual(column.min.y + 0.001f, stash.max.y, "bag column " + i);
+                Assert.GreaterOrEqual(column.min.y + 0.001f, info.max.y, "bag column " + i);
             }
         }
         finally

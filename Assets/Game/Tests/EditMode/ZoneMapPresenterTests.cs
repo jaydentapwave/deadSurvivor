@@ -49,7 +49,7 @@ public class ResultPresenterTests
     {
         var c = new TestRunContext();
         var view = ZoneMapPresenterTests.SceneView<UI_ResultView>();
-        using var presenter = new ResultPresenter(c.RunModel, c.RunService, c.Stage, view);
+        using var presenter = new ResultPresenter(c.RunModel, c.RunService, c.Stage, view, c.CharacterRepository);
         presenter.Initialize();
         c.RunModel.SetOutcome(outcome);
         c.RunModel.SetIsAbandoned(abandoned);
@@ -60,7 +60,7 @@ public class ResultPresenterTests
         Assert.AreEqual(title, view.Title);
         Assert.AreEqual("깬 구역 2/4", view.ClearedZonesText);
         var lines = view.GetComponentsInChildren<Text>(true).Select(t => t.text);
-        foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 —", "경험치 —", "상점으로" })
+        foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 +0", "경험치 +0", outcome == RunOutcome.Win ? "상점으로" : "로비로" })
         {
             Assert.Contains(expected, lines.ToArray());
         }

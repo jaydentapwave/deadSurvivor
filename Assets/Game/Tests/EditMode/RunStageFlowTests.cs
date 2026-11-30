@@ -239,7 +239,7 @@ public class RunStageFlowTests
         c.RunService.OpenPrep();
         Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
         var item = c.BagModel.GetBag(1)[0];
-        Assert.IsFalse(c.BagService.Unequip(item.Uid, out var reason));
+        Assert.IsFalse(c.BagService.Drop(item.Uid, 1, 0, 2, 0, out var reason));
         Assert.AreEqual(BagFailReason.Locked, reason);
         c.RunService.ReturnToMap();
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);

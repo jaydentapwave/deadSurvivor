@@ -1,0 +1,120 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+
+public static class SaveRepairUtils
+{
+    public static SaveData Restore(SaveData stored, CharacterRepository characters, ItemRepository items, BagRulesData bagRules, int lastGrade, int maxLevel, List<string> warnings)
+    {
+        var data = new SaveData
+        {
+            version = 1,
+            soulStones = Math.Max(0, stored?.soulStones ?? 0),
+            clearedStageIdList = stored?.clearedStageIdList ?? new List<string>()
+        };
+        var byId = new Dictionary<string, HeroSaveData>();
+        var knownHeroes = new HashSet<string>(characters.CharacterDataList.Select(c => c.Id));
+        foreach (var hero in stored?.heroes ?? new List<HeroSaveData>())
+        {
+            if (hero == null || !knownHeroes.Contains(hero.characterId) || byId.ContainsKey(hero.characterId))
+            {
+                warnings.Add("알 수 없거나 중복된 대원");
+            }
+            else
+            {
+                byId.Add(hero.characterId, hero);
+            }
+        }
+
+        var knownItems = items.ItemDataList.ToDictionary(i => i.Id);
+        var owned = new HashSet<string>();
+        var usedUids = new HashSet<int>();
+        var needsUid = new List<SavedItem>();
+        if (stored?.soulStones < 0)
+        {
+            warnings.Add("음수 영혼석");
+        }
+
+        foreach (var character in characters.CharacterDataList)
+        {
+            bool exists = byId.TryGetValue(character.Id, out var saved);
+            var hero = new HeroSaveData
+            {
+                characterId = character.Id,
+                level = Mathf.Clamp(saved?.level ?? 1, 1, maxLevel),
+                exp = Math.Max(0, saved?.exp ?? 0)
+            };
+            if (hero.level == maxLevel)
+            {
+                hero.exp = 0;
+            }
+
+            if (exists && (hero.level != saved.level || hero.exp != saved.exp))
+            {
+                warnings.Add(character.Id + " 레벨·경험치 복구");
+            }
+
+            data.heroes.Add(hero);
+            var placed = new List<BagItem>();
+            var candidates = exists ? saved.items : new List<SavedItem>
+            {
+                new()
+                {
+                    itemId = character.StartItem,
+                    x = bagRules.StartCell.X,
+                    y = bagRules.StartCell.Y
+                }
+            };
+            if (candidates == null)
+            {
+                continue;
+            }
+
+            foreach (var item in candidates)
+            {
+                if (item?.itemId == null || !knownItems.TryGetValue(item.itemId, out var definition) || owned.Contains(item.itemId) || item.rotation < 0 || item.rotation > 3 || !BagRules.Fits(placed, 0, definition.Shape, item.rotation, item.x, item.y, items, bagRules.BagWidth, bagRules.BagHeight, out _))
+                {
+                    warnings.Add($"{character.Id} 가방의 잘못된 아이템 {item?.itemId}");
+                    continue;
+                }
+
+                owned.Add(item.itemId);
+                var value = item.ToBagItem();
+                value.Grade = Mathf.Clamp(value.Grade, 0, lastGrade);
+                value.Exp = value.Grade == lastGrade ? 0 : Math.Max(value.Exp, 0);
+                var repaired = SavedItem.From(value);
+                hero.items.Add(repaired);
+                if (value.Grade != item.grade || value.Exp != item.exp)
+                {
+                    warnings.Add(item.itemId + " 등급·경험치 복구");
+                }
+
+                // 배치 판정에서 Uid 0은 새 아이템을 뜻한다. 저장 Uid는 모든 가방을 읽은 뒤 확정한다.
+                placed.Add(new BagItem(placed.Count + 1, value.ItemId, value.Grade, value.Rotation, value.X, value.Y));
+                if (item.uid <= 0 || item.uid >= int.MaxValue - characters.CharacterDataList.Count * bagRules.BagWidth * bagRules.BagHeight - 1 || !usedUids.Add(item.uid))
+                {
+                    needsUid.Add(repaired);
+                    if (exists)
+                    {
+                        warnings.Add(item.itemId + " Uid 복구");
+                    }
+                }
+            }
+        }
+
+        int next = stored?.nextUid ?? 1;
+        if (next >= int.MaxValue - needsUid.Count)
+        {
+            next = 1;
+        }
+
+        data.nextUid = Math.Max(next, usedUids.Count == 0 ? 1 : usedUids.Max() + 1);
+        foreach (var item in needsUid)
+        {
+            item.uid = data.nextUid++;
+        }
+
+        return data;
+    }
+}

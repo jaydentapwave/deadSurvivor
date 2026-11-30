@@ -6,6 +6,7 @@
   "hp": 400,
   "atk": 0.8,
   "def": 0.15,
+  "levelUp": { "hp": 40, "atk": 0.04, "def": 0.01 },
   "startItem": "sword",
   "color": "#d79b68",
   "sprite": "bruno",

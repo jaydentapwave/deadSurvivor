@@ -66,6 +66,19 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<CommandModel>(Lifetime.Scoped);
         builder.Register<CommandService>(Lifetime.Scoped);
 
+        builder.Register<ProgressModel>(Lifetime.Scoped);
+        builder.Register<ISaveFileSystem, SaveFileSystem>(Lifetime.Scoped);
+        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), SaveService.DefaultDirectory()), Lifetime.Scoped);
+        builder.Register<HeroLevelRepository>(Lifetime.Scoped);
+        builder.Register(r => r.Resolve<HeroLevelRepository>().Rules, Lifetime.Scoped);
+        builder.Register<ShopRulesRepository>(Lifetime.Scoped);
+        builder.Register(r => r.Resolve<ShopRulesRepository>().Get(r.Resolve<StageData>().shopTable), Lifetime.Scoped);
+        builder.Register<ProgressService>(Lifetime.Scoped);
+        builder.RegisterComponentInHierarchy<UI_ShopView>();
+        builder.Register<ShopModel>(Lifetime.Scoped);
+        builder.Register<ShopService>(Lifetime.Scoped);
+        builder.RegisterBuildCallback(r => r.Resolve<ProgressService>().Load());
+
         // 모델
         builder.Register(r => r.Resolve<ResourceService>().LoadJson<ViewRulesData>("Data/View/view_rules"), Lifetime.Scoped);
         builder.Register<RunModel>(Lifetime.Scoped);
@@ -136,6 +149,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<BattlePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleHudPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<PrepPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<ShopPresenter>(Lifetime.Scoped);
         builder.RegisterEntryPoint<ResultPresenter>(Lifetime.Scoped).AsSelf();
         // Finalize shake before WorldPresenter snapshots this frame's projection.
         builder.RegisterEntryPoint<HitReactionPresenter>(Lifetime.Scoped).AsSelf();

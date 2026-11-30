@@ -19,6 +19,7 @@ public class UI_CharacterCardView : MonoBehaviour
     [SerializeField] private Text defText;
     [SerializeField] private Text itemText;
 
+    public string NameText => nameText.text;
     public bool HasPortrait => portraitSlot.gameObject.activeSelf && portraitImage.sprite != null;
 
     // portraitSprite가 없으면(키가 비거나 그림이 없음) F1 색 칸

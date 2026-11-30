@@ -5,6 +5,6 @@ public static class BasicAttackMath
 
     public static float Period(BasicAttackData attack, CombatStats stats) => attack.Interval / (1f + stats.Haste);
 
-    public static float Power(BasicAttackData attack, CharacterData character, CombatStats stats) =>
-        attack.Mode == "heal" ? attack.Power : attack.Power * character.Atk * (1f + stats.Attack);
+    public static float Power(BasicAttackData attack, CharacterData character, CombatStats stats, int level = 1) =>
+        attack.Mode == "heal" ? attack.Power : attack.Power * HeroStatMath.Resolve(character, level).atk * (1f + stats.Attack);
 }

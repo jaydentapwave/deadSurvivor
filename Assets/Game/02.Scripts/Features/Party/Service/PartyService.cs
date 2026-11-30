@@ -25,8 +25,11 @@ public class PartyService
         }
     }
 
-    public PartyService(PartyModel partyModel, CharacterRepository characterRepository, CombatFeedbackModel combatFeedbackModel)
+    private readonly ProgressModel _progress;
+
+    public PartyService(PartyModel partyModel, CharacterRepository characterRepository, CombatFeedbackModel combatFeedbackModel, ProgressModel progress)
     {
+        _progress = progress;
         _partyModel = partyModel;
         _characterRepository = characterRepository;
         _combatFeedbackModel = combatFeedbackModel;
@@ -55,8 +58,10 @@ public class PartyService
     public void AddMember(string characterId, Vector2 position)
     {
         var data = _characterRepository.Get(characterId);
-        var member = new PartyMember(data.Id, data.Hp, data.Def, position);
-        member.Equip(data.StartItem);
+        var hero = _progress.Hero(characterId);
+        var stats = HeroStatMath.Resolve(data, hero.level);
+        var member = new PartyMember(data.Id, stats.hp, stats.def, position, hero.level);
+        foreach (var item in hero.items) member.Equip(item.itemId);
         _partyModel.Add(member);
     }
 

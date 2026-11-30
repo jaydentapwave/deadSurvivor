@@ -12,12 +12,32 @@ public class UI_ResultView : MonoBehaviour
     [SerializeField] private Color winColor = new(1f, 0.85f, 0.4f, 1f);
     [SerializeField] private Color loseColor = new(0.9f, 0.35f, 0.3f, 1f);
 
+    [SerializeField] private Text stones, experience, levels;
+    [SerializeField] private Button retry;
+    public string SoulText => stones.text;
+    public string ButtonText => toLobbyButton.GetComponentInChildren<Text>(true).text;
+    public Button RetryButton => retry;
     public string Title => outcomeText.text;
     public string ClearedZonesText => wavesText.text;
     public Button ToLobbyButton => toLobbyButton;
 
-    public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds)
+    public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds, int soulGain, int expGain, string leveled, SaveResult result)
     {
+        stones.text = $"영혼석 +{soulGain}";
+        experience.text = $"경험치 +{expGain}";
+        levels.text = result switch
+        {
+            SaveResult.SaveFailed => "저장하지 못했습니다",
+            SaveResult.ReloadedExisting => "저장된 진행을 다시 불러왔습니다 — 이번 판 보상은 받지 못했습니다",
+            _ => leveled.Length > 0 ? "레벨 업 " + leveled : ""
+        };
+        levels.gameObject.SetActive(levels.text.Length > 0);
+        retry.gameObject.SetActive(result == SaveResult.SaveFailed);
+        toLobbyButton.interactable = result != SaveResult.SaveFailed;
+        var buttonRect = (RectTransform)toLobbyButton.transform;
+        buttonRect.anchoredPosition = new Vector2(result == SaveResult.SaveFailed ? 65 : 0, buttonRect.anchoredPosition.y);
+        toLobbyButton.GetComponentInChildren<Text>(true).text =
+            outcome == RunOutcome.Win && result != SaveResult.ReloadedExisting ? "상점으로" : "로비로";
         var isWin = outcome == RunOutcome.Win;
         outcomeText.text = isWin ? "승리" : abandoned ? "패배 — 포기" : "패배";
         outcomeText.color = isWin ? winColor : loseColor;

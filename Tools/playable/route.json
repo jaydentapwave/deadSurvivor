@@ -29,7 +29,8 @@
       "id": "G1",
       "name": "시작: 로비 화면, 캐릭터 카드 4장, 출발 버튼이 눌리는 상태",
       "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart",
-      "capture": "all"
+      "capture": "all",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0"
     },
     {
       "id": "G2",
@@ -159,6 +160,12 @@
       "wait": "PlayableProbe.Screen == \"Prep\""
     },
     {
+      "id": "G3-prep-move",
+      "name": "다른 대원 배낭으로 옮기기",
+      "do": "PlayableProbe.MoveFirstItemToOtherMember();",
+      "expect": "PlayableProbe.LastMoveSucceeded && PlayableProbe.BagItemCount(PlayableProbe.MoveMember) == PlayableProbe.BeforeMoveCount + 1 && PlayableProbe.EquippedCount(PlayableProbe.MoveMember) == PlayableProbe.BagItemCount(PlayableProbe.MoveMember)"
+    },
+    {
       "id": "G3-prep-back",
       "name": "정비 뒤 지도 복귀",
       "do": "PlayableProbe.PressPrepToMap();",
@@ -194,7 +201,7 @@
       "do": "PlayableProbe.ReleaseBoundaryFreeze();",
       "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.AreMembersInZone(2)",
       "timeout": 20,
-      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f && PlayableProbe.Kills > 0 && PlayableProbe.AddedInputDeviceCount == 0 && (UnityEngine.InputSystem.Mouse.current == null || UnityEngine.InputSystem.Mouse.current.enabled) && PlayableProbe.Screen == \"Battle\" && PlayableProbe.Wave == 1",
+      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f && PlayableProbe.Kills > 0 && PlayableProbe.AddedInputDeviceCount == 0 && (UnityEngine.InputSystem.Mouse.current == null || UnityEngine.InputSystem.Mouse.current.enabled) && PlayableProbe.Screen == \"Battle\" && PlayableProbe.Wave == 1 && PlayableProbe.BattleItemCount(PlayableProbe.MoveMember) == PlayableProbe.BagItemCount(PlayableProbe.MoveMember)",
       "capture": "all"
     },
     {
@@ -223,7 +230,7 @@
     {
       "id": "G4",
       "name": "땅으로 이동만 하다 전멸",
-      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/4\"",
+      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/4\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"로비로\"",
       "do": "PlayableProbe.ArmCommandTally(); PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 300,
@@ -273,13 +280,47 @@
       "name": "시험 스테이지 다섯 구역을 깨고 승리",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 300,
-      "expect": "PlayableProbe.Outcome == \"Win\" && PlayableProbe.ResultTitle == \"승리\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 5/5\" && PlayableProbe.Kills > 0 && PlayableProbe.BattleSeconds > 0f && PlayableProbe.BossPatternCount(\"roar\") > 0",
+      "expect": "PlayableProbe.Outcome == \"Win\" && PlayableProbe.ResultTitle == \"승리\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 5/5\" && PlayableProbe.Kills > 0 && PlayableProbe.BattleSeconds > 0f && PlayableProbe.BossPatternCount(\"roar\") > 0 && PlayableProbe.RunSoulStones > 0 && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones && PlayableProbe.ResultButtonText == \"상점으로\"",
       "capture": "all"
     },
     {
+      "id": "G5-shop",
+      "name": "승리 상점 진열과 배낭",
+      "do": "PlayableProbe.PressResultNext();",
+      "expect": "PlayableProbe.ShopSlotCount == 7 && PlayableProbe.ShopHasEveryPartyRole && PlayableProbe.ShopBonusSlotGrade >= 2 && PlayableProbe.ShopSoulText == \"영혼석 \" + PlayableProbe.SoulStones",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsShopInsideSafeArea && !PlayableProbe.ShopElementsOverlap"
+      }
+    },
+    {
+      "id": "G5-buy",
+      "name": "새 아이템 구매",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.TapShopTab(PlayableProbe.MemberWithMostFreeCells); PlayableProbe.TapShopSlot(PlayableProbe.CheapestAffordableNewSlot); PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LastBuyResult == \"NewItem\" && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && PlayableProbe.IsShopSlotSold(PlayableProbe.LastBuySlot)"
+    },
+    {
+      "id": "G5-sell",
+      "name": "주인 대원 탭에서 기존 아이템 판매",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.ArmSellTarget(PlayableProbe.LastBoughtItemId); PlayableProbe.TapShopTab(PlayableProbe.SellTargetMember); PlayableProbe.TapShopBagItem(PlayableProbe.SellTargetUid); PlayableProbe.PressShopSell();",
+      "expect": "PlayableProbe.ArmedSellTargetOwned && PlayableProbe.ShopSelectedTab == PlayableProbe.SellTargetMember && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones + PlayableProbe.LastSellPrice && PlayableProbe.LastSellPrice > 0 && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId)"
+    },
+    {
+      "id": "G5-tolobby",
+      "name": "버튼으로 로비 복귀",
+      "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.LobbyCardName(0) == PlayableProbe.ExpectedLobbyCardName(0)",
+      "wait": "PlayableProbe.Screen == \"Lobby\"",
+      "timeout": 10
+    },
+    {
       "id": "G5",
-      "name": "승리 — 고정 시드 명령 봇으로 막다른 구역 1개를 들른 뒤 끝 구역 보스까지 간다. 결과 승리, 영혼석 > 0, 상점에서 아이템 1개를 사서 대원 가방에 넣고 1개를 판다(영혼석이 그만큼 줄고 는다)",
-      "expect": "PlayableProbe.NotImplemented(\"F15\")"
+      "name": "다시 연 장면에서 지갑·배낭·레벨 확인",
+      "do": "PlayableProbe.ArmPersistCheck(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HeroLevel(0) == PlayableProbe.ArmedHeroLevel && PlayableProbe.LobbyCardName(0) == PlayableProbe.ArmedExpectedLobbyCardName",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.SceneLoadCount > PlayableProbe.ArmedSceneLoadCount"
     },
     {
       "id": "G6",

@@ -74,14 +74,4 @@ public class BagRulesTests
         Assert.IsFalse(BagRules.IsAdjacent(bow, bow, _repository));
     }
 
-    [Test]
-    public void CanMergeNeedsSameIdSameGradeBelowLast()
-    {
-        var a = new BagItem(1, "b_bow", 0, 0, 0, 0);
-        Assert.IsTrue(BagRules.CanMerge(a, new BagItem(2, "b_bow", 0, 0, 0, 0), 4));
-        Assert.IsFalse(BagRules.CanMerge(a, new BagItem(3, "b_sword", 0, 0, 0, 0), 4));
-        Assert.IsFalse(BagRules.CanMerge(a, new BagItem(4, "b_bow", 1, 0, 0, 0), 4));
-        Assert.IsFalse(BagRules.CanMerge(a, a, 4));
-        Assert.IsFalse(BagRules.CanMerge(new BagItem(5, "b_bow", 4, 0, 0, 0), new BagItem(6, "b_bow", 4, 0, 0, 0), 4));
-    }
 }

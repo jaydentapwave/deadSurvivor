@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[Serializable]
+public sealed class SaveData
+{
+    public int version;
+    public int soulStones;
+    public int nextUid;
+    public List<HeroSaveData> heroes = new();
+    public List<string> clearedStageIdList = new();
+    public SaveData Copy() => JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(this));
+}
+
+[Serializable]
+public sealed class HeroSaveData
+{
+    public string characterId;
+    public int level;
+    public int exp;
+    public List<SavedItem> items = new();
+}
+
+[Serializable]
+public sealed class SavedItem
+{
+    public int uid;
+    public string itemId;
+    public int grade;
+    public int exp;
+    public int rotation;
+    public int x;
+    public int y;
+    public BagItem ToBagItem() => new(uid, itemId, grade, rotation, x, y)
+    {
+        Exp = exp
+    };
+    public static SavedItem From(BagItem item) => new()
+    {
+        uid = item.Uid,
+        itemId = item.ItemId,
+        grade = item.Grade,
+        exp = item.Exp,
+        rotation = item.Rotation,
+        x = item.X,
+        y = item.Y
+    };
+}

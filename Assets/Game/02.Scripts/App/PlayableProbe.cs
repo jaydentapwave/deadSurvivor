@@ -15,8 +15,6 @@ using Object = UnityEngine.Object;
 public static partial class PlayableProbe
 {
     private const string CloneSuffix = "(Clone)";
-    private static int _lastPlacedMember = -1;
-    private static string _lastPlacedItemId;
 
     [Flags]
     public enum BotMode
@@ -173,7 +171,6 @@ public static partial class PlayableProbe
     }
 
     // F5 가방·전리품(기획서 H절). 읽기는 BagModel·Presenter를 읽기만, 조작은 BagPresenter 처리 메서드(사람이 누르는 길)만 부른다
-    public static int StashCount => Resolve<BagModel>().StashList.Count;
 
     public static int BagItemCount(int member) => Resolve<BagModel>().GetBag(member).Count;
 
@@ -208,80 +205,8 @@ public static partial class PlayableProbe
                 }
             }
 
-            foreach (var item in bagModel.StashList)
-            {
-                maxGrade = Mathf.Max(maxGrade, item.Grade);
-            }
-
             return maxGrade;
         }
-    }
-
-    // PlaceFirstStashItem이 놓은 대원(없으면 −1)과 아이템 id. 판정 경로 안에서만 쓰는 진입점 기록
-    public static int LastPlacedMember => _lastPlacedMember;
-
-    // 놓은 아이템이 다음 웨이브 그 대원의 발동 목록(전투 아이템 칸)에 있고, 칸 수가 가방 아이템 수와 같다
-    public static bool IsPlacedItemActive => _lastPlacedMember >= 0 && HasBattleItem(_lastPlacedMember, _lastPlacedItemId)
-        && BattleItemCount(_lastPlacedMember) == BagItemCount(_lastPlacedMember);
-
-    // 보관함 아이템과 합성할 수 있는 살아 있는 대원 가방·보관함 아이템이 있다
-    public static bool HasMergePair => FindMergePair(out _, out _);
-
-    // 보관함 첫 아이템을 살아 있는 대원 순 × 회전 0~3 × y·x 순으로 처음 빈 칸 놓기가 되는 곳에 놓는다
-    public static void PlaceFirstStashItem()
-    {
-        var bagModel = Resolve<BagModel>();
-        if (bagModel.StashList.Count == 0)
-        {
-            GameLogger.LogWarning("[PlayableProbe] PlaceFirstStashItem: stash is empty");
-            return;
-        }
-
-        var uid = bagModel.StashList[0].Uid;
-        var itemId = bagModel.StashList[0].ItemId;
-        var bagService = Resolve<BagService>();
-        var bagRules = Resolve<BagRulesRepository>().Rules;
-        var memberList = Resolve<PartyModel>().MemberList;
-        for (var member = 0; member < memberList.Count; member++)
-        {
-            if (!memberList[member].IsAlive)
-            {
-                continue;
-            }
-
-            for (var rotation = 0; rotation < 4; rotation++)
-            {
-                for (var y = 0; y < bagRules.BagHeight; y++)
-                {
-                    for (var x = 0; x < bagRules.BagWidth; x++)
-                    {
-                        if (!bagService.CanPlace(bagModel, uid, member, x, y, rotation))
-                        {
-                            continue;
-                        }
-
-                        PressDrop(uid, rotation, BagTarget.Cell(member, x, y));
-                        _lastPlacedMember = member;
-                        _lastPlacedItemId = itemId;
-                        return;
-                    }
-                }
-            }
-        }
-
-        GameLogger.LogWarning($"[PlayableProbe] PlaceFirstStashItem: no empty place for {itemId}");
-    }
-
-    // HasMergePair의 첫 쌍을 같은 길(집기 → 대상에 놓기)로 합성한다
-    public static void MergeFirstPair()
-    {
-        if (!FindMergePair(out var sourceUid, out var target))
-        {
-            GameLogger.LogWarning("[PlayableProbe] MergeFirstPair: no merge pair");
-            return;
-        }
-
-        PressDrop(sourceUid, 0, target);
     }
 
     // 집기 → 회전 rotation번 맞추기 → 대상에 놓기(드래그 놓기와 같은 처리)
@@ -295,63 +220,6 @@ public static partial class PlayableProbe
         }
 
         bagPresenter.OnItemDropped(target);
-    }
-
-    // 합성 대상을 놓을 대상으로: 가방 아이템이면 그 아이템이 차지한 첫 칸(놓기가 그 칸 아이템과 합성으로 간다), 보관함이면 그 항목
-    internal static BagTarget GetMergeTarget(int targetUid)
-    {
-        var bagModel = Resolve<BagModel>();
-        var target = bagModel.FindItem(targetUid, out var owner);
-        if (owner < 0)
-        {
-            return BagTarget.StashItem(targetUid);
-        }
-
-        var cellList = new System.Collections.Generic.List<Vector2Int>();
-        BagRules.GetItemCells(target, Resolve<ItemRepository>(), cellList);
-        return BagTarget.Cell(owner, cellList[0].x, cellList[0].y);
-    }
-
-    // 보관함 앞에서부터, 대상 = 살아 있는 대원 가방(대원 순, 목록 순) → 보관함의 다른 아이템
-    private static bool FindMergePair(out int sourceUid, out BagTarget target)
-    {
-        var bagModel = Resolve<BagModel>();
-        var lastGrade = Resolve<GradeRepository>().LastGrade;
-        var memberList = Resolve<PartyModel>().MemberList;
-        foreach (var source in bagModel.StashList)
-        {
-            for (var member = 0; member < bagModel.MemberCount && member < memberList.Count; member++)
-            {
-                if (!memberList[member].IsAlive)
-                {
-                    continue;
-                }
-
-                foreach (var item in bagModel.GetBag(member))
-                {
-                    if (BagRules.CanMerge(source, item, lastGrade))
-                    {
-                        sourceUid = source.Uid;
-                        target = GetMergeTarget(item.Uid);
-                        return true;
-                    }
-                }
-            }
-
-            foreach (var item in bagModel.StashList)
-            {
-                if (BagRules.CanMerge(source, item, lastGrade))
-                {
-                    sourceUid = source.Uid;
-                    target = BagTarget.StashItem(item.Uid);
-                    return true;
-                }
-            }
-        }
-
-        sourceUid = -1;
-        target = default;
-        return false;
     }
 
     // F6 전투 피드백(기획서 H절). Model·Registry·Presenter·Service를 읽기만 한다
@@ -754,8 +622,7 @@ public static partial class PlayableProbe
 
         var bagService = Resolve<BagService>();
         var bagModel = Resolve<BagModel>();
-        bagService.AddLoot(new[] { itemId });
-        var uid = bagModel.LastGrantedUidList[0];
+        var definition = Resolve<ItemRepository>().Get(itemId);
         var rules = Resolve<BagRulesRepository>().Rules;
         for (var rotation = 0; rotation < 4; rotation++)
         {
@@ -763,8 +630,11 @@ public static partial class PlayableProbe
             {
                 for (var x = 0; x < rules.BagWidth; x++)
                 {
-                    if (bagService.CanPlace(bagModel, uid, member, x, y, rotation))
+                    if (BagRules.Fits(bagModel.GetBag(member), 0, definition.Shape, rotation, x, y, Resolve<ItemRepository>(),
+                        rules.BagWidth, rules.BagHeight, out _))
                     {
+                        var uid = bagModel.TakeUid();
+                        bagModel.AddToBag(member, new BagItem(uid, itemId, 0, rotation, x, y));
                         PressDrop(uid, rotation, BagTarget.Cell(member, x, y));
                         return;
                     }

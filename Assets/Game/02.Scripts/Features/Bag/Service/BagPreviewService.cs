@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// 수치 변화 미리보기(기획서 C절): 지금 가방·보관함을 복사해 같은 BagService 규칙으로 조작을 적용해 보고,
+// 수치 변화 미리보기(기획서 C절): 지금 가방을 복사해 같은 BagService 규칙으로 조작을 적용해 보고,
 // 대원마다 F3 EquipmentStatService로 이전·이후를 계산해 바뀐 항목만 줄로 낸다. 원본은 바꾸지 않는다
 public class BagPreviewService
 {
@@ -34,11 +34,8 @@ public class BagPreviewService
     public BagPreviewResult Preview(int uid, int rotation, BagTarget target)
     {
         var result = new BagPreviewResult { Member = -1 };
-        if (target.Kind == BagTargetKind.Cell)
-        {
-            result.Member = target.Member;
-            CollectTargetCells(uid, rotation, target, result.CellList);
-        }
+        result.Member = target.Member;
+        CollectTargetCells(uid, rotation, target, result.CellList);
 
         var before = CalculateSheet(_bagModel);
         using var copy = _bagModel.CreateCopy();
@@ -69,7 +66,7 @@ public class BagPreviewService
                 equippedIdList.Add(bagItem.ItemId);
             }
 
-            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1) };
+            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1, memberList[member].Level) };
             for (var slot = 0; slot < bag.Count; slot++)
             {
                 var item = _itemRepository.Get(bag[slot].ItemId);
@@ -78,13 +75,13 @@ public class BagPreviewService
                     continue;
                 }
 
-                var actionStats = statService.Calculate(member, character, equippedIdList, slot);
+                var actionStats = statService.Calculate(member, character, equippedIdList, slot, memberList[member].Level);
                 var multiplier = placementInfo.GetGradeMultiplier(member, slot);
                 sheet.ActionList.Add(new ActionStat
                 {
                     Uid = bag[slot].Uid,
                     Item = item,
-                    Power = statService.GetPower(item, multiplier, character, actionStats),
+                    Power = statService.GetPower(item, multiplier, character, actionStats, memberList[member].Level),
                     Period = statService.GetPeriod(item, actionStats),
                     Range = statService.GetRange(item, actionStats),
                     Pierce = actionStats.Pierce,
@@ -99,20 +96,12 @@ public class BagPreviewService
         return sheetList;
     }
 
-    // 놓기면 놓일 칸(가방 안만), 그 칸 아이템과 합성이면 그 아이템 칸
+    // 드래그한 모양이 차지할 가방 안쪽 칸
     private void CollectTargetCells(int uid, int rotation, BagTarget target, List<Vector2Int> cellList)
     {
         var item = _bagModel.FindItem(uid, out _);
         if (item == null || target.Member < 0 || target.Member >= _bagModel.MemberCount)
         {
-            return;
-        }
-
-        var bag = _bagModel.GetBag(target.Member);
-        var cover = BagRules.FindItemAt(bag, target.X, target.Y, uid, _itemRepository);
-        if (cover != null && BagRules.CanMerge(item, cover, _gradeRepository.LastGrade))
-        {
-            BagRules.GetItemCells(cover, _itemRepository, cellList);
             return;
         }
 
@@ -195,7 +184,7 @@ public class BagPreviewService
             : value.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-// 미리보기 결과. Member·CellList = 칠할 가방 칸(놓기·가방 위 합성일 때만), LineList = 바뀐 항목 줄(성공일 때만)
+// 미리보기 결과. Member·CellList = 칠할 가방 칸(놓을 때), LineList = 바뀐 항목 줄(성공일 때만)
 public class BagPreviewResult
 {
     public bool IsSuccess { get; set; }

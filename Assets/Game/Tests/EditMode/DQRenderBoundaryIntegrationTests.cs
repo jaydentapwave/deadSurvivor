@@ -45,6 +45,7 @@ public class DQRenderBoundaryIntegrationTests
         EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         Directory.CreateDirectory(Output);
         File.WriteAllText(Output + "/render-boundaries.txt", "Actual Main scope / URP camera consumption integration\n");
+        PlayTestSaveDirectory.Begin();
         yield return new EnterPlayMode();
         yield return RunBoundaries();
         yield return new ExitPlayMode();
@@ -84,8 +85,9 @@ public class DQRenderBoundaryIntegrationTests
         var bags = Get<BagService>();
         var bag = Get<BagModel>();
         run.SetPhase(RunPhase.Prep);
-        bags.AddLoot(new[] { "sword" });
-        Assert.IsTrue(bags.Drop(bag.LastGrantedUidList[0], 0, 0, 1, 0, out var bagReason), bagReason.ToString());
+        int uid = bag.TakeUid();
+        bag.AddToBag(0, new BagItem(uid, "sword", 0, 0, 0, 1));
+        Assert.IsTrue(bags.Drop(uid, 0, 0, 1, 0, out var bagReason), bagReason.ToString());
         run.SetPhase(RunPhase.Battle);
         combat.ResetRun();
         combat.PrepareWave();
@@ -324,5 +326,6 @@ public class DQRenderBoundaryIntegrationTests
     public IEnumerator ExitIfInterrupted()
     {
         if (Application.isPlaying) yield return new ExitPlayMode();
+        PlayTestSaveDirectory.End();
     }
 }

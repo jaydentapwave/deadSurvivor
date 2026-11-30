@@ -9,9 +9,8 @@ public class UI_PrepView : MonoBehaviour
     [SerializeField] private Text titleText;
     [SerializeField] private Text[] memberTexts;
     [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("nextWaveButton")] private Button backToMapButton;
-    // F5 가방·보관함·설명과 선택 취소(BagPresenter가 그린다)
+    // 가방·설명과 선택 취소(BagPresenter가 그린다)
     [SerializeField] private UI_BagView[] bagViews;
-    [SerializeField] private UI_StashView stashView;
     [SerializeField] private UI_ItemInfoView itemInfoView;
     [SerializeField] private Button cancelButton;
 
@@ -20,7 +19,6 @@ public class UI_PrepView : MonoBehaviour
     public Button BackToMapButton => backToMapButton;
     // 대원 자리 순서
     public IReadOnlyList<UI_BagView> BagViews => bagViews;
-    public UI_StashView StashView => stashView;
     public UI_ItemInfoView ItemInfoView => itemInfoView;
     public Button CancelButton => cancelButton;
 
@@ -35,18 +33,7 @@ public class UI_PrepView : MonoBehaviour
         _layoutSize = size;
         // A landscape notch reduces usable height. Wide headers can share the
         // next-wave and member rows horizontally while retaining 44px hit areas.
-        var root = (RectTransform)transform;
-        var stashRect = (RectTransform)stashView.transform;
-        // Use the visible panel edge, excluding children clipped by its viewport.
-        var stashTop = root.InverseTransformPoint(stashRect.TransformPoint(new Vector3(0, stashRect.rect.yMax, 0))).y;
-        var normalBagsOverlapStash = false;
-        foreach (var bag in bagViews)
-        {
-            var bagRect = (RectTransform)bag.transform;
-            var normalBottom = root.rect.yMax - 96 - bagRect.rect.height * bagRect.pivot.y;
-            normalBagsOverlapStash |= normalBottom < stashTop;
-        }
-        var compact = normalBagsOverlapStash && size.x >= 580;
+        bool compact = size.y < 360 && size.x >= 580;
         var header = (RectTransform)titleText.transform.parent;
         header.sizeDelta = new Vector2(0, compact ? 64 : 90);
         var anchor = new Vector2(compact ? 0 : 0.5f, 1);

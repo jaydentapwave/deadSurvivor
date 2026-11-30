@@ -19,8 +19,9 @@ public class EquipmentStatService
     public float GetGradeMultiplier(int memberIndex, int slotIndex) => _placementInfo.GetGradeMultiplier(memberIndex, slotIndex);
 
     // actionSlot −1 = 대원 전체 계산(조건 있는 추가 효과는 넣지 않는다)
-    public CombatStats Calculate(int memberIndex, CharacterData character, IReadOnlyList<string> equippedItemIdList, int actionSlot)
+    public CombatStats Calculate(int memberIndex, CharacterData character, IReadOnlyList<string> equippedItemIdList, int actionSlot, int level = 1)
     {
+        var hero = HeroStatMath.Resolve(character, level);
         var stats = new CombatStats();
         for (var slot = 0; slot < equippedItemIdList.Count; slot++)
         {
@@ -33,9 +34,9 @@ public class EquipmentStatService
             }
         }
 
-        stats.Defense = Mathf.Min(_rules.DefCap, character.Def + stats.Defense);
+        stats.Defense = Mathf.Min(_rules.DefCap, hero.def + stats.Defense);
         stats.Haste = Mathf.Min(_rules.HasteCap, stats.Haste);
-        stats.MaxHp += character.Hp;
+        stats.MaxHp += hero.hp;
         stats.Shield = Mathf.Max(stats.Shield, stats.StartShield);
         return stats;
     }
@@ -99,10 +100,10 @@ public class EquipmentStatService
     }
 
     // 발동 피해(공격 방식) 또는 회복량(회복 방식)
-    public float GetPower(ItemData item, float gradeMultiplier, CharacterData character, CombatStats actionStats)
+    public float GetPower(ItemData item, float gradeMultiplier, CharacterData character, CombatStats actionStats, int level = 1)
     {
         var value = item.Power * gradeMultiplier;
-        return item.IsHealMode ? value : value * character.Atk * (1f + actionStats.Attack);
+        return item.IsHealMode ? value : value * HeroStatMath.Resolve(character, level).atk * (1f + actionStats.Attack);
     }
 
     public float GetPeriod(ItemData item, CombatStats actionStats) => item.Interval / (1f + actionStats.Haste);

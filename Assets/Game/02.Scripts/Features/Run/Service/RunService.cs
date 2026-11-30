@@ -17,6 +17,12 @@ public class RunService
     private readonly ZoneTravelService _travel;
     private readonly BagService _bagService;
     private readonly ZoneMapService _map;
+    private readonly PartyModel _party;
+    private readonly BagModel _bags;
+    private readonly ShopRulesData _rules;
+    private readonly StageData _stage;
+    private readonly ProgressService _progress;
+    private readonly ShopService _shop;
 
     // 프레임 시간 × 배속을 걸음 단위(double)로 모은다. 프레임마다 반올림하면 같은 시간을 다르게 나눴을 때 걸음 수가 갈린다(AC11)
     private double _accumulatedSteps;
@@ -29,7 +35,8 @@ public class RunService
 
     public RunService(RunModel runModel, ZoneTravelModel zones, RunRulesData runRules, PartyService partyService,
         CombatService combatService, MonsterService monsterService, ZoneTravelService travel, CommandService command,
-        BagService bagService, ZoneMapService map)
+        BagService bagService, ZoneMapService map, PartyModel party, BagModel bags, StageData stage,
+        ShopRulesData rules, ProgressService progress, ShopService shop)
     {
         _runModel = runModel;
         _zones = zones;
@@ -41,6 +48,12 @@ public class RunService
         _command = command;
         _bagService = bagService;
         _map = map;
+        _party = party;
+        _bags = bags;
+        _stage = stage;
+        _rules = rules;
+        _progress = progress;
+        _shop = shop;
     }
 
     // seed 0 = 시작 시각에서 뽑는다(A11)
@@ -53,6 +66,7 @@ public class RunService
         }
 
         var runSeed = seed != 0 ? seed : Environment.TickCount;
+        _runModel.ResetRewards();
         _runModel.SetRunSeed(runSeed);
         _enemyCountScale = enemyCountScale;
         _battleSeconds = 0;
@@ -61,7 +75,7 @@ public class RunService
         _partyService.CreateParty();
         _travel.ResetForStage();
         _command.ResetForRun();
-        // 가방을 장착 목록으로 만든다(F5 A6). 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
+        // 저장된 배낭에서 장착 목록을 복원한다. 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
         _bagService.ResetRun();
         _map.ResetForStage();
         _combatService.ResetRun();
@@ -151,7 +165,9 @@ public class RunService
     private void StepCombat(float stepSeconds)
     {
         _combatService.Step(stepSeconds);
-        _runModel.SetKills(_runModel.Kills.CurrentValue + _monsterService.RemoveDead());
+        int killed = _monsterService.RemoveDead(out int bosses);
+        _runModel.SetKills(_runModel.Kills.CurrentValue + killed);
+        _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
         _monsterService.TickMove(stepSeconds);
     }
 
@@ -222,7 +238,8 @@ public class RunService
     // 적·한 판 상태를 비우고 로비로
     public void ReturnToLobby()
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Result)
+        if ((_runModel.Phase.CurrentValue != RunPhase.Result && _runModel.Phase.CurrentValue != RunPhase.Shop)
+            || _runModel.PendingSettlement != null)
         {
             GameLogger.LogWarning($"[RunService] ReturnToLobby in {_runModel.Phase.CurrentValue}");
             return;
@@ -291,6 +308,7 @@ public class RunService
             return;
         }
         _map.MarkCleared(Zone);
+        _runModel.AddReward(Zone.reward.soulStones, Zone.reward.shopBonusSlots);
         _runModel.SetClearedZoneCount(_runModel.ClearedZoneCount.CurrentValue + 1);
         if (Zone.kind == "boss")
         {
@@ -318,6 +336,41 @@ public class RunService
         ClearBattle();
         _runModel.SetPaused(false);
         _runModel.SetOutcome(outcome);
+        if (!_runModel.IsSettlementComputed)
+        {
+            _runModel.PendingSettlement = _progress.SettleRun(_bags, _party.MemberList, outcome == RunOutcome.Win,
+                _runModel.Kills.CurrentValue, _runModel.RunSoulStones.CurrentValue, _stage.exp, out int soul, out int exp,
+                _runModel.LeveledHeroes);
+            _runModel.LastSoulGain = soul;
+            _runModel.LastExpGain = exp;
+            _runModel.IsSettlementComputed = true;
+        }
+        RetrySettlement();
         _runModel.SetPhase(RunPhase.Result);
+    }
+
+    public void RetrySettlement()
+    {
+        if (_runModel.PendingSettlement == null) return;
+        _runModel.SettlementResult = _progress.Commit(_runModel.PendingSettlement);
+        if (_runModel.SettlementResult == SaveResult.SaveFailed) return;
+        _runModel.PendingSettlement = null;
+        if (_runModel.SettlementResult == SaveResult.ReloadedExisting)
+        {
+            _runModel.LastSoulGain = _runModel.LastExpGain = 0;
+            _runModel.LeveledHeroes.Clear();
+        }
+    }
+
+    public void OpenShop()
+    {
+        if (_runModel.Phase.CurrentValue != RunPhase.Result || _runModel.Outcome.CurrentValue != RunOutcome.Win ||
+            _runModel.SettlementResult != SaveResult.Saved)
+        {
+            GameLogger.LogWarning("[RunService] 상점을 열 수 없습니다");
+            return;
+        }
+        _shop.Open();
+        _runModel.SetPhase(RunPhase.Shop);
     }
 }

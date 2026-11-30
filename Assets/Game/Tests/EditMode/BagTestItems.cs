@@ -26,7 +26,6 @@ internal static class BagTestItems
                 bonusValue: 0.1f, bonusTarget: "attack", bonusNeedsAdjacent: true),
             Create("b_shield", "철제 방패", "passive", Square, baseEffect: "def", baseValue: 0.08f, bonusEffect: "def",
                 bonusValue: 0.08f),
-            Create("b_zero", "안 나옴", "passive", One, baseEffect: "hp", baseValue: 10f, lootWeight: 0f),
         };
     }
 
@@ -50,28 +49,32 @@ internal static class BagTestItems
     public static void SetupBags(TestRunContext context, params string[][] itemIdsPerMember)
     {
         context.PartyModel.Clear();
+        context.BagModel.Reset(itemIdsPerMember.Length);
         for (var i = 0; i < itemIdsPerMember.Length; i++)
         {
             var data = context.CharacterRepository.CharacterDataList[i];
             var member = new PartyMember(data.Id, data.Hp, data.Def, Vector2.zero);
+            int y = 0;
             foreach (var itemId in itemIdsPerMember[i])
             {
                 member.Equip(itemId);
+                context.BagModel.AddToBag(i, new BagItem(context.BagModel.TakeUid(), itemId, 0, 0, 0, y++));
             }
 
             context.PartyModel.Add(member);
         }
 
-        context.BagService.ResetRun();
+        context.BagModel.IncrementVersion();
         context.CombatService.ResetRun();
         context.RunModel.SetPhase(RunPhase.Prep);
     }
 
-    // 보관함 끝에 넣고 그 Uid
-    public static int AddToStash(TestRunContext context, string itemId)
+    public static int AddToBag(TestRunContext context, string itemId, int member = 0, int x = 0, int y = 3)
     {
-        context.BagService.AddLoot(new[] { itemId });
-        return context.BagModel.StashList[context.BagModel.StashList.Count - 1].Uid;
+        var uid = context.BagModel.TakeUid();
+        context.BagModel.AddToBag(member, new BagItem(uid, itemId, 0, 0, x, y));
+        context.PartyModel.MemberList[member].Equip(itemId);
+        return uid;
     }
 
     public static BagPreviewService CreatePreview(TestRunContext context) =>
@@ -82,7 +85,7 @@ internal static class BagTestItems
 
     public static ItemData Create(string id, string name, string mode, (int x, int y)[] shape, float power = 0f,
         float interval = 0f, float range = 0f, string baseEffect = "", float baseValue = 0f, string bonusEffect = "",
-        float bonusValue = 0f, string bonusTarget = "", bool bonusNeedsAdjacent = false, float lootWeight = 1f)
+        float bonusValue = 0f, string bonusTarget = "", bool bonusNeedsAdjacent = false)
     {
         var shapeJson = new StringBuilder();
         foreach (var (x, y) in shape)
@@ -95,7 +98,7 @@ internal static class BagTestItems
             + $"\"baseEffect\":\"{baseEffect}\",\"baseValue\":{F(baseValue)},"
             + $"\"bonusEffect\":\"{bonusEffect}\",\"bonusValue\":{F(bonusValue)},\"bonusTarget\":\"{bonusTarget}\","
             + $"\"bonusNeedsAdjacent\":{(bonusNeedsAdjacent ? "true" : "false")},"
-            + $"\"effectInterval\":0,\"effectRadius\":0,\"icon\":\"\",\"lootWeight\":{F(lootWeight)}" + "}";
+            + $"\"effectInterval\":0,\"effectRadius\":0,\"icon\":\"\"" + "}";
         return JsonUtility.FromJson<ItemData>(json);
     }
 

@@ -9,6 +9,7 @@ public class UI_LobbyView : MonoBehaviour
     [SerializeField] private Button departButton;
 
     public Button DepartButton => departButton;
+    public string CardName(int i) => cardViews[i].NameText;
     public int CardSlotCount => cardViews.Length;
     public bool IsDepartInteractable => departButton.interactable && departButton.gameObject.activeInHierarchy;
 
@@ -32,7 +33,7 @@ public class UI_LobbyView : MonoBehaviour
 
     // 카드 칸보다 데이터가 적으면 남는 칸을 숨긴다
     public void UpdateUI(IReadOnlyList<CharacterData> characterDataList, IReadOnlyList<string> startItemNameList,
-        IReadOnlyList<Color> colorList, IReadOnlyList<Sprite> portraitSpriteList)
+        IReadOnlyList<Color> colorList, IReadOnlyList<Sprite> portraitSpriteList, ProgressModel progress = null)
     {
         for (var i = 0; i < cardViews.Length; i++)
         {
@@ -44,7 +45,9 @@ public class UI_LobbyView : MonoBehaviour
             }
 
             var data = characterDataList[i];
-            cardViews[i].UpdateUI(data.Name, data.Role, data.Hp, data.Atk, data.Def, startItemNameList[i], colorList[i],
+            var level = progress?.Hero(data.Id).level ?? 1;
+            var stats = HeroStatMath.Resolve(data, level);
+            cardViews[i].UpdateUI($"{data.Name} Lv {level}", data.Role, stats.hp, stats.atk, stats.def, startItemNameList[i], colorList[i],
                 portraitSpriteList[i]);
         }
     }

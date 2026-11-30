@@ -186,7 +186,8 @@ def check(root, art_root=None):
         check_fields("Combat/combat_rules.json", rules, spec, problems)
 
     check_command(root, characters, problems)
-    check_stages(root, len(characters), monsters, problems, notes)
+    shops = check_shop_progress(root, characters, problems)
+    check_stages(root, len(characters), monsters, problems, notes, shops)
 
     check_bag(root, items, characters, problems, notes)
     check_feedback(root, problems)
@@ -329,7 +330,45 @@ def check_field_decor(root, art_root, problems, notes):
     notes.append(f"장식 {len(placements)}개, 가장자리 띠 {band}칸")
 
 
-def check_stages(root, member_count, monsters, problems, notes):
+def check_shop_progress(root, characters, problems):
+    shops = dict(load_kind(root, "Shop", problems))
+    check_ids("Shop", shops.items(), problems)
+    nonnegative = lambda n: is_int(n) and n >= 0
+    for key, table in shops.items():
+        label = f"Shop/{key}"
+        check_fields(label, table, {
+            "id": (is_text, "id 필요"),
+            "slotCount": (lambda n: is_int(n) and 4 <= n <= 8, "4~8칸"),
+            "sellRatio": (lambda n: is_num(n) and 0 < n <= 1, "0 초과 1 이하"),
+            "soulStonesPerKill": (nonnegative, "0 이상 정수"),
+            "soulStonesPerBossKill": (nonnegative, "0 이상 정수"),
+        }, problems)
+        for field in ("gradeWeights", "bonusGradeWeights", "buyPrices"):
+            values = table.get(field)
+            if not isinstance(values, list) or len(values) != 5 or not all(map(nonnegative, values)):
+                problems.append(f"{label}: {field} 등급별 정수 다섯 개 필요")
+            elif field == "buyPrices":
+                if values != sorted(values) or values[0] == 0:
+                    problems.append(f"{label}: buyPrices 양수 오름차순 필요")
+            elif not sum(values) or values[-1] or (field == "bonusGradeWeights" and any(values[:2])):
+                problems.append(f"{label}: {field} 허용 등급 가중치 오류")
+    levels = load_single(root / "Progress/hero_levels.json", problems) or {}
+    maximum = levels.get("maxLevel")
+    costs = levels.get("expToNext")
+    if (not is_int(maximum) or maximum < 1 or not isinstance(costs, list) or len(costs) != maximum - 1
+            or not all(is_int(n) and n > 0 for n in costs)):
+        problems.append("Progress: maxLevel 또는 expToNext 오류")
+    if not nonnegative(levels.get("expPerKill")):
+        problems.append("Progress: expPerKill 음수 또는 형식 오류")
+    for key, hero in characters:
+        gain = hero.get("levelUp")
+        if not isinstance(gain, dict) or not nonnegative(gain.get("hp")) or not all(
+                is_num(gain.get(field)) and gain[field] >= 0 for field in ("atk", "def")):
+            problems.append(f"Character/{key}: levelUp 오류")
+    return shops
+
+
+def check_stages(root, member_count, monsters, problems, notes, shops):
     stages = dict(load_kind(root, "Stage", problems))
     regions = dict(load_kind(root, "Region", problems))
     for kind, entries in (("Stage", stages), ("Region", regions)):
@@ -364,7 +403,7 @@ def check_stages(root, member_count, monsters, problems, notes):
             problems.append(f"{label}: region 참조 오류")
         if (stage.get("id") != key or not is_text(stage.get("label")) or not is_int(stage.get("order"))
                 or not 1 <= stage["order"] <= 10 or stage.get("bossKind") not in ("boss", "regionBoss")
-                or stage.get("shopTable") != "" or not is_int(stage.get("exp")) or stage["exp"] != 0):
+                or not is_int(stage.get("exp")) or stage["exp"] <= 0):
             problems.append(f"{label}: 스테이지 기본 칸 오류")
         for field in ("layoutFile", "heightFile"):
             ref = stage.get(field)
@@ -388,6 +427,15 @@ def check_stages(root, member_count, monsters, problems, notes):
         if not isinstance(zones, list) or not 1 <= len(zones) <= 8 or not all(isinstance(z, dict) for z in zones):
             problems.append(f"{label}: zones 형식 오류")
             continue
+        table = stage.get("shopTable")
+        if not isinstance(table, str) or table not in shops:
+            problems.append(f"{label}: shopTable 참조 오류")
+        else:
+            bonus = sum(z["reward"]["shopBonusSlots"] for z in zones if isinstance(z.get("reward"), dict)
+                        and is_int(z["reward"].get("shopBonusSlots")))
+            slots = shops[table].get("slotCount")
+            if is_int(slots) and slots + bonus > 8:
+                problems.append(f"{label}: slotCount + 보너스가 8칸 초과")
         ids = [z.get("id") for z in zones]
         if not all(is_text(k) for k in ids) or len(set(ids)) != len(zones) or stage.get("startZone") not in ids:
             problems.append(f"{label}: 구역 id/startZone 오류")
@@ -489,12 +537,12 @@ def check_zone_waves(label, zone, trial, monsters, problems):
 
 
 def check_bag(root, items, characters, problems, notes):
-    """F5: 등급 파일, 가방 규칙(4×4, 시작 칸, 아이템이 들어감), 아이템 lootWeight."""
+    """F5: 등급 파일, 가방 규칙(4×4, 시작 칸, 아이템이 들어감), 등급 경험치."""
     grades = load_single(root / "Grade" / "grades.json", problems)
     if grades is not None:
         grade_list = grades.get("grades")
-        if not isinstance(grade_list, list) or not grade_list:
-            problems.append("Grade/grades.json: 'grades' — 등급 1개 이상의 목록이어야 한다")
+        if not isinstance(grade_list, list) or len(grade_list) != 5:
+            problems.append("Grade/grades.json: 'grades' — 등급 5개의 목록이어야 한다")
         else:
             seen, prev_mult = set(), None
             for i, grade in enumerate(grade_list):
@@ -508,6 +556,11 @@ def check_bag(root, items, characters, problems, notes):
                     "color": (lambda v: isinstance(v, str) and COLOR.fullmatch(v), "#rrggbb여야 한다"),
                     "mult": (lambda v: is_num(v) and v > 0, "0보다 커야 한다"),
                 }, problems)
+                if not is_int(grade.get("dupExp")) or grade["dupExp"] <= 0:
+                    problems.append(f"{label}: dupExp 양의 정수 필요")
+                threshold = grade.get("expToNext")
+                if not is_int(threshold) or (threshold != 0 if i == 4 else threshold <= 0):
+                    problems.append(f"{label}: expToNext 오류")
                 gid, mult = grade.get("id"), grade.get("mult")
                 if is_text(gid) and gid in seen:
                     problems.append(f"Grade/grades.json: id '{gid}' 중복")
@@ -544,18 +597,6 @@ def check_bag(root, items, characters, problems, notes):
                 if cells is not None and any(not (0 <= sx + x < width and 0 <= sy + y < height) for x, y in cells):
                     problems.append(f"Character/{stem}.json: 시작 아이템 '{data.get('startItem')}'이 시작 칸 ({sx}, {sy})에서 "
                                     f"가방에 들어가지 않는다")
-
-    weights = []
-    for stem, data in items:
-        w = data.get("lootWeight", 1)
-        if not is_num(w) or w < 0:
-            problems.append(f"Item/{stem}.json: 'lootWeight' = {w!r} — 0 이상 수여야 한다(없으면 1)")
-        else:
-            weights.append(w)
-    if items and not any(w > 0 for w in weights):
-        problems.append("Item: lootWeight > 0인 아이템이 없다 — 전리품 후보가 하나 이상이어야 한다")
-    notes.append(f"전리품 후보 {sum(1 for w in weights if w > 0)}개")
-
 
 def shape_cells(shape):
     """정수 {x, y} 목록이면 (x, y) 목록, 아니면 None(형식 문제는 check_shape가 적는다)."""
@@ -930,10 +971,6 @@ def self_test(root, art_root):
     def break_grade_mult(d):
         edit_json(d / "Grade" / "grades.json", lambda data: data["grades"][2].update(mult=1.2))
 
-    def break_loot_weight(d):
-        for path in sorted((d / "Item").glob("*.json")):
-            edit_json(path, lambda data: data.update(lootWeight=0))
-
     def break_start_cell(d):
         edit_json(d / "Bag" / "bag_rules.json", lambda data: data.update(startCell={"x": 3, "y": 3}))
 
@@ -1012,7 +1049,15 @@ def self_test(root, art_root):
              ("행동 칸 묶음 빠짐", break_behavior_group, "'projectile' 칸 묶음이 없다"),
              ("몬스터 id 중복", break_monster_duplicate, "Monster: id 'slime' 중복"),
              ("등급 배수 줄어듦", break_grade_mult, "'mult'"),
-             ("모든 lootWeight 0", break_loot_weight, "lootWeight > 0"), ("시작 칸 (3, 3)", break_start_cell, "시작 칸 (3, 3)"),
+             ("전설 가중치", lambda d: edit_json(d / "Shop/shop_1_1.json",
+                lambda row: row["gradeWeights"].__setitem__(4, 1)), "gradeWeights"),
+             ("없는 진열표", lambda d: edit_json(d / "Stage/stage_1_1.json",
+                lambda row: row.update(shopTable="missing")), "shopTable"),
+             ("영웅 경험치 누락", lambda d: edit_json(d / "Progress/hero_levels.json",
+                lambda row: row["expToNext"].pop()), "expToNext"),
+             ("보너스 포함 9칸", lambda d: edit_json(d / "Shop/shop_1_1.json",
+                lambda row: row.update(slotCount=8)), "8칸 초과"),
+             ("시작 칸 (3, 3)", break_start_cell, "시작 칸 (3, 3)"),
              ("피해 숫자 maxActive 0", break_feedback_max, "damageNumber: 'maxActive'"),
              ("다섯 밖의 alwaysShowBehaviors", break_feedback_behavior, "alwaysShowBehaviors 'boss'"),
              ("색 형식 틀림", break_feedback_color, "hpLoss: 'color'"),

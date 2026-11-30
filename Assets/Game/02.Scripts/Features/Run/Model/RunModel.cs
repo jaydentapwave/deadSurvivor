@@ -68,8 +68,37 @@ public class RunModel : IDisposable
     public ReadOnlyReactiveProperty<int> RunSeed => _runSeed;
     public void SetRunSeed(int seed) => _runSeed.Value = seed;
 
+    private readonly ReactiveProperty<int> _runStones = new(0);
+    private readonly ReactiveProperty<int> _bonusSlots = new(0);
+    public ReadOnlyReactiveProperty<int> RunSoulStones => _runStones;
+    public ReadOnlyReactiveProperty<int> ShopBonusSlots => _bonusSlots;
+    public void AddReward(int stones, int slots)
+    {
+        _runStones.Value += stones;
+        _bonusSlots.Value += slots;
+    }
+
+    public int LastSoulGain { get; internal set; }
+    public int LastExpGain { get; internal set; }
+    public bool IsSettlementComputed { get; internal set; }
+    public SaveResult SettlementResult { get; internal set; }
+    internal SaveData PendingSettlement { get; set; }
+    public System.Collections.Generic.List<string> LeveledHeroes { get; } = new();
+
+    internal void ResetRewards()
+    {
+        _runStones.Value = _bonusSlots.Value = 0;
+        LastSoulGain = LastExpGain = 0;
+        PendingSettlement = null;
+        IsSettlementComputed = false;
+        SettlementResult = SaveResult.Saved;
+        LeveledHeroes.Clear();
+    }
+
     public void Dispose()
     {
+        _runStones.Dispose();
+        _bonusSlots.Dispose();
         _waveCount.Dispose();
         _enemiesRemaining.Dispose();
         _clearedZoneCount.Dispose();

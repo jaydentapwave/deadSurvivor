@@ -109,5 +109,6 @@ public class MonsterService
     public float GetRadius(Monster monster) => monster.Data.Radius;
 
     // 쓰러진 적을 목록에서 빼고 뺀 수(처치 수)를 돌려준다
+    public int RemoveDead(out int bosses) => _monsterModel.RemoveDead(out bosses);
     public int RemoveDead() => _monsterModel.RemoveDead();
 }

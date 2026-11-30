@@ -12,6 +12,7 @@ public sealed class DQSceneExitIntegrationTests
     public IEnumerator QuitStopsEntryPointsBeforeNativeViewsAreDestroyed()
     {
         EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        PlayTestSaveDirectory.Begin();
         yield return new EnterPlayMode();
         yield return VerifyAfterEnter();
         yield return new ExitPlayMode();
@@ -48,5 +49,6 @@ public sealed class DQSceneExitIntegrationTests
     public IEnumerator ExitIfInterrupted()
     {
         if (Application.isPlaying) yield return new ExitPlayMode();
+        PlayTestSaveDirectory.End();
     }
 }

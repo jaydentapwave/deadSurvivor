@@ -59,6 +59,7 @@ import re
 import shutil
 import struct
 import subprocess
+from contextlib import contextmanager
 import tempfile
 import sys
 import time
@@ -402,6 +403,27 @@ def run_step(ed, step, route, out_dir, index):
     return True, "", shots
 
 
+@contextmanager
+def temporary_save(ed):
+    key = cs_string("Playable.SaveDir")
+
+    def set_directory(path):
+        operation = (f"UnityEditor.SessionState.SetString({key}, {cs_string(path)})" if path
+                     else f"UnityEditor.SessionState.EraseString({key})")
+        rc, output = ed.eval(operation + f'; return UnityEditor.SessionState.GetString({key}, "");')
+        result = command_result(output) or {}
+        if rc or result.get("result") != path:
+            raise CannotRun("판정 저장 폴더 설정 또는 해제 실패: " + tail(output))
+
+    with tempfile.TemporaryDirectory(prefix="deadsurvivor-playable-") as directory:
+        try:
+            set_directory("")
+            set_directory(directory)
+            yield
+        finally:
+            set_directory("")
+
+
 def run(project, route, out_dir, until=None):
     """report 사전을 돌려준다. 돌릴 수 없으면 CannotRun."""
     if not shutil.which(UNITY):
@@ -421,13 +443,16 @@ def run(project, route, out_dir, until=None):
         report["console_errors"] = f"검사 안 함(경로 파일): {skip_errors}"
     unread = []  # 콘솔 오류 수를 읽지 못한 때(단계 id). 뒤에서 읽히면 그 사이 오류는 그 단계에서 잡힌다
     began = time.monotonic()
+    playing, _ = ed.value("UnityEngine.Application.isPlaying")
+    if playing is not False:
+        raise CannotRun("에디터가 Play 중이거나 Play 상태를 확인하지 못했다")
+    with temporary_save(ed):
+        return run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
+
+
+def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread):
     original_size_indexes = None
     try:
-        v, _ = ed.value("UnityEngine.Application.isPlaying")
-        if v is True:
-            ed.command("editor.playmode", "stop")
-            if not ed.wait_playing(False, 60):
-                raise CannotRun("이미 켜져 있던 Play를 끄지 못했다")
         original_size_indexes = ed.game_view_size_indexes()
         # 포커스가 없는 에디터는 Run In Background가 꺼져 있으면 Play 프레임이 멈춘다. CLI의 덮어쓰기를 켜고,
         # 끝나면 --enable false(덮어쓰기를 멈추고 프로젝트 자체 값으로 되돌린다, CLI 설명)로 끈다
@@ -520,6 +545,26 @@ def self_test():
     assert not check_route({"schema": 1, "steps": [step]})
     del step["per_size"]["do"]
     assert check_route({"schema": 1, "steps": [step]})
+    class Session:
+        directory = "stale"
+
+        def eval(self, expression):
+            if "EraseString" in expression:
+                self.directory = ""
+            else:
+                self.directory = json.loads(expression.split(", ", 1)[1].split(");", 1)[0])
+            return 0, envelope({"result": self.directory})
+
+    for interruption in (RuntimeError, KeyboardInterrupt):
+        session = Session()
+        try:
+            with temporary_save(session):
+                directory = Path(session.directory)
+                assert directory.is_dir()
+                raise interruption()
+        except interruption:
+            pass
+        assert session.directory == "" and not directory.exists()
     print("playable.py self-test: OK")
     return 0
 

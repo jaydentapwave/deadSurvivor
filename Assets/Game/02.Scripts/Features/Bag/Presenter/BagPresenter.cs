@@ -7,11 +7,10 @@ using R3;
 using UnityEngine;
 using VContainer.Unity;
 
-// 정비 화면 가방·보관함·설명(기획서 C절 V3)과 조작 흐름. 가방이 바뀌면(BagModel.Version) View마다 UpdateUI를 한 번 부른다.
+// 정비 화면 가방·설명(기획서 C절 V3)과 조작 흐름. 가방이 바뀌면(BagModel.Version) View마다 UpdateUI를 한 번 부른다.
 // 공개 처리 메서드(On…)는 판정 진입점·봇이 그대로 부른다(사람이 누르는 길과 같다)
 public class BagPresenter : IInitializable, IDisposable
 {
-    private const string StashItemPoolKey = "BagStashItem";
     private const int SummaryLineCount = 3;
 
     private readonly BagModel _bagModel;
@@ -25,14 +24,12 @@ public class BagPresenter : IInitializable, IDisposable
     private readonly CharacterRepository _characterRepository;
     private readonly CombatRulesRepository _combatRulesRepository;
     private readonly EquipmentStatService _equipmentStatService;
-    private readonly PoolManager _poolManager;
     private readonly UI_PrepView _prepView;
     private readonly BagRulesData _bagRules;
     private readonly CompositeDisposable _disposables = new();
     private readonly List<Color> _gradeColorList = new();
     private readonly List<Vector2Int> _cellList = new();
     private readonly List<BagCellDisplay> _cellDisplayList = new();
-    private readonly List<StashItemDisplay> _stashDisplayList = new();
 
     // 집은 아이템(−1 = 없음)과 집은 동안의 회전
     private int _pickedUid = -1;
@@ -53,7 +50,7 @@ public class BagPresenter : IInitializable, IDisposable
     public BagPresenter(BagModel bagModel, BagService bagService, BagPreviewService bagPreviewService, RunModel runModel,
         PartyModel partyModel, ItemRepository itemRepository, GradeRepository gradeRepository,
         CharacterRepository characterRepository, CombatRulesRepository combatRulesRepository,
-        EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository, PoolManager poolManager,
+        EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository,
         UI_PrepView prepView, SpriteAtlasService spriteAtlasService)
     {
         _bagModel = bagModel;
@@ -67,7 +64,6 @@ public class BagPresenter : IInitializable, IDisposable
         _characterRepository = characterRepository;
         _combatRulesRepository = combatRulesRepository;
         _equipmentStatService = equipmentStatService;
-        _poolManager = poolManager;
         _prepView = prepView;
         _bagRules = bagRulesRepository.Rules;
     }
@@ -98,9 +94,6 @@ public class BagPresenter : IInitializable, IDisposable
             SubscribeInput(bagView.Pressed, bagView.Tapped, bagView.Dragged, bagView.Dropped);
         }
 
-        var stashView = _prepView.StashView;
-        stashView.Initialize();
-        SubscribeInput(stashView.Pressed, stashView.Tapped, stashView.Dragged, stashView.Dropped);
         _prepView.CancelButton.OnClickAsObservable().Subscribe(_ => OnCancelClicked()).AddTo(_disposables);
         _prepView.ItemInfoView.DetailButton.OnClickAsObservable().Subscribe(_ => OnDetailClicked()).AddTo(_disposables);
         _bagModel.Version.Subscribe(_ => OnBagChanged()).AddTo(_disposables);
@@ -330,7 +323,6 @@ public class BagPresenter : IInitializable, IDisposable
     private void Render()
     {
         RenderBags();
-        RenderStash();
         RenderInfo();
     }
 
@@ -400,38 +392,6 @@ public class BagPresenter : IInitializable, IDisposable
                 IsPicked = item.Uid == _pickedUid,
             };
         }
-    }
-
-    private void RenderStash()
-    {
-        var stashView = _prepView.StashView;
-        var stashList = _bagModel.StashList;
-        while (stashView.ItemViewCount < stashList.Count)
-        {
-            stashView.AddItemView(_poolManager.Get(StashItemPoolKey, stashView.ItemTemplate, stashView.Content));
-        }
-
-        _stashDisplayList.Clear();
-        foreach (var item in stashList)
-        {
-            var itemData = _itemRepository.Get(item.ItemId);
-            var cellList = new List<Vector2Int>();
-            var rotation = item.Uid == _pickedUid ? _pickedRotation : item.Rotation;
-            BagRules.GetCells(itemData.Shape, rotation, cellList);
-            _stashDisplayList.Add(new StashItemDisplay
-            {
-                Uid = item.Uid,
-                Name = itemData.Name,
-                Icon = GetIcon(itemData),
-                Rotation = rotation,
-                GradeColor = GetGradeColor(item.Grade),
-                CellList = cellList,
-                IsNew = _bagModel.LastGrantedUidList.Contains(item.Uid),
-                IsPicked = item.Uid == _pickedUid,
-            });
-        }
-
-        stashView.UpdateUI(_stashDisplayList);
     }
 
     private void RenderInfo()
@@ -518,14 +478,9 @@ public class BagPresenter : IInitializable, IDisposable
         return builder.ToString();
     }
 
-    // 가방에 있으면 활성·인접 필요·대상 없음, 보관함이면 놓는 곳에 따라
+    // 가방에서 효과를 받을 수 있는지 확인한다.
     private string GetBonusStateText(BagItem item, int owner)
     {
-        if (owner < 0)
-        {
-            return "놓는 곳에 따라";
-        }
-
         var member = _partyModel.MemberList[owner];
         var equippedIdList = member.EquippedItemIdList;
         var slot = IndexOfUid(_bagModel.GetBag(owner), item.Uid);
@@ -569,15 +524,11 @@ public class BagPresenter : IInitializable, IDisposable
         switch (reason)
         {
             case BagFailReason.Locked:
-                return "쓰러진 대원은 부활한 뒤 장비를 바꿀 수 있다";
+                return "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
             case BagFailReason.OutOfBag:
                 return "가방 밖";
             case BagFailReason.Overlap:
                 return "다른 아이템과 겹침";
-            case BagFailReason.CannotMerge:
-                return "합성 불가";
-            case BagFailReason.InStash:
-                return "이미 보관함에 있다";
             case BagFailReason.NotPrep:
                 return "정비 화면이 아니다";
             case BagFailReason.NotFound:

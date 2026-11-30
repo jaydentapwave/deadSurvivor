@@ -22,6 +22,7 @@ public class PartyMember
 {
     private readonly List<string> _equippedItemIdList = new();
 
+    public int Level { get; }
     public string CharacterId { get; }
     public float MaxHp { get; set; }
     public float Hp { get; set; }
@@ -33,8 +34,9 @@ public class PartyMember
     public IReadOnlyList<string> EquippedItemIdList => _equippedItemIdList;
     public bool IsAlive => Hp > 0f;
 
-    public PartyMember(string characterId, float maxHp, float defense, Vector2 position)
+    public PartyMember(string characterId, float maxHp, float defense, Vector2 position, int level = 1)
     {
+        Level = level;
         CharacterId = characterId;
         MaxHp = maxHp;
         Hp = maxHp;

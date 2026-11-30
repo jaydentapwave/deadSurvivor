@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -45,6 +46,7 @@ public static class MainSceneHudUiMigration
         ApplyBag(canvas.transform);
         ApplyResult(canvas.transform);
         ApplyStage(canvas.transform);
+        ApplyShop(canvas.transform);
     }
 
     private static void ApplyLobby(Transform canvas)
@@ -376,37 +378,6 @@ public static class MainSceneHudUiMigration
                 Refs(cell, "cellArt", new Object[] { Sprite("U9_cell_empty"), Sprite("U9_cell_filled"), Sprite("U9_cell_selected"), Sprite("U9_cell_droppable"), Sprite("U9_cell_blocked") });
             }
         }
-        var stash = root.GetComponentInChildren<UI_StashView>(true);
-        Art(stash.GetComponent<Image>(), "U1_panel_menu");
-        var stashGrid = stash.Content.GetComponent<GridLayoutGroup>();
-        stashGrid.cellSize = new Vector2(52, 44);
-        stashGrid.spacing = new Vector2(2, 2);
-        var viewport = (RectTransform)stash.Content.parent;
-        viewport.offsetMin = new Vector2(8, viewport.offsetMin.y);
-        viewport.offsetMax = new Vector2(-12, viewport.offsetMax.y);
-        ((RectTransform)stash.transform).sizeDelta = new Vector2(180, 110);
-        Picture("TitleLine", stash.transform, "U5_divider_line", new Vector2(0.5f, 1), new Vector2(0, -19), new Vector2(164, 2));
-        foreach (var item in stash.GetComponentsInChildren<UI_StashItemView>(true))
-        {
-            Ref(item, "normalArt", Sprite("U9_cell_filled"));
-            Ref(item, "pickedArt", Sprite("U9_cell_selected"));
-            foreach (var image in item.GetComponentsInChildren<Image>(true))
-            {
-                Art(image, image.name == "Border" ? "U9_cell_grade" : image.name == "New" ? "U12_icon_new" : image.name == "Background" ? "U9_cell_filled" : "U7_bar_fill");
-                if (image.name == "New")
-                {
-                    image.color = Hex("f7ea81");
-                    foreach (var text in image.GetComponentsInChildren<Text>(true))
-                    {
-                        text.gameObject.SetActive(false);
-                    }
-                }
-            }
-            var so = new SerializedObject(item);
-            so.FindProperty("shapeOnColor").colorValue = White;
-            so.FindProperty("shapeOffColor").colorValue = new Color(White.r, White.g, White.b, 0.15f);
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
         var info = root.GetComponentInChildren<UI_ItemInfoView>(true);
         foreach (var image in info.GetComponentsInChildren<Image>(true))
         {
@@ -562,6 +533,102 @@ public static class MainSceneHudUiMigration
         var label = StageLabel("Label", rect, value, 12);
         Stretch(label.rectTransform, Vector2.zero, Vector2.one);
         return button;
+    }
+
+    [MenuItem("DeadSurvivor/Shop/Apply shop and settlement screens")]
+    public static void ApplyShopScreens()
+    {
+        if (Application.isPlaying) throw new InvalidOperationException("Edit Mode required");
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var prep = Object.FindAnyObjectByType<UI_PrepView>(FindObjectsInactive.Include);
+        ApplyShop(prep.GetComponentInParent<Canvas>(true).transform);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Main scene save failed");
+    }
+
+    private static void ApplyShop(Transform canvas)
+    {
+        var prep = Find(canvas, "PrepView").GetComponent<UI_PrepView>();
+        var oldPanel = prep.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "StashView");
+        Remove(oldPanel);
+        var info = (RectTransform)prep.ItemInfoView.transform;
+        Stretch(info, new Vector2(.10f, .035f), new Vector2(.66f, .31f));
+        Place((RectTransform)prep.CancelButton.transform, new Vector2(.8f, .16f), Vector2.zero, new Vector2(104, 44));
+
+        var result = Find(canvas, "ResultView").GetComponent<UI_ResultView>();
+        var box = result.transform.Find("Box");
+        Ref(result, "stones", box.Find("Stones").GetComponent<Text>());
+        Ref(result, "experience", box.Find("Experience").GetComponent<Text>());
+        var level = StageLabel("LevelUp", box, "", 11);
+        Place(level.rectTransform, Vector2.one * .5f, new Vector2(0, -63), new Vector2(270, 28));
+        Ref(result, "levels", level);
+        var retry = StageButton("Retry", box, "다시 저장", true);
+        Place((RectTransform)retry.transform, Vector2.one * .5f, new Vector2(-71, -105), new Vector2(126, 44));
+        Place((RectTransform)result.ToLobbyButton.transform, Vector2.one * .5f, new Vector2(65, -105), new Vector2(126, 44));
+        Ref(result, "retry", retry);
+        retry.gameObject.SetActive(false);
+
+        var root = Rect("ShopView", prep.transform.parent);
+        Stretch(root, Vector2.zero, Vector2.one);
+        var view = root.GetComponent<UI_ShopView>() ?? root.gameObject.AddComponent<UI_ShopView>();
+        var panel = root.GetComponent<Image>() ?? root.gameObject.AddComponent<Image>();
+        Art(panel, "U1_panel_menu");
+        var wallet = StageLabel("Wallet", root, "영혼석 0", 16);
+        wallet.alignment = TextAnchor.MiddleLeft;
+        Stretch(wallet.rectTransform, new Vector2(.035f, .84f), new Vector2(.50f, .98f));
+        Ref(view, "wallet", wallet);
+        var buttons = new Button[8];
+        var icons = new Image[8];
+        var labels = new Text[8];
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttons[i] = StageButton("Offer" + i, root, "", false);
+            var card = (RectTransform)buttons[i].transform;
+            float left = .026f + i % 2 * .251f;
+            float top = .836f - i / 2 * .15f;
+            Stretch(card, new Vector2(left, top - .14f), new Vector2(left + .242f, top));
+            labels[i] = buttons[i].GetComponentInChildren<Text>(true);
+            labels[i].fontSize = 11;
+            Stretch(labels[i].rectTransform, new Vector2(.26f, .04f), new Vector2(.97f, .96f));
+            var art = Rect("Icon", card);
+            Stretch(art, new Vector2(.055f, .22f), new Vector2(.27f, .78f));
+            icons[i] = art.GetComponent<Image>() ?? art.gameObject.AddComponent<Image>();
+            icons[i].preserveAspect = true;
+            icons[i].raycastTarget = false;
+        }
+        Refs(view, "slots", buttons);
+        Refs(view, "icons", icons);
+        Refs(view, "slotLabels", labels);
+        var tabGroup = Rect("Tabs", root);
+        Stretch(tabGroup, new Vector2(.53f, .66f), new Vector2(.975f, .96f));
+        var tabs = new Button[4];
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            tabs[i] = StageButton("Member" + i, tabGroup, "", false);
+            tabs[i].GetComponentInChildren<Text>(true).fontSize = 11;
+            if (!tabs[i].TryGetComponent<UI_ShopMemberTabView>(out _)) tabs[i].gameObject.AddComponent<UI_ShopMemberTabView>();
+            float x = (i % 2) * .505f;
+            float y = (1 - i / 2) * .515f;
+            Stretch((RectTransform)tabs[i].transform, new Vector2(x, y), new Vector2(x + .495f, y + .485f));
+        }
+        Refs(view, "tabs", tabs);
+        var bag = root.Find("Bag")?.GetComponent<UI_BagView>() ?? Object.Instantiate(prep.BagViews[0], root, false);
+        bag.name = "Bag";
+        var bagRect = (RectTransform)bag.transform;
+        Place(bagRect, new Vector2(.75f, .445f), Vector2.zero, bagRect.sizeDelta);
+        Ref(view, "bag", bag);
+        var description = root.Find("Description")?.GetComponent<UI_ItemInfoView>() ?? Object.Instantiate(prep.ItemInfoView, root, false);
+        description.name = "Description";
+        Stretch((RectTransform)description.transform, new Vector2(.027f, .025f), new Vector2(.511f, .234f));
+        Ref(view, "info", description);
+        foreach (var action in new[] { ("buy", "구매"), ("sell", "판매"), ("leave", "지도로") })
+        {
+            var button = StageButton(action.Item1, root, action.Item2, action.Item1 != "leave");
+            float x = action.Item1 == "leave" ? .76f : .535f;
+            Stretch((RectTransform)button.transform, new Vector2(x, .035f), new Vector2(x + .207f, .19f));
+            Ref(view, action.Item1, button);
+        }
+        root.gameObject.SetActive(false);
     }
 
     private static void ApplyStage(Transform canvas)
