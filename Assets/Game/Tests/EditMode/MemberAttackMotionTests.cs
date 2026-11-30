@@ -130,7 +130,7 @@ public class MemberAttackMotionTests
         Assert.AreEqual(2, state.PendingActionList.Count);
         foreach (var slot in state.SlotList)
         {
-            Assert.AreEqual(slot.LastPeriod, slot.RemainingCooldown);
+            Assert.AreEqual(slot.LastPeriod, slot.SkillCooldown);
             Assert.AreEqual(1, context.CombatModel.GetFireCount("skill:" + slot.Item.Id));
         }
 

@@ -38,7 +38,7 @@ public class CombatWaveTests
             Assert.AreEqual(0, context.CombatModel.GetFireCount("basic:" + member.CharacterId));
             Assert.IsFalse(context.CombatModel.MemberStateList[i].SkillSlotList[0].IsSkillQueued);
             Assert.AreEqual(member.MaxHp, member.Hp, $"member {i}");
-            Assert.AreEqual(0f, context.CombatModel.MemberStateList[i].SlotList[0].RemainingCooldown, $"member {i}");
+            Assert.AreEqual(0f, context.CombatModel.MemberStateList[i].SlotList[0].SkillCooldown, $"member {i}");
         }
     }
 
@@ -51,18 +51,18 @@ public class CombatWaveTests
         context.CombatService.PrepareWave();
         foreach (var state in context.CombatModel.MemberStateList)
         {
-            state.SlotList[0].RemainingCooldown = 0.5f;
+            state.SlotList[0].SkillCooldown = 0.5f;
         }
 
         context.PartyModel.MemberList[1].Equip("sword");
         context.CombatService.PrepareWave();
 
         var states = context.CombatModel.MemberStateList;
-        Assert.AreEqual(0.5f, states[0].SlotList[0].RemainingCooldown);
+        Assert.AreEqual(0.5f, states[0].SlotList[0].SkillCooldown);
         Assert.AreEqual(2, states[1].SlotList.Count);
-        Assert.AreEqual(0f, states[1].SlotList[0].RemainingCooldown);
-        Assert.AreEqual(0f, states[1].SlotList[1].RemainingCooldown);
-        Assert.AreEqual(0.5f, states[2].SlotList[0].RemainingCooldown);
+        Assert.AreEqual(0f, states[1].SlotList[0].SkillCooldown);
+        Assert.AreEqual(0f, states[1].SlotList[1].SkillCooldown);
+        Assert.AreEqual(0.5f, states[2].SlotList[0].SkillCooldown);
     }
 
     [Test]

@@ -28,6 +28,24 @@ public class BasicAttackTests
         if (count > 0) Assert.AreSame(enemy, state.PendingActionList[0].Target);
     }
 
+    [Test]
+    public void PriestHealsLowestRatioThenOnlyDesignatedAlly()
+    {
+        c.SetupParty(new string[0], new string[0], new string[0], new string[0]);
+        var party = c.PartyModel.MemberList;
+        party[0].Hp = 60;
+        party[1].Hp = 50;
+        var priest = c.CombatModel.MemberStateList[3];
+        c.CombatService.Step(0);
+        Assert.AreSame(party[0], priest.PendingActionList[0].HealTargetList[0]);
+        c.CombatService.Step(priest.AttackMotion.HitSeconds);
+        Assert.AreEqual(66, party[0].Hp);
+        c.Command.TrySetCommand(3, new MemberCommand(CommandKind.Heal, ally: 1));
+        c.CombatService.Step(1.5f);
+        c.CombatService.Step(priest.AttackMotion.HitSeconds);
+        Assert.AreEqual(56, party[1].Hp);
+    }
+
     [TestCase(false, 2)]
     [TestCase(true, 1)]
     public void CounterAndGuardUseMonstersActualTarget(bool guard, int expected)
@@ -54,6 +72,26 @@ public class BasicAttackTests
             c.RunService.AdvanceFrame(c.RunRules.SimStep);
         }
         Assert.AreEqual(1, c.CombatModel.GetFireCount("basic:" + member.CharacterId));
+    }
+
+    [Test]
+    public void FrameSplitsProduceSameBasicHitsAndDamage()
+    {
+        (int count, float damage) Simulate(int fps)
+        {
+            var run = new TestRunContext();
+            run.RunService.StartRun(23, 0);
+            var member = run.PartyModel.MemberList[0];
+            var enemy = run.AddMonster(42, member.Position + Vector2.right * 50, 10000);
+            for (int frame = 0; frame < fps * 5; frame++)
+                run.RunService.AdvanceFrame(1f / fps);
+            return (run.CombatModel.GetFireCount("basic:bruno"), 10000 - enemy.Hp);
+        }
+        var expected = Simulate(30);
+        Assert.Greater(expected.count, 1);
+        Assert.Greater(expected.damage, 0);
+        Assert.AreEqual(expected, Simulate(60));
+        Assert.AreEqual(expected, Simulate(144));
     }
 
     [TestCase(0f, 1f)]

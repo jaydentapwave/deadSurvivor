@@ -835,7 +835,9 @@ def check_feedback(root, problems):
         for b in behaviors:
             if b not in FEEDBACK_BEHAVIORS:
                 problems.append(f"{label} monsterHp: alwaysShowBehaviors '{b}' — {list(FEEDBACK_BEHAVIORS)} 중 하나여야 한다")
-        if len(set(behaviors)) != len(behaviors):
+        if any(b not in behaviors for b in FEEDBACK_BEHAVIORS):
+            problems.append(f"{label} monsterHp: 다섯 행동 모두 alwaysShowBehaviors에 있어야 한다")
+        if len(set(b for b in behaviors if isinstance(b, str))) != len(behaviors):
             problems.append(f"{label} monsterHp: alwaysShowBehaviors {behaviors} — 중복이 없어야 한다")
 
 

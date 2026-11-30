@@ -19,7 +19,8 @@ public class SkillEffectTests
         var member = c.PartyModel.MemberList[i];
         var state = c.CombatModel.MemberStateList[i];
         var primary = c.AddMonster(1, member.Position + Vector2.right * 40, 500);
-        var behind = c.AddMonster(2, member.Position - Vector2.right * 50, 500);
+        var secondOffset = id == "wand" ? 75 : -50;
+        var behind = c.AddMonster(2, member.Position + Vector2.right * secondOffset, 500);
         for (int m = 3; m <= 6; m++) c.AddMonster(m, member.Position + Vector2.right * (m * 65), 500);
         if (id == "relic")
         {

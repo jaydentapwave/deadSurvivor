@@ -249,7 +249,7 @@ public class ItemActivationTests
         context.StepCombat(10, context.RunRules.SimStep);
         Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:t_melee_test"));
         Assert.AreEqual(SkillRejectReason.NoTarget, slot.LastReject);
-        Assert.LessOrEqual(slot.RemainingCooldown, 0f);
+        Assert.LessOrEqual(slot.SkillCooldown, 0f);
 
         context.AddMonster(1, context.PartyModel.MemberList[0].Position + new Vector2(30f, 0f), Hp);
         context.UseSkill(0);

@@ -120,7 +120,6 @@ public class BattleItemSlot
     public ItemData Item { get; }
     // 발동 쿨(발동 아이템)
     public float SkillCooldown { get; set; }
-    public float RemainingCooldown { get => SkillCooldown; set => SkillCooldown = value; }
     public bool IsSkillQueued { get; set; }
     public int SkillHitCount { get; set; }
     public bool IsSkillSlot { get; set; }
@@ -145,7 +144,7 @@ public class BattleItemSlot
     // 추가 효과 파동이 적용되는 칸(B6, 쿨이 도는 지속 칸)
     public bool IsPulse { get; set; }
     // 하단 칸에 보일 남은 쿨: 지속 아이템은 파동 쿨, 발동 아이템은 발동 쿨
-    public float DisplayCooldown => Item.Mode == ItemMode.Passive ? PulseCooldown : RemainingCooldown;
+    public float DisplayCooldown => Item.Mode == ItemMode.Passive ? PulseCooldown : SkillCooldown;
 
     public BattleItemSlot(ItemData item)
     {
@@ -155,7 +154,7 @@ public class BattleItemSlot
     public void ResetCooldown()
     {
         CancelQueue();
-        RemainingCooldown = 0f;
+        SkillCooldown = 0f;
         PulseCooldown = 0f;
         LastPeriod = 0f;
         FiredSeconds = 0f;

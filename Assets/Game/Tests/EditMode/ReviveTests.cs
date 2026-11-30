@@ -13,12 +13,12 @@ public class ReviveTests
         var member = context.PartyModel.MemberList[0];
         context.AddMonster(1, member.Position + new Vector2(30f, 0f));
         var slot = context.CombatModel.MemberStateList[0].SlotList[0];
-        slot.RemainingCooldown = 0.5f;
+        slot.SkillCooldown = 0.5f;
         member.Hp = 0f;
 
         context.StepCombat(30, context.RunRules.SimStep);
 
-        Assert.AreEqual(0.5f, slot.RemainingCooldown);
+        Assert.AreEqual(0.5f, slot.SkillCooldown);
         Assert.AreEqual(0, context.CombatModel.GetFireCount("t_sword"));
     }
 
@@ -65,7 +65,7 @@ public class ReviveTests
             member.Shield = 7f;
             foreach (var slot in state.SlotList)
             {
-                slot.RemainingCooldown = 0.4f;
+                slot.SkillCooldown = 0.4f;
                 slot.LastPeriod = 1f;
             }
 
@@ -75,7 +75,7 @@ public class ReviveTests
             Assert.AreEqual(0f, member.Shield);
             foreach (var slot in state.SlotList)
             {
-                Assert.AreEqual(0f, slot.RemainingCooldown);
+                Assert.AreEqual(0f, slot.SkillCooldown);
                 Assert.AreEqual(0f, slot.LastPeriod);
             }
 

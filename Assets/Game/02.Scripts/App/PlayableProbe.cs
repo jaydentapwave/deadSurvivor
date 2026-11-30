@@ -1077,10 +1077,12 @@ public static partial class PlayableProbe
     private static HashSet<int> _candidates;
     private static HashSet<DamageNumberEntry> _beforeNumbers;
     private static DamageNumberEntry _number;
+    private static MonsterData _primaryData;
     public static void ArmSkillCapture(int i, int k)
     {
         _member = i; _slot = k;
         _primary = SkillPrimaryTargetId(i, k);
+        _primaryData = Resolve<MonsterModel>().MonsterList.FirstOrDefault(m => m.Id == _primary)?.Data;
         _candidates = new HashSet<int>(TauntCandidates(i, k));
         _beforeHit = SkillSlot(i, k).SkillHitCount;
         _beforeNumbers = new HashSet<DamageNumberEntry>(Resolve<DamageNumberViewRegistry>().EntryList);
@@ -1121,9 +1123,15 @@ public static partial class PlayableProbe
             int i = Enumerable.Range(0, list.Count).First(index => list[index] == _number);
             var stack = DamageNumberMotion.GetStackOffsetPx(list, i, rules.FontSizePx);
             var origin = DamageNumberMotion.GetStackOrigin(list, i);
-            var expected = origin + Resolve<ViewRulesData>().IndicatorOffset(origin,
-                new Vector2(stack.x, stack.y + DamageNumberMotion.GetRisePx(_number.Age, rules)));
+            var source = list.Last(entry => entry.MonsterId == _number.MonsterId);
+            if (_primaryData == null) return false;
+            var view = Resolve<ViewRulesData>();
+            var expectedHead = view.IndicatorPosition(source.AnchorPosition,
+                Resolve<MonsterViewFactory>().GetHeadHeight(_primaryData), rules.OffsetPx);
             var cam = Resolve<Camera>();
+            if (Vector2.Distance(cam.WorldToScreenPoint(expectedHead), cam.WorldToScreenPoint(origin)) > 1) return false;
+            var expected = origin + view.IndicatorOffset(origin,
+                new Vector2(stack.x, stack.y + DamageNumberMotion.GetRisePx(_number.Age, rules)));
             return Vector2.Distance(cam.WorldToScreenPoint(expected), cam.WorldToScreenPoint(_number.View.transform.position)) <= 1;
         }
     }

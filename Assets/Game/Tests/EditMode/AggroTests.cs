@@ -28,6 +28,24 @@ public class AggroTests
         Assert.AreSame(party[1], MonsterTargetRule.Pick(m, c.PartyModel));
     }
 
+    [Test]
+    public void InvalidHitsNeverChangeAggroAndTauntCanOverrideLock()
+    {
+        var c = new TestRunContext();
+        c.SetupParty(new string[0], new string[0]);
+        var enemy = c.AddMonster(1, Vector2.zero);
+        c.MonsterService.ApplyDamage(enemy, 0, 0, true);
+        Assert.AreEqual(-1, enemy.AggroMember);
+        c.MonsterService.ApplyDamage(enemy, 1, 0, true);
+        c.MonsterService.ApplyDamage(enemy, 1, -1, false);
+        Assert.AreEqual(0, enemy.AggroMember);
+        c.MonsterService.ApplyDamage(enemy, 1, 1, true);
+        Assert.AreEqual(1, enemy.AggroMember);
+        enemy.Hp = 0;
+        c.MonsterService.ApplyDamage(enemy, 10, 0, true);
+        Assert.AreEqual(1, enemy.AggroMember);
+    }
+
     [TestCase("shortbow")]
     [TestCase("firestaff")]
     [TestCase("wand")]
