@@ -144,8 +144,9 @@ namespace F16
             c.Progress.Adopt(next);
             c.RunService.OpenStageMap();
             Assert.IsTrue(view.Slots[0].Checked);
-            Assert.AreEqual("깸 ✓", view.StateText);
-            Assert.AreEqual("다시 하기", view.DepartText);
+            Assert.AreEqual(view.Slots[1].StageId, map.Selected.CurrentValue);
+            Assert.AreEqual("열림", view.StateText);
+            Assert.AreEqual("출전", view.DepartText);
             Assert.IsTrue(view.Depart.interactable);
             Assert.AreEqual("U3_button_highlight", view.Depart.image.overrideSprite.name);
             view.Slots[1].Button.onClick.Invoke();
