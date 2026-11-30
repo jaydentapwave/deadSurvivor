@@ -34,7 +34,7 @@
     {
       "id": "stage_1_1_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -64,7 +64,7 @@
     {
       "id": "stage_1_1_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -94,7 +94,7 @@
     {
       "id": "stage_1_1_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -124,7 +124,7 @@
     {
       "id": "stage_1_2_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -154,7 +154,7 @@
     {
       "id": "stage_1_2_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -184,7 +184,7 @@
     {
       "id": "stage_1_2_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -214,7 +214,7 @@
     {
       "id": "stage_1_3_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -244,7 +244,7 @@
     {
       "id": "stage_1_3_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -274,7 +274,7 @@
     {
       "id": "stage_1_3_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -304,7 +304,7 @@
     {
       "id": "stage_1_4_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -334,7 +334,7 @@
     {
       "id": "stage_1_4_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -364,7 +364,7 @@
     {
       "id": "stage_1_4_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -394,7 +394,7 @@
     {
       "id": "stage_1_5_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -424,7 +424,7 @@
     {
       "id": "stage_1_5_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -454,7 +454,7 @@
     {
       "id": "stage_1_5_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -484,7 +484,7 @@
     {
       "id": "stage_1_6_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -514,7 +514,7 @@
     {
       "id": "stage_1_6_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -544,7 +544,7 @@
     {
       "id": "stage_1_6_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -574,7 +574,7 @@
     {
       "id": "stage_1_7_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -604,7 +604,7 @@
     {
       "id": "stage_1_7_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -634,7 +634,7 @@
     {
       "id": "stage_1_7_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -664,7 +664,7 @@
     {
       "id": "stage_1_8_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -694,7 +694,7 @@
     {
       "id": "stage_1_8_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -724,7 +724,7 @@
     {
       "id": "stage_1_8_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -754,7 +754,7 @@
     {
       "id": "stage_1_9_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -784,7 +784,7 @@
     {
       "id": "stage_1_9_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -814,7 +814,7 @@
     {
       "id": "stage_1_9_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {
@@ -844,7 +844,7 @@
     {
       "id": "stage_1_10_101_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
     },
     {
@@ -874,7 +874,7 @@
     {
       "id": "stage_1_10_202_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
     },
     {
@@ -904,7 +904,7 @@
     {
       "id": "stage_1_10_303_depart",
       "name": "열린 칸에서 출전",
-      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
     },
     {

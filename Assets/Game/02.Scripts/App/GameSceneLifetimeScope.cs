@@ -26,6 +26,8 @@ public class GameSceneLifetimeScope : LifetimeScope
     [SerializeField] private MonsterHpBarView monsterHpBarPrefab;
     [SerializeField] private Transform monsterHpBarParent;
 
+    [SerializeField] private UI_SquadView squadView;
+
     protected override void Configure(IContainerBuilder builder)
     {
         // Core
@@ -88,6 +90,10 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
 
         // 서비스
         builder.Register<ZoneMapService>(Lifetime.Scoped);
+        builder.RegisterComponent(squadView);
+        builder.Register<SquadModel>(Lifetime.Scoped);
+        builder.Register<SquadService>(Lifetime.Scoped);
+        builder.RegisterEntryPoint<SquadPresenter>(Lifetime.Scoped).AsSelf();
         builder.Register<StageMapModel>(Lifetime.Scoped);
         builder.Register<StageMapService>(Lifetime.Scoped);
         builder.Register<ISceneReloader, SceneReloader>(Lifetime.Scoped);

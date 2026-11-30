@@ -19,6 +19,7 @@ public sealed class StageMapModel : IDisposable
     private readonly ReactiveProperty<string> _selected = new(null);
     public IReadOnlyList<StageMapSlot> Slots { get; internal set; } = Array.Empty<StageMapSlot>();
     public ReadOnlyReactiveProperty<string> Selected => _selected;
+    internal string ReturnStageId { get; set; }
     internal void Select(string id) => _selected.Value = id;
     private readonly ReactiveProperty<string> _shownRegionId = new(null);
     public ReadOnlyReactiveProperty<string> ShownRegionId => _shownRegionId;

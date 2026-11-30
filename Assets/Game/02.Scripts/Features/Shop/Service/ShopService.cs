@@ -35,6 +35,8 @@ public sealed class ShopService
     internal void Open()
     {
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
+        legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
+            .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
         _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
         _shop.Member = 0;
         _shop.SelectedSlot = _shop.SelectedUid = -1;
@@ -81,6 +83,9 @@ public sealed class ShopService
         _shop.Changed();
     }
 
+    private IEnumerable<HeroSaveData> BenchedHeroes() => _characters.CharacterDataList
+        .Where(c => !_party.MemberList.Any(m => m.CharacterId == c.Id)).Select(c => _progress.Hero(c.Id));
+
     public BagItem Owned(string id)
     {
         for (int i = 0; i < _bags.MemberCount; i++)
@@ -94,7 +99,7 @@ public sealed class ShopService
             }
         }
 
-        return null;
+        return BenchedHeroes().SelectMany(hero => hero.items).FirstOrDefault(item => item.itemId == id)?.ToBagItem();
     }
 
     public int SalePrice(int grade) => (int)Math.Floor(_rules.buyPrices[grade] * (double)_rules.sellRatio);
@@ -125,7 +130,18 @@ public sealed class ShopService
         using var copy = _bags.CreateCopy();
         if (owned != null)
         {
-            ItemLevelMath.AddDuplicate(copy.FindItem(owned.Uid, out _), slot.Grade, _grades.GradeDataList);
+            var activeItem = copy.FindItem(owned.Uid, out int owner);
+            if (activeItem == null)
+            {
+                var next = _bagService.WriteBack(copy);
+                var hero = next.heroes.First(h => h.items.Any(i => i.uid == owned.Uid));
+                ItemLevelMath.AddDuplicate(owned, slot.Grade, _grades.GradeDataList);
+                hero.items[hero.items.FindIndex(i => i.uid == owned.Uid)] = SavedItem.From(owned);
+                _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(hero.characterId).Name})";
+                return Commit(next, null, -slot.Price, ShopResult.LevelUp, slot);
+            }
+            _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(_party.MemberList[owner].CharacterId).Name})";
+            ItemLevelMath.AddDuplicate(activeItem, slot.Grade, _grades.GradeDataList);
         }
         else
         {
@@ -202,7 +218,11 @@ public sealed class ShopService
 
     private ShopResult Commit(BagModel copy, int priceDelta, ShopResult success, ShopSlot sold = null)
     {
-        var next = _bagService.WriteBack(copy);
+        return Commit(_bagService.WriteBack(copy), copy, priceDelta, success, sold);
+    }
+
+    private ShopResult Commit(SaveData next, BagModel copy, int priceDelta, ShopResult success, ShopSlot sold)
+    {
         next.soulStones += priceDelta;
         var saved = _progressService.Commit(next);
         if (saved != SaveResult.Saved)
@@ -216,7 +236,7 @@ public sealed class ShopService
         }
 
         _shop.SelectedSlot = _shop.SelectedUid = -1;
-        _bagService.Adopt(copy);
+        if (copy != null) _bagService.Adopt(copy);
         return Finish(success);
     }
 

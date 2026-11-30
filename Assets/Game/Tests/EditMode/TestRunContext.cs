@@ -84,7 +84,7 @@ internal class TestRunContext
         if (string.IsNullOrEmpty(table)) table = new StageRepository(ResourceService).Get(RunRules.StageId).shopTable;
         ShopRules = new ShopRulesRepository(ResourceService).Get(table);
         ProgressService = new ProgressService(Progress, Save, CharacterRepository, new ItemRepository(ResourceService),
-            BagRulesRepository, GradeRepository, HeroLevels);
+            BagRulesRepository, GradeRepository, HeroLevels, RunRules);
         ProgressService.Load();
         PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel, Progress);
         MonsterRepository = new MonsterRepository(ResourceService);

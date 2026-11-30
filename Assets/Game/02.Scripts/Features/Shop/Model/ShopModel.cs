@@ -32,6 +32,7 @@ public sealed class ShopModel : IDisposable
     public int Member { get; internal set; }
     public int SelectedSlot { get; internal set; } = -1;
     public int SelectedUid { get; internal set; } = -1;
+    public string LevelUpText { get; internal set; }
     public ShopResult? LastResult { get; internal set; }
 
     private readonly ReactiveProperty<int> _version = new(0);

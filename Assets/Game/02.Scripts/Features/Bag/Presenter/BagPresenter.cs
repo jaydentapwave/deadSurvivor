@@ -13,18 +13,17 @@ public class BagPresenter : IInitializable, IDisposable
 {
     private const int SummaryLineCount = 3;
 
-    private readonly BagModel _bagModel;
-    private readonly BagService _bagService;
+    private readonly BagContext _prep;
+    private BagContext _squad;
+    private BagContext Context => _runModel.Phase.CurrentValue == RunPhase.Squad ? _squad : _prep;
     private readonly BagPreviewService _bagPreviewService;
     private readonly RunModel _runModel;
-    private readonly PartyModel _partyModel;
     private readonly ItemRepository _itemRepository;
     private readonly SpriteAtlasService _spriteAtlasService;
     private readonly GradeRepository _gradeRepository;
     private readonly CharacterRepository _characterRepository;
     private readonly CombatRulesRepository _combatRulesRepository;
     private readonly EquipmentStatService _equipmentStatService;
-    private readonly UI_PrepView _prepView;
     private readonly BagRulesData _bagRules;
     private readonly CompositeDisposable _disposables = new();
     private readonly List<Color> _gradeColorList = new();
@@ -53,18 +52,17 @@ public class BagPresenter : IInitializable, IDisposable
         EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository,
         UI_PrepView prepView, SpriteAtlasService spriteAtlasService)
     {
-        _bagModel = bagModel;
-        _bagService = bagService;
         _bagPreviewService = bagPreviewService;
         _runModel = runModel;
-        _partyModel = partyModel;
         _itemRepository = itemRepository;
         _spriteAtlasService = spriteAtlasService;
         _gradeRepository = gradeRepository;
         _characterRepository = characterRepository;
         _combatRulesRepository = combatRulesRepository;
         _equipmentStatService = equipmentStatService;
-        _prepView = prepView;
+        _prep = new BagContext(bagModel, i => partyModel.MemberList[i].CharacterId, i => partyModel.MemberList[i].Level,
+            bagService.CanChange, i => partyModel.MemberList[i].EquippedItemIdList, prepView.BagViews, prepView.ItemInfoView,
+            prepView.CancelButton, bagService.Apply);
         _bagRules = bagRulesRepository.Rules;
     }
 
@@ -80,7 +78,19 @@ public class BagPresenter : IInitializable, IDisposable
             _gradeColorList.Add(color);
         }
 
-        var bagViews = _prepView.BagViews;
+        Bind(_prep);
+        _runModel.Phase.Where(p => p is RunPhase.Prep or RunPhase.Squad).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
+    }
+
+    public void BindSquad(BagContext context)
+    {
+        _squad = context;
+        Bind(context);
+    }
+
+    private void Bind(BagContext context)
+    {
+        var bagViews = context.Views;
         for (var member = 0; member < bagViews.Count; member++)
         {
             var bagView = bagViews[member];
@@ -94,10 +104,13 @@ public class BagPresenter : IInitializable, IDisposable
             SubscribeInput(bagView.Pressed, bagView.Tapped, bagView.Dragged, bagView.Dropped);
         }
 
-        _prepView.CancelButton.OnClickAsObservable().Subscribe(_ => OnCancelClicked()).AddTo(_disposables);
-        _prepView.ItemInfoView.DetailButton.OnClickAsObservable().Subscribe(_ => OnDetailClicked()).AddTo(_disposables);
-        _bagModel.Version.Subscribe(_ => OnBagChanged()).AddTo(_disposables);
-        _runModel.Phase.Where(phase => phase == RunPhase.Prep).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
+        context.Cancel.OnClickAsObservable().Subscribe(_ => OnCancelClicked()).AddTo(_disposables);
+        context.Info.DetailButton.OnClickAsObservable().Subscribe(_ => OnDetailClicked()).AddTo(_disposables);
+        context.Model.Version.Skip(1).Where(_ => Context == context).Subscribe(_ =>
+        {
+            if (context == _squad) OnPrepEntered();
+            else OnBagChanged();
+        }).AddTo(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();
@@ -105,7 +118,7 @@ public class BagPresenter : IInitializable, IDisposable
     // 아이템을 집는다(설명 표시, 회전 = 그 아이템 회전). 쓰러진 대원의 아이템은 집지 않는다
     public void OnItemPressed(int uid)
     {
-        var item = _bagModel.FindItem(uid, out var owner);
+        var item = Context.Model.FindItem(uid, out var owner);
         if (item == null)
         {
             GameLogger.LogWarning($"[BagPresenter] No bag item {uid} to pick");
@@ -114,7 +127,7 @@ public class BagPresenter : IInitializable, IDisposable
 
         ClearPick();
         _infoUid = uid;
-        if (owner >= 0 && !_partyModel.MemberList[owner].IsAlive)
+        if (owner >= 0 && !Context.CanChange(owner))
         {
             _resultLine = GetReasonText(BagFailReason.Locked);
             Render();
@@ -290,7 +303,7 @@ public class BagPresenter : IInitializable, IDisposable
     private void ShowPreview(BagTarget target)
     {
         _previewTarget = target;
-        _previewResult = _bagPreviewService.Preview(_pickedUid, _pickedRotation, target);
+        _previewResult = _bagPreviewService.Preview(Context, _pickedUid, _pickedRotation, target);
         Render();
     }
 
@@ -298,7 +311,7 @@ public class BagPresenter : IInitializable, IDisposable
     private void Apply(BagTarget target)
     {
         var uid = _pickedUid;
-        var isApplied = _bagService.Apply(uid, _pickedRotation, target, out var reason);
+        var isApplied = Context.Apply(uid, _pickedRotation, target, out var reason);
         ClearPick();
         _infoUid = uid;
         _resultLine = isApplied ? "적용했다" : GetReasonText(reason);
@@ -328,7 +341,7 @@ public class BagPresenter : IInitializable, IDisposable
 
     private void RenderBags()
     {
-        var bagViews = _prepView.BagViews;
+        var bagViews = Context.Views;
         var cellCount = _bagRules.BagWidth * _bagRules.BagHeight;
         for (var member = 0; member < bagViews.Count; member++)
         {
@@ -338,11 +351,11 @@ public class BagPresenter : IInitializable, IDisposable
                 _cellDisplayList.Add(new BagCellDisplay { Uid = -1, Label = "" });
             }
 
-            var hasBag = member < _bagModel.MemberCount;
+            var hasBag = member < Context.Model.MemberCount;
             bagViews[member].gameObject.SetActive(hasBag);
             if (hasBag)
             {
-                foreach (var item in _bagModel.GetBag(member))
+                foreach (var item in Context.Model.GetBag(member))
                 {
                     FillItemCells(item);
                 }
@@ -360,7 +373,7 @@ public class BagPresenter : IInitializable, IDisposable
                 }
             }
 
-            var isDown = member < _partyModel.MemberList.Count && !_partyModel.MemberList[member].IsAlive;
+            var isDown = hasBag && !Context.CanChange(member);
             bagViews[member].UpdateUI(_cellDisplayList, isDown);
         }
     }
@@ -427,10 +440,10 @@ public class BagPresenter : IInitializable, IDisposable
             }
         }
 
-        var infoItem = _bagModel.FindItem(_infoUid, out _);
+        var infoItem = Context.Model.FindItem(_infoUid, out _);
         var icon = infoItem != null ? GetIcon(_itemRepository.Get(infoItem.ItemId)) : null;
         var rotation = infoItem != null ? infoItem.Uid == _pickedUid ? _pickedRotation : infoItem.Rotation : 0;
-        _prepView.ItemInfoView.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, rotation);
+        Context.Info.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, rotation);
     }
 
     // 이름, 등급, 발동 방식, 피해·회복량(× 등급 배수)·간격·사거리(× 사거리 단위), 기본·추가 효과와 조건, 지금 상태
@@ -441,7 +454,7 @@ public class BagPresenter : IInitializable, IDisposable
             return "";
         }
 
-        var item = _bagModel.FindItem(_infoUid, out var owner);
+        var item = Context.Model.FindItem(_infoUid, out var owner);
         if (item == null)
         {
             return "";
@@ -481,17 +494,17 @@ public class BagPresenter : IInitializable, IDisposable
     // 가방에서 효과를 받을 수 있는지 확인한다.
     private string GetBonusStateText(BagItem item, int owner)
     {
-        var member = _partyModel.MemberList[owner];
-        var equippedIdList = member.EquippedItemIdList;
-        var slot = IndexOfUid(_bagModel.GetBag(owner), item.Uid);
-        if (_equipmentStatService.IsBonusActive(owner, equippedIdList, slot))
+        var equippedIdList = Context.Equipped(owner);
+        var slot = IndexOfUid(Context.Model.GetBag(owner), item.Uid);
+        var stats = new EquipmentStatService(_itemRepository, _combatRulesRepository, new BagPlacementInfo(Context.Model, _gradeRepository, _itemRepository));
+        if (stats.IsBonusActive(owner, equippedIdList, slot))
         {
             return "활성";
         }
 
         // 모든 칸이 붙어 있다고 치면 켜지는가 → 인접만 모자람
         var adjacentAssumed = new EquipmentStatService(_itemRepository, _combatRulesRepository,
-            new AdjacentAssumedPlacementInfo(new BagPlacementInfo(_bagModel, _gradeRepository, _itemRepository)));
+            new AdjacentAssumedPlacementInfo(new BagPlacementInfo(Context.Model, _gradeRepository, _itemRepository)));
         return adjacentAssumed.IsBonusActive(owner, equippedIdList, slot) ? "인접 필요" : "대상 없음";
     }
 

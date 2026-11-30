@@ -61,6 +61,16 @@ public sealed class StageMapService
         _map.Slots = slots;
         _map.RevealedRegionCount = StageMapMath.RevealedRegionCount(firstSlotIndices, states);
         ShowRegion(_map.RevealedRegionCount - 1);
+        var returnId = _map.ReturnStageId;
+        _map.ReturnStageId = null;
+        if (returnId == null) return;
+        for (int i = 0; i < _map.RevealedRegionCount; i++)
+        {
+            if (!_regionList[i].stages.Contains(returnId)) continue;
+            ShowRegion(i);
+            Select(returnId);
+            break;
+        }
     }
 
     public void ShowPreviousRegion() => Page(-1);

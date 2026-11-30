@@ -11,6 +11,7 @@ public sealed class ProgressModel : IDisposable
     public System.Collections.Generic.IReadOnlyList<string> ClearedStageIdList => _data.clearedStageIdList;
     public HeroSaveData Hero(string id) => _data.heroes.First(hero => hero.characterId == id);
     public SaveData Snapshot() => _data.Copy();
+    public System.Collections.Generic.IReadOnlyList<string> LastSquadIds => _data.lastSquadIdList;
     public int NextUid => _data.nextUid;
 
     internal void Adopt(SaveData data)

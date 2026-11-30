@@ -59,7 +59,7 @@ public class RunService
     // seed 0 = 시작 시각에서 뽑는다(A11)
     public void StartRun(int seed, float enemyCountScale)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap)
+        if (_runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap && _runModel.Phase.CurrentValue != RunPhase.Squad)
         {
             GameLogger.LogWarning($"[RunService] StartRun in {_runModel.Phase.CurrentValue}");
             return;
@@ -73,7 +73,7 @@ public class RunService
         _battleSeconds = 0;
         _accumulatedSteps = 0;
         _gapSteps = 0;
-        _partyService.CreateParty();
+        _partyService.CreateParty(_progress.LastSquadIds);
         _travel.ResetForStage();
         _command.ResetForRun();
         // 저장된 배낭에서 장착 목록을 복원한다. 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저

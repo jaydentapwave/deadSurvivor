@@ -148,6 +148,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         string message = _shop.LastResult switch
         {
             ShopResult.NotEnoughSoulStones => "영혼석이 모자랍니다",
+            ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => "빈칸이 없습니다",
             ShopResult.SaveFailed => "저장하지 못했습니다",
             _ => ""

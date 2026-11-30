@@ -2,6 +2,7 @@
   "id": "mira",
   "order": 3,
   "name": "미라",
+  "squadRole": "원거리",
   "role": "마법사",
   "hp": 140,
   "atk": 1.0,

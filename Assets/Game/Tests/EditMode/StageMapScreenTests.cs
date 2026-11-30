@@ -117,7 +117,7 @@ namespace F16
             using var map = new StageMapModel();
             var service = new StageMapService(map, new RegionRepository(c.ResourceService), new StageRepository(c.ResourceService),
                 c.Progress, c.Stage, c.RunService, new RunSettingsModel(c.RunRules), new StageMapServiceTests.Reloader());
-            using var presenter = new StageMapPresenter(map, service, c.RunModel, c.RunService, c.MonsterRepository, view);
+            using var presenter = new StageMapPresenter(map, service, c.RunModel, c.RunService, c.MonsterRepository, view, null);
             presenter.Initialize();
             c.RunService.OpenStageMap();
             Assert.AreEqual("1-1 · 들판", view.transform.Find("Info/Heading").GetComponent<Text>().text);
@@ -182,7 +182,7 @@ namespace F16
             using var map = new StageMapModel();
             var service = new StageMapService(map, regions, new StageRepository(c.ResourceService), c.Progress,
                 c.Stage, c.RunService, new RunSettingsModel(c.RunRules), new StageMapServiceTests.Reloader());
-            using var presenter = new StageMapPresenter(map, service, c.RunModel, c.RunService, c.MonsterRepository, view);
+            using var presenter = new StageMapPresenter(map, service, c.RunModel, c.RunService, c.MonsterRepository, view, null);
             presenter.Initialize();
             c.RunService.OpenStageMap();
             Assert.AreEqual("숲길", view.RegionName.text);
@@ -227,6 +227,7 @@ namespace F16
         [TestCase(RunPhase.Result, RunOutcome.Win, true, "Result,StageMap")]
         [TestCase(RunPhase.Shop, RunOutcome.Win, false, "Shop,StageMap")]
         [TestCase(RunPhase.StageMap, RunOutcome.None, false, "StageMap")]
+        [TestCase(RunPhase.Squad, RunOutcome.None, false, "Squad,StageMap")]
         [TestCase(RunPhase.Lobby, RunOutcome.None, false, "")]
         public void ButtonSequence(RunPhase phase, RunOutcome outcome, bool recovered, string expected) =>
             Assert.AreEqual(expected, string.Join(",", PlayableNavigationPlan.ToLobby(phase, outcome, recovered)));
@@ -251,7 +252,7 @@ namespace F16
                 c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService),
                 canvas.GetComponentInChildren<UI_ShopView>(true));
             using var map = new StageMapPresenter(null, null, c.RunModel, c.RunService, c.MonsterRepository,
-                canvas.GetComponentInChildren<UI_StageMapView>(true));
+                canvas.GetComponentInChildren<UI_StageMapView>(true), null);
             foreach (var source in PlayableNavigationPlan.ToLobby(RunPhase.Result, outcome, false))
             {
                 Assert.AreEqual(source, c.RunModel.Phase.CurrentValue);

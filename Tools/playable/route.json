@@ -30,14 +30,14 @@
       "name": "시작: 야영지, 대원 카드 4장, 지도로 버튼이 눌리는 상태",
       "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart && PlayableProbe.LobbyMainButtonText == \"지도로\" && PlayableProbe.LobbyExperienceVisible",
       "capture": "all",
-      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0"
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0 && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen"
     },
     {
       "id": "G2-map",
       "name": "지도 첫 방문",
       "do": "PlayableProbe.PressLobbyToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
-      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.StageMapVisibleSlotCount == 10 && !PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.StageMapVisibleSlotCount == 10 && !PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
       "capture": "all",
       "per_size": {
         "do": "PlayableProbe.RefreshLayout();",
@@ -45,11 +45,45 @@
       }
     },
     {
+      "id": "G2-squad",
+      "name": "선택한 스테이지의 원정대 편성",
+      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart();",
+      "expect": "PlayableProbe.SquadStageLabel == \"1-1\" && PlayableProbe.SquadEnemiesText == PlayableProbe.StageMapEnemiesText && PlayableProbe.SquadCardCount == 4 && PlayableProbe.SquadSelectedIds == \"bruno,lena,mira,bolt\" && PlayableProbe.CanPressSquadDepart && !PlayableProbe.IsSquadBagBenched(\"mira\") && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
+      "wait": "PlayableProbe.Screen == \"Squad\"",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsSquadInsideSafeArea && !PlayableProbe.SquadElementsOverlap"
+      }
+    },
+    {
+      "id": "G2-squad-bench",
+      "name": "미라 대기",
+      "do": "PlayableProbe.TapSquadCard(\"mira\");",
+      "expect": "PlayableProbe.SquadSelectedIds == \"bruno,lena,bolt\" && PlayableProbe.IsSquadBagBenched(\"mira\") && !PlayableProbe.IsSquadBagBenched(\"bruno\") && PlayableProbe.SquadStatusText == \"편성 3/4\" && PlayableProbe.CanPressSquadDepart",
+      "capture": "all"
+    },
+    {
+      "id": "G2-squad-lobby",
+      "name": "편성에서 야영지로",
+      "do": "PlayableProbe.TapSquadCard(\"mira\"); PlayableProbe.PressToLobby();",
+      "expect": "PlayableProbe.IsTempSave",
+      "wait": "PlayableProbe.Screen == \"Lobby\""
+    },
+    {
+      "id": "G2-squad-again",
+      "name": "저장한 편성으로 다시 열기",
+      "do": "PlayableProbe.PressLobbyToMap(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart();",
+      "expect": "PlayableProbe.SquadSelectedIds == \"bruno,lena,mira,bolt\"",
+      "wait": "PlayableProbe.Screen == \"Squad\""
+    },
+    {
       "id": "G2",
       "name": "구역 1 출발",
-      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.ArmCommandTargetFreeze(0);",
+      "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressSquadDepart(); PlayableProbe.ArmCommandTargetFreeze(0);",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/5\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3 && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
-      "capture": "all"
+      "capture": "all",
+      "expect": "PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen"
     },
     {
       "id": "G3-cmd-select",
@@ -157,7 +191,7 @@
     {
       "id": "G3-map",
       "name": "구역 1 클리어와 다음 구역 선택",
-      "expect": "PlayableProbe.ZoneState(\"z1\") == \"Cleared\" && PlayableProbe.ZoneState(\"z2\") == \"Open\" && PlayableProbe.ZoneState(\"z3\") == \"Locked\" && PlayableProbe.Kills > 0 && PlayableProbe.MapVisibleCellCount == 5 && PlayableProbe.ZoneState(\"d1\") == \"Locked\" && PlayableProbe.IsMapCellChecked(\"z1\") && PlayableProbe.SelectedMapZone == \"z2\" && PlayableProbe.CanPressMapDepart && PlayableProbe.MapMemberHpLineCount == 4",
+      "expect": "PlayableProbe.ZoneState(\"z1\") == \"Cleared\" && PlayableProbe.ZoneState(\"z2\") == \"Open\" && PlayableProbe.ZoneState(\"z3\") == \"Locked\" && PlayableProbe.Kills > 0 && PlayableProbe.MapVisibleCellCount == 5 && PlayableProbe.ZoneState(\"d1\") == \"Locked\" && PlayableProbe.IsMapCellChecked(\"z1\") && PlayableProbe.SelectedMapZone == \"z2\" && PlayableProbe.CanPressMapDepart && PlayableProbe.MapMemberHpLineCount == 4 && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
       "capture": "all",
       "per_size": {
         "do": "PlayableProbe.RefreshLayout();",
@@ -168,7 +202,8 @@
       "id": "G3-prep",
       "name": "지도에서 배낭 정비 열기",
       "do": "PlayableProbe.PressMapPrep();",
-      "wait": "PlayableProbe.Screen == \"Prep\""
+      "wait": "PlayableProbe.Screen == \"Prep\"",
+      "expect": "PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen"
     },
     {
       "id": "G3-prep-move",
@@ -241,7 +276,7 @@
     {
       "id": "G4",
       "name": "땅으로 이동만 하다 전멸",
-      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/5\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"지도로\"",
+      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/5\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"지도로\" && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
       "do": "PlayableProbe.PressSpeed(); PlayableProbe.ArmCommandTally(); PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 300,
@@ -305,7 +340,7 @@
       "id": "G5-shop",
       "name": "승리 상점 진열과 배낭",
       "do": "PlayableProbe.PressResultNext();",
-      "expect": "PlayableProbe.ShopSlotCount == 7 && PlayableProbe.ShopHasEveryPartyRole && PlayableProbe.ShopBonusSlotGrade >= 2 && PlayableProbe.ShopSoulText == \"영혼석 \" + PlayableProbe.SoulStones",
+      "expect": "PlayableProbe.ShopSlotCount == 7 && PlayableProbe.ShopHasEveryPartyRole && PlayableProbe.ShopBonusSlotGrade >= 2 && PlayableProbe.ShopSoulText == \"영혼석 \" + PlayableProbe.SoulStones && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "capture": "all",
       "per_size": {
@@ -333,7 +368,7 @@
     {
       "id": "G6",
       "name": "진행 — 상점에서 지도로 간다. 1-2가 열려 있고 1-1은 깬 표시",
-      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && !PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_2\" && PlayableProbe.StageMapDepartText == \"출전\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapShownRegionName == \"들판\" && !PlayableProbe.IsStageMapNextRegionVisible",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && !PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_2\" && PlayableProbe.StageMapDepartText == \"출전\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapShownRegionName == \"들판\" && !PlayableProbe.IsStageMapNextRegionVisible && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen",
       "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
       "timeout": 10,
@@ -376,7 +411,7 @@
       "id": "G7",
       "name": "다시 시작 — 1-1을 다시 출전한다. 구역 1 웨이브 1, 처치 0, 대원 가방의 아이템은 남아 있다",
       "expect": "PlayableProbe.Kills == 0 && PlayableProbe.AliveCount == 4 && PlayableProbe.IsReplay && PlayableProbe.BagMatchesArmedSnapshot && PlayableProbe.ArmedBagItemCount > 0 && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
-      "do": "PlayableProbe.ArmBagSnapshot(); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart();",
+      "do": "PlayableProbe.ArmBagSnapshot(); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart();",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1",
       "timeout": 30,
       "capture": "all"

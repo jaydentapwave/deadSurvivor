@@ -18,6 +18,7 @@ public sealed class UI_StageMapView : MonoBehaviour
     public Button Depart => depart;
     public Button Lobby => lobby;
     public Button Arena => arena;
+    public string EnemiesText => enemies.text;
     public string StateText => state.text;
     public string DepartText => departLabel.text;
     public IEnumerable<RectTransform> Elements => slots.Select(s => (RectTransform)s.transform)

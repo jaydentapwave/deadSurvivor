@@ -729,6 +729,7 @@ public static partial class PlayableProbe
         PressLobbyToMap();
         TapStageMapSlot(LoadedMapStage);
         PressStageMapDepart();
+        PressSquadDepart();
     }
 
     public static string StageId => Resolve<StageData>().id;
@@ -1293,6 +1294,7 @@ public static partial class PlayableProbe
             {
                 case RunPhase.Result: PressResultNext(); break;
                 case RunPhase.Shop: PressShopToMap(); break;
+                case RunPhase.Squad: PressSquadToMap(); break;
                 case RunPhase.StageMap: PressStageMapToLobby(); break;
             }
         }

@@ -547,7 +547,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private void UpdateMemberViews(bool isRunning, bool hasStepped, float deltaSeconds, bool isRunStarted)
     {
         var memberList = _partyModel.MemberList;
-        var count = Math.Min(memberList.Count, _memberViewList.Count);
+        var count = _runModel.Phase.CurrentValue is RunPhase.StageMap or RunPhase.Squad
+            ? 0 : Math.Min(memberList.Count, _combatModel.MemberStateList.Count);
         for (var i = 0; i < _memberViewList.Count; i++)
         {
             var view = _memberViewList[i];

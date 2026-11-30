@@ -149,7 +149,7 @@ UnityEngine.Time.captureDeltaTime = {step:.10f}f / {scale:.8f}f;
                 "wait": f'PlayableProbe.Screen == "Lobby" && PlayableProbe.StageId == {quoted} && PlayableProbe.IsTempSave'})
             add("map", "추천 레벨로 지도 열기", **{"do": f"PlayableProbe.UseMeasureProgress({quoted}); PlayableProbe.UseRunSettings({seed}, 1f); PlayableProbe.PressLobbyToMap();",
                 "wait": 'PlayableProbe.Screen == "StageMap"', "expect": f'PlayableProbe.StageMapState({quoted}) == "Open" && PlayableProbe.IsStageReady({quoted})'})
-            add("depart", "열린 칸에서 출전", **{"do": f"PlayableProbe.TapStageMapSlot({quoted}); PlayableProbe.PressStageMapDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+            add("depart", "열린 칸에서 출전", **{"do": f"PlayableProbe.TapStageMapSlot({quoted}); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
                 "wait": f'PlayableProbe.Screen == "Battle" && PlayableProbe.StageId == {quoted} && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == {seed}'})
             add("battle", "전투 결과 기다리기", wait='PlayableProbe.Screen == "Result"', timeout=900)
             record = 'stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}'

@@ -4,6 +4,7 @@ using VContainer.Unity;
 
 public sealed class StageMapPresenter : IInitializable, IDisposable
 {
+    private readonly SquadService _squad;
     private readonly StageMapModel _map;
     private readonly StageMapService _service;
     private readonly RunModel _run;
@@ -13,8 +14,9 @@ public sealed class StageMapPresenter : IInitializable, IDisposable
     private readonly CompositeDisposable _subscriptions = new();
 
     public StageMapPresenter(StageMapModel map, StageMapService service, RunModel run, RunService flow,
-        MonsterRepository monsters, UI_StageMapView view)
+        MonsterRepository monsters, UI_StageMapView view, SquadService squad)
     {
+        _squad = squad;
         _map = map;
         _service = service;
         _run = run;
@@ -29,7 +31,7 @@ public sealed class StageMapPresenter : IInitializable, IDisposable
             slot.Button.OnClickAsObservable().Subscribe(_ => _service.Select(slot.StageId)).AddTo(_subscriptions);
         _view.PreviousRegion.OnClickAsObservable().Subscribe(_ => OnPreviousRegionClicked()).AddTo(_subscriptions);
         _view.NextRegion.OnClickAsObservable().Subscribe(_ => OnNextRegionClicked()).AddTo(_subscriptions);
-        _view.Depart.OnClickAsObservable().Subscribe(_ => _service.Depart()).AddTo(_subscriptions);
+        _view.Depart.OnClickAsObservable().Subscribe(_ => _squad.Open(_map.Selected.CurrentValue)).AddTo(_subscriptions);
         _view.Lobby.OnClickAsObservable().Subscribe(_ => OnToLobbyClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.StageMap).Subscribe(_ =>
         {

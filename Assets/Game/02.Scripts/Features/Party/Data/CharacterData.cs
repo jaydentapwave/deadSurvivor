@@ -25,6 +25,8 @@ public class CharacterData
     public string Id => id;
     public int Order => order;
     public string Name => name;
+    [SerializeField] private string squadRole;
+    public string SquadRole => squadRole;
     public string Role => role;
     public int Hp => hp;
     public float Atk => atk;

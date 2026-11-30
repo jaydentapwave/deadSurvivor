@@ -9,6 +9,7 @@ public static class PlayableNavigationPlan
             new[] { RunPhase.Result, RunPhase.Shop, RunPhase.StageMap },
         RunPhase.Result => new[] { RunPhase.Result, RunPhase.StageMap },
         RunPhase.Shop => new[] { RunPhase.Shop, RunPhase.StageMap },
+        RunPhase.Squad => new[] { RunPhase.Squad, RunPhase.StageMap },
         RunPhase.StageMap => new[] { RunPhase.StageMap },
         RunPhase.Lobby => Array.Empty<RunPhase>(),
         _ => throw new InvalidOperationException($"{phase}에서 야영지로 갈 수 없습니다")

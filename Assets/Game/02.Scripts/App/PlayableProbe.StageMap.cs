@@ -67,23 +67,23 @@ public static partial class PlayableProbe
     public static bool IsStageClearedInProgress(string id) => Progress.ClearedStageIdList.Contains(id);
     public static bool IsReplay => Resolve<RunModel>().IsReplay;
 
-    private static SavedItem[][] _armedBags;
+    private static System.Collections.Generic.Dictionary<string, SavedItem[]> _armedBags;
     public static void ArmBagSnapshot()
     {
         var saved = Progress.Snapshot();
-        _armedBags = Resolve<CharacterRepository>().CharacterDataList.Select(c =>
-            saved.heroes.Single(h => h.characterId == c.Id).items.ToArray()).ToArray();
+        _armedBags = saved.lastSquadIdList.ToDictionary(id => id, id => saved.heroes.Single(h => h.characterId == id).items.ToArray());
     }
-    public static int ArmedBagItemCount => _armedBags.Sum(b => b.Length);
+    public static int ArmedBagItemCount => _armedBags.Values.Sum(b => b.Length);
     public static bool BagMatchesArmedSnapshot
     {
         get
         {
             var bags = Resolve<BagModel>();
-            if (_armedBags.Length != bags.MemberCount) return BagDifference(-1, -1, "members", _armedBags.Length, bags.MemberCount);
+            if (_armedBags.Count != bags.MemberCount) return BagDifference(-1, -1, "members", _armedBags.Count, bags.MemberCount);
             for (int member = 0; member < bags.MemberCount; member++)
             {
-                var expected = _armedBags[member];
+                var id = Resolve<PartyModel>().MemberList[member].CharacterId;
+                if (!_armedBags.TryGetValue(id, out var expected)) return BagDifference(member, -1, "character", "저장된 대원", id);
                 var actual = bags.GetBag(member);
                 if (expected.Length != actual.Count) return BagDifference(member, -1, "count", expected.Length, actual.Count);
                 for (int i = 0; i < expected.Length; i++)

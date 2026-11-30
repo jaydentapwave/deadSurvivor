@@ -141,7 +141,7 @@ public class BagService
     }
 
     // 상점에서는 쓰러진 대원도 장비를 바꿀 수 있다
-    private bool CanChange(int member) => _runModel.Phase.CurrentValue == RunPhase.Shop || _partyService.CanChangeEquipment(member);
+    internal bool CanChange(int member) => _runModel.Phase.CurrentValue is RunPhase.Shop or RunPhase.Squad || _partyService.CanChangeEquipment(member);
 
     private bool CanEdit(out BagFailReason reason)
     {

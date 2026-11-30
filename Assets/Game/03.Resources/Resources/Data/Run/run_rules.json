@@ -1,5 +1,7 @@
 {
   "replayExpPercent": 50,
+  "squadMinSize": 2,
+  "squadMaxSize": 4,
   "simStep": 0.0333333333,
   "speedOptions": [
     1,

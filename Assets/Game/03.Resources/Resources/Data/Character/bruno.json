@@ -2,6 +2,7 @@
   "id": "bruno",
   "order": 1,
   "name": "브루노",
+  "squadRole": "근접",
   "role": "전사",
   "hp": 400,
   "atk": 0.8,

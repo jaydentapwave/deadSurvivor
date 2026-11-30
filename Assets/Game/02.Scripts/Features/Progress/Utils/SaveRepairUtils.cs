@@ -5,7 +5,7 @@ using UnityEngine;
 
 public static class SaveRepairUtils
 {
-    public static SaveData Restore(SaveData stored, CharacterRepository characters, ItemRepository items, BagRulesData bagRules, int lastGrade, int maxLevel, List<string> warnings)
+    public static SaveData Restore(SaveData stored, CharacterRepository characters, ItemRepository items, BagRulesData bagRules, int lastGrade, int maxLevel, List<string> warnings, RunRulesData runRules = null)
     {
         var data = new SaveData
         {
@@ -121,6 +121,12 @@ public static class SaveRepairUtils
             item.uid = data.nextUid++;
         }
 
+        var order = characters.CharacterDataList.Select(c => c.Id).ToArray();
+        // 시작 배낭만 복구하는 호출도 다음 판의 기본 편성을 갖는다.
+        runRules ??= new ResourceService().LoadJson<RunRulesData>("Data/Run/run_rules");
+        data.lastSquadIdList = SquadRules.Restore(stored?.lastSquadIdList, order, runRules.SquadMinSize,
+            runRules.SquadMaxSize, out bool squadRepaired);
+        if (squadRepaired) warnings.Add("편성 복구");
         return data;
     }
 }

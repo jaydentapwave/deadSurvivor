@@ -8,4 +8,5 @@ public enum RunPhase
     Result,
     Shop,
     StageMap,
+    Squad,
 }
