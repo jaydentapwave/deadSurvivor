@@ -1340,18 +1340,27 @@ public sealed class PlayableCommandDevice : MonoBehaviour
 
     private void Update()
     {
-        if (_frame == 6) { Destroy(gameObject); return; }
-        var to = _destination();
-        if (_frame == 0)
+        if (_frame == 7) { Destroy(gameObject); return; }
+        // 장치 추가에 따른 UI 액션 바인딩과 첫 누름을 서로 다른 입력 갱신에서 처리한다.
+        if (_device == null)
         {
-            _from = _origin();
-            if (_canRelease != null && !_canRelease(_from, to)) return;
             _device = _deviceName switch {
                 "touch" => InputSystem.AddDevice<Touchscreen>(),
                 "mouse" => InputSystem.AddDevice<Mouse>(),
                 _ => throw new ArgumentException(_deviceName)
             };
             AddedCount++;
+            if (_device is Mouse)
+                InputSystem.QueueStateEvent(_device, new MouseState { position = _origin() });
+            return;
+        }
+        // Let the EventSystem consume pointer-up before removing the device.
+        if (_frame == 6) { _frame++; return; }
+        var to = _destination();
+        if (_frame == 0)
+        {
+            _from = _origin();
+            if (_canRelease != null && !_canRelease(_from, to)) return;
         }
         // Wait with the pointer held if a monster crosses the intended ground or ally.
         if (_frame == 5 && _canRelease != null && !_canRelease(_from, to)) return;
