@@ -29,7 +29,11 @@ public sealed class SquadService
 
     public void Open(string stageId)
     {
-        if (_run.Phase.CurrentValue != RunPhase.StageMap || !_map.CanDepart || _map.Selected.Id != stageId) return;
+        if (_run.Phase.CurrentValue != RunPhase.StageMap || !_map.CanDepart || _map.Selected.Id != stageId)
+        {
+            GameLogger.LogWarning($"[SquadService] 편성을 열 수 없습니다 (화면 {_run.Phase.CurrentValue}, 스테이지 {stageId})");
+            return;
+        }
         _model.StageId = stageId;
         Restore("");
         _run.SetPhase(RunPhase.Squad);
@@ -57,7 +61,11 @@ public sealed class SquadService
 
     private void Leave(bool depart)
     {
-        if (_run.Phase.CurrentValue != RunPhase.Squad || depart && !CanDepart) return;
+        if (_run.Phase.CurrentValue != RunPhase.Squad || depart && !CanDepart)
+        {
+            GameLogger.LogWarning($"[SquadService] 편성을 나갈 수 없습니다 (화면 {_run.Phase.CurrentValue}, 출전 요청 {depart})");
+            return;
+        }
         var selected = _model.Selected.CurrentValue;
         var result = _save.Commit(_save.SetSquad(_model.Bags, Order, selected));
         if (result == SaveResult.ReloadedExisting) Restore("저장을 다시 읽었습니다");

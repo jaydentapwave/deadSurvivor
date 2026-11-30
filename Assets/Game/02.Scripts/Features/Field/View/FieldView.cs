@@ -95,6 +95,7 @@ public class FieldView : MonoBehaviour
     public Material CardMaterial => cardMaterial;
     private readonly List<Mesh> _ownedMeshList = new();
     private readonly Dictionary<string, List<Renderer>> _partDict = new();
+    private readonly List<GameObject> _propList = new();
     private Transform _landscape;
     public Transform Landscape => _landscape;
     public int PartCount(string kind) => _partDict.TryGetValue(kind, out var partList) ? partList.Count : 0;
@@ -427,6 +428,14 @@ public class FieldView : MonoBehaviour
         }
     }
 
+    public void SetPropsVisible(bool visible)
+    {
+        foreach (var prop in _propList)
+        {
+            prop.SetActive(visible);
+        }
+    }
+
     public void BuildProps(FieldLayoutData layout, Sprite flag, Sprite shadow)
     {
         _woodMesh = PropMeshMath.RoundedBox();
@@ -438,6 +447,7 @@ public class FieldView : MonoBehaviour
                 continue;
             }
             var root = new GameObject(placement.prop);
+            _propList.Add(root);
             root.transform.SetParent(_landscape, false);
             root.transform.localPosition = new Vector3(placement.x, placement.height + TerrainHeightMath.Sample(_terrain, placement.x, placement.y), placement.y);
             root.transform.localRotation = Quaternion.Euler(0, placement.yaw, 0);
@@ -669,6 +679,7 @@ public class FieldView : MonoBehaviour
         }
         _ownedMeshList.Clear();
         _partDict.Clear();
+        _propList.Clear();
         _occluderList.Clear();
         _modelPointDict.Clear();
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using R3;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using UnityEngine.Rendering;
@@ -19,6 +20,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
 
     private readonly CombatModel _combatModel;
     private readonly EventBus _eventBus;
+    private IDisposable _phaseSubscription;
     private IDisposable _hitSubscription;
     private IDisposable _monsterHitSubscription;
     private readonly Dictionary<int, Monster> _lastMonsterDict = new();
@@ -138,6 +140,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             _dqHits[i].Clear("dispose");
             _appliedHitIds[i] = 0;
         }
+        _phaseSubscription?.Dispose();
         _hitSubscription?.Dispose();
         _monsterHitSubscription?.Dispose();
         ReleaseDQDeaths();
@@ -309,6 +312,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _fieldView.BuildProps(_fieldLayout,
             _spriteAtlasService.Get("flag_01", SpriteAtlasService.GroundAtlasPath),
             _spriteAtlasService.Get("shadow", SpriteAtlasService.CharactersAtlasPath));
+        _phaseSubscription = _runModel.Phase.Subscribe(phase =>
+            _fieldView.SetPropsVisible(phase != RunPhase.StageMap && phase != RunPhase.Squad));
         InitializeMemberViews();
     }
 
