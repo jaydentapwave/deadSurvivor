@@ -48,7 +48,7 @@
       "id": "G2",
       "name": "구역 1 출발",
       "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.ArmCommandTargetFreeze(0);",
-      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/4\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3 && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/5\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3 && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
       "capture": "all"
     },
     {
@@ -157,7 +157,7 @@
     {
       "id": "G3-map",
       "name": "구역 1 클리어와 다음 구역 선택",
-      "expect": "PlayableProbe.ZoneState(\"z1\") == \"Cleared\" && PlayableProbe.ZoneState(\"z2\") == \"Open\" && PlayableProbe.ZoneState(\"z3\") == \"Locked\" && PlayableProbe.Kills > 0 && PlayableProbe.MapVisibleCellCount == 4 && PlayableProbe.IsMapCellChecked(\"z1\") && PlayableProbe.SelectedMapZone == \"z2\" && PlayableProbe.CanPressMapDepart && PlayableProbe.MapMemberHpLineCount == 4",
+      "expect": "PlayableProbe.ZoneState(\"z1\") == \"Cleared\" && PlayableProbe.ZoneState(\"z2\") == \"Open\" && PlayableProbe.ZoneState(\"z3\") == \"Locked\" && PlayableProbe.Kills > 0 && PlayableProbe.MapVisibleCellCount == 5 && PlayableProbe.ZoneState(\"d1\") == \"Locked\" && PlayableProbe.IsMapCellChecked(\"z1\") && PlayableProbe.SelectedMapZone == \"z2\" && PlayableProbe.CanPressMapDepart && PlayableProbe.MapMemberHpLineCount == 4",
       "capture": "all",
       "per_size": {
         "do": "PlayableProbe.RefreshLayout();",
@@ -241,7 +241,7 @@
     {
       "id": "G4",
       "name": "땅으로 이동만 하다 전멸",
-      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/4\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"지도로\"",
+      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/5\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"지도로\"",
       "do": "PlayableProbe.PressSpeed(); PlayableProbe.ArmCommandTally(); PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 300,

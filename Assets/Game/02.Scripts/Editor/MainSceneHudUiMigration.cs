@@ -682,7 +682,12 @@ public static class MainSceneHudUiMigration
             Place(label.rectTransform, Vector2.one * .5f, new Vector2(0, 40 - row++ * 20), new Vector2(225, 20));
         }
         result.ToLobbyButton.GetComponentInChildren<Text>(true).text = "상점으로";
-        var root = Rect("ZoneMapView", prep.transform.parent);
+        ApplyZoneMap(prep.transform.parent);
+    }
+
+    internal static void ApplyZoneMap(Transform parent)
+    {
+        var root = Rect("ZoneMapView", parent);
         Stretch(root, Vector2.zero, Vector2.one);
         var dim = Rect("Dim", root);
         Stretch(dim, Vector2.zero, Vector2.one);
@@ -721,15 +726,24 @@ public static class MainSceneHudUiMigration
             cells[i] = button.GetComponent<UI_ZoneMapCellView>() ?? button.gameObject.AddComponent<UI_ZoneMapCellView>();
             Ref(cells[i], "button", button);
             Ref(cells[i], "label", button.GetComponentInChildren<Text>(true));
-            var lockIcon = Picture("Lock", button.transform, "U12_icon_lock", new Vector2(0, 1),
-                new Vector2(9, -9), new Vector2(10, 10));
-            lockIcon.raycastTarget = false;
-            Ref(cells[i], "lockIcon", lockIcon);
-            Ref(cells[i], "selectedArt", Sprite("U3_button_highlight"));
+            Remove(button.transform.Find("Lock"));
+            Art(button.image, "U7_bar_fill");
+            var frame = button.GetComponent<Outline>() ?? button.gameObject.AddComponent<Outline>();
+            Ref(cells[i], "frame", frame);
+            button.GetComponentInChildren<Text>(true).fontSize = 11;
         }
         Refs(view, "cells", cells);
-        var preview = StageLabel("Preview", root, "", 13);
-        Stretch(preview.rectTransform, new Vector2(.73f, .41f), new Vector2(.97f, .84f));
+        var panel = Rect("PreviewPanel", root);
+        Stretch(panel, new Vector2(.73f, .65f), new Vector2(.97f, .95f));
+        var backing = panel.GetComponent<Image>() ?? panel.gameObject.AddComponent<Image>();
+        Art(backing, "U7_bar_fill");
+        backing.color = Hex("23333a");
+        backing.raycastTarget = false;
+        var surface = Picture("Surface", panel, "U1_panel_menu", Vector2.zero, Vector2.zero, Vector2.one);
+        Stretch(surface.rectTransform, Vector2.zero, Vector2.one);
+        var preview = StageLabel("Preview", root, "", 12);
+        Stretch(preview.rectTransform, new Vector2(.74f, .66f), new Vector2(.96f, .94f));
+        preview.transform.SetAsLastSibling();
         Ref(view, "preview", preview);
         var hpLabels = new Text[4];
         var bars = new Image[4];

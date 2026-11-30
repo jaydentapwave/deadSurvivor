@@ -3,8 +3,9 @@ using UnityEngine;
 
 public class ZoneTravelServiceTests
 {
-    [Test]
-    public void OnlyOpenZonesCanBeEntered()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void OnlyOpenZonesCanBeEntered(bool visitBranch)
     {
         var c = new TestRunContext();
         var model = c.TravelModel;
@@ -12,11 +13,13 @@ public class ZoneTravelServiceTests
         c.RunService.StartRun(1, 0);
         Assert.AreEqual(c.Stage.startZone, model.CurrentZone.CurrentValue.id);
         Assert.IsFalse(c.Travel.TryBeginTravel("unlinked"));
-        for (int i = 1; i < c.Stage.zones.Length; i++)
+        var route = visitBranch ? new[] { "z2", "d1", "z3", "z4" } : new[] { "z2", "z3", "z4" };
+        foreach (var id in route)
         {
             var from = model.CurrentZone.CurrentValue;
-            var to = c.Stage.zones[i];
-            Assert.IsFalse(c.Travel.TryBeginTravel(to.id));
+            var to = System.Array.Find(c.Stage.zones, z => z.id == id);
+            if (from.id == "d1") Assert.AreEqual(ZoneState.Open, c.MapModel.State(to.id));
+            else Assert.IsFalse(c.Travel.TryBeginTravel(to.id));
             c.Map.MarkCleared(from);
             Assert.IsFalse(c.Travel.TryBeginTravel(from.id));
             Assert.IsTrue(c.Travel.TryBeginTravel(to.id));

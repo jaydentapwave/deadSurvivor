@@ -70,6 +70,8 @@ public class CombatDataLoadTests
     public void CharactersKeepF1ValuesAndHaveSpriteField()
     {
         var repository = new CharacterRepository(new ResourceService());
+        Assert.AreEqual(.7f, repository.Get("lena").BasicAttack.Interval);
+        Assert.AreEqual(1f, repository.Get("bruno").BasicAttack.Interval);
         var expected = new (string id, string name, string role, int hp, float atk, float def, string startItem)[]
         {
             ("bruno", "브루노", "전사", 400, 0.8f, 0.15f, "sword"),

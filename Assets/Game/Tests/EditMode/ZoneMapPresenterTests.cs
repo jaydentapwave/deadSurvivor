@@ -30,7 +30,10 @@ public class ZoneMapPresenterTests
         Assert.IsTrue(view.Cells[0].Checked);
         Assert.AreEqual(4, view.HpLineCount);
         var lines = view.GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
-        Assert.IsTrue(lines.Any(t => t.Contains("지금") && t.Contains("✓")));
+        CollectionAssert.Contains(lines, "구역\n✓ 클리어 · 지금");
+        CollectionAssert.Contains(lines, "구역\n열림");
+        CollectionAssert.Contains(lines, "막다른 구역\n정예 + 보물\n열림");
+        CollectionAssert.Contains(lines, "☠ 보스\n잠김");
         Assert.IsTrue(lines.Any(t => t.Contains("쓰러짐")));
         Assert.IsTrue(lines.Any(t => t.Contains("슬라임") && t.Contains("웨이브 1") &&
             t.Contains("영혼석 +30") && t.Contains("상점 진열 +1")));
@@ -58,7 +61,7 @@ public class ResultPresenterTests
         c.RunModel.SetTotalBattleSeconds(65.9f);
         c.RunModel.SetPhase(RunPhase.Result);
         Assert.AreEqual(title, view.Title);
-        Assert.AreEqual("깬 구역 2/4", view.ClearedZonesText);
+        Assert.AreEqual("깬 구역 2/5", view.ClearedZonesText);
         var lines = view.GetComponentsInChildren<Text>(true).Select(t => t.text);
         foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 +0", "경험치 +0", outcome == RunOutcome.Win ? "상점으로" : "지도로" })
         {

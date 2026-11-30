@@ -40,6 +40,11 @@ public class SideEntryMathTests
         Vector2[] Positions(int seed)
         {
             var c = new TestRunContext();
+            c.Stage.zones[0].waves[1] = new ZoneWave { enemies = new[]
+            {
+                new ZoneEnemy { monster = "slime", count = 2, side = "both", hpScale = 1, damageScale = 1 },
+                new ZoneEnemy { monster = "mushroom", count = 1, side = "right", hpScale = 1, damageScale = 1 }
+            } };
             var wave = c.BeginWaveOnly(2, seed);
             c.SpawnWholeWave(wave);
             CollectionAssert.AreEqual(new[] { "slime", "slime", "mushroom" }, c.MonsterModel.MonsterList.Select(m => m.Data.Id));

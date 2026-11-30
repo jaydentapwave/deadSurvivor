@@ -55,7 +55,7 @@
             {
               "monster": "slime",
               "count": 3,
-              "hpScale": 6,
+              "hpScale": 1.85,
               "damageScale": 1,
               "side": "right"
             }
@@ -65,17 +65,10 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 2,
-              "hpScale": 6,
+              "count": 5,
+              "hpScale": 1.85,
               "damageScale": 1,
               "side": "both"
-            },
-            {
-              "monster": "mushroom",
-              "count": 1,
-              "hpScale": 6,
-              "damageScale": 1,
-              "side": "right"
             }
           ]
         }
@@ -92,7 +85,8 @@
       "anchorX": 0,
       "background": "stream_bridge",
       "links": [
-        "z3"
+        "z3",
+        "d1"
       ],
       "reward": {
         "soulStones": 0,
@@ -103,15 +97,15 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 3,
-              "hpScale": 2.5,
+              "count": 4,
+              "hpScale": 2.405,
               "damageScale": 5,
               "side": "both"
             },
             {
               "monster": "boar",
               "count": 1,
-              "hpScale": 1.75,
+              "hpScale": 2.405,
               "damageScale": 7,
               "side": "left"
             }
@@ -121,24 +115,17 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 2,
-              "hpScale": 5.81,
-              "damageScale": 0.5,
+              "count": 4,
+              "hpScale": 2.59,
+              "damageScale": 2,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 5.81,
-              "damageScale": 0.5,
-              "side": "both"
-            },
-            {
-              "monster": "boar",
-              "count": 1,
-              "hpScale": 5.81,
-              "damageScale": 0.5,
-              "side": "right"
+              "hpScale": 2.59,
+              "damageScale": 3,
+              "side": "left"
             }
           ]
         }
@@ -151,7 +138,7 @@
       "order": 3,
       "kind": "main",
       "x": 44,
-      "length": 20,
+      "length": 14,
       "anchorX": 0,
       "background": "rocky_grove",
       "links": [
@@ -166,41 +153,16 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 3,
-              "hpScale": 6.22,
-              "damageScale": 0.54,
-              "side": "both"
-            },
-            {
-              "monster": "rock",
-              "count": 1,
-              "hpScale": 3.32,
-              "damageScale": 0.54,
-              "side": "right"
-            }
-          ]
-        },
-        {
-          "enemies": [
-            {
-              "monster": "boar",
-              "count": 2,
-              "hpScale": 6.22,
-              "damageScale": 0.54,
+              "count": 5,
+              "hpScale": 2.775,
+              "damageScale": 0.42,
               "side": "both"
             },
             {
               "monster": "mushroom",
-              "count": 2,
-              "hpScale": 1.2,
-              "damageScale": 0.54,
-              "side": "both"
-            },
-            {
-              "monster": "puffer",
-              "count": 2,
-              "hpScale": 4.15,
-              "damageScale": 0.54,
+              "count": 1,
+              "hpScale": 2.775,
+              "damageScale": 0.42,
               "side": "left"
             }
           ]
@@ -209,24 +171,35 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 4,
-              "hpScale": 6.22,
-              "damageScale": 0.54,
+              "count": 6,
+              "hpScale": 2.8675,
+              "damageScale": 0.42,
               "side": "both"
             },
             {
-              "monster": "rock",
+              "monster": "mushroom",
               "count": 1,
-              "hpScale": 3.32,
-              "damageScale": 0.54,
+              "hpScale": 2.8675,
+              "damageScale": 0.42,
               "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 6,
+              "hpScale": 2.96,
+              "damageScale": 0.42,
+              "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 1.2,
-              "damageScale": 0.54,
-              "side": "both"
+              "hpScale": 2.96,
+              "damageScale": 0.42,
+              "side": "left"
             }
           ]
         }
@@ -238,8 +211,8 @@
       "id": "z4",
       "order": 4,
       "kind": "boss",
-      "x": 64,
-      "length": 20,
+      "x": 58,
+      "length": 14,
       "anchorX": 0,
       "background": "camp_flags",
       "links": [],
@@ -252,41 +225,77 @@
           "enemies": [
             {
               "monster": "slime",
-              "count": 4,
-              "hpScale": 6.64,
-              "damageScale": 0.54,
+              "count": 6,
+              "hpScale": 3.33,
+              "damageScale": 0.42,
               "side": "both"
             },
             {
               "monster": "mushroom",
               "count": 2,
-              "hpScale": 1.2,
-              "damageScale": 0.54,
-              "side": "both"
+              "hpScale": 3.33,
+              "damageScale": 0.42,
+              "side": "left"
             }
           ]
         },
         {
           "enemies": [
             {
-              "monster": "boar_chief",
-              "count": 1,
-              "hpScale": 0.83,
-              "damageScale": 0.45,
-              "side": "right"
+              "monster": "slime",
+              "count": 11,
+              "hpScale": 3.7,
+              "damageScale": 0.32,
+              "side": "both"
             },
             {
-              "monster": "slime",
-              "count": 2,
-              "hpScale": 6.64,
-              "damageScale": 0.54,
-              "side": "both"
+              "monster": "boar_chief",
+              "count": 1,
+              "hpScale": 3.7,
+              "damageScale": 0.32,
+              "side": "right"
             }
           ]
         }
       ],
       "mapCol": 3,
       "mapRow": 0
+    },
+    {
+      "id": "d1",
+      "order": 5,
+      "kind": "deadend",
+      "x": 72,
+      "length": 16,
+      "anchorX": 0,
+      "background": "rocky_grove",
+      "links": [],
+      "reward": {
+        "soulStones": 30,
+        "shopBonusSlots": 1
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 3,
+              "damageScale": 1,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 6,
+              "damageScale": 1,
+              "side": "right"
+            }
+          ]
+        }
+      ],
+      "mapCol": 1,
+      "mapRow": 1
     }
   ],
   "isTrial": false

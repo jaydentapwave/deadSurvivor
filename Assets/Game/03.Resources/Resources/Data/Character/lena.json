@@ -20,7 +20,7 @@
   "basicAttack": {
     "mode": "projectile",
     "power": 9,
-    "interval": 0.9,
+    "interval": 0.7,
     "range": 8,
     "taunt": false,
     "effect": "shortbow"

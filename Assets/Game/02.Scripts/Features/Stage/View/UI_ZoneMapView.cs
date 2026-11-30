@@ -27,8 +27,8 @@ public sealed class UI_ZoneMapView : MonoBehaviour
             columns = Mathf.Max(columns, zone.mapCol + 1);
         }
 
-        float width = Mathf.Min(80, grid.rect.width / columns);
-        float height = grid.rect.height / 3f;
+        float width = Mathf.Min(98, grid.rect.width / columns);
+        float height = Mathf.Min(65, grid.rect.height / 2.5f);
         for (int i = 0; i < cells.Length; i++)
         {
             cells[i].gameObject.SetActive(i < stage.zones.Length);
@@ -39,8 +39,8 @@ public sealed class UI_ZoneMapView : MonoBehaviour
 
             var zone = stage.zones[i];
             var rect = (RectTransform)cells[i].transform;
-            rect.sizeDelta = new Vector2(Mathf.Min(68, width - 4), Mathf.Min(height - 2, 46));
-            rect.anchoredPosition = new Vector2((zone.mapCol - (columns - 1) * .5f) * width, zone.mapRow * height);
+            rect.sizeDelta = new Vector2(Mathf.Min(86, width - 10), Mathf.Min(height - 8, 52));
+            rect.anchoredPosition = new Vector2((zone.mapCol - (columns - 1) * .5f) * width, (zone.mapRow - .35f) * height);
             cells[i].UpdateUI(zone, map.State(zone.id), zone.id == current, zone.id == map.Selected.CurrentValue);
         }
         var pairs = new HashSet<(int, int)>();

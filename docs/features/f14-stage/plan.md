@@ -141,24 +141,22 @@ v1의 대량 생성·시간 웨이브·버닝 타임·재배치·웨이브 끝 �
 
 ### 1-1 웨이브와 시험판 (가정 — A13·A33·M1·M2)
 
-1-1(본길 3 + 보스 1, 막다른 구역 없음 — A13). `mapRow` 모두 0, `mapCol` = `order − 1`.
-
-> **11-30 개정(gdd E14, PPT 26쪽 예시대로)**: 1-1은 짧은 맵 — 본길 3 + 보스 1 + 막다른 구역 1개(본길 2번째 구역에서 위로 갈라짐, 웨이브 1~2·정예, 보상 A26). 구역 웨이브는 gdd M6 곡선에 맞춘다. 아래 표는 개정 전 값이며 실행 `20261130-zone-map-ppt`가 데이터와 함께 고친다.
+1-1은 본길 세 구역을 거쳐 보스로 이어진다. z2 위의 d1은 선택 구역이며, 정예 가시 바위을 잡으면 영혼석 30개와 상점 진열 한 칸을 추가한다.
 
 | 구역 | 웨이브 | 적(`monster` × `count` `side`, 배수 hp/dmg) | 합 |
 |---|---|---|---|
-| z1 | 1 | slime×3 right (6/1) | 3 |
-| z1 | 2 | slime×2 both (6/1), mushroom×1 right (6/1) | 3 |
-| z2 | 1 | slime×3 both (7/1.1), boar×1 left (7/1.1) | 4 |
-| z2 | 2 | slime×2 both, mushroom×2 both, boar×1 right (모두 7/1.1) | 5 |
-| z3 | 1 | slime×3 both (7.5/1.2), rock×1 right (4/1.2) | 4 |
-| z3 | 2 | boar×2 both, mushroom×2 both (7.5/1.2), puffer×2 left (5/1.2) | 6 |
-| z3 | 3 | slime×4 both (7.5/1.2), rock×1 left (4/1.2), mushroom×2 both (7.5/1.2) | 7 |
-| z4(보스) | 1 | slime×4 both, mushroom×2 both (8/1.2) | 6 |
-| z4(보스) | 2 | boar_chief×1 right (1/1), slime×2 both (8/1.2) | 3 |
+| z1 | 1 | slime×3 right (1.85/1) | 3 |
+| z1 | 2 | slime×5 both (1.85/1) | 5 |
+| z2 | 1 | slime×4 both (2.405/5), boar×1 left (2.405/7) | 5 |
+| z2 | 2 | slime×4 both (2.59/2), mushroom×2 left (2.59/3) | 6 |
+| z3 | 1 | slime×5 both (2.775/0.42), mushroom×1 left (2.775/0.42) | 6 |
+| z3 | 2 | slime×6 both (2.8675/0.42), mushroom×1 left (2.8675/0.42) | 7 |
+| z3 | 3 | slime×6 both (2.96/0.42), mushroom×2 left (2.96/0.42) | 8 |
+| z4 | 1 | slime×6 both (3.33/0.42), mushroom×2 left (3.33/0.42) | 8 |
+| z4 | 2 | slime×11 both (3.7/0.32), boar_chief×1 right (3.7/0.32) | 12 |
+| d1 | 1 | slime×2 both (3/1), rock×1 right (6/1) | 3 |
 
-- 근거(계산, 가정): 적 HP 합 약 8,400(우두머리 1,500 포함), F13 기본 공격 초당 피해 합 약 30~40 + 스킬 → 순수 깎는 시간 약 3.5~4.5분, 이동·쉼·다가가기를 더해 M1 4~7분 안. 웨이브당 3~7마리(M2 3~12, 뒤 구역일수록 늘어남). **구현 단계가 먼저 "수치 측정" 경로(판정 경로 절)로 M1·M3를 재고, 안 맞으면 `hpScale`·`damageScale`만 다시 잡는다**(규칙 코드는 바꾸지 않는다).
-- 시험판 `stage_1_1_trial`(A33): 1-1과 같은 지형 파일·지역, 구역 z1 [6,20) · z2 [20,34) · z3 [34,48) · z4 보스 [48,62) · **d1 막다른 [66,84)**. `links`: z1→[z2], z2→[z3, d1], z3→[z4], d1→[], z4→[]. `mapCol`/`mapRow`: z1 0/0, z2 1/0, z3 2/0, z4 3/0, d1 2/1. 웨이브는 판정 시간을 줄이려 구역마다 1개(z1 slime×3, z2 slime×3, d1 slime×2·rock×1 정예(hp 6), z3 slime×3, z4 boar_chief×1 + slime×2, 일반 hpScale 3). d1 `reward` = soulStones 30, shopBonusSlots 1(A26, 값은 F15가 쓴다).
+- 시험판 `stage_1_1_trial`(A33): 1-1과 같은 지형 파일·지역, 구역 z1 [6,20) · z2 [20,34) · z3 [34,48) · z4 보스 [48,62) · **d1 막다른 [66,84)**. `links`: z1→[z2], z2→[z3, d1], z3→[z4], d1→[], z4→[]. `mapCol`/`mapRow`: z1 0/0, z2 1/0, z3 2/0, z4 3/0, d1 1/1. 웨이브는 판정 시간을 줄이려 구역마다 1개(z1 slime×3, z2 slime×3, d1 slime×2·rock×1 정예(hp 6), z3 slime×3, z4 boar_chief×1 + slime×2, 일반 hpScale 3). d1 `reward` = soulStones 30, shopBonusSlots 1(A26, 값은 F15가 쓴다).
 
 ## 클라 변경
 

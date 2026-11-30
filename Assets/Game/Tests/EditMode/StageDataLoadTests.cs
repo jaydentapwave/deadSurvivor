@@ -9,9 +9,39 @@ public class StageDataLoadTests
     {
         var c = new TestRunContext();
         Assert.AreEqual("1-1", c.Stage.label);
-        Assert.AreEqual(4, c.Stage.zones.Length);
+        Assert.AreEqual(5, c.Stage.zones.Length);
+        var fork = c.Stage.zones.Single(zone => zone.id == "z2");
+        var branch = c.Stage.zones.Single(zone => zone.kind == "deadend");
+        CollectionAssert.AreEquivalent(new[] { "z3", branch.id }, fork.links);
+        Assert.AreEqual(fork.mapCol, branch.mapCol);
+        Assert.Greater(branch.mapRow, fork.mapRow);
+        Assert.IsEmpty(branch.links);
+        Assert.That(branch.waves.Length, Is.InRange(1, 2));
+        Assert.AreEqual(30, branch.reward.soulStones);
+        Assert.AreEqual(1, branch.reward.shopBonusSlots);
         Assert.AreEqual(1, c.Stage.zones.Count(zone => zone.kind == "boss"));
         Assert.Contains(c.Stage.id, new RegionRepository(c.ResourceService).Get(c.Stage.region).stages);
+    }
+
+    [Test]
+    public void MainRouteFollowsTheConceptWaveAndHealthCurve()
+    {
+        var zones = new TestRunContext().Stage.zones.Where(z => z.kind != "deadend").OrderBy(z => z.order).ToArray();
+        var counts = new[] { new[] { 3, 5 }, new[] { 5, 6 }, new[] { 6, 7, 8 }, new[] { 8, 12 } };
+        var baseHp = zones[0].waves[0].enemies[0].hpScale;
+        var min = new[] { 1f, 1.3f, 1.3f, 1.8f };
+        var max = new[] { 1f, 1.6f, 1.6f, 2f };
+        for (int i = 0; i < zones.Length; i++)
+        {
+            CollectionAssert.AreEqual(counts[i], zones[i].waves.Select(w => w.enemies.Sum(e => e.count)));
+            foreach (var wave in zones[i].waves)
+            {
+                if (i == 0) Assert.AreEqual(1, wave.enemies.Select(e => e.monster).Distinct().Count());
+                foreach (var enemy in wave.enemies)
+                    Assert.That(enemy.hpScale / baseHp, Is.InRange(min[i] - .0001f, max[i] + .0001f));
+            }
+        }
+        Assert.IsTrue(zones.Last().waves.Last().enemies.Any(e => e.monster == "boar_chief"));
     }
 
     [Test]
