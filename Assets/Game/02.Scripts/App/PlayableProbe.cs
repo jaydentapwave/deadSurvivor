@@ -1059,7 +1059,7 @@ public static partial class PlayableProbe
         return UnitScale * BasicAttackMath.Range(Resolve<CharacterRepository>().Get(member.CharacterId).BasicAttack,
             CombatState(i).Stats, Resolve<CombatRulesRepository>().Rules.RangeUnit);
     }
-    private static IEnumerable<int> TauntCandidates(int i, int k)
+    private static IEnumerable<Monster> TauntCandidates(int i, int k)
     {
         var primary = SkillPrimaryTargetId(i, k);
         var low = BasicRangeMeters(i) + .3f;
@@ -1069,7 +1069,7 @@ public static partial class PlayableProbe
         {
             var distance = Vector2.Distance(position, m.Position) * UnitScale;
             if (m.Id != primary && m.CanBeTargeted && distance >= low && distance <= high &&
-                !(m.AggroMember == i && m.TauntSeconds > 0)) yield return m.Id;
+                !(m.AggroMember == i && m.TauntSeconds > 0)) yield return m;
         }
     }
     public static int TauntCandidateCount(int i) => TauntCandidates(i, 0).Count();
@@ -1081,8 +1081,15 @@ public static partial class PlayableProbe
     public static void ArmFreezeOnSkillTargets(int i, int k)
     {
         var capture = new GameObject("Capture skill targets").AddComponent<PlayableSkillFreeze>();
+        var member = Resolve<PartyModel>().MemberList[i];
+        var motion = Resolve<CharacterRepository>().Get(member.CharacterId).Motion;
+        var windup = Enum.GetValues(typeof(FacingDirection)).Cast<FacingDirection>().Max(motion.HitSeconds);
+        var range = SkillRange(SkillSlot(i, k));
+        // Observe a stationary attack with a second monster beyond the damage cone through windup.
+        // Keep the original candidate set and check the actual hit and taunt records afterward.
         capture.When = () => IsSkillButtonVisible(i, k) && IsSkillReady(i, k) &&
-            SkillPrimaryTargetId(i, k) >= 0 && TauntCandidates(i, k).Any();
+            !Resolve<CommandModel>().HasMovedThisStep[i] && SkillPrimaryTargetId(i, k) >= 0 &&
+            TauntCandidates(i, k).Any(m => Vector2.Distance(member.Position, m.Position) > range + windup * m.Data.Speed);
     }
 
     public static void ArmSkillCapture(int i, int k)
@@ -1090,7 +1097,7 @@ public static partial class PlayableProbe
         _member = i; _slot = k;
         _primary = SkillPrimaryTargetId(i, k);
         _primaryData = Resolve<MonsterModel>().MonsterList.FirstOrDefault(m => m.Id == _primary)?.Data;
-        _candidates = new HashSet<int>(TauntCandidates(i, k));
+        _candidates = new HashSet<int>(TauntCandidates(i, k).Select(m => m.Id));
         _beforeHit = SkillSlot(i, k).SkillHitCount;
         _beforeNumbers = new HashSet<DamageNumberEntry>(Resolve<DamageNumberViewRegistry>().EntryList);
         _number = null;

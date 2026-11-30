@@ -131,21 +131,21 @@
     {
       "id": "G3-aggro",
       "name": "대원이 자신을 노리는 적을 맞받아침",
-      "do": "PlayableProbe.ArmCounterCount();",
+      "do": "PlayableProbe.ArmCounterCount(); PlayableProbe.StartBot(PlayableProbe.BotMode.AutoNext);",
       "wait": "PlayableProbe.CounterAttackCount > PlayableProbe.CounterAttackCountAtArm",
       "timeout": 20
     },
     {
       "id": "G3-bot",
       "name": "명령 봇 처치",
-      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.AutoNext);",
       "wait": "PlayableProbe.BotAcceptedCommandCount > 0 && PlayableProbe.Kills > PlayableProbe.BotKillsAtStart && PlayableProbe.BotSkillUseCount > 0",
       "timeout": 60
     },
     {
       "id": "G3-travel",
       "name": "다음 구역으로 이동",
-      "do": "PlayableProbe.StopBot(); PlayableProbe.PressNextZone(); PlayableProbe.ArmBoundaryFreeze(2);",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.AutoNext); PlayableProbe.PressNextZone(); PlayableProbe.ArmBoundaryFreeze(2);",
       "wait": "PlayableProbe.IsBoundaryFrozen"
     },
     {
