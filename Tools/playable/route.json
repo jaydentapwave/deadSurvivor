@@ -243,13 +243,13 @@
     {
       "id": "G5-depart",
       "name": "고정 시드로 시험 스테이지 출발",
-      "do": "PlayableProbe.UseRunSettings(5101, 1f); PlayableProbe.PressDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "do": "PlayableProbe.UseRunSettings(5101, 1f); PlayableProbe.PressDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map); PlayableProbe.ArmZoneArrivalCapture(\"deadend\");",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.RunSeed == 5101"
     },
     {
       "id": "G5-deadend",
       "name": "막다른 구역 도착",
-      "wait": "PlayableProbe.CurrentZoneKind == \"deadend\" && !PlayableProbe.IsTraveling",
+      "wait": "UnityEngine.Time.timeScale == 0f && PlayableProbe.CurrentZoneKind == \"deadend\" && !PlayableProbe.IsTraveling",
       "timeout": 240,
       "expect": "PlayableProbe.AreMembersInZone(PlayableProbe.ZoneOrder)"
     },
@@ -259,7 +259,8 @@
       "wait": "PlayableProbe.CurrentZoneKind == \"boss\" && PlayableProbe.BossAliveCount == 1",
       "timeout": 240,
       "expect": "PlayableProbe.ZoneState(\"d1\") == \"Cleared\"",
-      "capture": true
+      "capture": true,
+      "do": "PlayableProbe.ReleaseTime();"
     },
     {
       "id": "G5-pattern",

@@ -878,6 +878,12 @@ public static partial class PlayableProbe
         }
         return true;
     }
+    public static void ArmZoneArrivalCapture(string kind)
+    {
+        var capture = new GameObject("Capture zone arrival").AddComponent<PlayableSkillFreeze>();
+        capture.When = () => CurrentZoneKind == kind && !IsTraveling;
+    }
+
     public static bool IsZoneBoundaryInView(int order)
     {
         float x = Zone(order).x, z = Resolve<StageData>().LaneCenterZ;
