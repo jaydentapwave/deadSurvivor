@@ -5,7 +5,16 @@
   "background": "meadow_far",
   "light": "day",
   "stages": [
-    "stage_1_1"
+    "stage_1_1",
+    "stage_1_2",
+    "stage_1_3",
+    "stage_1_4",
+    "stage_1_5",
+    "stage_1_6",
+    "stage_1_7",
+    "stage_1_8",
+    "stage_1_9",
+    "stage_1_10"
   ],
-  "bossStage": ""
+  "bossStage": "stage_1_10"
 }

@@ -724,7 +724,12 @@ public static partial class PlayableProbe
 
     private static PlayableFrameSampler FrameSampler => Object.FindAnyObjectByType<PlayableFrameSampler>();
 
-    public static void PressDepart() => Resolve<LobbyPresenter>().OnDepartClicked();
+    public static void PressDepart()
+    {
+        PressLobbyToMap();
+        TapStageMapSlot(LoadedMapStage);
+        PressStageMapDepart();
+    }
 
     public static string StageId => Resolve<StageData>().id;
     public static int ZoneOrder => Resolve<ZoneTravelModel>().CurrentZone.CurrentValue.order;
@@ -765,8 +770,6 @@ public static partial class PlayableProbe
         new GameObject("Zone boundary capture").AddComponent<PlayableZoneBoundaryFreeze>().Arm(order);
     public static bool IsBoundaryFrozen => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>()?.FrozenFrame >= 0;
     public static void ReleaseBoundaryFreeze() => Object.FindAnyObjectByType<PlayableZoneBoundaryFreeze>().Release();
-    public static bool NotImplemented(string feature) => throw new NotImplementedException($"경로의 다음 단계는 {feature}이 채운다");
-
 
     private static UI_ZoneMapView MapView => Resolve<UI_ZoneMapView>();
     private static UI_BattleHudView Hud => Resolve<UI_BattleHudView>();
@@ -809,10 +812,12 @@ public static partial class PlayableProbe
 
     public static void ReloadWithStage(string id)
     {
-        PlayableStageOverride.StageId = id;
-        var path = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path,
-            new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+        var previous = StageSelection.Request(id, false);
+        if (!Resolve<ISceneReloader>().TryReloadActiveScene())
+        {
+            StageSelection.Restore(previous);
+            throw new InvalidOperationException("장면을 다시 열지 못했습니다");
+        }
     }
 
     public static void RefreshLayout()
@@ -1254,7 +1259,21 @@ public static partial class PlayableProbe
             (from, to) => CommandInput.Resolve(member, from, to, true, out _, out _) == expected);
     }
 
-    public static void PressToLobby() => Resolve<ResultPresenter>().OnToLobbyClicked();
+    public static void PressToLobby()
+    {
+        var run = Resolve<RunModel>();
+        foreach (var screen in PlayableNavigationPlan.ToLobby(run.Phase.CurrentValue, run.Outcome.CurrentValue,
+                     run.SettlementResult == SaveResult.ReloadedExisting))
+        {
+            switch (screen)
+            {
+                case RunPhase.Result: PressResultNext(); break;
+                case RunPhase.Shop: PressShopToMap(); break;
+                case RunPhase.StageMap: PressStageMapToLobby(); break;
+            }
+        }
+        if (Screen != "Lobby") throw new InvalidOperationException("야영지로 돌아오지 못했습니다");
+    }
 
     // 다음 판 설정(게임의 시작 입력). 로비 출발이 이 값을 쓴다
     public static void UseRunSettings(int seed, float enemyCountScale) => Resolve<RunSettingsModel>().Set(seed, enemyCountScale);

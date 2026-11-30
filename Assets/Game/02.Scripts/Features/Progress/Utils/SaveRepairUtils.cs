@@ -11,7 +11,7 @@ public static class SaveRepairUtils
         {
             version = 1,
             soulStones = Math.Max(0, stored?.soulStones ?? 0),
-            clearedStageIdList = stored?.clearedStageIdList ?? new List<string>()
+            clearedStageIdList = stored?.clearedStageIdList?.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList() ?? new List<string>()
         };
         var byId = new Dictionary<string, HeroSaveData>();
         var knownHeroes = new HashSet<string>(characters.CharacterDataList.Select(c => c.Id));

@@ -60,7 +60,7 @@ public class ResultPresenterTests
         Assert.AreEqual(title, view.Title);
         Assert.AreEqual("깬 구역 2/4", view.ClearedZonesText);
         var lines = view.GetComponentsInChildren<Text>(true).Select(t => t.text);
-        foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 +0", "경험치 +0", outcome == RunOutcome.Win ? "상점으로" : "로비로" })
+        foreach (var expected in new[] { "처치 15", "전투 시간 1:05", "영혼석 +0", "경험치 +0", outcome == RunOutcome.Win ? "상점으로" : "지도로" })
         {
             Assert.Contains(expected, lines.ToArray());
         }

@@ -2,6 +2,8 @@
   "id": "stage_1_1",
   "label": "1-1",
   "region": "meadow",
+  "recommendedLevel": 1,
+  "trialOf": "",
   "order": 1,
   "bossKind": "boss",
   "exp": 40,

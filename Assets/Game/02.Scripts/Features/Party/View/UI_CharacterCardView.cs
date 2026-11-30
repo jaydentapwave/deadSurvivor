@@ -18,13 +18,14 @@ public class UI_CharacterCardView : MonoBehaviour
     [SerializeField] private Text atkText;
     [SerializeField] private Text defText;
     [SerializeField] private Text itemText;
+    [SerializeField] private Text expText;
 
     public string NameText => nameText.text;
     public bool HasPortrait => portraitSlot.gameObject.activeSelf && portraitImage.sprite != null;
 
     // portraitSprite가 없으면(키가 비거나 그림이 없음) F1 색 칸
     public void UpdateUI(string characterName, string role, int hp, float atk, float def, string startItemName, Color color,
-        Sprite portraitSprite)
+        Sprite portraitSprite, string experience)
     {
         var hasPortrait = portraitSprite != null;
         colorImage.gameObject.SetActive(!hasPortrait);
@@ -41,6 +42,7 @@ public class UI_CharacterCardView : MonoBehaviour
         atkText.text = $"×{atk:0.0#}";
         defText.text = $"{Mathf.RoundToInt(def * 100f)}%";
         itemText.text = startItemName;
+        expText.text = experience;
     }
 
     public void SetVisible(bool isVisible) => gameObject.SetActive(isVisible);

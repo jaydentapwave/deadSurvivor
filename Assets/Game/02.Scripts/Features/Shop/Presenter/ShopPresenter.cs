@@ -71,7 +71,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         }).AddTo(_subscriptions);
         _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
-        _view.Leave.OnClickAsObservable().Subscribe(_ => _flow.ReturnToLobby()).AddTo(_subscriptions);
+        _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
         _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
     }
@@ -154,6 +154,8 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         };
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, cells, description, message, buying, selling);
     }
+
+    public void OnToMapClicked() => _flow.OpenStageMap();
 
     public void Dispose() => _subscriptions.Dispose();
 }

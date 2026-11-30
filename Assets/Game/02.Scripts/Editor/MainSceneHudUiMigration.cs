@@ -503,14 +503,14 @@ public static class MainSceneHudUiMigration
         }
     }
 
-    private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+    internal static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
     {
         rect.anchorMin = min;
         rect.anchorMax = max;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
-    private static Text StageLabel(string name, Transform parent, string value, int size)
+    internal static Text StageLabel(string name, Transform parent, string value, int size)
     {
         var rect = Rect(name, parent);
         var text = rect.GetComponent<Text>() ?? rect.gameObject.AddComponent<Text>();
@@ -523,7 +523,7 @@ public static class MainSceneHudUiMigration
         return text;
     }
 
-    private static Button StageButton(string name, Transform parent, string value, bool primary)
+    internal static Button StageButton(string name, Transform parent, string value, bool primary)
     {
         var rect = Rect(name, parent);
         var image = rect.GetComponent<Image>() ?? rect.gameObject.AddComponent<Image>();
@@ -759,7 +759,7 @@ public static class MainSceneHudUiMigration
         root.gameObject.SetActive(false);
     }
 
-    private static void Refs(Object owner, string field, Object[] values)
+    internal static void Refs(Object owner, string field, Object[] values)
     {
         var so = new SerializedObject(owner);
         var property = so.FindProperty(field);
@@ -854,9 +854,9 @@ public static class MainSceneHudUiMigration
         return color;
     }
 
-    private static Sprite Sprite(string key) => AssetDatabase.LoadAssetAtPath<Sprite>(HudUiImport.Folder + "/" + key + ".png");
+    internal static Sprite Sprite(string key) => AssetDatabase.LoadAssetAtPath<Sprite>(HudUiImport.Folder + "/" + key + ".png");
 
-    private static void Art(Image image, string key)
+    internal static void Art(Image image, string key)
     {
         var old = image.GetComponent<UI_ArtSurface>();
         if (old != null)
@@ -869,7 +869,7 @@ public static class MainSceneHudUiMigration
         image.color = Color.white;
     }
 
-    private static RectTransform Rect(string name, Transform parent)
+    internal static RectTransform Rect(string name, Transform parent)
     {
         var existing = parent.Find(name);
         if (existing != null)
@@ -881,7 +881,7 @@ public static class MainSceneHudUiMigration
         return created;
     }
 
-    private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+    internal static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
     {
         rect.anchorMin = rect.anchorMax = anchor;
         rect.pivot = new Vector2(0.5f, 0.5f);
@@ -889,7 +889,7 @@ public static class MainSceneHudUiMigration
         rect.sizeDelta = size;
     }
 
-    private static Image Picture(string name, Transform parent, string key, Vector2 anchor, Vector2 pos, Vector2 size)
+    internal static Image Picture(string name, Transform parent, string key, Vector2 anchor, Vector2 pos, Vector2 size)
     {
         var rect = Rect(name, parent);
         Place(rect, anchor, pos, size);
@@ -911,7 +911,7 @@ public static class MainSceneHudUiMigration
         }
     }
 
-    private static void Ref(Object owner, string field, Object value)
+    internal static void Ref(Object owner, string field, Object value)
     {
         var so = new SerializedObject(owner);
         so.FindProperty(field).objectReferenceValue = value;

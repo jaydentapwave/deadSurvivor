@@ -78,6 +78,7 @@ public class RunModel : IDisposable
         _bonusSlots.Value += slots;
     }
 
+    public bool IsReplay { get; internal set; }
     public int LastSoulGain { get; internal set; }
     public int LastExpGain { get; internal set; }
     public bool IsSettlementComputed { get; internal set; }

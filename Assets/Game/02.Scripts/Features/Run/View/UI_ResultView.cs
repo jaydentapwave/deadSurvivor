@@ -37,7 +37,7 @@ public class UI_ResultView : MonoBehaviour
         var buttonRect = (RectTransform)toLobbyButton.transform;
         buttonRect.anchoredPosition = new Vector2(result == SaveResult.SaveFailed ? 65 : 0, buttonRect.anchoredPosition.y);
         toLobbyButton.GetComponentInChildren<Text>(true).text =
-            outcome == RunOutcome.Win && result != SaveResult.ReloadedExisting ? "상점으로" : "로비로";
+            outcome == RunOutcome.Win && result != SaveResult.ReloadedExisting ? "상점으로" : "지도로";
         var isWin = outcome == RunOutcome.Win;
         outcomeText.text = isWin ? "승리" : abandoned ? "패배 — 포기" : "패배";
         outcomeText.color = isWin ? winColor : loseColor;

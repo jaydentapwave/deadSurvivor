@@ -42,10 +42,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.Register<StageRepository>(Lifetime.Scoped);
         builder.Register<RegionRepository>(Lifetime.Scoped);
         builder.Register(r => r.Resolve<StageRepository>().Get(
-#if UNITY_EDITOR
-            PlayableStageOverride.StageId ??
-#endif
-            r.Resolve<RunRulesData>().StageId), Lifetime.Scoped);
+StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scoped);
         builder.Register(r => r.Resolve<RegionRepository>().Get(r.Resolve<StageData>().region), Lifetime.Scoped);
         builder.Register(r => r.Resolve<ResourceService>().LoadJson<FieldLayoutData>(r.Resolve<StageData>().layoutFile), Lifetime.Scoped);
         builder.Register(r => new JudgmentTerrain(CreateTerrainGrid(r.Resolve<ResourceService>()
@@ -91,6 +88,12 @@ public class GameSceneLifetimeScope : LifetimeScope
 
         // 서비스
         builder.Register<ZoneMapService>(Lifetime.Scoped);
+        builder.Register<StageMapModel>(Lifetime.Scoped);
+        builder.Register<StageMapService>(Lifetime.Scoped);
+        builder.Register<ISceneReloader, SceneReloader>(Lifetime.Scoped);
+        builder.RegisterComponentInHierarchy<UI_StageMapView>();
+        builder.RegisterEntryPoint<StageMapPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<StageDepartStarter>(Lifetime.Scoped);
         builder.Register<ZoneMapModel>(Lifetime.Scoped);
         builder.Register<BossPatternService>(Lifetime.Scoped);
         builder.RegisterComponentInHierarchy<UI_ZoneMapView>();

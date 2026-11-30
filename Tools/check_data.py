@@ -382,22 +382,53 @@ def check_stages(root, member_count, monsters, problems, notes, shops):
     if run.get("stageId") not in stages or not is_num(run.get("zoneTravelSpeed")) or run["zoneTravelSpeed"] <= 0:
         problems.append("Run: stageId 또는 zoneTravelSpeed 오류")
 
+    percent = run.get("replayExpPercent")
+    if not is_int(percent) or not 0 <= percent <= 100:
+        problems.append("Run: replayExpPercent 범위 오류")
+    levels = load_single(root / "Progress/hero_levels.json", problems) or {}
+    max_level = levels.get("maxLevel")
+    if not is_int(max_level):
+        max_level = 0
+    orders = [region.get("order") for region in regions.values()]
+    if (not 1 <= len(regions) <= 3 or not all(is_int(value) for value in orders)
+            or sorted(orders) != list(range(1, len(regions) + 1))):
+        problems.append("Region: 지역 수 또는 order 연속성 오류")
+    seen_slots = set()
     for key, region in regions.items():
         label = f"Region/{key}"
         if (region.get("id") != key or not is_text(region.get("name")) or not is_int(region.get("order"))
-                or not 1 <= region["order"] <= 3 or region.get("bossStage") != ""):
+                or not 1 <= region["order"] <= 3):
             problems.append(f"{label}: id/name/order/bossStage 오류")
         if region.get("background") != "meadow_far" or region.get("light") != "day":
             problems.append(f"{label}: background/light 오류")
         ids = region.get("stages")
-        if (not isinstance(ids, list) or not 1 <= len(ids) <= 10 or not all(is_text(k) for k in ids)
-                or len(ids) != len(set(ids)) or any(k not in stages or stages[k].get("region") != key for k in ids)):
+        if (not isinstance(ids, list) or len(ids) != 10 or not all(is_text(k) for k in ids)
+                or len(ids) != len(set(ids)) or seen_slots.intersection(ids)):
             problems.append(f"{label}: stages 참조 오류")
+            continue
+        seen_slots.update(ids)
+        if region.get("bossStage") != ids[-1]:
+            problems.append(f"{label}: bossStage 마지막 칸 필요")
+        if region["order"] == 1 and ids[0] not in stages:
+            problems.append(f"{label}: stages 첫 칸 파일 필요")
+        for index, slot in enumerate(ids, 1):
+            if slot in stages and (stages[slot].get("region"), stages[slot].get("order")) != (key, index):
+                problems.append(f"{label}: stages {slot} region/order 오류")
 
     for key, stage in stages.items():
         label = f"Stage/{key}"
         region = stage.get("region")
         trial = stage.get("isTrial", False)
+        level = stage.get("recommendedLevel")
+        if not is_int(level) or not 1 <= level <= max_level:
+            problems.append(f"{label}: recommendedLevel 오류")
+        trial_of = stage.get("trialOf")
+        original = stages.get(trial_of) if is_text(trial_of) else None
+        if trial and (not original or original.get("isTrial") or
+                      (original.get("region"), original.get("order")) != (region, stage.get("order"))):
+            problems.append(f"{label}: trialOf 참조 오류")
+        if not trial and trial_of != "":
+            problems.append(f"{label}: trialOf 일반 스테이지는 빈 문자열 필요")
         listed = regions.get(region, {}).get("stages") if is_text(region) else None
         if not isinstance(trial, bool) or not isinstance(listed, list) or (key in listed) == trial:
             problems.append(f"{label}: region 참조 오류")
@@ -1099,6 +1130,15 @@ def self_test(root, art_root):
 
     cases.extend([
         ("적 13마리", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(count=13)), "적 수 13"),
+        ("아홉 칸", change_region(lambda r: r["stages"].pop()), "stages"),
+        ("지역 사이 중복", change_file("Region/forest.json", lambda r: r["stages"].__setitem__(0, "stage_1_1")), "stages"),
+        ("보스 위치", change_region(lambda r: r.update(bossStage=r["stages"][0])), "bossStage"),
+        ("첫 칸 파일 없음", change_region(lambda r: r["stages"].__setitem__(0, "missing")), "첫 칸 파일"),
+        ("칸 순서 불일치", change_stage(lambda s: s.update(order=2)), "region/order"),
+        ("시험판 원본 없음", change_file("Stage/stage_1_1_trial.json", lambda s: s.update(trialOf="missing")), "trialOf"),
+        ("일반판 지역 누락", change_region(lambda r: r["stages"].__setitem__(0, "unlisted")), "region 참조"),
+        ("다시 하기 비율 초과", change_file("Run/run_rules.json", lambda r: r.update(replayExpPercent=101)), "replayExpPercent"),
+        ("추천 레벨 0", change_stage(lambda s: s.update(recommendedLevel=0)), "recommendedLevel"),
         ("막다른 구역 링크", change_file("Stage/stage_1_1_trial.json",
                                 lambda s: next(z for z in s["zones"] if z["kind"] == "deadend").update(links=["z1"])), "links 오류"),
         ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),

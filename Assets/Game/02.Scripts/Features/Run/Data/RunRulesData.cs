@@ -15,6 +15,8 @@ public class RunRulesData
 
     [SerializeField] private string stageId;
     [SerializeField] private float zoneTravelSpeed;
+    [SerializeField] private int replayExpPercent;
+    public int ReplayExpPercent => replayExpPercent;
     public string StageId => stageId;
     public float ZoneTravelSpeed => zoneTravelSpeed;
 

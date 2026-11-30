@@ -14,6 +14,8 @@ public class ResourceService
         return asset;
     }
 
+    public bool HasJson(string path) => Resources.Load<TextAsset>(path) != null;
+
     public T LoadJson<T>(string path) => JsonUtility.FromJson<T>(Load<TextAsset>(path).text);
 
     public List<T> LoadAllJson<T>(string folder)

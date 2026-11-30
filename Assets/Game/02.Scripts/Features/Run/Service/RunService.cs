@@ -59,7 +59,7 @@ public class RunService
     // seed 0 = 시작 시각에서 뽑는다(A11)
     public void StartRun(int seed, float enemyCountScale)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Lobby)
+        if (_runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap)
         {
             GameLogger.LogWarning($"[RunService] StartRun in {_runModel.Phase.CurrentValue}");
             return;
@@ -67,6 +67,7 @@ public class RunService
 
         var runSeed = seed != 0 ? seed : Environment.TickCount;
         _runModel.ResetRewards();
+        _runModel.IsReplay = _progress.IsCleared(_stage.MapStageId);
         _runModel.SetRunSeed(runSeed);
         _enemyCountScale = enemyCountScale;
         _battleSeconds = 0;
@@ -235,9 +236,29 @@ public class RunService
         return false;
     }
 
-    // 적·한 판 상태를 비우고 로비로
+    public void OpenStageMap()
+    {
+        var phase = _runModel.Phase.CurrentValue;
+        if (phase == RunPhase.Lobby)
+        {
+            _runModel.SetPhase(RunPhase.StageMap);
+            return;
+        }
+        if ((phase != RunPhase.Result && phase != RunPhase.Shop) || _runModel.PendingSettlement != null)
+        {
+            GameLogger.LogWarning($"[RunService] OpenStageMap in {phase}");
+            return;
+        }
+        LeaveRun(RunPhase.StageMap);
+    }
+
     public void ReturnToLobby()
     {
+        if (_runModel.Phase.CurrentValue == RunPhase.StageMap)
+        {
+            _runModel.SetPhase(RunPhase.Lobby);
+            return;
+        }
         if ((_runModel.Phase.CurrentValue != RunPhase.Result && _runModel.Phase.CurrentValue != RunPhase.Shop)
             || _runModel.PendingSettlement != null)
         {
@@ -245,10 +266,10 @@ public class RunService
             return;
         }
 
-        ResetToLobby();
+        LeaveRun(RunPhase.Lobby);
     }
 
-    private void ResetToLobby()
+    private void LeaveRun(RunPhase destination)
     {
         _accumulatedSteps = 0d;
         _monsterService.ClearMonsters();
@@ -267,7 +288,7 @@ public class RunService
         _runModel.SetClearedZoneCount(0);
         _runModel.SetPaused(false);
         _runModel.SetSpeedIndex(0);
-        _runModel.SetPhase(RunPhase.Lobby);
+        _runModel.SetPhase(destination);
     }
 
     public void TogglePause()
@@ -340,7 +361,7 @@ public class RunService
         {
             _runModel.PendingSettlement = _progress.SettleRun(_bags, _party.MemberList, outcome == RunOutcome.Win,
                 _runModel.Kills.CurrentValue, _runModel.RunSoulStones.CurrentValue, _stage.exp, out int soul, out int exp,
-                _runModel.LeveledHeroes);
+                _runModel.LeveledHeroes, _stage.MapStageId, _runModel.IsReplay ? _runRules.ReplayExpPercent : 100);
             _runModel.LastSoulGain = soul;
             _runModel.LastExpGain = exp;
             _runModel.IsSettlementComputed = true;

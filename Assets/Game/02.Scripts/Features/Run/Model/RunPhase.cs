@@ -7,4 +7,5 @@ public enum RunPhase
     Prep,
     Result,
     Shop,
+    StageMap,
 }

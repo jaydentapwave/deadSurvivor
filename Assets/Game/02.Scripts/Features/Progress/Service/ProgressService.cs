@@ -61,11 +61,19 @@ public sealed class ProgressService
         return next;
     }
 
-    public SaveData SettleRun(BagModel bags, IReadOnlyList<PartyMember> members, bool win, int kills, int runStones, int stageExp, out int soulGain, out int expGain, List<string> leveledHeroes)
+    public bool IsCleared(string id) => _model.ClearedStageIdList.Contains(id);
+
+    public SaveData SettleRun(BagModel bags, IReadOnlyList<PartyMember> members, bool win, int kills, int runStones, int stageExp, out int soulGain, out int expGain, List<string> leveledHeroes,
+        string mapStageId, int experiencePercent)
     {
         var next = SetBags(bags, members);
         soulGain = win ? runStones : runStones / 2;
-        expGain = win ? kills * _levels.expPerKill + stageExp : kills * _levels.expPerKill / 2;
+        var runExp = (kills * _levels.expPerKill + (win ? stageExp : 0)) * experiencePercent / 100;
+        expGain = win ? runExp : runExp / 2;
+        if (win && !next.clearedStageIdList.Contains(mapStageId))
+        {
+            next.clearedStageIdList.Add(mapStageId);
+        }
         next.soulStones += soulGain;
         foreach (var member in members)
         {

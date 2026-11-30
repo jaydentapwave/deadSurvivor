@@ -69,19 +69,7 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
         string preview = "";
         if (zone != null)
         {
-            var names = new List<string>();
-            foreach (var wave in zone.waves)
-            {
-                foreach (var entry in wave.enemies)
-                {
-                    string name = _monsters.Get(entry.monster).Name;
-                    if (!names.Contains(name))
-                    {
-                        names.Add(name);
-                    }
-                }
-            }
-
+            var names = _monsters.NamesInZones(new[] { zone });
             preview = $"{string.Join(", ", names)}\n웨이브 {zone.waves.Length}";
             if (zone.reward.soulStones > 0)
             {

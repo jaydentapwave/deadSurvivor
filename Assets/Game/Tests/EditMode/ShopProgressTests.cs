@@ -110,7 +110,7 @@ namespace F15
             int bosses = waves.Where(e => c.MonsterRepository.Get(e.monster).Boss != null).Sum(e => e.count);
             int stones = (kills - bosses) * c.ShopRules.soulStonesPerKill + bosses * c.ShopRules.soulStonesPerBossKill;
             int exp = kills * c.HeroLevels.expPerKill + c.Stage.exp;
-            var next = c.ProgressService.SettleRun(c.BagModel, c.PartyModel.MemberList, true, kills, stones, c.Stage.exp, out var soulGain, out var expGain, new List<string>());
+            var next = c.ProgressService.SettleRun(c.BagModel, c.PartyModel.MemberList, true, kills, stones, c.Stage.exp, out var soulGain, out var expGain, new List<string>(), c.Stage.MapStageId, 100);
             Assert.AreEqual((stones, exp), (soulGain, expGain));
             Assert.GreaterOrEqual(next.soulStones, 2 * c.ShopRules.buyPrices[0]);
             Assert.IsTrue(next.heroes.All(h => h.level >= 2));
@@ -359,13 +359,117 @@ namespace F15
 
     public class ProgressSettleTests
     {
+        private static TestRunContext BossTrial(ShopTestFiles files)
+        {
+            var trial = new StageRepository(new ResourceService()).Get("stage_1_1_trial");
+            trial.startZone = trial.zones.Single(z => z.kind == "boss").id;
+            trial.exp = 20;
+            return new TestRunContext(stage: trial, files: files, saveDirectory: "test");
+        }
+
+        private static void FinishBoss(TestRunContext c)
+        {
+            c.PrepareZoneClearStep();
+            c.RunService.Step(c.RunRules.SimStep);
+            Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
+        }
+
+        [Test]
+        public void ClearedStageAddedOnceOnWin()
+        {
+            var files = new ShopTestFiles();
+            var c = BossTrial(files);
+            for (int victory = 0; victory < 2; victory++)
+            {
+                c.RunService.StartRun(100, 1);
+                Assert.AreEqual(victory > 0, c.RunModel.IsReplay);
+                FinishBoss(c);
+                int fullExp = c.RunModel.Kills.CurrentValue * c.HeroLevels.expPerKill + 20;
+                Assert.AreEqual(victory == 0 ? fullExp : fullExp / 2, c.RunModel.LastExpGain);
+                Assert.AreEqual(c.RunModel.RunSoulStones.CurrentValue, c.RunModel.LastSoulGain);
+                CollectionAssert.AreEqual(new[] { "stage_1_1" }, c.Progress.ClearedStageIdList);
+                CollectionAssert.AreEqual(c.Progress.ClearedStageIdList, BossTrial(files).Progress.ClearedStageIdList);
+                c.RunService.OpenStageMap();
+            }
+        }
+
+        [TestCase(true, 10, 100, 30)]
+        [TestCase(true, 10, 50, 15)]
+        [TestCase(false, 7, 50, 1)]
+        [TestCase(false, 7, 100, 3)]
+        public void ReplayExpIsHalved(bool win, int kills, int percent, int expectedExp)
+        {
+            var c = BossTrial(new ShopTestFiles());
+            c.RunService.StartRun(9, 1);
+            var next = c.ProgressService.SettleRun(c.BagModel, c.PartyModel.MemberList, win, kills, 10, 20,
+                out int stones, out int experience, new(), c.Stage.MapStageId, percent);
+            Assert.AreEqual(expectedExp, experience);
+            Assert.AreEqual(win ? 10 : 5, stones);
+            Assert.AreEqual(win, next.clearedStageIdList.Contains(c.Stage.MapStageId));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoseDoesNotClear(bool abandon)
+        {
+            var c = BossTrial(new ShopTestFiles());
+            c.RunService.StartRun(9, 1);
+            if (abandon) ShopTestSetup.Abandon(c);
+            else
+            {
+                foreach (var member in c.PartyModel.MemberList) member.Hp = 0;
+                c.RunService.Step(c.RunRules.SimStep);
+            }
+            Assert.AreEqual(RunOutcome.Lose, c.RunModel.Outcome.CurrentValue);
+            Assert.IsEmpty(c.Progress.ClearedStageIdList);
+        }
+
+        [Test]
+        public void SaveFailureKeepsClearedList()
+        {
+            var files = new ShopTestFiles();
+            var c = BossTrial(files);
+            c.ProgressService.Commit(c.Progress.Snapshot());
+            string before = files.Read("test/progress.json");
+            c.RunService.StartRun(9, 1);
+            files.FailReplace = true;
+            ShopTestSetup.ExpectWriteFailure();
+            FinishBoss(c);
+            Assert.IsEmpty(c.Progress.ClearedStageIdList);
+            Assert.AreEqual(before, files.Read("test/progress.json"));
+            files.FailReplace = false;
+            c.RunService.RetrySettlement();
+            int writes = files.Writes;
+            c.RunService.RetrySettlement();
+            Assert.AreEqual(writes, files.Writes);
+            CollectionAssert.AreEqual(new[] { "stage_1_1" }, BossTrial(files).Progress.ClearedStageIdList);
+        }
+
+        [Test]
+        public void ReloadedExistingDoesNotClear()
+        {
+            var files = new ShopTestFiles();
+            var original = BossTrial(files);
+            original.ProgressService.Commit(original.Progress.Snapshot());
+            string before = files.Read("test/progress.json");
+            files.FailRead = true;
+            ShopTestSetup.ExpectReadFailure();
+            var c = BossTrial(files);
+            c.RunService.StartRun(9, 1);
+            files.FailRead = false;
+            FinishBoss(c);
+            Assert.AreEqual(SaveResult.ReloadedExisting, c.RunModel.SettlementResult);
+            Assert.IsEmpty(c.Progress.ClearedStageIdList);
+            Assert.AreEqual(before, files.Read("test/progress.json"));
+        }
+
         [TestCase(true), TestCase(false)]
         public void IncludesDownedHeroesAndFloorsOddGains(bool win)
         {
             var c = new TestRunContext(files: new ShopTestFiles());
             c.RunService.StartRun(101, 1);
             c.PartyModel.MemberList[1].Hp = 0;
-            var next = c.ProgressService.SettleRun(c.BagModel, c.PartyModel.MemberList, win, 7, 7, c.Stage.exp, out int stones, out int exp, new());
+            var next = c.ProgressService.SettleRun(c.BagModel, c.PartyModel.MemberList, win, 7, 7, c.Stage.exp, out int stones, out int exp, new(), c.Stage.MapStageId, 100);
             Assert.AreEqual(win ? 7 : 3, stones);
             Assert.AreEqual(win ? 7 + c.Stage.exp : 3, exp);
             Assert.AreEqual(stones, next.soulStones);
@@ -527,6 +631,21 @@ namespace F15
 
     public class SaveLoadRepairTests
     {
+        [Test]
+        public void ClearedStagesKeepFirstOccurrenceAndUnknownIds()
+        {
+            var files = new ShopTestFiles();
+            var c = new TestRunContext(files: files, saveDirectory: "test");
+            var snapshot = c.Progress.Snapshot();
+            snapshot.clearedStageIdList.AddRange(new[] { "stage_1_1", "", "stage_1_1", "stage_9_9" });
+            c.ProgressService.Commit(snapshot);
+            c.ProgressService.Load();
+            CollectionAssert.AreEqual(new[] { "stage_1_1", "stage_9_9" }, c.Progress.ClearedStageIdList);
+            c.ProgressService.Commit(c.Progress.Snapshot());
+            c.ProgressService.Load();
+            CollectionAssert.AreEqual(new[] { "stage_1_1", "stage_9_9" }, c.Progress.ClearedStageIdList);
+        }
+
         [Test]
         public void StartItemScansForwardFromConfiguredCellWithoutRotating()
         {

@@ -27,16 +27,28 @@
   "steps": [
     {
       "id": "G1",
-      "name": "시작: 로비 화면, 캐릭터 카드 4장, 출발 버튼이 눌리는 상태",
-      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart",
+      "name": "시작: 야영지, 대원 카드 4장, 지도로 버튼이 눌리는 상태",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart && PlayableProbe.LobbyMainButtonText == \"지도로\"",
       "capture": "all",
       "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0"
     },
     {
+      "id": "G2-map",
+      "name": "지도 첫 방문",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapRegionCount == 3 && PlayableProbe.StageMapSlotCount == 30 && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsStageMapInsideSafeArea && !PlayableProbe.StageMapElementsOverlap"
+      }
+    },
+    {
       "id": "G2",
       "name": "구역 1 출발",
-      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressDepart();",
-      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/4\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3",
+      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart();",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.AliveCount == 4 && PlayableProbe.AreMembersInZone(1) && PlayableProbe.ZoneLabel == \"1-1 · 구역 1/4\" && PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == \"남은 적 \" + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3 && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
       "capture": "all"
     },
     {
@@ -230,7 +242,7 @@
     {
       "id": "G4",
       "name": "땅으로 이동만 하다 전멸",
-      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/4\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"로비로\"",
+      "expect": "PlayableProbe.CircleMoveAcceptedCount > 0 && PlayableProbe.CircleMovedMeters > 1f && PlayableProbe.AttackHealCommandsSinceArm == 0 && PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount == 0 && !PlayableProbe.IsAbandoned && PlayableProbe.ResultTitle == \"패배\" && PlayableProbe.ResultClearedZonesText == \"깬 구역 1/4\" && PlayableProbe.ResultSoulText == \"영혼석 +\" + PlayableProbe.LastSoulGain && PlayableProbe.LastSoulGain == PlayableProbe.RunSoulStones / 2 && PlayableProbe.ResultButtonText == \"지도로\"",
       "do": "PlayableProbe.ArmCommandTally(); PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 300,
@@ -239,6 +251,13 @@
         "do": "PlayableProbe.RefreshLayout();",
         "expect": "PlayableProbe.IsResultInsideSafeArea"
       }
+    },
+    {
+      "id": "G4-map",
+      "name": "패배 뒤 지도",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.SelectedMapStage == \"stage_1_1\""
     },
     {
       "id": "G5-reload",
@@ -251,7 +270,7 @@
       "id": "G5-depart",
       "name": "고정 시드로 시험 스테이지 출발",
       "do": "PlayableProbe.UseRunSettings(5101, 1f); PlayableProbe.PressDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map); PlayableProbe.ArmZoneArrivalCapture(\"deadend\");",
-      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.RunSeed == 5101"
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.RunSeed == 5101 && PlayableProbe.StageId == \"stage_1_1_trial\""
     },
     {
       "id": "G5-deadend",
@@ -308,29 +327,60 @@
       "expect": "PlayableProbe.ArmedSellTargetOwned && PlayableProbe.ShopSelectedTab == PlayableProbe.SellTargetMember && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones + PlayableProbe.LastSellPrice && PlayableProbe.LastSellPrice > 0 && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId)"
     },
     {
-      "id": "G5-tolobby",
-      "name": "버튼으로 로비 복귀",
-      "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
-      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.LobbyCardName(0) == PlayableProbe.ExpectedLobbyCardName(0)",
-      "wait": "PlayableProbe.Screen == \"Lobby\"",
-      "timeout": 10
-    },
-    {
       "id": "G5",
-      "name": "다시 연 장면에서 지갑·배낭·레벨 확인",
-      "do": "PlayableProbe.ArmPersistCheck(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
-      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HeroLevel(0) == PlayableProbe.ArmedHeroLevel && PlayableProbe.LobbyCardName(0) == PlayableProbe.ArmedLobbyCardName",
-      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.SceneLoadCount > PlayableProbe.ArmedSceneLoadCount"
+      "name": "상점 거래 완료",
+      "expect": "PlayableProbe.Screen == \"Shop\" && PlayableProbe.LastSellPrice > 0 && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId)"
     },
     {
       "id": "G6",
       "name": "진행 — 상점에서 지도로 간다. 1-2가 열려 있고 1-1은 깬 표시",
-      "expect": "PlayableProbe.NotImplemented(\"F16\")"
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && !PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.StageMapDepartText == \"다시 하기\"",
+      "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "timeout": 10,
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsStageMapInsideSafeArea && !PlayableProbe.StageMapElementsOverlap"
+      }
+    },
+    {
+      "id": "G6-next",
+      "name": "열린 준비 중 칸",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\");",
+      "expect": "PlayableProbe.SelectedMapStage == \"stage_1_2\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapInfoStateText == \"준비 중\"",
+      "capture": "all"
+    },
+    {
+      "id": "G7-lobby",
+      "name": "야영지로 돌아가기",
+      "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressStageMapToLobby();",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.LobbyCardName(0) == PlayableProbe.ExpectedLobbyCardName(0) && PlayableProbe.LobbyMainButtonText == \"지도로\"",
+      "wait": "PlayableProbe.Screen == \"Lobby\"",
+      "timeout": 10
+    },
+    {
+      "id": "G7-reload",
+      "name": "다시 연 장면에서 지갑·배낭·레벨 확인",
+      "do": "PlayableProbe.ArmPersistCheck(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.SceneLoadCount > PlayableProbe.ArmedSceneLoadCount",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && !PlayableProbe.HasItem(PlayableProbe.SellTargetItemId) && PlayableProbe.HeroLevel(0) == PlayableProbe.ArmedHeroLevel && PlayableProbe.LobbyCardName(0) == PlayableProbe.ArmedLobbyCardName && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\")"
+    },
+    {
+      "id": "G7-map",
+      "name": "저장된 지도 확인",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\""
     },
     {
       "id": "G7",
       "name": "다시 시작 — 1-1을 다시 출전한다. 구역 1 웨이브 1, 처치 0, 대원 가방의 아이템은 남아 있다",
-      "expect": "PlayableProbe.NotImplemented(\"F16\")"
+      "expect": "PlayableProbe.Kills == 0 && PlayableProbe.AliveCount == 4 && PlayableProbe.IsReplay && PlayableProbe.BagMatchesArmedSnapshot && PlayableProbe.ArmedBagItemCount > 0 && PlayableProbe.HasItem(PlayableProbe.LastBoughtItemId) && PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount",
+      "do": "PlayableProbe.ArmBagSnapshot(); PlayableProbe.ArmSceneLoadCount(); PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart();",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1",
+      "timeout": 30,
+      "capture": "all"
     }
   ]
 }

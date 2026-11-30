@@ -3,7 +3,7 @@ using System.Linq;
 using R3;
 using VContainer.Unity;
 
-// 결과 화면(V4): 결과로 바뀌면 승패·버틴 웨이브·처치·전투 시간을 채우고, 로비로 버튼으로 로비에 돌아간다
+// 결과와 정산을 보여 주고 상점이나 지도로 이동한다.
 public class ResultPresenter : IInitializable, IDisposable
 {
     private readonly RunModel _runModel;
@@ -35,7 +35,7 @@ public class ResultPresenter : IInitializable, IDisposable
     {
         if (_runModel.Outcome.CurrentValue == RunOutcome.Win && _runModel.SettlementResult == SaveResult.Saved)
             _runService.OpenShop();
-        else _runService.ReturnToLobby();
+        else _runService.OpenStageMap();
     }
 
     private void OnResultEntered()

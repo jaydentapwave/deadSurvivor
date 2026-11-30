@@ -1,4 +1,5 @@
 {
+  "replayExpPercent": 50,
   "simStep": 0.0333333333,
   "speedOptions": [
     1,
