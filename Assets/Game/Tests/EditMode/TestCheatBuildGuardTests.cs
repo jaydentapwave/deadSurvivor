@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build.Player;
@@ -57,12 +58,39 @@ public class TestCheatBuildGuardTests
             var compiled = PlayerBuildInterface.CompilePlayerScripts(settings, output);
             Assert.IsNotEmpty(compiled.assemblies);
             Assert.IsTrue(compiled.assemblies.Any(path => Path.GetFileName(path) == "Game.dll"));
-            foreach (var assembly in compiled.assemblies)
+            var matches = new List<string>();
+            ResolveEventHandler dependencies = (_, args) =>
             {
-                var file = Path.Combine(output, Path.GetFileName(assembly));
-                // CLI 메타데이터의 형식·메서드 이름은 UTF-8 문자열 힙에 그대로 들어간다.
-                StringAssert.DoesNotContain("Cheat", Encoding.ASCII.GetString(File.ReadAllBytes(file)), Path.GetFileName(file));
+                var name = new AssemblyName(args.Name).Name + ".dll";
+                var playerFile = Path.Combine(output, name);
+                if (File.Exists(playerFile)) return Assembly.ReflectionOnlyLoadFrom(playerFile);
+                var loaded = AppDomain.CurrentDomain.GetAssemblies().First(a => a.FullName == args.Name);
+                return Assembly.ReflectionOnlyLoadFrom(loaded.Location);
+            };
+            AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve += dependencies;
+            try
+            {
+                foreach (var assembly in compiled.assemblies)
+                {
+                    var file = Path.Combine(output, Path.GetFileName(assembly));
+                    var bytes = File.ReadAllBytes(file);
+                    // 이름은 UTF-8 메타데이터에 있다. 후보 DLL만 열어 실제 형식·메서드 정의를 읽는다.
+                    if (!Encoding.ASCII.GetString(bytes).Contains("Cheat")) continue;
+                    foreach (var type in Assembly.ReflectionOnlyLoad(bytes).GetTypes())
+                    {
+                        if (type.Name.Contains("Cheat")) matches.Add($"{assembly}: {type.FullName}");
+                        const BindingFlags members = BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic
+                            | BindingFlags.Instance | BindingFlags.Static;
+                        matches.AddRange(type.GetMethods(members).Where(m => m.Name.Contains("Cheat"))
+                            .Select(m => $"{assembly}: {type.FullName}.{m.Name}"));
+                    }
+                }
             }
+            finally
+            {
+                AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve -= dependencies;
+            }
+            Assert.IsEmpty(matches, string.Join("\n", matches));
         }
         finally
         {
