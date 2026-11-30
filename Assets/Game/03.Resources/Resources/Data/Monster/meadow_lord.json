@@ -2,7 +2,7 @@
   "id": "meadow_lord",
   "name": "들판의 군주",
   "behavior": "charge",
-  "hp": 1500,
+  "hp": 680,
   "damage": 18,
   "speed": 85,
   "radius": 34,

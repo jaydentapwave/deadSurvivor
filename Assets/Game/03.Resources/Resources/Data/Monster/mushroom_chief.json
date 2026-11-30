@@ -2,7 +2,7 @@
   "id": "mushroom_chief",
   "name": "큰 버섯",
   "behavior": "projectile",
-  "hp": 950,
+  "hp": 600,
   "damage": 10,
   "speed": 55,
   "radius": 30,

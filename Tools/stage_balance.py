@@ -248,7 +248,8 @@ def main(argv):
     commands.add_parser("judge").add_argument("folder", type=Path)
     commands.add_parser("self-test")
     build = commands.add_parser("route")
-    build.add_argument("--stages", nargs="+", choices=stage_ids(), default=stage_ids())
+    build.add_argument("--stages", nargs="+", default=stage_ids(), metavar="ID[,ID...]",
+                       help="측정할 스테이지 ID를 쉼표 또는 공백으로 구분한다")
     build.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
     build.add_argument("--time-scale", type=float, default=24)
     build.add_argument("--output", type=Path, default=ROUTE)
@@ -259,7 +260,13 @@ def main(argv):
         return judge(args.folder, stage_ids())
     if args.command == "self-test":
         return self_test()
-    args.output.write_text(json.dumps(route(args.stages, args.seeds, args.time_scale), ensure_ascii=False, indent=2) + "\n")
+    selected = [sid.strip() for group in args.stages for sid in group.split(",")]
+    unknown = set(selected).difference(stage_ids())
+    if unknown:
+        build.error(f"알 수 없는 스테이지: {sorted(unknown)}")
+    if len(set(selected)) != len(selected):
+        build.error("같은 스테이지는 한 번만 지정해야 한다")
+    args.output.write_text(json.dumps(route(selected, args.seeds, args.time_scale), ensure_ascii=False, indent=2) + "\n")
     return 0
 
 
