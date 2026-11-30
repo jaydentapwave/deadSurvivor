@@ -31,5 +31,15 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "axe"
+  "icon": "axe",
+  "role": "전사",
+  "skill": {
+    "name": "회전 베기",
+    "powerScale": 1.5,
+    "cooldown": 10,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "halfAngle": 180,
+    "taunt": true
+  }
 }

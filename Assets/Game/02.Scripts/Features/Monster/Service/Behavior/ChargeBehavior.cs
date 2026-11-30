@@ -131,7 +131,7 @@ public class ChargeBehavior : IMonsterBehavior
         _rallyList.Insert(0, leader);
         foreach (var member in _rallyList)
         {
-            var target = _partyService.FindNearestAlive(member.Position);
+            var target = MonsterTargetRule.Pick(member, _partyModel);
             if (target == null)
             {
                 continue;

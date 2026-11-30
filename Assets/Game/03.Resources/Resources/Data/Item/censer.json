@@ -31,5 +31,13 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "censer"
+  "icon": "censer",
+  "role": "사제",
+  "skill": {
+    "name": "축복의 향",
+    "powerScale": 3,
+    "cooldown": 14,
+    "rangeScale": 1.5,
+    "radiusScale": 1
+  }
 }

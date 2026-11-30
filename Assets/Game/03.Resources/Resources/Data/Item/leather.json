@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "leather"
+  "icon": "leather",
+  "role": "공용"
 }

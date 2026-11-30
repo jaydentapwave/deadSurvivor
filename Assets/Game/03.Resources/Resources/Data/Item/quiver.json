@@ -23,5 +23,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "quiver"
+  "icon": "quiver",
+  "role": "공용"
 }

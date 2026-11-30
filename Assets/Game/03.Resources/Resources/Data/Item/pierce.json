@@ -23,5 +23,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "pierce"
+  "icon": "pierce",
+  "role": "공용"
 }

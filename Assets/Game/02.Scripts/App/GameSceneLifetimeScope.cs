@@ -140,6 +140,7 @@ public class GameSceneLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<CommandInputPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<FieldOcclusionPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<SkillButtonPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<RevivePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<CombatWorldPresenter>(Lifetime.Scoped).AsSelf();

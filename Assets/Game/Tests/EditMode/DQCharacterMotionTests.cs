@@ -137,7 +137,7 @@ public class DQCharacterMotionTests
         using var subscription = events.Subscribe<GameEvent.MemberAttackHitEvent>((in GameEvent.MemberAttackHitEvent e) => hits.Add(e.Hit));
         var combat = new CombatService(context.CombatModel, context.PartyModel, context.PartyService,
             context.MonsterModel, context.MonsterService, context.ItemRepository, context.CharacterRepository,
-            context.EquipmentStatService, context.CombatRulesRepository, context.ViewRules, context.Commands, events);
+            context.EquipmentStatService, context.CombatRulesRepository, context.ViewRules, context.Commands, context.TravelModel, context.RunModel, context.RunRules, events);
         var member = context.PartyModel.MemberList[0];
         var monster = new Monster(900, context.MonsterRepository.Get("slime"), member.Position + Vector2.right * 10, 10000, 1, 100);
         context.MonsterModel.Add(monster);

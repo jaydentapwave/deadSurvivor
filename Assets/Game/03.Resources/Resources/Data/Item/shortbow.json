@@ -27,5 +27,14 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "shortbow"
+  "icon": "shortbow",
+  "role": "궁수",
+  "skill": {
+    "name": "세 갈래 화살",
+    "powerScale": 1.2,
+    "cooldown": 7,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "extraShots": 2
+  }
 }

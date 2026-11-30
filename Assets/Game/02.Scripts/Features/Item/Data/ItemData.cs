@@ -6,6 +6,8 @@ using UnityEngine;
 [Serializable]
 public class ItemData : ISerializationCallbackReceiver
 {
+    [SerializeField] private string role;
+    [SerializeField] private SkillData skill;
     [SerializeField] private string id;
     [SerializeField] private string name;
     [SerializeField] private string mode;
@@ -30,6 +32,8 @@ public class ItemData : ISerializationCallbackReceiver
     private ItemEffectKind _bonusEffect;
     private ItemBonusTarget _bonusTarget;
 
+    public string Role => role;
+    public SkillData Skill => skill;
     public string Id => id;
     public string Name => name;
     public ItemMode Mode => _mode;

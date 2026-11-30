@@ -4,6 +4,7 @@ using UnityEngine;
 [Serializable]
 public class CharacterData
 {
+    [SerializeField] private BasicAttackData basicAttack;
     [SerializeField] private string id;
     [SerializeField] private int order;
     [SerializeField] private string name;
@@ -17,6 +18,7 @@ public class CharacterData
     // 그림 없는 임시 도형에서는 생략할 수 있다.
     [SerializeField] private MemberMotionData motion;
 
+    public BasicAttackData BasicAttack => basicAttack;
     public string Id => id;
     public int Order => order;
     public string Name => name;

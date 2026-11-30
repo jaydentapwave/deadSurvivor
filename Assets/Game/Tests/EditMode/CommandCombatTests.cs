@@ -7,8 +7,17 @@ public class CommandCombatTests
     private const string Sword = "test_blade", Heal = "test_heal";
     private void Prepare(params string[][] equipment)
     {
-        c = new TestRunContext(CombatTestItems.CreateRepository(
-            CombatTestItems.Action(Sword,"melee",10,5,3), CombatTestItems.Action(Heal,"heal",10,5,3)));
+        c = new TestRunContext(disableBasicAttack: true);
+        for (int i = 0; i < equipment.Length; i++)
+        {
+            if (equipment[i].Length == 0) continue;
+            string mode = equipment[i][0] == Heal ? "heal" : "melee";
+            string effect = mode == "heal" ? "relic" : "sword";
+            var character = c.CharacterRepository.CharacterDataList[i];
+            JsonUtility.FromJsonOverwrite("{\"basicAttack\":{\"mode\":\"" + mode +
+                "\",\"power\":10,\"range\":3,\"interval\":5,\"effect\":\"" + effect + "\"}}", character);
+            equipment[i] = System.Array.Empty<string>();
+        }
         c.SetupParty(equipment);
         c.Travel.ResetForStage();
         c.RunModel.SetPhase(RunPhase.Battle);
@@ -37,11 +46,11 @@ public class CommandCombatTests
         var target = Enemy(2,500);
         Attack(0,target);
         c.StepCombat(1,c.RunRules.SimStep);
-        var slot = c.CombatModel.MemberStateList[0].SlotList[0];
-        Assert.Less(slot.RemainingCooldown,0);
+        var slot = c.CombatModel.MemberStateList[0];
+        Assert.Less(slot.BasicAttackCooldown,0);
         target.Position = c.PartyModel.Center;
         c.StepCombat(1,c.RunRules.SimStep);
-        Assert.AreEqual(1,c.CombatModel.GetFireCount(Sword));
+        Assert.AreEqual(1,c.CombatModel.GetFireCount("basic:bruno"));
     }
 
     [Test] public void SameStepLossDefersSecondMemberUntilNextStep()
@@ -49,17 +58,18 @@ public class CommandCombatTests
         Prepare(new[]{Sword},new[]{Sword});
         var target = Enemy(1,30,1);
         var other = Enemy(2,-20);
+        other.AggroMember = 1;
         Attack(0,target);
         Attack(1,target);
-        var slot = c.CombatModel.MemberStateList[1].SlotList[0];
-        slot.RemainingCooldown = 10;
+        var slot = c.CombatModel.MemberStateList[1];
+        slot.BasicAttackCooldown = 10;
         c.StepCombat(1,c.RunRules.SimStep);
         // 한 번의 전투 걸음에 앞 대원이 예고한 타격과 뒤 대원의 발동 시점이 겹치게 한다.
-        slot.RemainingCooldown = 0;
+        slot.BasicAttackCooldown = 0;
         c.CombatService.Step(1f);
         Assert.IsFalse(target.IsAlive);
-        Assert.Less(slot.RemainingCooldown,0);
-        Assert.AreEqual(1,c.CombatModel.GetFireCount(Sword));
+        Assert.Less(slot.BasicAttackCooldown,0);
+        Assert.AreEqual(1,c.CombatModel.GetFireCount("basic:bruno"));
         Assert.AreEqual(100,other.Hp);
         c.Command.Step(c.RunRules.SimStep);
         c.StepCombat(1,c.RunRules.SimStep);
@@ -77,7 +87,7 @@ public class CommandCombatTests
         float before = party[1].Hp;
         c.Command.TrySetCommand(0,new MemberCommand(CommandKind.Heal,ally:1));
         c.StepCombat(30,c.RunRules.SimStep);
-        Assert.AreEqual(full ? 0 : 1,c.CombatModel.GetFireCount(Heal));
+        Assert.AreEqual(full ? 0 : 1,c.CombatModel.GetFireCount("basic:bruno"));
         Assert.AreEqual(1,party[2].Hp);
         if (!full) Assert.Greater(party[1].Hp,before);
     }

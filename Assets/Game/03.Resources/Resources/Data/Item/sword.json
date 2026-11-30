@@ -27,5 +27,14 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "sword"
+  "icon": "sword",
+  "role": "전사",
+  "skill": {
+    "name": "도발 일격",
+    "powerScale": 1.8,
+    "cooldown": 8,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "tauntRadius": 3
+  }
 }

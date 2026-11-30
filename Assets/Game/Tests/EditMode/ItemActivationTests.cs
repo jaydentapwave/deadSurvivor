@@ -56,13 +56,14 @@ public class ItemActivationTests
             var hit = pierce == 0 ? Hit : Hit * 1.05f;
 
             // 사거리 126(3칸)을 0.67초면 다 난다. 간격 5초라 다음 발사는 없다
+            context.UseSkill(0);
             context.StepCombat(20, context.RunRules.SimStep);
 
             Assert.AreEqual(Hp - hit, first.Hp, 1e-3f, $"pierce {pierce}");
             Assert.AreEqual(pierce == 0 ? Hp : Hp - hit, second.Hp, 1e-3f, $"pierce {pierce}");
             Assert.AreEqual(Hp, beyond.Hp, $"pierce {pierce}");
             Assert.AreEqual(0, context.CombatModel.ProjectileList.Count, $"pierce {pierce}");
-            Assert.AreEqual(1, context.CombatModel.GetFireCount("t_shot_test"));
+            Assert.AreEqual(1, context.CombatModel.GetFireCount("skill:t_shot_test"));
         }
     }
 
@@ -94,6 +95,7 @@ public class ItemActivationTests
             var middle = context.AddMonster(3, origin + new Vector2(150f, 90f), Hp);
             var far = context.AddMonster(4, origin + new Vector2(150f, 120f), Hp);
 
+            context.UseSkill(0);
             context.StepCombat(30, context.RunRules.SimStep);
 
             var label = hasSpellbook ? "radius 105" : "radius 75";
@@ -194,9 +196,10 @@ public class ItemActivationTests
         var target = context.AddMonster(1, origin + new Vector2(100f, 0f), Hp);
         var beyond = context.AddMonster(2, origin + new Vector2(147f, 0f), Hp);
 
+        context.UseSkill(0);
         context.StepCombat(20, context.RunRules.SimStep);
 
-        Assert.AreEqual(1, context.CombatModel.GetFireCount("t_shot_test"));
+        Assert.AreEqual(1, context.CombatModel.GetFireCount("skill:t_shot_test"));
         Assert.AreEqual(Hp - Hit * 1.05f, target.Hp, 1e-3f);
         Assert.AreEqual(Hp, beyond.Hp);
         Assert.AreEqual(0, context.CombatModel.ProjectileList.Count);
@@ -209,7 +212,11 @@ public class ItemActivationTests
         var context = Create("t_melee_pulse");
         var monster = context.AddMonster(1, context.PartyModel.MemberList[0].Position + new Vector2(30f, 0f), Hp);
 
-        context.StepCombat(24, 0.125f);
+        for (int step = 0; step < 24; step++)
+        {
+            if (step % 9 == 0) context.UseSkill(0);
+            context.CombatService.Step(.125f);
+        }
 
         Assert.AreEqual(Hp - (3f * Hit + 5f), monster.Hp, 1e-3f);
     }
@@ -220,10 +227,16 @@ public class ItemActivationTests
         var context = Create("t_cd_1", "t_cd_075");
         context.AddMonster(1, context.PartyModel.MemberList[0].Position + new Vector2(30f, 0f), 1e9f);
 
-        context.StepCombat(48, 0.125f);
+        for (int step = 0; step < 48; step++)
+        {
+            if (step % 8 == 0) context.UseSkill(0, 0);
+            if (step % 6 == 0) context.UseSkill(0, 1);
+            context.CombatService.Step(0);
+            context.CombatService.Step(.125f);
+        }
 
-        Assert.AreEqual(6, context.CombatModel.GetFireCount("t_cd_1"));
-        Assert.AreEqual(8, context.CombatModel.GetFireCount("t_cd_075"));
+        Assert.AreEqual(6, context.CombatModel.GetFireCount("skill:t_cd_1"));
+        Assert.AreEqual(8, context.CombatModel.GetFireCount("skill:t_cd_075"));
     }
 
     [Test]
@@ -232,13 +245,16 @@ public class ItemActivationTests
         var context = Create("t_melee_test");
         var slot = context.CombatModel.MemberStateList[0].SlotList[0];
 
+        context.UseSkill(0);
         context.StepCombat(10, context.RunRules.SimStep);
-        Assert.AreEqual(0, context.CombatModel.GetFireCount("t_melee_test"));
+        Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:t_melee_test"));
+        Assert.AreEqual(SkillRejectReason.NoTarget, slot.LastReject);
         Assert.LessOrEqual(slot.RemainingCooldown, 0f);
 
         context.AddMonster(1, context.PartyModel.MemberList[0].Position + new Vector2(30f, 0f), Hp);
+        context.UseSkill(0);
         context.CombatService.Step(context.RunRules.SimStep);
-        Assert.AreEqual(1, context.CombatModel.GetFireCount("t_melee_test"));
+        Assert.AreEqual(1, context.CombatModel.GetFireCount("skill:t_melee_test"));
     }
 
     [Test]
@@ -249,6 +265,7 @@ public class ItemActivationTests
         var first = context.AddMonster(1, origin + new Vector2(0f, 60f), Hp);
         var second = context.AddMonster(2, origin + new Vector2(0f, -60f), Hp);
 
+        context.UseSkill(0);
         context.StepCombat(20, context.RunRules.SimStep);
 
         Assert.AreEqual(Hp - Hit, first.Hp, 1e-3f);
@@ -265,6 +282,9 @@ public class ItemActivationTests
         var members = context.PartyModel.MemberList;
         var bruno = members[0];
         bruno.Hp = 0f;
+        context.RunModel.SetPhase(RunPhase.Battle);
+        Assert.IsFalse(context.CombatService.TryUseSkill(0, 0, out var reason));
+        Assert.AreEqual(SkillRejectReason.MemberDown, reason);
         for (var i = 1; i < members.Count; i++)
         {
             members[i].Position += new Vector2(1000f, 1000f);
@@ -273,7 +293,7 @@ public class ItemActivationTests
         var monster = context.AddMonster(1, bruno.Position + new Vector2(-30f, -30f), context.MonsterRepository.Get("slime").Hp);
         context.CombatService.Step(context.RunRules.SimStep);
 
-        Assert.AreEqual(0, context.CombatModel.GetFireCount("sword"));
+        Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:sword"));
         Assert.AreEqual(context.MonsterRepository.Get("slime").Hp, monster.Hp);
     }
 
@@ -286,11 +306,12 @@ public class ItemActivationTests
         var context = new TestRunContext();
         context.RunService.StartRun(1, context.RunRules.DefaultEnemyCountScale);
 
-        context.StepSeconds(15f);
+        context.OrderFirstEnemy();
+        context.StepSeconds(60f);
 
         Assert.GreaterOrEqual(context.RunModel.Kills.CurrentValue, 1);
-        Assert.Greater(context.CombatModel.GetFireCount("sword") + context.CombatModel.GetFireCount("shortbow")
-            + context.CombatModel.GetFireCount("firestaff"), 0);
+        Assert.Greater(context.CombatModel.GetFireCount("basic:bruno") + context.CombatModel.GetFireCount("basic:lena")
+            + context.CombatModel.GetFireCount("basic:mira"), 0);
     }
 
     private static TestRunContext Create(params string[] itemIds) => Create(new FakePlacementInfo(), itemIds);
@@ -312,7 +333,7 @@ public class ItemActivationTests
             CombatTestItems.Action("t_heal_area_test", "healArea", 10f, 5f, 6f),
             CombatTestItems.Action("t_cd_1", "melee", 1f, 1f, 3f),
             CombatTestItems.Action("t_cd_075", "melee", 1f, 0.75f, 3f),
-            CombatTestItems.Action("t_melee_pulse", "melee", 10f, 1f, 3f, "pulse", 5f, 3f, 100f)), placement);
+            CombatTestItems.Action("t_melee_pulse", "melee", 10f, 1f, 3f, "pulse", 5f, 3f, 100f)), placement, disableBasicAttack: true);
         context.SetupParty(itemIdsPerMember);
         return context;
     }
@@ -320,6 +341,7 @@ public class ItemActivationTests
     // 타격 시점까지 고정 걸음으로 진행한다. 피해량·대상 기대값은 그대로 유지한다.
     private static void StepToFirstHit(TestRunContext context)
     {
+        context.UseSkill(0);
         context.CombatService.Step(0f);
         var motion = context.CombatModel.MemberStateList[0].AttackMotion;
         Assert.IsTrue(motion.IsPreparing);

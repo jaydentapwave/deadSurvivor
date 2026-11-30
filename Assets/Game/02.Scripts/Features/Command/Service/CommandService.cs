@@ -11,14 +11,15 @@ public sealed class CommandService
     private readonly CommandRulesData _rules;
     private readonly float _scale;
     private readonly CombatModel _combat;
-    private readonly EquipmentStatService _stats;
+    private readonly CharacterRepository _characters;
+    private readonly CombatRulesData _combatRules;
     private ZoneData _travelTarget;
 
     public CommandService(CommandModel commands, PartyModel party, MonsterModel monsters, ZoneTravelModel travel,
-        RunModel run, StageData stage, CommandRulesData rules, RunRulesData runRules, CombatModel combat, EquipmentStatService stats)
+        RunModel run, StageData stage, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules)
     {
         _commands = commands; _party = party; _monsters = monsters; _travel = travel; _run = run;
-        _stage = stage; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _stats = stats;
+        _stage = stage; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
     }
 
     public Rect FloorBounds
@@ -73,6 +74,7 @@ public sealed class CommandService
 
     public void Step(float dt)
     {
+        System.Array.Fill(_commands.HasMovedThisStep, _travel.IsTraveling);
         if (_travel.IsTraveling)
         {
             if (_travelTarget != _travel.Target.CurrentValue) ClearAll(CommandEndReason.Travel);
@@ -87,7 +89,9 @@ public sealed class CommandService
             if (command.Kind == CommandKind.None) continue;
             if (!TryTarget(command, out var target)) { Clear(i, CommandEndReason.TargetGone); continue; }
             var member = _party.MemberList[i];
+            var previous = member.Position;
             member.Position = CommandMoveMath.StepToward(member.Position, target, Stop(i), _rules.moveSpeed * dt / _scale, FloorBounds);
+            _commands.HasMovedThisStep[i] = !previous.Equals(member.Position);
         }
     }
 
@@ -114,11 +118,11 @@ public sealed class CommandService
     private float Stop(int i)
     {
         var kind = _commands[i].Kind;
-        float shortest = float.PositiveInfinity;
-        if (kind == CommandKind.Attack || kind == CommandKind.Heal)
-            foreach (var slot in _combat.MemberStateList[i].SlotList)
-                if (slot.Item.Mode != ItemMode.Passive && slot.Item.IsHealMode == (kind == CommandKind.Heal))
-                    shortest = Mathf.Min(shortest, _stats.GetRange(slot.Item, slot.Stats));
-        return CommandMoveMath.StopDistance(kind, shortest, _rules, _scale);
+        var attack = _characters.Get(_party.MemberList[i].CharacterId).BasicAttack;
+        float range = float.PositiveInfinity;
+        if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
+            && (attack.Mode == "heal") == (kind == CommandKind.Heal))
+            range = BasicAttackMath.Range(attack, _combat.MemberStateList[i].Stats, _combatRules.RangeUnit);
+        return CommandMoveMath.StopDistance(kind, range, _rules, _scale);
     }
 }

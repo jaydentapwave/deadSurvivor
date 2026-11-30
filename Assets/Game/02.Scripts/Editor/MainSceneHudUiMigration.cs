@@ -40,6 +40,7 @@ public static class MainSceneHudUiMigration
         ApplyHudTop(canvas.transform);
         ApplyHudBottom(canvas.transform);
         ApplyCommands(Find(canvas.transform, "BattleHudView").GetComponent<UI_BattleHudView>());
+        ApplySkills(Find(canvas.transform, "BattleHudView").GetComponent<UI_BattleHudView>());
         ApplyPrep(canvas.transform);
         ApplyBag(canvas.transform);
         ApplyResult(canvas.transform);
@@ -133,6 +134,55 @@ public static class MainSceneHudUiMigration
         Ref(view, "pauseSprite", Sprite("U12_icon_pause"));
         Ref(view, "resumeSprite", Sprite("U12_icon_resume"));
     }
+    public static void ApplySkills(UI_BattleHudView hud)
+    {
+        var center = Vector2.one * .5f;
+        foreach (var card in hud.MemberStatusViews)
+        {
+            var owner = new SerializedObject(card);
+            var refs = owner.FindProperty("skillButtonViews");
+            refs.arraySize = 2;
+            foreach (var name in new[] { "Name", "HpText", "HpBar" })
+            {
+                var rect = (RectTransform)card.transform.Find(name);
+                rect.offsetMax = new Vector2(-48, rect.offsetMax.y);
+            }
+            for (int k = 0; k < refs.arraySize; k++)
+            {
+                var root = Rect("SkillButton" + k, card.transform);
+                // Logical 44x44 hit rectangle; the HUD canvas scales this with the card.
+                Place(root, new Vector2(1, .5f), new Vector2(-14, k == 0 ? 13 : -13), new Vector2(44, 44));
+                root.localScale = Vector3.one * .55f;
+                var face = root.GetComponent<Image>() ?? root.gameObject.AddComponent<Image>();
+                Art(face, "U3_button_normal");
+                var button = root.GetComponent<Button>() ?? root.gameObject.AddComponent<Button>();
+                button.targetGraphic = face;
+                var icon = Picture("Icon", root, "U7_bar_fill", center, Vector2.zero, new Vector2(30, 30));
+                icon.preserveAspect = true;
+                var fill = Picture("Cooldown", root, "U7_bar_fill", center, Vector2.zero, new Vector2(38, 38));
+                fill.type = Image.Type.Filled;
+                fill.fillMethod = Image.FillMethod.Vertical;
+                fill.fillAmount = 0;
+                fill.color = new Color(0, 0, 0, .7f);
+                var labelRect = Rect("Label", root);
+                Place(labelRect, center, Vector2.zero, new Vector2(42, 40));
+                var label = labelRect.GetComponent<Text>() ?? labelRect.gameObject.AddComponent<Text>();
+                label.font = AssetDatabase.LoadAssetAtPath<Font>(BodyFontPath);
+                label.fontSize = 16;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.raycastTarget = false;
+                var view = root.GetComponent<UI_SkillButtonView>() ?? root.gameObject.AddComponent<UI_SkillButtonView>();
+                Ref(view, "button", button);
+                Ref(view, "icon", icon);
+                Ref(view, "cooldown", fill);
+                Ref(view, "label", label);
+                refs.GetArrayElementAtIndex(k).objectReferenceValue = view;
+                root.gameObject.SetActive(false);
+            }
+            owner.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
     public static void ApplyCommands(UI_BattleHudView hud)
     {
         var input = CommandLayer<UI_CommandInputView>(hud.transform, "CommandInput", 0);

@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "robe"
+  "icon": "robe",
+  "role": "공용"
 }

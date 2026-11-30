@@ -19,5 +19,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "whetstone"
+  "icon": "whetstone",
+  "role": "공용"
 }

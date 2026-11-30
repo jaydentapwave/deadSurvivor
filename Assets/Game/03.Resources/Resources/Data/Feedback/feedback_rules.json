@@ -24,7 +24,13 @@
     "minInterval": 0.3
   },
   "monsterHp": {
-    "alwaysShowBehaviors": ["armored"],
+    "alwaysShowBehaviors": [
+      "contact",
+      "projectile",
+      "charge",
+      "armored",
+      "bomb"
+    ],
     "lingerSeconds": 1,
     "maxActive": 40,
     "widthPx": 16,

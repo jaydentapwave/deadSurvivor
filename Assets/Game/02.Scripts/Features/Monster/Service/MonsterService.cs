@@ -4,6 +4,7 @@ using UnityEngine;
 // 안쪽은 생성·재배치·행동·적 투사체 서비스에 맡긴다.
 public class MonsterService
 {
+    private readonly CombatRulesData _rules;
     private readonly MonsterModel _monsterModel;
     private readonly MonsterSpawnService _monsterSpawnService;
     private readonly MonsterRecycleService _monsterRecycleService;
@@ -31,8 +32,9 @@ public class MonsterService
 
     public MonsterService(MonsterModel monsterModel, MonsterSpawnService monsterSpawnService,
         MonsterRecycleService monsterRecycleService, MonsterBehaviorService monsterBehaviorService, EnemyShotService enemyShotService,
-        CombatFeedbackModel combatFeedbackModel)
+        CombatFeedbackModel combatFeedbackModel, CombatRulesRepository combatRules)
     {
+        _rules = combatRules.Rules;
         _monsterModel = monsterModel;
         _monsterSpawnService = monsterSpawnService;
         _monsterRecycleService = monsterRecycleService;
@@ -92,13 +94,25 @@ public class MonsterService
 
     // 무기·파동·폭발이 적에게 주는 피해(F3가 부르는 곳). 이미 쓰러진 적은 무시하고 기록도 남기지 않는다.
     // 끝에 피드백 기록 한 줄(F6 A절: 준 값, 맞은 순간의 바닥 좌표, 숫자 자리를 정할 반지름)
-    public void ApplyDamage(Monster monster, float amount)
+    public void Taunt(Monster monster, int member, float seconds)
     {
-        if (!monster.CanBeTargeted)
+        if (!monster.CanBeTargeted) return;
+        monster.AggroMember = member;
+        monster.TauntSeconds = seconds;
+    }
+
+    public void ApplyDamage(Monster monster, float amount, int sourceMember, bool isTaunt)
+    {
+        if (!monster.CanBeTargeted || amount <= 0f)
         {
             return;
         }
 
+        if (sourceMember >= 0)
+        {
+            if (isTaunt) Taunt(monster, sourceMember, _rules.TauntSeconds);
+            else if (monster.TauntSeconds <= 0f) monster.AggroMember = sourceMember;
+        }
         monster.Hp -= amount;
         _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data);
     }

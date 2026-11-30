@@ -23,5 +23,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "rosary"
+  "icon": "rosary",
+  "role": "공용"
 }

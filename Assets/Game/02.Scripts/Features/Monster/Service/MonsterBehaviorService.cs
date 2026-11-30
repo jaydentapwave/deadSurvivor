@@ -5,15 +5,15 @@ using System.Collections.Generic;
 public class MonsterBehaviorService
 {
     private readonly MonsterModel _monsterModel;
-    private readonly PartyService _partyService;
+    private readonly PartyModel _party;
     private readonly UnityEngine.Rect _lane;
     // MonsterBehavior 값 → 행동 객체
     private readonly IMonsterBehavior[] _behaviorTable;
 
-    public MonsterBehaviorService(MonsterModel monsterModel, PartyService partyService, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository, StageData stage)
+    public MonsterBehaviorService(MonsterModel monsterModel, PartyModel party, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository, StageData stage)
     {
         _monsterModel = monsterModel;
-        _partyService = partyService;
+        _party = party;
         _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
         var kinds = (MonsterBehavior[])Enum.GetValues(typeof(MonsterBehavior));
         _behaviorTable = new IMonsterBehavior[kinds.Length];
@@ -48,7 +48,13 @@ public class MonsterBehaviorService
             }
 
             monster.AttackClock -= deltaSeconds;
-            var target = _partyService.FindNearestAlive(monster.Position);
+            monster.TauntSeconds = UnityEngine.Mathf.Max(0, monster.TauntSeconds - deltaSeconds);
+            if (monster.AggroMember >= 0 && !_party.MemberList[monster.AggroMember].IsAlive)
+            {
+                monster.AggroMember = -1;
+                monster.TauntSeconds = 0;
+            }
+            var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {
                 continue;

@@ -15,5 +15,13 @@
     "attackFrames": 6,
     "hitFront": 2,
     "hitBack": 3
+  },
+  "basicAttack": {
+    "mode": "melee",
+    "power": 14,
+    "interval": 1,
+    "range": 2.5,
+    "taunt": true,
+    "effect": "sword"
   }
 }

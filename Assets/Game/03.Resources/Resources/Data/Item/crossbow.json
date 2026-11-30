@@ -31,5 +31,14 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "crossbow"
+  "icon": "crossbow",
+  "role": "궁수",
+  "skill": {
+    "name": "관통 사격",
+    "powerScale": 2,
+    "cooldown": 10,
+    "rangeScale": 1.3,
+    "radiusScale": 1,
+    "pierce": 3
+  }
 }

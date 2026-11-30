@@ -1012,8 +1012,179 @@ public static partial class PlayableProbe
         PinnedTargetId = -1;
         new GameObject("Command target capture").AddComponent<PlayableCommandFreeze>().Member = i;
     }
+    private static MemberCombatState CombatState(int i) => Resolve<CombatModel>().MemberStateList[i];
+    private static BattleItemSlot SkillSlot(int i, int k) => CombatState(i).SkillSlotList.ElementAtOrDefault(k);
+    private static UI_SkillButtonView SkillView(int i, int k) => Resolve<UI_BattleHudView>().MemberStatusViews[i].SkillButtonViews[k];
+    public static bool IsSkillButtonVisible(int i, int k) => SkillView(i, k).gameObject.activeInHierarchy;
+    public static string SkillItemId(int i, int k) => SkillSlot(i, k)?.Item.Id ?? "";
+    public static float SkillCooldown(int i, int k) => SkillSlot(i, k)?.SkillCooldown ?? 0;
+    public static float SkillCooldownFill(int i, int k) => SkillView(i, k).Fill;
+    public static bool IsSkillReady(int i, int k) => SkillSlot(i, k) is { IsSkillQueued: false, SkillCooldown: <= 0 };
+    public static int SkillFireCount(int i, int k) => FireCount("skill:" + SkillItemId(i, k));
+    public static int BasicAttackFireCount(int i) => FireCount("basic:" + Resolve<PartyModel>().MemberList[i].CharacterId);
+    public static string LastSkillReject(int i, int k) => SkillSlot(i, k)?.LastReject.ToString() ?? "";
+    public static int CounterAttackCount => Resolve<CombatModel>().CounterAttackCount;
+    public static int CounterAttackCountAtArm { get; private set; }
+    public static void ArmCounterCount() => CounterAttackCountAtArm = CounterAttackCount;
+    public static int MonsterAggroMember(int id) => Resolve<MonsterModel>().MonsterList.FirstOrDefault(m => m.Id == id)?.AggroMember ?? -1;
+    public static void TapSkillButton(int i, int k)
+    {
+        var button = SkillView(i, k).Button;
+        if (!button.gameObject.activeInHierarchy || !button.interactable) throw new InvalidOperationException("Skill button unavailable");
+        button.onClick.Invoke();
+    }
+
+    private static float SkillRange(BattleItemSlot slot) =>
+        Resolve<EquipmentStatService>().GetRange(slot.Item, slot.Stats) * slot.Item.Skill.RangeScale;
+    public static int SkillPrimaryTargetId(int i, int k)
+    {
+        var party = Resolve<PartyModel>();
+        var slot = SkillSlot(i, k);
+        if (slot == null || slot.Item.IsHealMode) return -1;
+        return CombatTargetRule.AttackTarget(party.MemberList[i], Order(i), Resolve<MonsterModel>().MonsterList,
+            party, SkillRange(slot), true)?.Id ?? -1;
+    }
+    public static bool HasSkillTarget(int i, int k)
+    {
+        var slot = SkillSlot(i, k);
+        if (slot == null) return false;
+        if (!slot.Item.IsHealMode) return slot.Item.Skill.TauntRadius > 0 || SkillPrimaryTargetId(i, k) >= 0;
+        var party = Resolve<PartyModel>().MemberList;
+        var range = SkillRange(slot);
+        return party.Any(m => m.IsAlive && m.Hp < m.MaxHp && Vector2.Distance(m.Position, party[i].Position) <= range);
+    }
+    private static float BasicRangeMeters(int i)
+    {
+        var member = Resolve<PartyModel>().MemberList[i];
+        return UnitScale * BasicAttackMath.Range(Resolve<CharacterRepository>().Get(member.CharacterId).BasicAttack,
+            CombatState(i).Stats, Resolve<CombatRulesRepository>().Rules.RangeUnit);
+    }
+    private static IEnumerable<int> TauntCandidates(int i, int k)
+    {
+        var primary = SkillPrimaryTargetId(i, k);
+        var low = BasicRangeMeters(i) + .3f;
+        var high = SkillSlot(i, k).Item.Skill.TauntRadius - .5f;
+        var position = Resolve<PartyModel>().MemberList[i].Position;
+        foreach (var m in Resolve<MonsterModel>().MonsterList)
+        {
+            var distance = Vector2.Distance(position, m.Position) * UnitScale;
+            if (m.Id != primary && m.CanBeTargeted && distance >= low && distance <= high &&
+                !(m.AggroMember == i && m.TauntSeconds > 0)) yield return m.Id;
+        }
+    }
+    public static int TauntCandidateCount(int i) => TauntCandidates(i, 0).Count();
+    private static int _member, _slot, _primary, _beforeHit;
+    private static HashSet<int> _candidates;
+    private static HashSet<DamageNumberEntry> _beforeNumbers;
+    private static DamageNumberEntry _number;
+    public static void ArmSkillCapture(int i, int k)
+    {
+        _member = i; _slot = k;
+        _primary = SkillPrimaryTargetId(i, k);
+        _candidates = new HashSet<int>(TauntCandidates(i, k));
+        _beforeHit = SkillSlot(i, k).SkillHitCount;
+        _beforeNumbers = new HashSet<DamageNumberEntry>(Resolve<DamageNumberViewRegistry>().EntryList);
+        _number = null;
+        new GameObject("Capture skill impact").AddComponent<PlayableSkillFreeze>();
+    }
+    internal static bool SkillImpactOccurred => SkillSlot(_member, _slot).SkillHitCount > _beforeHit;
+    public static bool IsSkillCaptureReady
+    {
+        get
+        {
+            if (!SkillImpactOccurred || Time.timeScale != 0) return false;
+            _number ??= Resolve<DamageNumberViewRegistry>().EntryList.FirstOrDefault(e => e.MonsterId == _primary && !_beforeNumbers.Contains(e));
+            return IsCapturedDamageNumberVisible;
+        }
+    }
+    private static bool VisibleInCamera(Component view)
+    {
+        if (!view.gameObject.activeInHierarchy) return false;
+        var point = Resolve<Camera>().WorldToViewportPoint(view.transform.position);
+        return point.z > 0 && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
+    }
+    public static bool IsCapturedDamageNumberVisible => _number != null &&
+        Resolve<DamageNumberViewRegistry>().EntryList.Contains(_number) && VisibleInCamera(_number.View);
+    public static bool PrimaryHitConfirmed => CombatState(_member).LastSkillHitItem == SkillItemId(_member, _slot) &&
+        CombatState(_member).LastSkillHit.Contains(_primary);
+    public static int TauntProofCount => CombatState(_member).LastSkillTaunt.Count(record => _candidates.Contains(record.Id)
+        && record.Id != _primary && !record.WasLockedToSource && record.Distance > BasicRangeMeters(_member)
+        && record.Distance <= SkillSlot(_member, _slot).Item.Skill.TauntRadius && Resolve<MonsterModel>().MonsterList.Any(m =>
+            m.Id == record.Id && m.IsAlive && m.AggroMember == _member && m.TauntSeconds > 0));
+    public static bool CapturedDamageNumberAtExpectedPoint
+    {
+        get
+        {
+            if (!IsCapturedDamageNumberVisible) return false;
+            var list = Resolve<DamageNumberViewRegistry>().EntryList;
+            var rules = Resolve<FeedbackRulesRepository>().Rules.DamageNumber;
+            int i = Enumerable.Range(0, list.Count).First(index => list[index] == _number);
+            var stack = DamageNumberMotion.GetStackOffsetPx(list, i, rules.FontSizePx);
+            var origin = DamageNumberMotion.GetStackOrigin(list, i);
+            var expected = origin + Resolve<ViewRulesData>().IndicatorOffset(origin,
+                new Vector2(stack.x, stack.y + DamageNumberMotion.GetRisePx(_number.Age, rules)));
+            var cam = Resolve<Camera>();
+            return Vector2.Distance(cam.WorldToScreenPoint(expected), cam.WorldToScreenPoint(_number.View.transform.position)) <= 1;
+        }
+    }
+    private static IEnumerable<(Monster, MonsterHpBarView)> VisibleBars()
+    {
+        var bars = Resolve<MonsterHpBarViewRegistry>();
+        foreach (var monster in Resolve<MonsterModel>().MonsterList)
+            if (bars.TryGet(monster.Id, out var bar) && VisibleInCamera(bar)) yield return (monster, bar);
+    }
+    public static int VisibleMonsterHpBarCount => VisibleBars().Count();
+    public static bool MonsterHpBarsAboveHeads
+    {
+        get
+        {
+            var cam = Resolve<Camera>();
+            var view = Resolve<ViewRulesData>();
+            var rules = Resolve<FeedbackRulesRepository>().Rules.MonsterHp;
+            var count = 0;
+            foreach (var (monster, bar) in VisibleBars())
+            {
+                count++;
+                var foot = IsoProjection.FloorToWorldSnapped(monster.Position, UnitScale, view.SinTilt, view.VisualTerrain);
+                var head = view.IndicatorPosition(foot, Resolve<MonsterViewFactory>().GetHeadHeight(monster.Data), 0);
+                var diff = cam.WorldToScreenPoint(bar.transform.position).y - cam.WorldToScreenPoint(head).y;
+                if (diff <= 0 || diff > (rules.OffsetPx + 1) * cam.pixelHeight / 540f + 1) return false;
+            }
+            return count > 0;
+        }
+    }
+    public static bool AreSkillButtonsInsideCards
+    {
+        get
+        {
+            int count = 0;
+            foreach (var card in Resolve<UI_BattleHudView>().MemberStatusViews)
+            {
+                var parent = (RectTransform)card.transform;
+                Rect Bounds(Transform child)
+                {
+                    var corners = new Vector3[4];
+                    ((RectTransform)child).GetWorldCorners(corners);
+                    var min = parent.InverseTransformPoint(corners[0]);
+                    var max = parent.InverseTransformPoint(corners[2]);
+                    return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                }
+                foreach (var button in card.SkillButtonViews)
+                {
+                    if (!button.gameObject.activeInHierarchy) continue;
+                    count++;
+                    var box = Bounds(button.transform);
+                    if (!parent.rect.Contains(box.min) || !parent.rect.Contains(box.max) ||
+                        box.Overlaps(Bounds(parent.Find("Name"))) || box.Overlaps(Bounds(parent.Find("HpBar")))) return false;
+                }
+            }
+            return count > 0;
+        }
+    }
+    public static int BotSkillUseCount { get; internal set; }
     private static float _beforeFreeze;
-    public static void FreezeTime() { _beforeFreeze = Time.timeScale; Time.timeScale = 0; }
+    public static float TimeScaleBeforeFreeze => _beforeFreeze;
+    public static void FreezeTime() { if (Time.timeScale > 0) _beforeFreeze = Time.timeScale; Time.timeScale = 0; }
     public static void ReleaseTime() => Time.timeScale = _beforeFreeze;
 
     public static int BotKillsAtStart { get; internal set; }
@@ -1106,6 +1277,17 @@ public sealed class PlayableCommandFreeze : MonoBehaviour
     }
 }
 
+[DefaultExecutionOrder(32000)]
+public sealed class PlayableSkillFreeze : MonoBehaviour
+{
+    private void LateUpdate()
+    {
+        if (!PlayableProbe.SkillImpactOccurred) return;
+        PlayableProbe.FreezeTime();
+        Destroy(gameObject);
+    }
+}
+
 public sealed class PlayableCommandDevice : MonoBehaviour
 {
     private InputDevice _device;
@@ -1154,6 +1336,8 @@ public class PlayableBot : MonoBehaviour
 
     private PlayableProbe.BotMode _mode;
     private float _nextCommand;
+    private int _skillMember = -1, _skillFrame, _startingCount;
+    private bool _tapped;
     // 자동 장착을 마친 정비 화면(판 번호, 끝난 웨이브). 한 정비 화면에 한 번
     private (int, int) _equippedPrep = (-1, -1);
 
@@ -1169,6 +1353,8 @@ public class PlayableBot : MonoBehaviour
         {
             PlayableProbe.BotKillsAtStart = PlayableProbe.Kills;
             PlayableProbe.BotAcceptedCommandCount = 0;
+            _skillMember = -1;
+            PlayableProbe.BotSkillUseCount = 0;
             _nextCommand = PlayableProbe.TotalBattleSeconds;
         }
         _mode = mode & SupportedModes;
@@ -1177,11 +1363,40 @@ public class PlayableBot : MonoBehaviour
     private void Update()
     {
         var screen = PlayableProbe.Screen;
+        if (_skillMember >= 0 && (_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle))
+        {
+            if (_tapped && PlayableProbe.SkillFireCount(_skillMember, 0) > _startingCount)
+            {
+                PlayableProbe.BotSkillUseCount++;
+                _skillMember = -1;
+            }
+            else if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
+            {
+                if (PlayableProbe.Resolve<UI_BattleHudView>().MemberStatusViews[_skillMember].SkillButtonViews[0].Button.interactable)
+                    PlayableProbe.TapSkillButton(_skillMember, 0);
+                _tapped = true;
+            }
+            else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
+        }
         if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
             !PlayableProbe.IsTraveling && PlayableProbe.TotalBattleSeconds >= _nextCommand)
         {
             _nextCommand = PlayableProbe.TotalBattleSeconds + 1;
             GiveCommands();
+            if (_skillMember < 0)
+            {
+                var party = PlayableProbe.Resolve<PartyModel>().MemberList;
+                for (int i = 0; i < party.Count; i++)
+                {
+                    if (!party[i].IsAlive || !PlayableProbe.IsSkillReady(i, 0) || !PlayableProbe.HasSkillTarget(i, 0)) continue;
+                    PlayableProbe.TapMemberCard(i);
+                    _skillMember = i;
+                    _skillFrame = Time.frameCount;
+                    _startingCount = PlayableProbe.SkillFireCount(i, 0);
+                    _tapped = false;
+                    break;
+                }
+            }
         }
         // 자동 장착(F5 E절): 정비 화면에 들어온 뒤 한 번, AutoNext보다 먼저
         if ((_mode & PlayableProbe.BotMode.Equip) != 0 && screen == nameof(RunPhase.Prep))

@@ -92,6 +92,9 @@ public class DQRenderBoundaryIntegrationTests
         var member = party.MemberList[0];
         var target = new Monster(88001, repository.Get("slime"), member.Position + Vector2.right * 10, 100000, 0, 1000);
         monsters.Add(target);
+        run.SetPaused(false);
+        Assert.IsTrue(combat.TryUseSkill(0, 0, out var reject), reject.ToString());
+        run.SetPaused(true);
         var observedHits = new List<DQHitRecord>();
         using var subscription = bus.Subscribe<GameEvent.MemberAttackHitEvent>((in GameEvent.MemberAttackHitEvent e) =>
         {

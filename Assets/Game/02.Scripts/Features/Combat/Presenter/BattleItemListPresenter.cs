@@ -63,7 +63,7 @@ public class BattleItemListPresenter : ILateTickable
             return BattleItemState.Disabled;
         }
 
-        if (slot.Item.Mode == ItemMode.Passive && !slot.IsPulse)
+        if (!slot.IsSkillSlot && (slot.Item.Mode != ItemMode.Passive || !slot.IsPulse))
         {
             return BattleItemState.Passive;
         }

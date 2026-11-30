@@ -15,5 +15,13 @@
     "attackFrames": 6,
     "hitFront": 2,
     "hitBack": 2
+  },
+  "basicAttack": {
+    "mode": "heal",
+    "power": 6,
+    "interval": 1.5,
+    "range": 6,
+    "taunt": false,
+    "effect": "relic"
   }
 }

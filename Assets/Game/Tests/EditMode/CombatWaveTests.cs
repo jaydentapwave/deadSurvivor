@@ -8,8 +8,9 @@ public class CombatWaveTests
     {
         var context = new TestRunContext();
         context.RunService.StartRun(3, 4f);
+        context.OrderFirstEnemy();
         context.StepSeconds(15f);
-        Assert.Greater(context.CombatModel.GetFireCount("sword") + context.CombatModel.GetFireCount("shortbow"), 0);
+        Assert.Greater(context.CombatModel.GetFireCount("basic:bruno") + context.CombatModel.GetFireCount("basic:lena"), 0);
 
         // 판을 끝낸다: 모두 쓰러뜨리고 한 걸음 → 패배 → 로비 → 새 판
         foreach (var member in context.PartyModel.MemberList)
@@ -26,7 +27,7 @@ public class CombatWaveTests
 
         foreach (var itemId in new[] { "sword", "shortbow", "firestaff", "relic" })
         {
-            Assert.AreEqual(0, context.CombatModel.GetFireCount(itemId), itemId);
+            Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:" + itemId), itemId);
         }
 
         Assert.AreEqual(0, context.CombatModel.ReviveCount.CurrentValue);
@@ -34,6 +35,8 @@ public class CombatWaveTests
         for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
         {
             var member = context.PartyModel.MemberList[i];
+            Assert.AreEqual(0, context.CombatModel.GetFireCount("basic:" + member.CharacterId));
+            Assert.IsFalse(context.CombatModel.MemberStateList[i].SkillSlotList[0].IsSkillQueued);
             Assert.AreEqual(member.MaxHp, member.Hp, $"member {i}");
             Assert.AreEqual(0f, context.CombatModel.MemberStateList[i].SlotList[0].RemainingCooldown, $"member {i}");
         }

@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "gauntlet"
+  "icon": "gauntlet",
+  "role": "공용"
 }

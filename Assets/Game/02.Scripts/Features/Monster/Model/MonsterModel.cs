@@ -89,6 +89,8 @@ public class MonsterModel
 
 public class Monster
 {
+    public int AggroMember { get; set; } = -1;
+    public float TauntSeconds { get; set; }
     public bool PlacementBoundaryConstrained { get; set; }
     private readonly List<PartyMember> _dashHitMemberList = new();
 

@@ -31,5 +31,13 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "firestaff"
+  "icon": "firestaff",
+  "role": "마법사",
+  "skill": {
+    "name": "화염 폭발",
+    "powerScale": 1.6,
+    "cooldown": 10,
+    "rangeScale": 1,
+    "radiusScale": 1.6
+  }
 }

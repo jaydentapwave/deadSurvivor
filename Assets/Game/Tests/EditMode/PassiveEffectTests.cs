@@ -94,7 +94,7 @@ public class PassiveEffectTests
     {
         var context = new TestRunContext(CombatTestItems.CreateRepository(
             CombatTestItems.Passive("t_heal3", "heal", 3f),
-            CombatTestItems.Passive("t_start30", "", 0f, "startShield", 30f)));
+            CombatTestItems.Passive("t_start30", "", 0f, "startShield", 30f)), disableBasicAttack: true);
         context.SetupParty(itemIdsPerMember);
         return context;
     }

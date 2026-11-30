@@ -7,6 +7,8 @@ public class ProjectileState
     private readonly HashSet<int> _hitMonsterIdSet = new();
 
     public string ItemId { get; }
+    public int OwnerMember { get; }
+    public bool IsTaunt { get; }
     public int Id { get; }
     public Vector2 Position { get; set; }
     public Vector2 Direction { get; }
@@ -22,8 +24,10 @@ public class ProjectileState
     public ISet<int> HitMonsterIdSet => _hitMonsterIdSet;
 
     public ProjectileState(int id, Vector2 position, Vector2 direction, float speed, float damage, float range, int pierce,
-        bool isExplosion, float explosionRadius, Vector2 targetPosition, string itemId = null)
+        bool isExplosion, float explosionRadius, Vector2 targetPosition, string itemId = null, int ownerMember = -1, bool isTaunt = false)
     {
+        OwnerMember = ownerMember;
+        IsTaunt = isTaunt;
         ItemId = itemId;
         Id = id;
         Position = position;

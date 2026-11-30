@@ -53,7 +53,7 @@ internal class TestRunContext
 
     // itemRepository·placementInfo: 시험용 아이템 목록·가짜 배치 정보(없으면 실제 데이터 파일·가방 없음).
     // bagModel: 배치 정보 시험이 BagPlacementInfo와 같은 가방 모델을 쓸 때(없으면 새로)
-    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null)
+    public TestRunContext(ItemRepository itemRepository = null, IItemPlacementInfo placementInfo = null, BagModel bagModel = null, bool disableBasicAttack = false)
     {
         ViewRules = ResourceService.LoadJson<ViewRulesData>("Data/View/view_rules");
         RunRules = ResourceService.LoadJson<RunRulesData>("Data/Run/run_rules");
@@ -62,6 +62,12 @@ internal class TestRunContext
         Travel = new ZoneTravelService(Stage, TravelModel, PartyModel, RunRules, RunModel, new EventBus());
         CombatData = ResourceService.LoadJson<PlaceholderCombatData>("Data/Run/placeholder_combat");
         CharacterRepository = new CharacterRepository(ResourceService);
+        if (disableBasicAttack)
+        {
+            var field = typeof(CharacterData).GetField("basicAttack",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            foreach (var character in CharacterRepository.CharacterDataList) field.SetValue(character, null);
+        }
         ItemRepository = itemRepository ?? new ItemRepository(ResourceService);
         CombatRulesRepository = new CombatRulesRepository(ResourceService);
         WaveRepository = new WaveRepository(ResourceService);
@@ -69,7 +75,7 @@ internal class TestRunContext
         MonsterRepository = new MonsterRepository(ResourceService);
         MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
         MonsterRecycleService = new MonsterRecycleService(MonsterModel, PartyModel, MonsterRepository, MonsterSpawnService);
-        MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyService, new IMonsterBehavior[]
+        MonsterBehaviorService = new MonsterBehaviorService(MonsterModel, PartyModel, new IMonsterBehavior[]
         {
             new ContactBehavior(PartyService),
             new ProjectileBehavior(MonsterModel),
@@ -78,16 +84,16 @@ internal class TestRunContext
         }, RunRules, MonsterRepository, Stage);
         EnemyShotService = new EnemyShotService(MonsterModel, PartyModel, PartyService);
         MonsterService = new MonsterService(MonsterModel, MonsterSpawnService, MonsterRecycleService, MonsterBehaviorService,
-            EnemyShotService, CombatFeedbackModel);
+            EnemyShotService, CombatFeedbackModel, CombatRulesRepository);
         var rotation = Quaternion.Euler(18, 0, 0);
         MonsterService.SetPlacementProjection(new PerspectiveFrame(new Vector3(0, .95f, 0) - rotation * Vector3.forward * TiltedCameraRig.DQDistance,
             rotation, 20, 16f / 9f, 1080), Vector3.zero, TerrainHeightGrid.Flat, RunRules.UnitScale);
         EquipmentStatService = new EquipmentStatService(ItemRepository, CombatRulesRepository,
             placementInfo ?? new NoBagPlacementInfo());
         Command = new CommandService(Commands, PartyModel, MonsterModel, TravelModel, RunModel, Stage,
-            ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, EquipmentStatService);
+            ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
-            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands);
+            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules);
         ReviveService = new ReviveService(RunModel, PartyModel, CombatService);
         GradeRepository = new GradeRepository(ResourceService);
         BagRulesRepository = new BagRulesRepository(ResourceService);
@@ -119,6 +125,36 @@ internal class TestRunContext
 
         CombatService.ResetRun();
         CombatService.PrepareWave();
+        RunModel.SetPhase(RunPhase.Battle);
+    }
+
+    public int SetupPartyByRole(string itemId)
+    {
+        var equipped = new string[CharacterRepository.CharacterDataList.Count][];
+        int owner = -1;
+        for (int i = 0; i < equipped.Length; i++)
+        {
+            bool matches = CharacterRepository.CharacterDataList[i].Role == ItemRepository.Get(itemId).Role;
+            equipped[i] = matches ? new[] { itemId } : System.Array.Empty<string>();
+            if (matches) owner = i;
+        }
+        SetupParty(equipped);
+        return owner;
+    }
+
+    public void UseSkill(int member, int slot = 0)
+    {
+        bool accepted = CombatService.TryUseSkill(member, slot, out var reason);
+        NUnit.Framework.Assert.IsTrue(accepted, reason.ToString());
+    }
+
+    public void OrderFirstEnemy()
+    {
+        while (MonsterModel.MonsterList.Count == 0 && RunModel.Phase.CurrentValue == RunPhase.Battle)
+            RunService.Step(RunRules.SimStep);
+        var target = MonsterModel.MonsterList[0];
+        for (int i = 0; i < 3; i++)
+            Command.TrySetCommand(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
     }
 
     // F3 전투 시험용 표적: slime 데이터(반지름 18 = F1 임시 적)에 HP만 hp로

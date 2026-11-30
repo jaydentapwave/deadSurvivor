@@ -19,6 +19,7 @@ public class CombatModel : IDisposable
     public ReadOnlyReactiveProperty<int> ReviveCount => _reviveCount;
     // 마지막으로 부활한 대원 번호, 없으면 −1
     public int LastRevivedMember { get; private set; } = -1;
+    public int CounterAttackCount { get; internal set; }
     public int NextVisualId { get; private set; }
 
     public void SetMemberStates(IEnumerable<MemberCombatState> memberStates)
@@ -68,6 +69,12 @@ public class MemberCombatState
     private readonly List<string> _equippedItemIdList = new();
 
     // 대원 전체 능력치(B3, 발동 아이템 없음)
+    public List<BattleItemSlot> SkillSlotList { get; } = new();
+    public float BasicAttackCooldown { get; set; }
+    public string LastSkillHitItem { get; set; }
+    public long LastSkillHitStep { get; set; }
+    public List<int> LastSkillHit { get; } = new();
+    public List<(int Id, float Distance, bool WasLockedToSource)> LastSkillTaunt { get; } = new();
     public CombatStats Stats { get; set; }
     public MemberAttackMotion AttackMotion { get; } = new();
     public List<PendingCombatAction> PendingActionList { get; } = new();
@@ -96,6 +103,7 @@ public class MemberCombatState
 
     public void ResetClocks()
     {
+        BasicAttackCooldown = 0;
         AttackMotion.Stop();
         PendingActionList.Clear();
         HealClock = 0f;
@@ -111,7 +119,19 @@ public class BattleItemSlot
 {
     public ItemData Item { get; }
     // 발동 쿨(발동 아이템)
-    public float RemainingCooldown { get; set; }
+    public float SkillCooldown { get; set; }
+    public float RemainingCooldown { get => SkillCooldown; set => SkillCooldown = value; }
+    public bool IsSkillQueued { get; set; }
+    public int SkillHitCount { get; set; }
+    public bool IsSkillSlot { get; set; }
+    public SkillRejectReason LastReject { get; set; }
+
+    public void CancelQueue()
+    {
+        if (!IsSkillQueued) return;
+        IsSkillQueued = false;
+        LastReject = SkillRejectReason.Cancelled;
+    }
     // 파동 쿨(추가 효과 pulse, B6). 발동 쿨과 따로 돈다
     public float PulseCooldown { get; set; }
     // 마지막 발동 주기(쿨타임 막대의 분모)
@@ -134,6 +154,7 @@ public class BattleItemSlot
 
     public void ResetCooldown()
     {
+        CancelQueue();
         RemainingCooldown = 0f;
         PulseCooldown = 0f;
         LastPeriod = 0f;
@@ -145,15 +166,23 @@ public class BattleItemSlot
 public class PendingCombatAction
 {
     public BattleItemSlot Slot { get; }
+    public ItemMode Mode { get; }
+    public string Effect { get; }
+    public bool IsTaunt { get; }
+    public int OwnerMember { get; }
     public float Range { get; }
     public float Power { get; }
     public UnityEngine.Vector2 Direction { get; }
     public Monster Target { get; }
     public List<PartyMember> HealTargetList { get; }
 
-    public PendingCombatAction(BattleItemSlot slot, float range, float power, UnityEngine.Vector2 direction,
+    public PendingCombatAction(int owner, ItemMode mode, string effect, bool isTaunt, BattleItemSlot slot, float range, float power, UnityEngine.Vector2 direction,
         Monster target, List<PartyMember> healTargetList)
     {
+        OwnerMember = owner;
+        Mode = mode;
+        Effect = effect;
+        IsTaunt = isTaunt;
         Slot = slot;
         Range = range;
         Power = power;

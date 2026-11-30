@@ -6,6 +6,7 @@ using UnityEngine;
 // 고정 걸음의 명령은 값으로 읽는다. 선택만 화면 구독에 알린다.
 public sealed class CommandModel : IDisposable
 {
+    public bool[] HasMovedThisStep { get; } = new bool[4];
     private readonly List<MemberCommand> _commands = new();
     private readonly ReactiveProperty<int> _selected = new(-1);
     public ReadOnlyReactiveProperty<int> SelectedMember => _selected;

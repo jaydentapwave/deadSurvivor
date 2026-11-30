@@ -88,11 +88,13 @@ public class PartyService
     public bool CanChangeEquipment(int memberIndex) => _partyModel.MemberList[memberIndex].IsAlive;
 
     // 산 대원 중 가장 가까운 대원. 없으면 null
-    public PartyMember FindNearestAlive(Vector2 position)
+    public PartyMember FindNearestAlive(Vector2 position) => FindNearestAlive(position, _partyModel);
+
+    public static PartyMember FindNearestAlive(Vector2 position, PartyModel party)
     {
         PartyMember nearest = null;
         var nearestSqr = float.MaxValue;
-        foreach (var member in _partyModel.MemberList)
+        foreach (var member in party.MemberList)
         {
             if (!member.IsAlive)
             {

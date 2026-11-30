@@ -136,6 +136,7 @@ def check(root, art_root=None):
             problems.append(f"{label}: startItem '{start}'인 Item이 없다")
         elif is_text(start) and item_modes.get(start) == "passive":
             problems.append(f"{label}: startItem '{start}'의 발동 방식이 passive다 — 시작 아이템은 발동 아이템이어야 한다")
+    check_combat_roles(root, characters, items, problems)
     check_ids("Character", characters, problems)
     if len(characters) != CHARACTER_COUNT:
         problems.append(f"Character: {len(characters)}개 — {CHARACTER_COUNT}개여야 한다(원정대 4명 고정, 기획서 A3)")
@@ -193,7 +194,8 @@ def check(root, art_root=None):
         positive = (lambda v: is_num(v) and v > 0, "0보다 커야 한다")
         spec = {name: positive for name in ("rangeUnit", "hasteCap", "healPeriod", "shieldPeriod", "meleeHalfAngle",
                                             "sweepHalfAngle", "projectileSpeed", "projectileSpread", "explosionRadius",
-                                            "explosionTriggerGap", "chainHopRange", "firedSeconds")}
+                                            "explosionTriggerGap", "chainHopRange", "firedSeconds", "tauntSeconds")}
+        spec["maxSkillSlots"] = (lambda v: is_int(v) and v == 2, "카드 버튼 수 2와 같아야 한다")
         spec["defCap"] = (lambda v: is_num(v) and 0 < v <= 1, "0보다 크고 1 이하여야 한다")
         spec["chainBaseHits"] = (lambda v: is_int(v) and v > 0, "0보다 큰 정수여야 한다")
         check_fields("Combat/combat_rules.json", rules, spec, problems)
@@ -205,6 +207,58 @@ def check(root, art_root=None):
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
     return problems, notes
+
+
+def check_combat_roles(root, characters, items, problems):
+    roles = ("전사", "궁수", "마법사", "사제")
+    positive = (lambda v: is_num(v) and v > 0, "0보다 커야 한다")
+    effects = load_single(root / "Combat/combat_effects.json", problems) or {}
+    keys = [entry.get("itemId") for entry in effects.get("items", []) if isinstance(entry, dict)]
+    item_roles = {stem: item.get("role") for stem, item in items}
+    for stem, character in characters:
+        label = f"Character/{stem}.json"
+        role = character.get("role")
+        if role not in roles or item_roles.get(character.get("startItem")) != role:
+            problems.append(f"{label}: 시작 아이템 직업과 대원 직업 확인")
+        attack = character.get("basicAttack")
+        if not isinstance(attack, dict):
+            problems.append(f"{label}: basicAttack 필요")
+            continue
+        check_fields(label + " basicAttack", attack, {
+            "mode": (lambda v: v in ("melee", "projectile", "heal"), "기본 공격 방식"),
+            "power": positive, "interval": positive, "range": positive,
+            "effect": (lambda v: v in keys, "등록된 효과 키"),
+            "taunt": (lambda v: v is (role == "전사"), "전사만 true"),
+        }, problems)
+    for stem, item in items:
+        label = f"Item/{stem}.json"
+        mode = item.get("mode")
+        if mode == "passive":
+            if item.get("role") != "공용" or "skill" in item:
+                problems.append(f"{label}: 지속 아이템은 공용이며 skill을 가질 수 없다")
+            continue
+        if item.get("role") not in roles or item.get("role") not in [c.get("role") for _, c in characters]:
+            problems.append(f"{label}: 발동 아이템 직업이 잘못됨")
+        skill = item.get("skill")
+        if not isinstance(skill, dict):
+            problems.append(f"{label}: skill 필요")
+            continue
+        check_fields(label + " skill", skill, {"name": (is_text, "이름 필요"), "powerScale": positive,
+                     "cooldown": positive}, problems)
+        for key in ("rangeScale", "radiusScale"):
+            value = skill.get(key, 1)
+            if not positive[0](value) or (key == "radiusScale" and mode != "explosion" and value != 1):
+                problems.append(f"{label}: skill.{key} 배율이 잘못됨")
+        for key, allowed in (("extraShots", "projectile"), ("pierce", "projectile"), ("chain", "chain")):
+            value = skill.get(key, 0)
+            if not is_int(value) or value < 0 or (value and mode != allowed):
+                problems.append(f"{label}: skill.{key} 횟수 또는 방식이 잘못됨")
+        angle = skill.get("halfAngle", 0)
+        if not is_num(angle) or not 0 <= angle <= 180 or (angle and mode not in ("melee", "sweep")):
+            problems.append(f"{label}: skill.halfAngle 범위 또는 방식이 잘못됨")
+        radius = skill.get("tauntRadius", 0)
+        if not is_num(radius) or radius < 0 or not isinstance(skill.get("taunt", False), bool):
+            problems.append(f"{label}: 스킬 도발 설정이 잘못됨")
 
 
 def check_command(root, characters, problems):
@@ -995,6 +1049,18 @@ def self_test(root, art_root):
              ("동작 fps 0", break_motion_fps, "fps > 0"),
              ("동작 타격 프레임 범위 밖", break_motion_hit, "hitBack"),
              ("동작 프레임 빠짐", break_motion_frames, "walk_front 프레임 목록")]
+    def change_file(path, change):
+        return lambda root: edit_json(root / path, change)
+
+    cases.extend([
+        ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
+        ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),
+        ("공용 장검", change_file("Item/sword.json", lambda d: d.update(role="공용")), "발동 아이템 직업"),
+        ("지속 장비 스킬", change_file("Item/ironshield.json", lambda d: d.update(skill={})), "skill을 가질 수 없다"),
+        ("스킬 쿨 0", change_file("Item/sword.json", lambda d: d["skill"].update(cooldown=0)), "'cooldown'"),
+        ("시작 무기 직업", change_file("Character/bruno.json", lambda d: d.update(startItem="shortbow")), "시작 아이템 직업"),
+        ("스킬 버튼 3개", change_file("Combat/combat_rules.json", lambda d: d.update(maxSkillSlots=3)), "'maxSkillSlots'"),
+    ])
     failures = []
     base_problems, _ = check(root, art_root)
     if base_problems:

@@ -153,13 +153,16 @@ public class CombatEffectTests
     [Test]
     public void ChainRecordsActualHopOrderAndStopsWithoutAnotherTarget()
     {
-        var context = new TestRunContext();
-        context.SetupParty(new[] { "wand" });
-        var origin = context.PartyModel.MemberList[0].Position;
+        var context = new TestRunContext(disableBasicAttack: true);
+        int owner = context.SetupPartyByRole("wand");
+        context.UseSkill(owner);
+        var origin = context.PartyModel.MemberList[owner].Position;
         var first = context.AddMonster(1, origin + new Vector2(60f, 0f));
         var second = context.AddMonster(2, origin + new Vector2(180f, 0f));
         context.CombatService.Step(0f);
-        context.StepCombat(6, context.RunRules.SimStep); // 브루노 앞 hit_frame 2 / 10fps
+        float hitSeconds = context.CombatModel.MemberStateList[owner].AttackMotion.HitSeconds;
+        context.CombatService.Step(hitSeconds - .001f);
+        context.CombatService.Step(.001f);
         var bursts = context.CombatModel.BurstList;
         Assert.AreEqual(2, bursts.Count);
         Assert.AreEqual(origin, bursts[0].Position);
@@ -177,7 +180,7 @@ public class CombatEffectTests
         var monster = context.AddMonster(1, Vector2.zero);
         var notifications = 0;
         context.CombatFeedbackModel.MonsterHit += _ => notifications++;
-        context.MonsterService.ApplyDamage(monster, 10f);
+        context.MonsterService.ApplyDamage(monster, 10f, -1, false);
         Assert.AreEqual(1, notifications);
         Assert.AreEqual(1, context.CombatFeedbackModel.MonsterHitList.Count);
         Assert.AreEqual(10f, context.CombatFeedbackModel.MonsterHitList[0].Amount);

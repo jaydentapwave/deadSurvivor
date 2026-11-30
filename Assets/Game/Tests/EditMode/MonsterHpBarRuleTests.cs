@@ -44,7 +44,7 @@ public class MonsterHpBarRuleTests
     public void StrongShowsAlwaysAndAttackLingers()
     {
         var rules = new FeedbackRulesRepository(new ResourceService()).Rules.MonsterHp;
-        CollectionAssert.AreEqual(new[] { "armored" }, rules.AlwaysShowBehaviors);
+        CollectionAssert.AreEqual(new[] { "contact", "projectile", "charge", "armored", "bomb" }, rules.AlwaysShowBehaviors);
 
         Assert.IsTrue(MonsterHpBarRule.IsCandidate(true, false, 100f, float.NegativeInfinity, rules.LingerSeconds));
         Assert.IsTrue(MonsterHpBarRule.IsCandidate(false, true, 0f, 0f, rules.LingerSeconds));

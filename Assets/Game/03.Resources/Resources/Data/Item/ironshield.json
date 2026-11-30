@@ -31,5 +31,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "ironshield"
+  "icon": "ironshield",
+  "role": "공용"
 }

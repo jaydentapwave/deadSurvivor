@@ -15,5 +15,13 @@
     "attackFrames": 6,
     "hitFront": 3,
     "hitBack": 3
+  },
+  "basicAttack": {
+    "mode": "projectile",
+    "power": 9,
+    "interval": 0.9,
+    "range": 8,
+    "taunt": false,
+    "effect": "shortbow"
   }
 }

@@ -107,7 +107,7 @@ public class ReviveTests
 
     private static TestRunContext Create(params string[][] itemIdsPerMember)
     {
-        var context = new TestRunContext(CombatTestItems.CreateRepository());
+        var context = new TestRunContext(CombatTestItems.CreateRepository(), disableBasicAttack: true);
         context.SetupParty(itemIdsPerMember);
         return context;
     }

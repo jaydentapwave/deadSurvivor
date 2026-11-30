@@ -20,6 +20,8 @@ public class UI_MemberStatusView : MonoBehaviour
     [SerializeField] private Color aliveNameColor = Color.white;
     [SerializeField] private Color downedNameColor = new(0.5f, 0.5f, 0.5f, 1f);
 
+    [SerializeField] private UI_SkillButtonView[] skillButtonViews;
+    public IReadOnlyList<UI_SkillButtonView> SkillButtonViews => skillButtonViews;
     public Button CardButton => GetComponent<Button>();
     public IReadOnlyList<UI_BattleItemView> BattleItemViews => battleItemViews;
     public UI_HpLossView HpLossView => hpLossView;
