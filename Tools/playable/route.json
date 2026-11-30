@@ -333,7 +333,7 @@
     {
       "id": "G6",
       "name": "진행 — 상점에서 지도로 간다. 1-2가 열려 있고 1-1은 깬 표시",
-      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && !PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.StageMapDepartText == \"다시 하기\" && PlayableProbe.StageMapShownRegionName == \"들판\" && !PlayableProbe.IsStageMapNextRegionVisible",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && !PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.StageMapDepartText == \"다시 하기\" && PlayableProbe.StageMapShownRegionName == \"들판\" && !PlayableProbe.IsStageMapNextRegionVisible",
       "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
       "timeout": 10,
@@ -345,9 +345,9 @@
     },
     {
       "id": "G6-next",
-      "name": "열린 준비 중 칸",
+      "name": "열린 1-2 칸",
       "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\");",
-      "expect": "PlayableProbe.SelectedMapStage == \"stage_1_2\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapInfoStateText == \"준비 중\"",
+      "expect": "PlayableProbe.SelectedMapStage == \"stage_1_2\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapInfoStateText == \"열림\" && PlayableProbe.StageMapDepartText == \"출전\"",
       "capture": "all"
     },
     {

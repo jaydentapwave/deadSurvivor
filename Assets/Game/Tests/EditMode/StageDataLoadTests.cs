@@ -5,6 +5,25 @@ using UnityEngine;
 public class StageDataLoadTests
 {
     [Test]
+    public void MeadowStagesLoad()
+    {
+        var c = new TestRunContext();
+        var ids = new RegionRepository(c.ResourceService).Get(c.Stage.region).stages;
+        Assert.AreEqual(10, ids.Length);
+        foreach (var id in ids)
+        {
+            var stage = new StageRepository(c.ResourceService).Get(id);
+            Assert.AreEqual(id, stage.id);
+            foreach (var entry in stage.zones.SelectMany(z => z.waves).SelectMany(w => w.enemies))
+                Assert.AreEqual(entry.monster, c.MonsterRepository.Get(entry.monster).Id);
+            var last = stage.zones.Single(z => z.kind == "boss").waves.Last();
+            Assert.AreEqual(1, last.enemies.Where(e => c.MonsterRepository.Get(e.monster).Boss != null).Sum(e => e.count));
+            Assert.IsNotNull(c.ResourceService.LoadJson<FieldLayoutData>(stage.layoutFile));
+            Assert.IsNotNull(c.ResourceService.LoadJson<FieldHeightData>(stage.heightFile));
+        }
+    }
+
+    [Test]
     public void StartingStageAndRegionAgree()
     {
         var c = new TestRunContext();

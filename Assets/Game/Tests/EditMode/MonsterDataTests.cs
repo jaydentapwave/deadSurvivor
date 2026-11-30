@@ -10,7 +10,7 @@ public class MonsterDataTests
         var context = new TestRunContext();
         var all = context.MonsterRepository.MonsterDataList;
         var monsters = all.Where(m => m.Boss == null).ToArray();
-        CollectionAssert.AreEqual(new[] { "boar_chief" }, all.Where(m => m.Boss != null).Select(m => m.Id));
+        CollectionAssert.AreEquivalent(new[] { "boar_chief", "slime_chief", "mushroom_chief", "rock_chief", "meadow_lord" }, all.Where(m => m.Boss != null).Select(m => m.Id));
 
         CollectionAssert.AreEquivalent(new[] { "slime", "mushroom", "boar", "rock", "puffer" }, monsters.Select(m => m.Id).ToArray());
         CollectionAssert.AreEquivalent(
@@ -25,6 +25,23 @@ public class MonsterDataTests
         Assert.AreEqual(7f, context.MonsterRepository.Get("puffer").Bomb.SteerRate);
         // 중장갑이 가장 크다(AC18 구별)
         Assert.AreEqual(monsters.Max(m => m.Radius), context.MonsterRepository.Get("rock").Radius);
+    }
+
+    [Test]
+    public void RegionBossOnlyInRegionBossStage()
+    {
+        var c = new TestRunContext();
+        var repository = c.MonsterRepository;
+        var sprites = repository.MonsterDataList.Where(m => m.Boss == null).Select(m => m.Sprite).ToArray();
+        foreach (var boss in repository.MonsterDataList.Where(m => m.Boss != null))
+            CollectionAssert.Contains(sprites, boss.Sprite);
+        foreach (var stage in new RegionRepository(c.ResourceService).Get(c.Stage.region).stages
+                     .Select(new StageRepository(c.ResourceService).Get))
+        foreach (var entry in stage.zones.SelectMany(z => z.waves).SelectMany(w => w.enemies))
+        {
+            if (repository.Get(entry.monster).Boss != null)
+                Assert.AreEqual(stage.bossKind == "regionBoss", entry.monster == "meadow_lord", stage.id);
+        }
     }
 
     [Test]

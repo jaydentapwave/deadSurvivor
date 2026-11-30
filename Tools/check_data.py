@@ -430,6 +430,10 @@ def check_stages(root, member_count, monsters, problems, notes, shops):
         if not trial and trial_of != "":
             problems.append(f"{label}: trialOf 일반 스테이지는 빈 문자열 필요")
         listed = regions.get(region, {}).get("stages") if is_text(region) else None
+        if not trial and is_text(region) and region in regions:
+            expected = "regionBoss" if key == regions[region].get("bossStage") else "boss"
+            if stage.get("bossKind") != expected:
+                problems.append(f"{label}: bossKind는 {expected}여야 한다")
         if not isinstance(trial, bool) or not isinstance(listed, list) or (key in listed) == trial:
             problems.append(f"{label}: region 참조 오류")
         if (stage.get("id") != key or not is_text(stage.get("label")) or not is_int(stage.get("order"))
@@ -1132,6 +1136,8 @@ def self_test(root, art_root):
         ("적 13마리", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(count=13)), "적 수 13"),
         ("아홉 칸", change_region(lambda r: r["stages"].pop()), "stages"),
         ("지역 사이 중복", change_file("Region/forest.json", lambda r: r["stages"].__setitem__(0, "stage_1_1")), "stages"),
+        ("지역 보스 종류", change_file("Stage/stage_1_10.json", lambda s: s.update(bossKind="boss")), "bossKind는 regionBoss"),
+        ("맵 보스 종류", change_file("Stage/stage_1_5.json", lambda s: s.update(bossKind="regionBoss")), "bossKind는 boss"),
         ("보스 위치", change_region(lambda r: r.update(bossStage=r["stages"][0])), "bossStage"),
         ("첫 칸 파일 없음", change_region(lambda r: r["stages"].__setitem__(0, "missing")), "첫 칸 파일"),
         ("칸 순서 불일치", change_stage(lambda s: s.update(order=2)), "region/order"),

@@ -1,0 +1,38 @@
+{
+  "id": "rock_chief",
+  "name": "큰 가시 바위",
+  "behavior": "armored",
+  "hp": 2000,
+  "damage": 16,
+  "speed": 34,
+  "radius": 34,
+  "contactGap": 5,
+  "color": "#7395b6",
+  "sprite": "rock",
+  "moveStyle": "squash",
+  "contact": {
+    "interval": 1.8
+  },
+  "viewScale": 1.6,
+  "tint": "#c9b08a",
+  "boss": {
+    "kind": "chief",
+    "patterns": [
+      {
+        "type": "roar",
+        "interval": 12,
+        "windup": 1
+      },
+      {
+        "type": "summon",
+        "interval": 18,
+        "windup": 1.0,
+        "monster": "slime",
+        "count": 3,
+        "hpScale": 9,
+        "damageScale": 1,
+        "maxAlive": 6
+      }
+    ]
+  }
+}

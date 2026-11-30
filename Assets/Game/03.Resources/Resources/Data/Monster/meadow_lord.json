@@ -1,0 +1,46 @@
+{
+  "id": "meadow_lord",
+  "name": "들판의 군주",
+  "behavior": "charge",
+  "hp": 2000,
+  "damage": 18,
+  "speed": 85,
+  "radius": 34,
+  "contactGap": 5,
+  "color": "#eea04c",
+  "sprite": "boar",
+  "moveStyle": "hop",
+  "charge": {
+    "triggerRange": 280,
+    "rallyRadius": 300,
+    "rallyMax": 15,
+    "windupSeconds": 0.8,
+    "dashSeconds": 0.7,
+    "dashSpeed": 460,
+    "dashHitRadius": 28,
+    "recoverSeconds": 0.8,
+    "cooldown": 3
+  },
+  "viewScale": 2.2,
+  "tint": "#ff8a7a",
+  "boss": {
+    "kind": "chief",
+    "patterns": [
+      {
+        "type": "roar",
+        "interval": 10,
+        "windup": 0.8
+      },
+      {
+        "type": "summon",
+        "interval": 14,
+        "windup": 1.0,
+        "monster": "slime",
+        "count": 3,
+        "hpScale": 14,
+        "damageScale": 1,
+        "maxAlive": 8
+      }
+    ]
+  }
+}

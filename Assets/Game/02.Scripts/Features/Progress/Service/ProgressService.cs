@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public sealed class ProgressService
+public sealed partial class ProgressService
 {
     private readonly ProgressModel _model;
     private readonly SaveService _save;

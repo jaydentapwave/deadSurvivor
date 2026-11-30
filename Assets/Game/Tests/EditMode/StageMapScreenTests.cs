@@ -150,7 +150,17 @@ namespace F16
             Assert.AreEqual("U3_button_highlight", view.Depart.image.overrideSprite.name);
             view.Slots[1].Button.onClick.Invoke();
             Assert.IsFalse(view.Slots[1].LockVisible);
-            Assert.IsTrue(view.Slots[1].ReadyLabelVisible);
+            Assert.IsFalse(view.Slots[1].ReadyLabelVisible);
+            Assert.AreEqual("열림", view.StateText);
+            Assert.IsTrue(view.transform.Find("Info/Level").gameObject.activeSelf);
+            Assert.AreEqual("추천 레벨 2", view.transform.Find("Info/Level").GetComponent<Text>().text);
+            Assert.IsTrue(view.Depart.interactable);
+            c.RunService.ReturnToLobby();
+            next.clearedStageIdList = new RegionRepository(c.ResourceService).Get(c.Stage.region).stages.ToList();
+            c.Progress.Adopt(next);
+            c.RunService.OpenStageMap();
+            view.Slots[0].Button.onClick.Invoke();
+            Assert.IsTrue(view.Slots[0].ReadyLabelVisible);
             Assert.AreEqual("준비 중", view.StateText);
             Assert.IsFalse(view.transform.Find("Info/Level").gameObject.activeSelf);
             Assert.IsFalse(view.transform.Find("Info/Enemies").gameObject.activeSelf);

@@ -1,0 +1,46 @@
+{
+  "id": "mushroom_chief",
+  "name": "큰 버섯",
+  "behavior": "projectile",
+  "hp": 1100,
+  "damage": 10,
+  "speed": 55,
+  "radius": 30,
+  "contactGap": 5,
+  "color": "#a4779f",
+  "sprite": "mushroom",
+  "moveStyle": "hop",
+  "projectile": {
+    "range": 252,
+    "approachRatio": 0.92,
+    "retreatRatio": 0.65,
+    "interval": 2,
+    "shotSpeed": 180,
+    "shotTravelScale": 1.5,
+    "shotHitRadius": 15,
+    "shotColor": "#f2d3ff",
+    "shotSprite": "spore"
+  },
+  "viewScale": 1.7,
+  "tint": "#ffc8f0",
+  "boss": {
+    "kind": "chief",
+    "patterns": [
+      {
+        "type": "roar",
+        "interval": 16,
+        "windup": 1
+      },
+      {
+        "type": "summon",
+        "interval": 20,
+        "windup": 1.0,
+        "monster": "mushroom",
+        "count": 2,
+        "hpScale": 7,
+        "damageScale": 1,
+        "maxAlive": 4
+      }
+    ]
+  }
+}
