@@ -35,10 +35,15 @@ namespace F16
             foreach (string name in new[] {"LobbyView","BattleHudView","PrepView","ResultView","ShopView","StageMapView"})
                 Assert.AreEqual(1, safe.Cast<Transform>().Count(t => t.name == name), name);
             var map = safe.GetComponentsInChildren<UI_StageMapView>(true).Single();
-            Assert.AreEqual(30, map.Slots.Distinct().Count());
-            Assert.AreEqual(30, map.GetComponentsInChildren<UI_StageMapSlotView>(true).Length);
-            Assert.AreEqual(3, map.Regions.Distinct().Count());
-            Assert.AreEqual(3, map.transform.Cast<Transform>().Count(t => t.name.StartsWith("Region")));
+            Assert.AreEqual(10, map.Slots.Distinct().Count());
+            Assert.AreEqual(10, map.GetComponentsInChildren<UI_StageMapSlotView>(true).Length);
+            var row = map.transform.Cast<Transform>().Single(t => t.name.StartsWith("Region"));
+            Assert.AreEqual("RegionRow", row.name);
+            Assert.AreSame(map.RegionName, row.Find("Name").GetComponent<Text>());
+            Assert.AreSame(map.PreviousRegion, row.Find("PreviousRegion").GetComponent<Button>());
+            Assert.AreSame(map.NextRegion, row.Find("NextRegion").GetComponent<Button>());
+            Assert.AreEqual("◀", map.PreviousRegion.GetComponentInChildren<Text>(true).text);
+            Assert.AreEqual("▶", map.NextRegion.GetComponentInChildren<Text>(true).text);
             foreach (var component in map.Slots.Cast<MonoBehaviour>().Append(map))
             {
                 var so = new SerializedObject(component);
@@ -121,8 +126,10 @@ namespace F16
             Assert.AreEqual("적 " + string.Join("·", c.Stage.zones.SelectMany(z => z.waves).SelectMany(w => w.enemies)
                 .Select(e => c.MonsterRepository.Get(e.monster).Name).Distinct()), view.transform.Find("Info/Enemies").GetComponent<Text>().text);
             Assert.AreEqual("추천 레벨 1", view.transform.Find("Info/Level").GetComponent<Text>().text);
-            Assert.AreEqual("숲길 — 잠김", view.Regions[1].text);
-            Assert.AreEqual("2-3", view.Slots[12].transform.Find("Label").GetComponent<Text>().text);
+            Assert.AreEqual("들판", view.RegionName.text);
+            Assert.AreEqual(10, view.Slots.Count(slot => slot.isActiveAndEnabled));
+            Assert.IsFalse(view.PreviousRegion.isActiveAndEnabled);
+            Assert.IsFalse(view.NextRegion.isActiveAndEnabled);
             var boss = view.Slots[9].transform.Find("Boss").GetComponent<Text>();
             Assert.IsTrue(boss.isActiveAndEnabled);
             Assert.AreEqual("보스", boss.text);
@@ -146,6 +153,56 @@ namespace F16
             Assert.IsFalse(view.transform.Find("Info/Level").gameObject.activeSelf);
             Assert.IsFalse(view.transform.Find("Info/Enemies").gameObject.activeSelf);
             Assert.IsFalse(view.Depart.interactable);
+        }
+
+        [Test]
+        public void RegionArrowsFollowRevealedRegions()
+        {
+            var c = new TestRunContext();
+            var regions = new RegionRepository(c.ResourceService);
+            var saved = c.Progress.Snapshot();
+            saved.clearedStageIdList.AddRange(regions.RegionDataList[0].stages);
+            c.Progress.Adopt(saved);
+            var view = ZoneMapPresenterTests.SceneView<UI_StageMapView>();
+            view.gameObject.SetActive(true);
+            using var map = new StageMapModel();
+            var service = new StageMapService(map, regions, new StageRepository(c.ResourceService), c.Progress,
+                c.Stage, c.RunService, new RunSettingsModel(c.RunRules), new StageMapServiceTests.Reloader());
+            using var presenter = new StageMapPresenter(map, service, c.RunModel, c.RunService, c.MonsterRepository, view);
+            presenter.Initialize();
+            c.RunService.OpenStageMap();
+            Assert.AreEqual("숲길", view.RegionName.text);
+            Assert.IsTrue(view.PreviousRegion.isActiveAndEnabled);
+            Assert.IsFalse(view.NextRegion.isActiveAndEnabled);
+            view.PreviousRegion.onClick.Invoke();
+            Assert.AreEqual("들판", view.RegionName.text);
+            Assert.IsFalse(view.PreviousRegion.isActiveAndEnabled);
+            Assert.IsTrue(view.NextRegion.isActiveAndEnabled);
+            view.NextRegion.onClick.Invoke();
+            Assert.AreEqual("숲길", view.RegionName.text);
+            view.UpdateUI(service.ShownSlots.Take(2).ToArray(), "숲길", true, false, service.Selected, "", "");
+            Assert.AreEqual(2, view.Slots.Count(slot => slot.isActiveAndEnabled));
+            Assert.IsTrue(view.Slots.Skip(2).All(slot => slot.StageId == null));
+        }
+    }
+
+    public class PlayableProbeCheckTests
+    {
+        [Test]
+        public void SetClearedStagesRequiresTempSave()
+        {
+            const string key = "Playable.SaveDir";
+            string previous = SessionState.GetString(key, "");
+            try
+            {
+                SessionState.EraseString(key);
+                var error = Assert.Throws<InvalidOperationException>(() => PlayableProbe.SetClearedStagesForCheck("a"));
+                Assert.AreEqual("판정용 임시 저장 폴더가 필요합니다", error.Message);
+            }
+            finally
+            {
+                SessionState.SetString(key, previous);
+            }
         }
     }
 

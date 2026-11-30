@@ -61,6 +61,13 @@ public sealed class ProgressService
         return next;
     }
 
+    public SaveResult ReplaceClearedStages(IReadOnlyList<string> ids)
+    {
+        var next = _model.Snapshot();
+        next.clearedStageIdList = ids.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+        return Commit(next);
+    }
+
     public bool IsCleared(string id) => _model.ClearedStageIdList.Contains(id);
 
     public SaveData SettleRun(BagModel bags, IReadOnlyList<PartyMember> members, bool win, int kills, int runStones, int stageExp, out int soulGain, out int expGain, List<string> leveledHeroes,

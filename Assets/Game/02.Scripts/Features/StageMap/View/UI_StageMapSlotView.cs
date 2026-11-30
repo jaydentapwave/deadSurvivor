@@ -16,7 +16,15 @@ public sealed class UI_StageMapSlotView : MonoBehaviour
 
     public void UpdateUI(StageMapSlot slot, bool selected)
     {
-        StageId = slot.Id;
+        StageId = slot?.Id;
+        gameObject.SetActive(slot != null);
+        if (slot == null)
+        {
+            return;
+        }
+        var rect = (RectTransform)transform;
+        rect.anchorMin = new Vector2(rect.anchorMin.x, slot.IsBoss ? .02f : .07f);
+        rect.anchorMax = new Vector2(rect.anchorMax.x, slot.IsBoss ? .71f : .66f);
         label.text = slot.Label;
         lockIcon.enabled = slot.State == StageMapSlotState.Locked;
         checkMark.enabled = slot.State == StageMapSlotState.Cleared;

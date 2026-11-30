@@ -359,6 +359,43 @@ namespace F15
 
     public class ProgressSettleTests
     {
+        [Test]
+        public void ReplaceClearedStagesRoundTrip()
+        {
+            var files = new ShopTestFiles();
+            var c = new TestRunContext(files: files, saveDirectory: "test");
+            var old = c.Progress.Snapshot();
+            old.clearedStageIdList.Add("stage_1_1");
+            Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(old));
+            c.ProgressService.Load();
+            CollectionAssert.AreEqual(new[] { "stage_1_1" }, c.Progress.ClearedStageIdList);
+            using var map = new StageMapModel();
+            var service = new StageMapService(map, new RegionRepository(c.ResourceService), new StageRepository(c.ResourceService),
+                c.Progress, c.Stage, c.RunService, new RunSettingsModel(c.RunRules), new F16.StageMapServiceTests.Reloader());
+            service.Refresh();
+            Assert.AreEqual(1, map.RevealedRegionCount);
+            Assert.AreEqual("들판", service.ShownSlots[0].Region.name);
+            var expected = new[] { "stage_1_1", "stage_1_10" };
+            Assert.AreEqual(SaveResult.Saved, c.ProgressService.ReplaceClearedStages(new[] { expected[0], "", expected[0], expected[1] }));
+            CollectionAssert.AreEqual(expected, c.Progress.ClearedStageIdList);
+            c.ProgressService.Load();
+            CollectionAssert.AreEqual(expected, c.Progress.ClearedStageIdList);
+        }
+
+        [Test]
+        public void ReplaceClearedStagesSaveFailureKeepsModel()
+        {
+            var files = new ShopTestFiles();
+            var c = ShopTestSetup.Open(files);
+            var before = c.Progress.ClearedStageIdList.ToArray();
+            string stored = files.Read("test/progress.json");
+            files.FailReplace = true;
+            ShopTestSetup.ExpectWriteFailure();
+            Assert.AreEqual(SaveResult.SaveFailed, c.ProgressService.ReplaceClearedStages(new[] { "stage_1_10" }));
+            CollectionAssert.AreEqual(before, c.Progress.ClearedStageIdList);
+            Assert.AreEqual(stored, files.Read("test/progress.json"));
+        }
+
         private static TestRunContext BossTrial(ShopTestFiles files)
         {
             var trial = new StageRepository(new ResourceService()).Get("stage_1_1_trial");

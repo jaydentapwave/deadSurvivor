@@ -1,19 +1,37 @@
 #if UNITY_EDITOR
+using System;
 using System.Linq;
 using UnityEngine.UI;
 
 public static partial class PlayableProbe
 {
     private static UI_StageMapView StageMapView => Resolve<UI_StageMapView>();
-    private static UI_StageMapSlotView SlotView(string id) => StageMapView.Slots.Single(s => s.StageId == id);
+    private static UI_StageMapSlotView SlotView(string id) => StageMapView.Slots.Single(s => s.isActiveAndEnabled && s.StageId == id);
     private static StageMapSlot Slot(string id) => Resolve<StageMapModel>().Slots.Single(s => s.Id == id);
     public static string LoadedMapStage => Resolve<StageData>().MapStageId;
     public static string LobbyMainButtonText => Resolve<UI_LobbyView>().ToMapButton.GetComponentInChildren<Text>(true).text;
     public static bool LobbyExperienceVisible => Resolve<UI_LobbyView>()
         .GetComponentsInChildren<UI_CharacterCardView>().All(card => card.HasExperienceGlyphs);
     public static void PressLobbyToMap() => Click(Resolve<UI_LobbyView>().ToMapButton);
-    public static int StageMapRegionCount => StageMapView.Regions.Count;
-    public static int StageMapSlotCount => StageMapView.Slots.Count;
+    public static string StageMapShownRegionName => StageMapView.RegionName.text;
+    public static int StageMapVisibleSlotCount => StageMapView.Slots.Count(s => s.isActiveAndEnabled);
+    public static bool IsStageMapSlotVisible(string id) => StageMapView.Slots.Any(s => s.isActiveAndEnabled && s.StageId == id);
+    public static bool IsStageMapPreviousRegionVisible => StageMapView.PreviousRegion.isActiveAndEnabled && StageMapView.PreviousRegion.IsInteractable();
+    public static bool IsStageMapNextRegionVisible => StageMapView.NextRegion.isActiveAndEnabled && StageMapView.NextRegion.IsInteractable();
+    public static void PressStageMapPreviousRegion() => Click(StageMapView.PreviousRegion);
+    public static void PressStageMapNextRegion() => Click(StageMapView.NextRegion);
+
+    public static void SetClearedStagesForCheck(params string[] ids)
+    {
+        if (!IsTempSave)
+        {
+            throw new InvalidOperationException("판정용 임시 저장 폴더가 필요합니다");
+        }
+        if (Resolve<ProgressService>().ReplaceClearedStages(ids) != SaveResult.Saved)
+        {
+            throw new InvalidOperationException("판정용 진행 저장 실패");
+        }
+    }
     public static string StageMapState(string id) => Slot(id).State.ToString();
     public static bool IsStageReady(string id) => Slot(id).IsReady;
     public static bool IsMapSlotChecked(string id) => SlotView(id).Checked;

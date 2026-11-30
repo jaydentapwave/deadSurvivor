@@ -15,6 +15,18 @@ public static class StageMapMath
         return states;
     }
 
+    public static int RevealedRegionCount(IReadOnlyList<int> firstSlotIndices, IReadOnlyList<StageMapSlotState> states)
+    {
+        for (int i = 1; i < firstSlotIndices.Count; i++)
+        {
+            if (states[firstSlotIndices[i]] == StageMapSlotState.Locked)
+            {
+                return i;
+            }
+        }
+        return firstSlotIndices.Count;
+    }
+
     public static string DefaultSelection(IEnumerable<StageMapSlot> slots) =>
-        slots.LastOrDefault(slot => slot.CanDepart)?.Id;
+        slots.LastOrDefault(slot => slot.CanDepart)?.Id ?? slots.LastOrDefault(slot => slot.State != StageMapSlotState.Locked)?.Id;
 }

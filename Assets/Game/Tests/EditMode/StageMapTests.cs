@@ -22,6 +22,25 @@ namespace F16
             Assert.AreEqual(expected, string.Join(",", StageMapMath.ResolveStates(new[] { "a", "b", "c", "d" }, cleared)));
         }
 
+        [TestCase(0, 0, 1)]
+        [TestCase(0, 9, 1)]
+        [TestCase(0, 10, 2)]
+        [TestCase(0, 20, 3)]
+        [TestCase(10, 1, 2)]
+        [TestCase(10, 11, 3)]
+        [TestCase(20, 1, 1)]
+        public void RevealedRegionCount(int first, int length, int expected)
+        {
+            var ids = Enumerable.Range(0, 30).Select(i => i.ToString()).ToArray();
+            var cleared = ids.Skip(first).Take(length).ToHashSet();
+            if (first == 10 && length == 1)
+            {
+                cleared.Add(ids[0]);
+            }
+            var states = StageMapMath.ResolveStates(ids, cleared);
+            Assert.AreEqual(expected, StageMapMath.RevealedRegionCount(new[] { 0, 10, 20 }, states));
+        }
+
         [Test]
         public void ClearingMeadowOpensForestEntrance()
         {
@@ -39,16 +58,16 @@ namespace F16
             public Regions() : base(null) {}
             public override IReadOnlyList<RegionData> RegionDataList { get; } = new[]
             {
-                new RegionData { name = "첫 지역", order = 1, stages = new[] {"a","b","c","d"}, bossStage = "d" },
-                new RegionData { name = "다음 지역", order = 2, stages = new[] {"e","f","g","h"}, bossStage = "h" }
+                new RegionData { id = "first", name = "첫 지역", order = 1, stages = new[] {"a","b","c","d"}, bossStage = "d" },
+                new RegionData { id = "second", name = "다음 지역", order = 2, stages = new[] {"e","f","g","h"}, bossStage = "h" }
             };
         }
 
         private class Stages : StageRepository
         {
-            public bool SecondReady;
+            public bool SecondReady, ForestReady;
             public Stages() : base(null) {}
-            public override bool Has(string id) => id == "a" || id == "b" && SecondReady;
+            public override bool Has(string id) => id == "a" || id == "b" && SecondReady || id == "e" && ForestReady;
             public override StageData Get(string id) => new() { id = id, label = id };
         }
 
@@ -100,7 +119,12 @@ namespace F16
             Assert.AreEqual("a", _service.Selected.Id);
             foreach (var id in new[] { "b", "h" })
             {
+                if (id == "h")
+                {
+                    LogAssert.Expect(LogType.Warning, "[StageMapService] 보이는 지역에 없는 칸: h");
+                }
                 _service.Select(id);
+                Assert.AreEqual("b", _service.Selected.Id);
                 Assert.IsFalse(_service.CanDepart);
                 LogAssert.Expect(LogType.Warning, "[StageMapService] 출전할 수 없는 칸입니다");
                 _service.Depart();
@@ -110,6 +134,48 @@ namespace F16
             _stages.SecondReady = true;
             _service.Refresh();
             Assert.AreEqual("b", _service.Selected.Id);
+        }
+
+        [TestCase("", false, "first", "a", true)]
+        [TestCase("abcd", false, "second", "e", false)]
+        [TestCase("abcd", true, "second", "e", true)]
+        [TestCase("ab", false, "first", "b", true)]
+        public void ShownRegionAndDefaultSelection(string cleared, bool forestReady, string region, string selected, bool canDepart)
+        {
+            _stages.SecondReady = true;
+            _stages.ForestReady = forestReady;
+            var saved = _context.Progress.Snapshot();
+            saved.clearedStageIdList = cleared.Select(c => c.ToString()).ToList();
+            _context.Progress.Adopt(saved);
+            _service.Refresh();
+            Assert.AreEqual(region, _map.ShownRegionId.CurrentValue);
+            Assert.AreEqual(selected, _service.Selected.Id);
+            Assert.AreEqual(canDepart, _service.CanDepart);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void RegionPaging()
+        {
+            var saved = _context.Progress.Snapshot();
+            saved.clearedStageIdList.AddRange(new[] { "a", "b", "c", "d" });
+            _context.Progress.Adopt(saved);
+            _service.Refresh();
+            Assert.AreEqual(2, _map.RevealedRegionCount);
+            Assert.AreEqual((true, false), (_service.CanShowPreviousRegion, _service.CanShowNextRegion));
+            LogAssert.Expect(LogType.Warning, "[StageMapService] 이동할 수 없는 지역입니다");
+            _service.ShowNextRegion();
+            Assert.AreEqual("e", _service.Selected.Id);
+            _service.ShowPreviousRegion();
+            Assert.AreEqual("first", _map.ShownRegionId.CurrentValue);
+            Assert.AreEqual((false, true), (_service.CanShowPreviousRegion, _service.CanShowNextRegion));
+            LogAssert.Expect(LogType.Warning, "[StageMapService] 이동할 수 없는 지역입니다");
+            _service.ShowPreviousRegion();
+            LogAssert.Expect(LogType.Warning, "[StageMapService] 보이는 지역에 없는 칸: e");
+            _service.Select("e");
+            Assert.AreEqual("a", _service.Selected.Id);
+            _service.Refresh();
+            Assert.AreEqual("second", _map.ShownRegionId.CurrentValue);
         }
 
         [TestCase(false)]

@@ -26,13 +26,21 @@ public sealed class StageMapService
     }
 
     public StageMapSlot Selected => _map.Slots.FirstOrDefault(s => s.Id == _map.Selected.CurrentValue);
+    private IReadOnlyList<RegionData> _regionList;
+    private int _shownIndex;
+    public IReadOnlyList<StageMapSlot> ShownSlots { get; private set; } = System.Array.Empty<StageMapSlot>();
+    public bool CanShowPreviousRegion => _shownIndex > 0;
+    public bool CanShowNextRegion => _shownIndex + 1 < _map.RevealedRegionCount;
     public bool CanDepart => Selected?.CanDepart == true;
 
     public void Refresh()
     {
         var slots = new List<StageMapSlot>();
-        foreach (var region in _regions.RegionDataList)
+        var firstSlotIndices = new List<int>();
+        _regionList = _regions.RegionDataList;
+        foreach (var region in _regionList)
         {
+            firstSlotIndices.Add(slots.Count);
             for (int i = 0; i < region.stages.Length; i++)
             {
                 string id = region.stages[i];
@@ -51,15 +59,43 @@ public sealed class StageMapService
         for (int i = 0; i < slots.Count; i++)
             slots[i].State = states[i];
         _map.Slots = slots;
-        _map.Select(StageMapMath.DefaultSelection(slots));
+        _map.RevealedRegionCount = StageMapMath.RevealedRegionCount(firstSlotIndices, states);
+        ShowRegion(_map.RevealedRegionCount - 1);
+    }
+
+    public void ShowPreviousRegion() => Page(-1);
+    public void ShowNextRegion() => Page(1);
+
+    private void Page(int offset)
+    {
+        int index = _shownIndex + offset;
+        if (index < 0 || index >= _map.RevealedRegionCount)
+        {
+            GameLogger.LogWarning("[StageMapService] 이동할 수 없는 지역입니다");
+            return;
+        }
+        ShowRegion(index);
+    }
+
+    private void ShowRegion(int index)
+    {
+        _shownIndex = index;
+        var region = index < 0 ? null : _regionList[index];
+        ShownSlots = _map.Slots.Where(slot => slot.Region == region).ToArray();
+        _map.Show(region?.id);
+        _map.Select(StageMapMath.DefaultSelection(ShownSlots));
         if (_map.Selected.CurrentValue == null)
             GameLogger.LogWarning("[StageMapService] 출전 가능한 스테이지가 없습니다");
     }
 
     public void Select(string id)
     {
-        if (_map.Slots.Any(slot => slot.Id == id))
-            _map.Select(id);
+        if (!ShownSlots.Any(slot => slot.Id == id))
+        {
+            GameLogger.LogWarning($"[StageMapService] 보이는 지역에 없는 칸: {id}");
+            return;
+        }
+        _map.Select(id);
     }
 
     public void Depart()

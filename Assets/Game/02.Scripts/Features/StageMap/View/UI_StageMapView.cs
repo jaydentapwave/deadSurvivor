@@ -6,36 +6,40 @@ using UnityEngine.UI;
 public sealed class UI_StageMapView : MonoBehaviour
 {
     [SerializeField] private Text title, detail, state, enemies, recommended;
-    [SerializeField] private Text[] regions;
+    [SerializeField] private Text regionName;
+    [SerializeField] private Button previousRegion, nextRegion;
     [SerializeField] private UI_StageMapSlotView[] slots;
     [SerializeField] private Button depart, lobby, arena;
     [SerializeField] private Text departLabel;
     public IReadOnlyList<UI_StageMapSlotView> Slots => slots;
-    public IReadOnlyList<Text> Regions => regions;
+    public Text RegionName => regionName;
+    public Button PreviousRegion => previousRegion;
+    public Button NextRegion => nextRegion;
     public Button Depart => depart;
     public Button Lobby => lobby;
     public Button Arena => arena;
     public string StateText => state.text;
     public string DepartText => departLabel.text;
     public IEnumerable<RectTransform> Elements => slots.Select(s => (RectTransform)s.transform)
-        .Concat(regions.Select(t => t.rectTransform))
+        .Concat(new[] { regionName.rectTransform, (RectTransform)previousRegion.transform, (RectTransform)nextRegion.transform })
         .Concat(new[] { title.rectTransform, detail.rectTransform, state.rectTransform, enemies.rectTransform,
             recommended.rectTransform, (RectTransform)depart.transform, (RectTransform)lobby.transform,
             (RectTransform)arena.transform }).Where(t => t.gameObject.activeInHierarchy);
 
-    public void UpdateUI(IReadOnlyList<StageMapSlot> data, StageMapSlot selected, string stateText, string enemyNames)
+    public void UpdateUI(IReadOnlyList<StageMapSlot> shownSlots, string nameText, bool canShowPrevious,
+        bool canShowNext, StageMapSlot selected, string stateText, string enemyNames)
     {
-        int row = -1;
-        RegionData previous = null;
-        for (int i = 0; i < data.Count; i++)
+        regionName.text = nameText;
+        previousRegion.gameObject.SetActive(canShowPrevious);
+        nextRegion.gameObject.SetActive(canShowNext);
+        if (shownSlots.Count > slots.Length)
         {
-            var slot = data[i];
-            if (slot.Region != previous)
-            {
-                previous = slot.Region;
-                regions[++row].text = previous.name + (slot.State == StageMapSlotState.Locked ? " — 잠김" : "");
-            }
-            slots[i].UpdateUI(slot, slot == selected);
+            GameLogger.LogWarning("[UI_StageMapView] 지역의 칸 수가 장면의 칸 수보다 많습니다");
+        }
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var slot = i < shownSlots.Count ? shownSlots[i] : null;
+            slots[i].UpdateUI(slot, slot != null && slot == selected);
         }
         detail.text = selected == null ? "" : $"{selected.Label} · {selected.Region.name}";
         state.text = stateText;

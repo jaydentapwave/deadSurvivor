@@ -32,17 +32,6 @@ public static class MainSceneStageMapMigration
     {
         var camp = canvas.GetComponentInChildren<UI_LobbyView>(true);
         if (camp == null) return;
-        camp.ToMapButton.GetComponentInChildren<Text>(true).text = "지도로";
-        foreach (var card in camp.GetComponentsInChildren<UI_CharacterCardView>(true))
-        {
-            var exp = StageLabel("ExpText", card.transform, "경험치", 10);
-            var layout = exp.GetComponent<LayoutElement>() ?? exp.gameObject.AddComponent<LayoutElement>();
-            layout.minHeight = 18;
-            layout.preferredHeight = 18;
-            exp.verticalOverflow = VerticalWrapMode.Overflow;
-            Ref(card, "expText", exp);
-        }
-
         var root = Rect("StageMapView", camp.transform.parent);
         Stretch(root, Vector2.zero, Vector2.one);
         var background = root.GetComponent<Image>() ?? root.gameObject.AddComponent<Image>();
@@ -51,39 +40,48 @@ public static class MainSceneStageMapMigration
         var view = root.GetComponent<UI_StageMapView>() ?? root.gameObject.AddComponent<UI_StageMapView>();
         Ref(view, "title", Label(root, "Title", "지도", 18, .03f, .86f, .22f, .98f));
         var regionData = new RegionRepository(new ResourceService()).RegionDataList;
-        var labels = new List<Text>();
-        var slots = new List<UI_StageMapSlotView>();
-        for (int i = 0; i < regionData.Count; i++)
+        foreach (var legacy in root.Cast<Transform>().Where(t => t.name.StartsWith("Region") &&
+                     int.TryParse(t.name.Substring("Region".Length), out _)).ToArray())
         {
-            var region = regionData[i];
-            var row = Rect("Region" + region.order, root);
-            float height = .69f / regionData.Count;
-            Stretch(row, new Vector2(.025f, .84f - (i + 1) * height), new Vector2(.69f, .84f - i * height));
-            labels.Add(Label(row, "Name", region.name, 11, 0, .69f, .8f, 1));
-            var link = Picture("Link", row, "U5_divider_line", Vector2.zero, Vector2.zero, Vector2.one);
-            Stretch(link.rectTransform, new Vector2(.025f, .335f), new Vector2(.975f, .365f));
-            for (int index = 0; index < region.stages.Length; index++)
-            {
-                bool boss = region.stages[index] == region.bossStage;
-                float left = (float)index / region.stages.Length;
-                float right = (float)(index + 1) / region.stages.Length;
-                var button = StageButton("Slot" + (index + 1), row, "", false);
-                var rect = (RectTransform)button.transform;
-                Stretch(rect, new Vector2(left + .002f, boss ? .02f : .07f), new Vector2(right - .002f, boss ? .71f : .66f));
-                var cell = button.GetComponent<UI_StageMapSlotView>() ?? button.gameObject.AddComponent<UI_StageMapSlotView>();
-                Ref(cell, "button", button);
-                Ref(cell, "label", Label(rect, "Label", "", 11, 0, .26f, 1, .72f));
-                Ref(cell, "checkMark", Label(rect, "Check", "✓", 9, .04f, .66f, .42f, 1));
-                Ref(cell, "bossLabel", Label(rect, "Boss", "보스", 8, .43f, .65f, 1, 1));
-                Ref(cell, "readyLabel", Label(rect, "Ready", "준비 중", 8, 0, 0, 1, .35f));
-                var icon = Picture("Lock", rect, "U12_icon_lock", new Vector2(.18f, .8f), Vector2.zero, new Vector2(8, 8));
-                icon.raycastTarget = false;
-                Ref(cell, "lockIcon", icon);
-                Ref(cell, "selectedArt", Sprite("U3_button_highlight"));
-                slots.Add(cell);
-            }
+            UnityEngine.Object.DestroyImmediate(legacy.gameObject);
         }
-        Refs(view, "regions", labels.ToArray());
+        var row = Rect("RegionRow", root);
+        Stretch(row, new Vector2(.025f, .38f), new Vector2(.69f, .61f));
+        Ref(view, "regionName", Label(row, "Name", "", 14, .13f, .8f, .49f, 1.41f));
+        var previous = StageButton("PreviousRegion", row, "◀", false);
+        var next = StageButton("NextRegion", row, "▶", false);
+        Stretch((RectTransform)previous.transform, new Vector2(0, .8f), new Vector2(.11f, 1.41f));
+        Stretch((RectTransform)next.transform, new Vector2(.51f, .8f), new Vector2(.62f, 1.41f));
+        Ref(view, "previousRegion", previous);
+        Ref(view, "nextRegion", next);
+        var link = Picture("Link", row, "U5_divider_line", Vector2.zero, Vector2.zero, Vector2.one);
+        Stretch(link.rectTransform, new Vector2(.025f, .335f), new Vector2(.975f, .365f));
+        int capacity = regionData.Max(region => region.stages.Length);
+        var slots = new List<UI_StageMapSlotView>();
+        foreach (var extra in row.GetComponentsInChildren<UI_StageMapSlotView>(true)
+                     .Where(s => int.Parse(s.name.Substring("Slot".Length)) > capacity))
+        {
+            UnityEngine.Object.DestroyImmediate(extra.gameObject);
+        }
+        for (int index = 0; index < capacity; index++)
+        {
+            float left = (float)index / capacity;
+            float right = (float)(index + 1) / capacity;
+            var button = StageButton("Slot" + (index + 1), row, "", false);
+            var rect = (RectTransform)button.transform;
+            Stretch(rect, new Vector2(left + .002f, .07f), new Vector2(right - .002f, .66f));
+            var cell = button.GetComponent<UI_StageMapSlotView>() ?? button.gameObject.AddComponent<UI_StageMapSlotView>();
+            Ref(cell, "button", button);
+            Ref(cell, "label", Label(rect, "Label", "", 11, 0, .26f, 1, .72f));
+            Ref(cell, "checkMark", Label(rect, "Check", "✓", 9, .04f, .66f, .42f, 1));
+            Ref(cell, "bossLabel", Label(rect, "Boss", "보스", 8, .43f, .65f, 1, 1));
+            Ref(cell, "readyLabel", Label(rect, "Ready", "준비 중", 8, 0, 0, 1, .35f));
+            var icon = Picture("Lock", rect, "U12_icon_lock", new Vector2(.18f, .8f), Vector2.zero, new Vector2(8, 8));
+            icon.raycastTarget = false;
+            Ref(cell, "lockIcon", icon);
+            Ref(cell, "selectedArt", Sprite("U3_button_highlight"));
+            slots.Add(cell);
+        }
         Refs(view, "slots", slots.ToArray());
         var info = Rect("Info", root);
         Stretch(info, new Vector2(.715f, .18f), new Vector2(.977f, .84f));

@@ -37,7 +37,7 @@
       "name": "지도 첫 방문",
       "do": "PlayableProbe.PressLobbyToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
-      "expect": "PlayableProbe.StageMapRegionCount == 3 && PlayableProbe.StageMapSlotCount == 30 && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.StageMapVisibleSlotCount == 10 && !PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable",
       "capture": "all",
       "per_size": {
         "do": "PlayableProbe.RefreshLayout();",
@@ -333,7 +333,7 @@
     {
       "id": "G6",
       "name": "진행 — 상점에서 지도로 간다. 1-2가 열려 있고 1-1은 깬 표시",
-      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && !PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.StageMapDepartText == \"다시 하기\"",
+      "expect": "PlayableProbe.SceneLoadCount == PlayableProbe.ArmedSceneLoadCount && PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotReadyLabelVisible(\"stage_1_2\") && !PlayableProbe.IsStageReady(\"stage_1_2\") && PlayableProbe.StageMapState(\"stage_1_3\") == \"Locked\" && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsStageClearedInProgress(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.StageMapDepartText == \"다시 하기\" && PlayableProbe.StageMapShownRegionName == \"들판\" && !PlayableProbe.IsStageMapNextRegionVisible",
       "do": "PlayableProbe.ArmSceneLoadCount(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
       "timeout": 10,
@@ -370,7 +370,7 @@
       "name": "저장된 지도 확인",
       "do": "PlayableProbe.PressLobbyToMap();",
       "wait": "PlayableProbe.Screen == \"StageMap\"",
-      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\""
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Cleared\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && PlayableProbe.StageMapShownRegionName == \"들판\""
     },
     {
       "id": "G7",
