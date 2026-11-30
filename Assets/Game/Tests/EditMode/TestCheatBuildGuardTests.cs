@@ -57,7 +57,14 @@ public class TestCheatBuildGuardTests
         {
             var compiled = PlayerBuildInterface.CompilePlayerScripts(settings, output);
             Assert.IsNotEmpty(compiled.assemblies);
-            Assert.IsTrue(compiled.assemblies.Any(path => Path.GetFileName(path) == "Game.dll"));
+            var gameAssemblies = UnityEditor.Compilation.CompilationPipeline
+                .GetAssemblies(UnityEditor.Compilation.AssembliesType.Player)
+                .Where(assembly => assembly.sourceFiles.Any(source =>
+                    Path.GetRelativePath(Directory.GetCurrentDirectory(), source).Replace('\\', '/')
+                        .StartsWith("Assets/Game/", StringComparison.Ordinal)))
+                .Select(assembly => assembly.name + ".dll").ToArray();
+            Assert.IsNotEmpty(gameAssemblies);
+            CollectionAssert.IsSubsetOf(gameAssemblies, compiled.assemblies.Select(Path.GetFileName));
             var matches = new List<string>();
             ResolveEventHandler dependencies = (_, args) =>
             {
@@ -70,9 +77,9 @@ public class TestCheatBuildGuardTests
             AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve += dependencies;
             try
             {
-                foreach (var assembly in compiled.assemblies)
+                foreach (var assembly in gameAssemblies)
                 {
-                    var file = Path.Combine(output, Path.GetFileName(assembly));
+                    var file = Path.Combine(output, assembly);
                     var bytes = File.ReadAllBytes(file);
                     // 이름은 UTF-8 메타데이터에 있다. 후보 DLL만 열어 실제 형식·메서드 정의를 읽는다.
                     if (!Encoding.ASCII.GetString(bytes).Contains("Cheat")) continue;
