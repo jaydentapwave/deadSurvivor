@@ -128,14 +128,30 @@ def compile_error(rc, output):
     return None
 
 
+def wait_edit_mode(project):
+    editor = Editor(str(project))
+    deadline = time.monotonic() + 30
+    while True:
+        playing, response = editor.value("UnityEngine.Application.isPlaying")
+        if playing is False:
+            return None
+        if playing is True:
+            return "에디터가 Play 중"
+        # 완료 파일은 새 도메인의 Pipeline 서버가 연결되기 직전에 기록될 수 있다.
+        if time.monotonic() >= deadline or not any(code in response for code in
+                ("EDITOR_NOT_RUNNING", "CONNECTION", "AMBIGUOUS_EDITOR", "ECONNREFUSED")):
+            return "EditMode 확인 실패: " + response.strip()[:500]
+        time.sleep(.5)
+
+
 def refresh_build(project):
-    # Pipeline의 recompile은 AssetDatabase.Refresh 후 도메인 재로드와 완료 상태까지 기다린다.
-    playing, response = Editor(str(project)).value("UnityEngine.Application.isPlaying")
-    if playing is not False:
-        return "에디터가 Play 중" if playing is True else "EditMode 확인 실패: " + response.strip()[:300]
+    # Pipeline의 recompile은 AssetDatabase.Refresh 후 컴파일 결과를 반환한다.
+    error = wait_edit_mode(project)
+    if error:
+        return error
     r = subprocess.run([UNITY, "--json", "recompile", "--project-path", str(project), "--timeout", "120"],
                        capture_output=True, text=True, timeout=150)
-    return compile_error(r.returncode, r.stdout + r.stderr)
+    return compile_error(r.returncode, r.stdout + r.stderr) or wait_edit_mode(project)
 
 
 def empty_filter_reason(project, pattern):
