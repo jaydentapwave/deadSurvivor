@@ -538,8 +538,15 @@ public class CombatService
             return;
         }
 
-        var direction = action.Direction;
         var nearest = action.Target;
+        // 방향은 시위를 당기기 시작할 때 정했다. 맞는 프레임까지 적이 움직였으면 지금 자리로 다시 겨눈다
+        var direction = nearest != null && nearest.CanBeTargeted
+            ? (nearest.Position - member.Position).normalized
+            : action.Direction;
+        if (direction == Vector2.zero)
+        {
+            direction = action.Direction;
+        }
         switch (action.Mode)
         {
             case ItemMode.Melee:
@@ -558,7 +565,7 @@ public class CombatService
                 var stats = slot?.Stats ?? default;
                 stats.ExtraShots += skill?.ExtraShots ?? 0;
                 stats.Pierce += skill?.Pierce ?? 0;
-                ShootProjectiles(member.Position, direction, stats, power, range, action.Effect, action.OwnerMember, action.IsTaunt);
+                ShootProjectiles(member.Position, direction, stats, power, range, action.Effect, action.OwnerMember, action.IsTaunt, nearest);
                 break;
             case ItemMode.Explosion:
                 var radius = _rules.ExplosionRadius * (1f + slot.Stats.Radius) * skill.RadiusScale;
@@ -655,17 +662,24 @@ public class CombatService
     }
 
     // 1 + 갈래 발을 (n − 갈래 × 0.5) × projectileSpread 각도로
-    private void ShootProjectiles(Vector2 origin, Vector2 direction, CombatStats stats, float power, float range, string itemId, int owner, bool taunt)
+    // 표적이 있으면 각 발이 그 표적을 쫓는다(갈래 각은 유지)
+    private void ShootProjectiles(Vector2 origin, Vector2 direction, CombatStats stats, float power, float range, string itemId, int owner, bool taunt,
+        Monster target)
     {
         for (var n = 0; n <= stats.ExtraShots; n++)
         {
             var angle = (n - stats.ExtraShots * 0.5f) * _rules.ProjectileSpread;
-            var cos = Mathf.Cos(angle);
-            var sin = Mathf.Sin(angle);
-            var shotDirection = new Vector2(direction.x * cos - direction.y * sin, direction.x * sin + direction.y * cos);
-            _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), origin, shotDirection,
-                _rules.ProjectileSpeed, power, range, stats.Pierce, false, 0f, Vector2.zero, itemId, owner, taunt));
+            _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), origin, Rotate(direction, angle),
+                _rules.ProjectileSpeed, power, range, stats.Pierce, false, 0f, Vector2.zero, itemId, owner, taunt,
+                target != null && target.CanBeTargeted ? target : null, angle));
         }
+    }
+
+    private static Vector2 Rotate(Vector2 direction, float angle)
+    {
+        var cos = Mathf.Cos(angle);
+        var sin = Mathf.Sin(angle);
+        return new Vector2(direction.x * cos - direction.y * sin, direction.x * sin + direction.y * cos);
     }
 
     // 투사체 이동·명중(예전 Simulate 투사체 부분)
@@ -676,6 +690,16 @@ public class CombatService
             // 사거리를 넘는 몫은 날지 않는다(넘은 자리의 적을 맞히지 않게)
             var travel = Mathf.Min(projectile.Speed * deltaSeconds, projectile.Range - projectile.Traveled);
             var from = projectile.Position;
+            var chased = projectile.Target;
+            if (chased != null && chased.CanBeTargeted && !projectile.HitMonsterIdSet.Contains(chased.Id))
+            {
+                var toTarget = chased.Position - from;
+                if (toTarget.sqrMagnitude > 0f)
+                {
+                    projectile.Direction = Rotate(toTarget.normalized, projectile.AimAngle);
+                }
+            }
+
             projectile.Position = from + projectile.Direction * travel;
             projectile.Traveled += travel;
             if (projectile.IsExplosion)

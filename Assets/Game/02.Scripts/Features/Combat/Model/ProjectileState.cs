@@ -11,7 +11,7 @@ public class ProjectileState
     public bool IsTaunt { get; }
     public int Id { get; }
     public Vector2 Position { get; set; }
-    public Vector2 Direction { get; }
+    public Vector2 Direction { get; set; }
     public float Speed { get; }
     public float Damage { get; }
     public float Range { get; }
@@ -21,11 +21,17 @@ public class ProjectileState
     public float ExplosionRadius { get; }
     public Vector2 TargetPosition { get; }
     public bool IsDone { get; set; }
+    // 쫓는 적(없으면 직선). 아직 안 맞힌 동안 매 걸음 그 적 쪽 + AimAngle(갈래 각)으로 방향을 다시 잡는다
+    public Monster Target { get; }
+    public float AimAngle { get; }
     public ISet<int> HitMonsterIdSet => _hitMonsterIdSet;
 
     public ProjectileState(int id, Vector2 position, Vector2 direction, float speed, float damage, float range, int pierce,
-        bool isExplosion, float explosionRadius, Vector2 targetPosition, string itemId = null, int ownerMember = -1, bool isTaunt = false)
+        bool isExplosion, float explosionRadius, Vector2 targetPosition, string itemId = null, int ownerMember = -1, bool isTaunt = false,
+        Monster target = null, float aimAngle = 0f)
     {
+        Target = target;
+        AimAngle = aimAngle;
         OwnerMember = ownerMember;
         IsTaunt = isTaunt;
         ItemId = itemId;
