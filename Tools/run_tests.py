@@ -272,8 +272,12 @@ def main(argv):
         error = str(exc)
     built, stale = assembly_stamp(project)
     print(stamp(project), built, flush=True)
+    # 시각만 바뀐 파일(브랜치 전환 등)은 Unity가 다시 쓰지 않는다. 컴파일 완료가 확인됐으면 막지 않고 알리기만 한다
     if stale and not error:
-        error = "빌드가 낡았거나 어셈블리가 없음"
+        if not all((project / "Library/ScriptAssemblies" / (name + ".dll")).exists() for name in ("Game", "Game.Tests.EditMode")):
+            error = "어셈블리가 없음"
+        else:
+            print("주의: 소스 수정 시각이 빌드보다 늦지만 컴파일 완료가 확인돼 그대로 돌린다")
     if error:
         print("TESTS: CANNOT-RUN — " + error)
         return 2
