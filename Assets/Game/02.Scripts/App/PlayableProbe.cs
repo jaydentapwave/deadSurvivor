@@ -1057,8 +1057,8 @@ public static partial class PlayableProbe
         var frame = Resolve<ViewRulesData>().Frame;
         var screen = new Rect(0, 0, frame.Height * frame.Aspect, frame.Height);
         var origin = MemberScreenPoint(i);
-        var floor = Resolve<PartyModel>().MemberList[i].Position;
-        foreach (var m in Resolve<MonsterModel>().MonsterList.Where(m => m.CanBeTargeted).OrderBy(m => (m.Position - floor).sqrMagnitude))
+        var owner = Resolve<PartyModel>().MemberList[i];
+        foreach (var m in BalanceBotPolicy.Enemies(owner, Resolve<MonsterModel>().MonsterList))
         {
             var px = presenter.MonsterCapsule(m).Center;
             if (screen.Contains(px) && presenter.Resolve(i, origin, px, false, out var command, out _) == CommandPreview.Attack &&
@@ -1105,15 +1105,8 @@ public static partial class PlayableProbe
         return CombatTargetRule.AttackTarget(party.MemberList[i], Order(i), Resolve<MonsterModel>().MonsterList,
             party, SkillRange(slot), true)?.Id ?? -1;
     }
-    public static bool HasSkillTarget(int i, int k)
-    {
-        var slot = SkillSlot(i, k);
-        if (slot == null) return false;
-        if (!slot.Item.IsHealMode) return slot.Item.Skill.TauntRadius > 0 || SkillPrimaryTargetId(i, k) >= 0;
-        var party = Resolve<PartyModel>().MemberList;
-        var range = SkillRange(slot);
-        return party.Any(m => m.IsAlive && m.Hp < m.MaxHp && Vector2.Distance(m.Position, party[i].Position) <= range);
-    }
+    public static bool HasSkillTarget(int i, int k) => BalanceBotPolicy.HasSkillTarget(i, SkillSlot(i, k),
+        Resolve<PartyModel>(), Resolve<EquipmentStatService>(), Resolve<CommandModel>(), Resolve<MonsterModel>());
     private static float BasicRangeMeters(int i)
     {
         var member = Resolve<PartyModel>().MemberList[i];
@@ -1274,6 +1267,9 @@ public static partial class PlayableProbe
     public static int BotAcceptedCommandCount { get; internal set; }
     public static int AddedInputDeviceCount => PlayableCommandDevice.AddedCount;
     public static bool IsDeviceDragDone => AddedInputDeviceCount == 0;
+    public static object DeviceDragResult(bool accepted) =>
+        PlayableCommandDevice.Finished && !accepted ? (object)PlayableCommandDevice.LastPreview : accepted;
+
     public static void StartDeviceDrag(string device, Vector2 from, Vector2 to) =>
         new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device, () => from, () => to, null);
 
@@ -1281,7 +1277,7 @@ public static partial class PlayableProbe
     {
         new GameObject("Command pointer").AddComponent<PlayableCommandDevice>().Begin(device,
             () => MemberScreenPoint(member), destination,
-            (from, to) => CommandInput.Resolve(member, from, to, true, out _, out _) == expected);
+            (from, to) => CommandInput.Resolve(member, from, to, true, out _, out _), expected);
     }
 
     public static void PressToLobby()
@@ -1393,18 +1389,27 @@ public sealed class PlayableCommandDevice : MonoBehaviour
     private InputDevice _device;
     private string _deviceName;
     private Func<Vector2> _origin, _destination;
-    private Func<Vector2, Vector2, bool> _canRelease;
-    private Vector2 _from;
+    private Func<Vector2, Vector2, CommandPreview> _preview;
+    private CommandPreview _expected;
+    private Vector2 _from, _to;
+    private float _deadline;
+    private float? _resumeScale;
+    public static string LastPreview { get; private set; }
+    public static bool Finished { get; private set; }
     private int _frame;
     public static int AddedCount { get; private set; }
 
     public void Begin(string device, Func<Vector2> origin, Func<Vector2> destination,
-        Func<Vector2, Vector2, bool> canRelease)
+        Func<Vector2, Vector2, CommandPreview> preview, CommandPreview expected = default)
     {
         _deviceName = device;
         _origin = origin;
         _destination = destination;
-        _canRelease = canRelease;
+        _preview = preview;
+        _expected = expected;
+        Finished = false;
+        LastPreview = $"{device} 입력 준비 중";
+        _deadline = Time.realtimeSinceStartup + 5f;
     }
 
     private void Update()
@@ -1425,15 +1430,27 @@ public sealed class PlayableCommandDevice : MonoBehaviour
         }
         // Let the EventSystem consume pointer-up before removing the device.
         if (_frame == 6) { _frame++; return; }
-        var to = _destination();
         if (_frame == 0)
         {
             _from = _origin();
-            if (_canRelease != null && !_canRelease(_from, to)) return;
+            _to = _destination();
+            if (_preview != null)
+            {
+                var actual = _preview(_from, _to);
+                LastPreview = $"{_deviceName} 명령 기대 {_expected}, 마지막 미리보기 {actual}";
+                if (actual != _expected)
+                {
+                    if (Time.realtimeSinceStartup >= _deadline) Destroy(gameObject);
+                    return;
+                }
+                // 입력 시스템이 누름부터 놓기까지 처리하는 동안 같은 전투 프레임을 유지한다.
+                _resumeScale = Time.timeScale;
+                Time.timeScale = 0;
+            }
         }
-        // Wait with the pointer held if a monster crosses the intended ground or ally.
-        if (_frame == 5 && _canRelease != null && !_canRelease(_from, to)) return;
-        var pos = Vector2.Lerp(_from, to, Mathf.Min(_frame, 4) / 4f);
+        if (_frame == 5 && _preview != null)
+            LastPreview = $"{_deviceName} 명령 기대 {_expected}, 놓을 때 미리보기 {_preview(_from, _to)}";
+        var pos = Vector2.Lerp(_from, _to, Mathf.Min(_frame, 4) / 4f);
         if (_device is Touchscreen)
         {
             var phase = _frame == 0 ? UnityEngine.InputSystem.TouchPhase.Began :
@@ -1445,6 +1462,8 @@ public sealed class PlayableCommandDevice : MonoBehaviour
     }
     private void OnDestroy()
     {
+        if (_resumeScale.HasValue) Time.timeScale = _resumeScale.Value;
+        Finished = true;
         if (_device == null) return;
         InputSystem.RemoveDevice(_device);
         AddedCount--;
@@ -1459,7 +1478,7 @@ public class PlayableBot : MonoBehaviour
     public PlayableProbe.BotMode Mode => _mode;
 
     private PlayableProbe.BotMode _mode;
-    private float _nextCommand;
+    private BalanceBotPolicy _policy;
     private int _skillMember = -1, _skillFrame, _startingCount;
     private bool _tapped;
     public void SetMode(PlayableProbe.BotMode mode)
@@ -1476,7 +1495,7 @@ public class PlayableBot : MonoBehaviour
             PlayableProbe.BotAcceptedCommandCount = 0;
             _skillMember = -1;
             PlayableProbe.BotSkillUseCount = 0;
-            _nextCommand = PlayableProbe.BattleSeconds;
+            _policy = new BalanceBotPolicy(PlayableProbe.BattleSeconds);
         }
         _mode = mode & SupportedModes;
     }
@@ -1500,22 +1519,20 @@ public class PlayableBot : MonoBehaviour
             else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
         }
         if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
-            !PlayableProbe.IsTraveling && PlayableProbe.BattleSeconds >= _nextCommand)
+            _policy.IsDue(PlayableProbe.BattleSeconds, PlayableProbe.IsTraveling))
         {
-            _nextCommand = PlayableProbe.BattleSeconds + 1;
             GiveCommands();
             if (_skillMember < 0)
             {
-                var party = PlayableProbe.Resolve<PartyModel>().MemberList;
-                for (int i = 0; i < party.Count; i++)
+                int i = BalanceBotPolicy.SkillMember(PlayableProbe.Resolve<PartyModel>(), PlayableProbe.Resolve<CombatModel>(),
+                    PlayableProbe.Resolve<EquipmentStatService>(), PlayableProbe.Resolve<CommandModel>(), PlayableProbe.Resolve<MonsterModel>());
+                if (i >= 0)
                 {
-                    if (!party[i].IsAlive || !PlayableProbe.IsSkillReady(i, 0) || !PlayableProbe.HasSkillTarget(i, 0)) continue;
                     PlayableProbe.TapMemberCard(i);
                     _skillMember = i;
                     _skillFrame = Time.frameCount;
                     _startingCount = PlayableProbe.SkillFireCount(i, 0);
                     _tapped = false;
-                    break;
                 }
             }
         }
@@ -1530,26 +1547,20 @@ public class PlayableBot : MonoBehaviour
 
     private static void GiveCommands()
     {
-        var party = PlayableProbe.Resolve<PartyModel>().MemberList;
-        var rules = PlayableProbe.Resolve<CommandRulesData>();
-        var characters = PlayableProbe.Resolve<CharacterRepository>();
-        for (int i = 0; i < party.Count; i++)
-        {
-            if (!party[i].IsAlive || PlayableProbe.CommandKind(i) != "None") continue;
-            int ally = -1;
-            if (rules.ForAlly(characters.Get(party[i].CharacterId).Role) == CommandKind.Heal)
-                ally = Enumerable.Range(0, party.Count).Where(j => j != i && party[j].IsAlive && party[j].Hp < .7f * party[j].MaxHp)
-                    .OrderBy(j => party[j].Hp / party[j].MaxHp).DefaultIfEmpty(-1).First();
-            int enemy = ally < 0 ? PlayableProbe.NearestCommandableMonsterId(i) : -1;
-            if (ally < 0 && enemy < 0) continue;
-            PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(i));
-            if (ally >= 0) PlayableProbe.MoveCommandDragToMember(ally);
-            else PlayableProbe.MoveCommandDragToMonster(enemy);
-            PlayableProbe.EndCommandDrag();
-            if (ally >= 0 ? PlayableProbe.CommandKind(i) == "Heal" && PlayableProbe.CommandTargetMember(i) == ally :
-                PlayableProbe.CommandKind(i) == "Attack" && PlayableProbe.CommandTargetMonsterId(i) == enemy)
-                PlayableProbe.BotAcceptedCommandCount++;
-        }
+        BalanceBotPolicy.GiveCommands(PlayableProbe.Resolve<PartyModel>(), PlayableProbe.Resolve<CommandModel>(),
+            PlayableProbe.Resolve<CommandRulesData>(), PlayableProbe.Resolve<CharacterRepository>(),
+            PlayableProbe.NearestCommandableMonsterId, Issue);
+    }
+
+    private static void Issue(int i, int ally, int enemy)
+    {
+        PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(i));
+        if (ally >= 0) PlayableProbe.MoveCommandDragToMember(ally);
+        else PlayableProbe.MoveCommandDragToMonster(enemy);
+        PlayableProbe.EndCommandDrag();
+        if (ally >= 0 ? PlayableProbe.CommandKind(i) == "Heal" && PlayableProbe.CommandTargetMember(i) == ally :
+            PlayableProbe.CommandKind(i) == "Attack" && PlayableProbe.CommandTargetMonsterId(i) == enemy)
+            PlayableProbe.BotAcceptedCommandCount++;
     }
 
 }

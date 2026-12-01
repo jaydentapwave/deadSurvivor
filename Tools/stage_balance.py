@@ -5,6 +5,10 @@ import json
 import re
 import sys
 import tempfile
+import time
+
+from playable import Editor
+from run_tests import refresh_build
 from decimal import Decimal
 from pathlib import Path
 from statistics import mean
@@ -248,9 +252,12 @@ def main(argv):
     commands.add_parser("judge").add_argument("folder", type=Path)
     commands.add_parser("self-test")
     build = commands.add_parser("route")
-    build.add_argument("--stages", nargs="+", default=stage_ids(), metavar="ID[,ID...]",
+    sim = commands.add_parser("sim", help="EditMode에서 같은 봇 정책으로 측정")
+    sim.add_argument("--output", type=Path, default=ROOT / "Logs/balance-sim")
+    for sub in (sim, build):
+        sub.add_argument("--stages", nargs="+", default=stage_ids(), metavar="ID[,ID...]",
                        help="측정할 스테이지 ID를 쉼표 또는 공백으로 구분한다")
-    build.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
+        sub.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
     build.add_argument("--time-scale", type=float, default=24)
     build.add_argument("--output", type=Path, default=ROUTE)
     args = parser.parse_args(["self-test"] if argv == ["--self-test"] else argv)
@@ -266,6 +273,26 @@ def main(argv):
         build.error(f"알 수 없는 스테이지: {sorted(unknown)}")
     if len(set(selected)) != len(selected):
         build.error("같은 스테이지는 한 번만 지정해야 한다")
+    if args.command == "sim":
+        began = time.monotonic()
+        editor = Editor(str(ROOT))
+        error = refresh_build(ROOT)
+        if error:
+            raise ValueError(error)
+        args.output.mkdir(parents=True, exist_ok=True)
+        for sid in selected:
+            for seed in args.seeds:
+                # 테스트 어셈블리는 CLI eval의 기본 참조 목록 밖에 있다.
+                expr = ('System.Type.GetType("StageBalanceSimulation, Game.Tests.EditMode", true)'
+                        '.GetMethod("Measure").Invoke(null, new object[]{' + json.dumps(sid) + ', ' + str(seed) + '})')
+                row, response = editor.value(expr)
+                if not isinstance(row, str) or not row.startswith(f"stage={sid} seed={seed} "):
+                    raise ValueError(response)
+                path = args.output / f"f17-balance-{sid}-{seed}.txt"
+                path.write_text(row + "\n")
+                print(row, flush=True)
+        print(f"EditMode {time.monotonic() - began:.1f}초")
+        return 0
     args.output.write_text(json.dumps(route(selected, args.seeds, args.time_scale), ensure_ascii=False, indent=2) + "\n")
     return 0
 

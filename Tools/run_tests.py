@@ -24,7 +24,10 @@ import re
 import subprocess
 import sys
 import time
+import tempfile
 from pathlib import Path
+
+from playable import Editor
 
 UNITY = os.environ.get("PLAYABLE_UNITY", "unity")
 
@@ -83,6 +86,71 @@ def stamp(project):
     return f"RUN: {now} commit {head}" + (f" +미커밋 {n}" if n else "")
 
 
+def assembly_stamp(project):
+    builds = []
+    stale = False
+    for name, source in (("Game", "02.Scripts"), ("Game.Tests.EditMode", "Tests/EditMode")):
+        dll = project / "Library/ScriptAssemblies" / (name + ".dll")
+        if not dll.exists():
+            stale = True
+            builds.append(name + "=없음")
+            continue
+        built = dll.stat().st_mtime
+        date = datetime.datetime.fromtimestamp(built).astimezone().isoformat(timespec="seconds")
+        source_root = project / "Assets/Game" / source
+        newest = 0
+        for directory, children, files in os.walk(source_root):
+            if Path(directory) != source_root and any(f.endswith(".asmdef") for f in files):
+                children.clear()
+                continue
+            for filename in files:
+                if filename.endswith((".cs", ".asmdef")):
+                    newest = max(newest, (Path(directory) / filename).stat().st_mtime)
+        stale |= newest > built
+        builds.append(f"{name}={date}" + (" (소스보다 오래됨)" if newest > built else ""))
+    return " ".join(builds), stale
+
+
+def compile_error(rc, output):
+    try:
+        doc = json.loads(output)
+    except ValueError:
+        return output.strip() or "컴파일 응답 없음"
+    data = doc.get("data") or {}
+    errors = data.get("errors") or doc.get("errors") or []
+    if errors:
+        first = errors[0]
+        if isinstance(first, dict):
+            first = first.get("raw") or first.get("message") or str(first)
+        return first.splitlines()[0]
+    if rc or not doc.get("success") or data.get("failed") or data.get("compilationFailed") or data.get("status") not in ("completed", "up_to_date"):
+        return f"컴파일 완료 확인 실패 ({data.get('status')}, 종료 {rc})"
+    return None
+
+
+def refresh_build(project):
+    # Pipeline의 recompile은 AssetDatabase.Refresh 후 도메인 재로드와 완료 상태까지 기다린다.
+    playing, response = Editor(str(project)).value("UnityEngine.Application.isPlaying")
+    if playing is not False:
+        return "에디터가 Play 중" if playing is True else "EditMode 확인 실패: " + response.strip()[:300]
+    r = subprocess.run([UNITY, "--json", "recompile", "--project-path", str(project), "--timeout", "120"],
+                       capture_output=True, text=True, timeout=150)
+    return compile_error(r.returncode, r.stdout + r.stderr)
+
+
+def empty_filter_reason(project, pattern):
+    for path in (project / "Assets/Game/Tests").rglob("*.cs"):
+        source = path.read_text()
+        namespace = re.search(r"\bnamespace\s+([\w.]+)", source)
+        prefix = namespace.group(1) + "." if namespace else ""
+        classes = re.split(r"\bclass\s+(\w+)", source)
+        for name, body in zip(classes[1::2], classes[2::2]):
+            methods = re.findall(r"\b(?:void|IEnumerator|Task|UniTask)\s+(\w+)\s*\(", body)
+            if any(pattern.casefold() in f"{prefix}{name}.{method}".casefold() for method in methods):
+                return "소스에 이름이 있으나 빌드에서 0개 — 빌드가 낡았는지 확인"
+    return "소스에도 없음 — 이름을 확인"
+
+
 def names(out):
     """--names용: (이름, 상태, 메시지) 목록. 목록 응답이 아니면 빈 목록."""
     try:
@@ -118,6 +186,32 @@ def self_test():
     assert read(json.dumps(resumed)) == ("fail", 1, 2, [])
     resumed["summary"].update(passed=2, failed=0)
     assert read(json.dumps(resumed)) == ("pass", 2, 2, [])
+    assert "CS1061" in compile_error(1, json.dumps({"data": {"errors": [{"raw": "Game.cs: error CS1061"}]}}))
+    assert compile_error(0, '{"success":true,"data":{"status":"completed","failed":true}}')
+    assert compile_error(0, '{"success":true,"data":{"status":"up_to_date"}}') is None
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        test = root / "Assets/Game/Tests/EditMode/New.cs"
+        test.parent.mkdir(parents=True)
+        test.write_text("namespace Fixture { class Example { [Test] public void Added() {} } }")
+        dll = root / "Library/ScriptAssemblies/Game.Tests.EditMode.dll"
+        dll.parent.mkdir(parents=True)
+        dll.touch()
+        os.utime(dll, (1, 1))
+        stamp_text, stale = assembly_stamp(root)
+        assert stale and "소스보다 오래됨" in stamp_text
+        assert "빌드가 낡" in empty_filter_reason(root, "fixture.example.added")
+        assert "이름을 확인" in empty_filter_reason(root, "Missing")
+    # 실패한 컴파일 뒤 이전 어셈블리의 PASS를 읽으러 가지 않는다.
+    from unittest.mock import patch
+    from contextlib import redirect_stdout
+    from io import StringIO
+    with patch(__name__ + ".refresh_build", return_value="error CS1061"), patch(__name__ + ".wait_for_results") as test_results:
+        output = StringIO()
+        with redirect_stdout(output):
+            assert main([]) == 2
+        assert "TESTS: CANNOT-RUN — error CS1061" in output.getvalue()
+        test_results.assert_not_called()
     print("run_tests self-test ok")
     return 0
 
@@ -155,7 +249,18 @@ def main(argv):
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
-    print(stamp(args.project))
+    project = Path(args.project).resolve()
+    try:
+        error = refresh_build(project)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        error = str(exc)
+    built, stale = assembly_stamp(project)
+    print(stamp(project), built, flush=True)
+    if stale and not error:
+        error = "빌드가 낡았거나 어셈블리가 없음"
+    if error:
+        print("TESTS: CANNOT-RUN — " + error)
+        return 2
     cmd = [UNITY, "--json", "--non-interactive", "--no-banner", "command", "test", "run", "--project-path", args.project,
            "--mode", "editor", "--async_tests", "true", "--result-only", "--timeout", str(args.timeout)]
     if args.filter:
@@ -168,7 +273,12 @@ def main(argv):
         out = str(exc)
     verdict, good, total, failed = read(out)
     if verdict == "cannot-run":
-        print("TESTS: CANNOT-RUN" + (f" (filter {args.filter!r}에 걸린 테스트 없음?)" if args.filter else ""))
+        try:
+            empty = unwrap(json.loads(out)) == []
+        except ValueError:
+            empty = False
+        reason = empty_filter_reason(project, args.filter) if args.filter and empty else ""
+        print("TESTS: CANNOT-RUN" + (" — " + reason if reason else ""))
         print("\n".join(str(out).strip().splitlines()[-8:]))
         return 2
     print(f"TESTS: {verdict.upper()} {good}/{total}" + (f" (filter {args.filter!r})" if args.filter else ""))

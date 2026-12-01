@@ -7,8 +7,8 @@
   python3 -B <유니티 프로젝트>/tools/playable.py                 경로 전체를 밟는다
   python3 -B <유니티 프로젝트>/tools/playable.py --check         경로 파일의 형식만 본다(에디터를 건드리지 않는다)
   python3 -B <유니티 프로젝트>/tools/playable.py --until <번호>  그 단계까지만 밟는다(만드는 중에 쓴다. 통과해도 종료 코드 3)
-  python3 -B <유니티 프로젝트>/tools/playable.py --one-size      "capture": "all" 단계도 기본 크기 한 장만 찍는다(단위 확인용.
-                                                              여러 화면비는 마감 실행에서 옵션 없이 찍는다. --until과 같이 쓸 수 있다)
+  python3 -B <유니티 프로젝트>/tools/playable.py --all-sizes     묶음 마감·화면 배치를 바꾼 경우에만 모든 화면비로 찍는다
+  python3 -B <유니티 프로젝트>/tools/playable.py --one-size      기본 한 크기와 같은 호환 옵션
   python3 -B <유니티 프로젝트>/tools/playable.py --self-test     에디터 응답 읽기 자체 시험(에디터를 건드리지 않는다)
 
 선택: --project <유니티 프로젝트>(기본: 이 파일의 윗폴더), --route <파일>(기본: tools/playable/route.json),
@@ -353,6 +353,8 @@ def run_step(ed, step, route, out_dir, index):
             v, last = ed.value(step["wait"])
             if v is True:
                 break
+            if isinstance(v, str) and v:
+                return False, v, shots
             if time.monotonic() >= end:
                 return False, f"wait가 {limit}초 안에 참이 되지 않았다: {step['wait']}\n마지막 응답: {tail(last, 3)}", shots
             time.sleep(POLL)
@@ -525,6 +527,12 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
         report["seconds"] = round(time.monotonic() - began, 1)
 
 
+def capture_route(route, all_sizes):
+    if all_sizes:
+        return route
+    return dict(route, steps=[dict(s, capture=True) if s.get("capture") == "all" else s for s in route["steps"]])
+
+
 def self_test():
     """응답 읽기 자체 시험(에디터 없이). 실패하면 AssertionError."""
     envelope = lambda result: json.dumps({"success": True, "command": "command",
@@ -543,6 +551,10 @@ def self_test():
     step = {"id": "G1", "name": "size", "expect": "true", "capture": "all",
             "per_size": {"do": "Draw();", "expect": "Visible"}}
     assert not check_route({"schema": 1, "steps": [step]})
+    route = {"schema": 1, "steps": [step]}
+    single = capture_route(route, False)["steps"][0]
+    assert single["capture"] is True and single["per_size"] == step["per_size"]
+    assert capture_route(route, True)["steps"][0]["capture"] == "all"
     del step["per_size"]["do"]
     assert check_route({"schema": 1, "steps": [step]})
     class Session:
@@ -571,6 +583,9 @@ def self_test():
 
 def main(argv):
     args = argv[1:]
+    if args in (["--help"], ["-h"]):
+        print(__doc__.strip())
+        return 0
     if args == ["--self-test"]:
         return self_test()
 
@@ -589,8 +604,10 @@ def main(argv):
         check_only = "--check" in args
         if check_only:
             args.remove("--check")
-        one_size = "--one-size" in args
-        if one_size:
+        one_size = "--all-sizes" not in args
+        if not one_size:
+            args.remove("--all-sizes")
+        if "--one-size" in args:
             args.remove("--one-size")
         if args:
             print(__doc__.strip(), file=sys.stderr)
@@ -612,15 +629,18 @@ def main(argv):
         if check_only:
             print(f"{route_path}: OK ({len(route['steps'])}단계)")
             return 0
-        if one_size:
-            # 화면비별 캡처는 단계·기능 마감에 한 번이다. 단위 확인에서는 "all"도 기본 크기 한 장만 찍는다
-            route = dict(route, steps=[dict(s, capture=True) if s.get("capture") == "all" else s for s in route["steps"]])
+        route = capture_route(route, not one_size)
         if not (project / "ProjectSettings").is_dir():
             raise CannotRun(f"유니티 프로젝트가 아니다: {project}")
         out_dir = Path(out_arg).resolve() if out_arg else project / "Logs" / "playable" / "latest"
         report = run(str(project), route, out_dir, until)
-        if one_size:
-            report["one_size"] = True
+        report["one_size"] = one_size
+        sizes = set()
+        for step in report["steps"]:
+            for path in step["captures"]:
+                with open(path, "rb") as png:
+                    sizes.add(struct.unpack(">II", png.read(24)[16:24]))
+        report["capture_size_count"] = len(sizes)
     except CannotRun as e:
         print(f"PLAYABLE: CANNOT-RUN\n{e}")
         return 2
@@ -642,7 +662,7 @@ def main(argv):
     if report.get("console_errors"):
         print(f"콘솔 오류: {report['console_errors']}")
     if report.get("one_size"):
-        print("캡처: 기본 크기 한 장씩(--one-size). 여러 화면비는 확인하지 않았다")
+        print("캡처: 기본 크기 한 장씩. 여러 화면비는 확인하지 않았다")
     print(f"보고서: {out_dir / 'report.json'}")
     return EXIT[report["result"]]
 
