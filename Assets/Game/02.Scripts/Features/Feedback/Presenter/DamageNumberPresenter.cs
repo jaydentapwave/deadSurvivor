@@ -103,7 +103,10 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
                 _damageNumberViewFactory.Release(0);
             }
 
-            _damageNumberViewFactory.Create(DamageNumberMotion.GetValue(hit.Amount), GetStartPosition(hit), IsoProjection.FloorToWorldSnapped(hit.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain));
+            var foot = IsoProjection.FloorToWorldSnapped(hit.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
+            var height = _monsterViewFactory.GetHeadHeight(hit.Data);
+            var start = _viewRules.IndicatorPosition(foot, height, _rules.OffsetPx);
+            _damageNumberViewFactory.Create(DamageNumberMotion.GetValue(hit.Amount), start, foot, hit.MonsterId, height);
         }
 
         _combatFeedbackModel.AddDamageNumbersShown(_mergedHitList.Count, _damageNumberViewRegistry.Count);
@@ -111,18 +114,18 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
 
     private void UpdateViews()
     {
-        foreach (var entry in _damageNumberViewRegistry.EntryList)
+        var entryList = _damageNumberViewRegistry.EntryList;
+        // 겹친 숫자는 가장 최근 피격의 시작 자리를 공유한다. 최신 항목부터 현재 화면에 투영한다.
+        for (var i = entryList.Count - 1; i >= 0; i--)
         {
-            var rise = DamageNumberMotion.GetRisePx(entry.Age, _rules) / Const.PixelsPerUnit;
-            entry.View.UpdateView(entry.StartPosition + TiltedViewMath.UprightOffset(rise, _viewRules.TiltDegrees), DamageNumberMotion.GetAlpha(entry.Age, _rules));
+            var entry = entryList[i];
+            entry.StartPosition = _viewRules.IndicatorPosition(entry.AnchorPosition, entry.HeadHeight, _rules.OffsetPx);
+            var stack = DamageNumberMotion.GetStackOffsetPx(entryList, i, _rules.FontSizePx);
+            var rise = DamageNumberMotion.GetRisePx(entry.Age, _rules) + stack.y;
+            var origin = DamageNumberMotion.GetStackOrigin(entryList, i);
+            var offset = _viewRules.IndicatorOffset(origin, new Vector2(stack.x, rise));
+            entry.View.UpdateView(origin + offset, DamageNumberMotion.GetAlpha(entry.Age, _rules));
         }
-    }
-
-    // 맞은 바닥 좌표의 월드 자리 + 위로 (몸 그림 높이 + offsetPx ÷ PPU)(20261117-screen-fixes T5, HP 막대와 같은 머리 기준)
-    private Vector3 GetStartPosition(MonsterHitRecord hit)
-    {
-        var foot = IsoProjection.FloorToWorldSnapped(hit.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
-        return foot + TiltedViewMath.UprightOffset(_monsterViewFactory.GetHeadHeight(hit.Data) + _rules.OffsetPx / Const.PixelsPerUnit, _viewRules.TiltDegrees);
     }
 
     private void ReleaseAll()

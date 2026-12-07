@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "reviewer": "auto",
+  "codex": {
+    "command": "codex",
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "limit_seconds": 2400,
+    "retries": 1,
+    "retry_wait_seconds": 30
+  }
+}

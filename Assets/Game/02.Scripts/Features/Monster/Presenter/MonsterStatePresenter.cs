@@ -19,7 +19,7 @@ public class MonsterStatePresenter : ITickable
         {
             if (monster.IsAlive && _monsterViewRegistry.TryGet(monster.Id, out var view))
             {
-                view.UpdateState(monster.Phase, monster.DashDirection);
+                view.UpdateState(monster.Phase, monster.DashDirection, patternWarning: monster.ActivePattern >= 0);
             }
         }
     }

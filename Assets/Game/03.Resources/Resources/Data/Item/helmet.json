@@ -23,5 +23,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "helmet"
+  "icon": "helmet",
+  "role": "공용"
 }

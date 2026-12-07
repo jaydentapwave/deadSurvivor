@@ -10,49 +10,76 @@ public class MonsterBehaviorTests
     [Test]
     public void B3ProjectileRetreatStopsAtBoundaryAndSlidesAlongIt()
     {
-        var context = new TestRunContext();
+        // 구역의 끝과 분리된 필드 여백에서 기존 축별 미끄러짐을 검증한다.
+        var context = new TestRunContext(spawnRulesOverride: "{\"fieldEdgeMargin\":100}");
         var target = KeepOnly(context, 0);
-        var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-        var start = new Vector2(limit * .5f, limit * .5f - 1f);
-        target.Position = start - Vector2.right * 50f;
+        var zone = context.Stage.zones[context.Stage.zones.Length - 1];
+        zone.length = context.Stage.xMax - zone.x;
+        context.TravelModel.Enter(zone);
+        var limit = context.Lane.xMax;
+        var start = new Vector2(limit - 1f, 0f);
+        target.Position = start - new Vector2(40, -30);
         var monster = context.CreateMonster(1, "mushroom", start);
         context.MonsterModel.Add(monster);
         context.MonsterBehaviorService.Tick(1f);
-        Assert.AreEqual(limit, Mathf.Abs(monster.Position.x) + Mathf.Abs(monster.Position.y), .001f);
+        Assert.AreEqual(limit, monster.Position.x, .001f);
         Assert.Less(monster.Position.y, start.y);
         var beforeSlide = monster.Position;
-        target.Position = beforeSlide - Vector2.right * 50f;
+        target.Position = beforeSlide - new Vector2(40, -30);
         context.MonsterBehaviorService.Tick(.1f);
-        Assert.Greater(monster.Position.x, beforeSlide.x);
+        Assert.AreEqual(beforeSlide.x, monster.Position.x, .001f);
         Assert.Less(monster.Position.y, beforeSlide.y);
-        Assert.AreEqual(limit, Mathf.Abs(monster.Position.x) + Mathf.Abs(monster.Position.y), .001f);
+        Assert.AreEqual(limit, monster.Position.x, .001f);
+    }
+
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void ProjectileStopsAndFiresAtCurrentZoneEdge(int side)
+    {
+        var context = new TestRunContext();
+        var target = KeepOnly(context, 0);
+        context.TravelModel.Enter(context.Stage.zones[2]);
+        var bounds = context.Command.FloorBounds;
+        float edge = side < 0 ? bounds.xMin : bounds.xMax;
+        var start = new Vector2(edge - side, bounds.center.y);
+        target.Position = start - new Vector2(40 * side, 30);
+        var monster = context.CreateMonster(1, "mushroom", start);
+        context.MonsterModel.Add(monster);
+
+        context.MonsterBehaviorService.Tick(1f);
+        var stopped = monster.Position;
+        Assert.AreEqual(edge, stopped.x, Tolerance);
+        Assert.AreEqual(start.y + .75f, stopped.y, Tolerance);
+        StepBehavior(context, monster.Data.Projectile.Interval + context.RunRules.SimStep);
+
+        Assert.AreEqual(stopped, monster.Position);
+        Assert.AreEqual(2, context.MonsterModel.EnemyShotList.Count);
+        Assert.AreEqual(stopped, context.MonsterModel.EnemyShotList[1].Position);
     }
 
     [Test]
     public void B5OutwardDashClipsFinalPositionWithoutChangingHitsForFourLegallyPlacedMembers()
     {
-        // At 1920x1080 the legal party centre and real formation remain far from the exterior segment.
+        // The current arena edge and real formation remain far from the exterior segment.
         // Exterior dash hits are unreachable in supported gameplay; the existing dash tests cover interior hit-once behavior.
         var clipped = new TestRunContext();
         var baseline = new TestRunContext();
         foreach (var context in new[] { clipped, baseline })
         {
             context.RunService.StartRun(1, 0f);
-            var extent = TiltedViewMath.Footprint(PixelScaleMath.OrthographicSize(1080, 48, 2), 16f / 9f, .5f) / context.RunRules.UnitScale;
-            var limit = context.RunRules.FieldCells / (2f * context.RunRules.UnitScale);
-            context.PartyModel.SetCenter(new Vector2(limit - extent.x - extent.y, 0f));
-            context.PartyMoveService.StartWave();
+            var limit = context.Lane.xMax;
             var monster = context.CreateMonster(1, "boar", new Vector2(limit - 10f, 0f));
             monster.Phase = MonsterPhase.Dash;
             monster.PhaseClock = monster.Data.Charge.DashSeconds;
             monster.DashDirection = new Vector2(.8f, .6f);
             context.MonsterModel.Add(monster);
             var end = monster.Position + monster.DashDirection * monster.Data.Charge.DashSpeed * monster.PhaseClock;
-            Assert.Greater(Mathf.Abs(end.x) + Mathf.Abs(end.y), limit);
-            foreach (var member in context.PartyModel.MemberList)
+            Assert.Greater(end.x, limit);
+            for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
             {
-                var slot = member.Position - context.PartyModel.Center;
-                Assert.LessOrEqual(Mathf.Abs(slot.x) + Mathf.Abs(slot.y), 102f + .001f);
+                var member = context.PartyModel.MemberList[i];
+                var expected = context.Travel.Spot(context.TravelModel.CurrentZone.CurrentValue, i);
+                Assert.That(Vector2.Distance(member.Position, expected), Is.LessThan(.001f));
                 Assert.Greater(SegmentMath.Distance(monster.Position, end, member.Position), monster.Data.Charge.DashHitRadius);
             }
         }
@@ -67,9 +94,9 @@ public class MonsterBehaviorTests
         }
         Assert.AreEqual(rawMonster.DashHitMemberList.Count, boundedMonster.DashHitMemberList.Count);
         Assert.AreEqual(0, boundedMonster.DashHitMemberList.Count);
-        var boundary = clipped.RunRules.FieldCells / (2f * clipped.RunRules.UnitScale);
-        Assert.AreEqual(boundary, Mathf.Abs(boundedMonster.Position.x) + Mathf.Abs(boundedMonster.Position.y), .001f);
-        Assert.Greater(Mathf.Abs(rawMonster.Position.x) + Mathf.Abs(rawMonster.Position.y), boundary);
+        var boundary = clipped.Lane.xMax;
+        Assert.AreEqual(boundary, boundedMonster.Position.x, .001f);
+        Assert.Greater(rawMonster.Position.x, boundary);
     }
 
     [Test]
@@ -77,6 +104,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        bruno.Position = context.Lane.center;
         var slime = context.MonsterRepository.Get("slime");
         var damageScale = 1.5f;
         var monster = new Monster(1, slime, bruno.Position + Vector2.left * 100f, slime.Hp, slime.Damage * damageScale,
@@ -152,6 +180,8 @@ public class MonsterBehaviorTests
         {
             var context = new TestRunContext();
             var bruno = KeepOnly(context, 0);
+            context.Travel.ResetForStage();
+            bruno.Position = context.Travel.FloorBounds.center;
             bruno.Hp = 1e6f;
             var monster = context.CreateMonster(1, "mushroom", bruno.Position + Vector2.left * start);
             context.MonsterModel.Add(monster);
@@ -169,6 +199,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        context.Travel.ResetForStage();
         var monster = context.CreateMonster(1, "mushroom", bruno.Position + Vector2.left * 200f);
         context.MonsterModel.Add(monster);
         var shotTimeList = new List<float>();
@@ -353,6 +384,7 @@ public class MonsterBehaviorTests
     {
         var context = new TestRunContext();
         var bruno = KeepOnly(context, 0);
+        bruno.Position = context.Lane.center;
         var near = context.CreateMonster(1, "puffer", bruno.Position + Vector2.left * 290f);
         var mate = context.CreateMonster(2, "puffer", near.Position + Vector2.left * 200f);
         var far = context.CreateMonster(3, "puffer", near.Position + Vector2.left * 1000f);

@@ -8,9 +8,11 @@ A review agent here is any agent whose definition (.claude/agents/<agent_type>.m
    back once to add one. If it is already continuing because of this hook (stop_hook_active), it lets
    the stop through so a stuck agent cannot loop.
 2. When DIRECTOR_HANDOFF is set (a director step, see director-run references/runner.md), the hook
-   appends {agent, verdict} to `<handoff without .md>.agents.jsonl`. The director's
+   appends {agent, verdict, state} to `<handoff without .md>.agents.jsonl`. The director's
    `check.py verify-step` compares the handoff's `agent:` gates with this record, so a gate cannot say
-   PASS for a review that did not run or ended in FAIL.
+   PASS for a review that did not run or ended in FAIL. `state` is the code state at the verdict
+   (hooklib.tree_state: HEAD and changed files, without `.director/`; left out outside git). A resumed
+   step may carry an earlier PASS only when verify-step can compare that state with the code now.
 
 Where the verdict is read from (SubagentStop input of Claude Code 2.1: agent_id, agent_type,
 agent_transcript_path, last_assistant_message (optional), stop_hook_active, plus the common
@@ -167,10 +169,19 @@ def main():
     if target:
         log = os.path.splitext(os.path.expanduser(target))[0] + ".agents.jsonl"
         os.makedirs(os.path.dirname(log) or ".", exist_ok=True)
+        record = {"agent": agent.split(":")[-1], "verdict": verdict or "MISSING",
+                  "agent_id": data.get("agent_id"), "at": int(time.time())}
+        # The code state at the verdict: a resumed step may carry this verdict, and verify-step notes code
+        # changed after a PASS, only by comparing this state with the code now.
+        # An older hooklib has no tree_state: the verdict is still logged, without a state.
+        try:
+            state = hooklib.tree_state(os.path.dirname(log) or data.get("cwd") or hooklib.PROJECT_DIR)
+        except Exception:  # noqa: BLE001
+            state = None
+        if state is not None:
+            record["state"] = state
         with open(log, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"agent": agent.split(":")[-1], "verdict": verdict or "MISSING",
-                                "agent_id": data.get("agent_id"), "at": int(time.time())},
-                               ensure_ascii=False) + "\n")
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
     if verdict is None and not data.get("stop_hook_active"):
         print(json.dumps({"decision": "block", "reason": (
             "답의 첫 줄을 `VERDICT: PASS`, `VERDICT: FAIL`, `VERDICT: NOT ASSESSED — <이유>` 중 하나로 다시 써라. "

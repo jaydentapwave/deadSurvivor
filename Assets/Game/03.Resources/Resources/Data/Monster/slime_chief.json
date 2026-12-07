@@ -1,0 +1,38 @@
+{
+  "id": "slime_chief",
+  "name": "왕 슬라임",
+  "behavior": "contact",
+  "hp": 1200,
+  "damage": 10,
+  "speed": 55,
+  "radius": 30,
+  "contactGap": 5,
+  "color": "#819363",
+  "sprite": "slime",
+  "moveStyle": "squash",
+  "contact": {
+    "interval": 1
+  },
+  "viewScale": 1.8,
+  "tint": "#a8e6ff",
+  "boss": {
+    "kind": "chief",
+    "patterns": [
+      {
+        "type": "roar",
+        "interval": 14,
+        "windup": 1
+      },
+      {
+        "type": "summon",
+        "interval": 18,
+        "windup": 1.0,
+        "monster": "slime",
+        "count": 2,
+        "hpScale": 7,
+        "damageScale": 1,
+        "maxAlive": 6
+      }
+    ]
+  }
+}

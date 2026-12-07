@@ -12,5 +12,7 @@
   "explosionTriggerGap": 5,
   "chainBaseHits": 3,
   "chainHopRange": 150,
-  "firedSeconds": 0.18
+  "firedSeconds": 0.18,
+  "tauntSeconds": 3,
+  "maxSkillSlots": 2
 }

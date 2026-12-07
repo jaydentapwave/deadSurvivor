@@ -24,6 +24,6 @@ public class FeedbackDataLoadTests
         Assert.AreEqual(40, rules.MonsterHp.MaxActive);
         Assert.AreEqual(16, rules.MonsterHp.WidthPx);
         Assert.AreEqual(2, rules.MonsterHp.HeightPx);
-        CollectionAssert.AreEqual(new[] { "armored" }, rules.MonsterHp.AlwaysShowBehaviors);
+        CollectionAssert.AreEqual(new[] { "contact", "projectile", "charge", "armored", "bomb" }, rules.MonsterHp.AlwaysShowBehaviors);
     }
 }

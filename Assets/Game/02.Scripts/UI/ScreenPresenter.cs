@@ -2,24 +2,23 @@ using System;
 using R3;
 using VContainer.Unity;
 
-// RunModel.Phase(= 지금 화면)로 화면 판넬 네 개를 켜고 끈다(기획서 B절)
+// 현재 단계의 화면 하나만 켠다.
 public class ScreenPresenter : IInitializable, IDisposable
 {
     private readonly RunModel _runModel;
-    private readonly UI_LobbyView _lobbyView;
-    private readonly UI_BattleHudView _battleHudView;
-    private readonly UI_PrepView _prepView;
-    private readonly UI_ResultView _resultView;
+    public System.Collections.Generic.IReadOnlyDictionary<RunPhase, UnityEngine.GameObject> ScreenRoots { get; }
     private readonly CompositeDisposable _disposables = new();
 
     public ScreenPresenter(RunModel runModel, UI_LobbyView lobbyView, UI_BattleHudView battleHudView, UI_PrepView prepView,
-        UI_ResultView resultView)
+        UI_ResultView resultView, UI_ZoneMapView map, UI_ShopView shop, UI_StageMapView stageMap, UI_SquadView squad)
     {
+        ScreenRoots = new System.Collections.Generic.SortedDictionary<RunPhase, UnityEngine.GameObject>
+        {
+            [RunPhase.Lobby] = lobbyView.gameObject, [RunPhase.Battle] = battleHudView.gameObject,
+            [RunPhase.Map] = map.gameObject, [RunPhase.Prep] = prepView.gameObject, [RunPhase.Result] = resultView.gameObject,
+            [RunPhase.Shop] = shop.gameObject, [RunPhase.StageMap] = stageMap.gameObject, [RunPhase.Squad] = squad.gameObject
+        };
         _runModel = runModel;
-        _lobbyView = lobbyView;
-        _battleHudView = battleHudView;
-        _prepView = prepView;
-        _resultView = resultView;
     }
 
     public void Initialize()
@@ -31,9 +30,7 @@ public class ScreenPresenter : IInitializable, IDisposable
 
     private void OnPhaseChanged(RunPhase phase)
     {
-        _lobbyView.gameObject.SetActive(phase == RunPhase.Lobby);
-        _battleHudView.gameObject.SetActive(phase == RunPhase.Battle);
-        _prepView.gameObject.SetActive(phase == RunPhase.Prep);
-        _resultView.gameObject.SetActive(phase == RunPhase.Result);
+        foreach (var screen in ScreenRoots)
+            screen.Value.SetActive(screen.Key == phase);
     }
 }

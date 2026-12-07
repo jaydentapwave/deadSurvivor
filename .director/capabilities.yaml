@@ -63,14 +63,14 @@ capabilities:
         when: 테스트 어셈블리가 있거나 기획서 수용 기준에 자동 테스트가 있을 때
       - agent: spec-reviewer
         level: static
-        when: 디렉터 리뷰 강도가 solo가 아닐 때 (마감 리뷰 — 품질 리뷰와 한꺼번에 병렬로, 수정 확인은 FAIL이던 리뷰만 한 번)
+        when: 디렉터 리뷰 강도가 solo가 아닐 때 (마감 리뷰 — 품질 리뷰와 한꺼번에 병렬로, 수정 확인은 FAIL이던 리뷰만)
       - agent: validator-client
         required_for_work_levels: [L1, L2]
         level: static
         when: 작업 규모 L1·L2일 때 (review_mode와 무관), 또는 full 리뷰
       - agent: algorithm-tester
         level: static
-        when: 알고리즘 코드(loop·branch·state machine·generator·shuffle·sort) 변경 (마감 리뷰 묶음 안에서)
+        when: 결과가 달라지는 알고리즘·상태 전이·시간 계산의 추가나 변경 (조건과 예는 test-before-claim.md. 마감 리뷰 묶음 안에서)
       - evidence: 플레이 모드 진입 후 예외 0개, 기획서의 플레이 확인 기준
         level: runtime
       - evidence: Play Mode 스크린샷
@@ -97,7 +97,7 @@ capabilities:
     playbooks: [unity-feature]
     rules: [CLAUDE.md, ./CLAUDE.md, ./.ai/rules/playable-check.md]
     gates:
-      - cmd: python3 -B ./tools/playable.py
+      - cmd: python3 -B ./tools/playable.py --all-sizes
         level: runtime
       - evidence: "./Logs/playable/latest/report.json (단계별 결과와 화면 캡처)"
         level: runtime
@@ -154,12 +154,24 @@ capabilities:
       - cmd: /usr/bin/python3 .ai/2d-art/tools/measure.py check
         level: static
         when: 측정이 필수인 작업 종류(2d-art-produce 0절 표)
-      - evidence: frames.py jitter PASS 기록
+      - evidence: frames.py jitter PASS 기록(그 프레임 묶음)
         level: static
-        when: 애니메이션 프레임을 만들었을 때
+        when: 조각 방식으로 애니메이션 프레임을 만들었을 때(2d-animation.md 3절 표의 기본 구성)
       - evidence: frames.py holes PASS 출력(기준 그림 대비 조각 수·구멍)
         level: static
         when: 조각을 옮겨 만든 프레임(픽셀아트)일 때
+      - evidence: 프레임마다 measure.py compare --pose와 exposed.py check --ref <identity 기준 그림> PASS 기록(jitter·holes는 요구하지 않는다)
+        level: static
+        when: 큰 그림의 동작을 영상 프레임(/2d-art-aether)으로 만들었을 때
+      - evidence: dot_retouch.py verify의 검사 기록(verification.json — motion·holes·exposed·jitter·compare를 한 번에. 남긴 FAIL은 이유와 함께 FAIL로)
+        level: static
+        when: 도트 캐릭터의 동작을 영상 프레임으로 만들었을 때(이 기록이 위 jitter·holes 줄을 대신한다)
+      - evidence: pixelcheck.py directions PASS 출력과 모든 방향을 한 장에 놓은 시트
+        level: static
+        when: 방향이 여럿인 캐릭터의 방향 그림을 만들었을 때
+      - evidence: pixelcheck.py sprites PASS 출력
+        level: static
+        when: 도트 그림을 묶음으로 양산했을 때
       - evidence: tileprev.py 이음 검사 PASS 시트와 기준서 에셋 목록 대조표
         level: static
         when: 타일·지형을 만들었을 때

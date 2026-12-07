@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 
 // F6 AC7 — 피해 숫자 합치기·반올림·움직임·상한 교체(기획서 B절). 값은 실제 feedback_rules.json
+[Category("DQScreen")]
 public class DamageNumberMotionTests
 {
     private static DamageNumberRulesData Rules => new FeedbackRulesRepository(new ResourceService()).Rules.DamageNumber;
@@ -88,6 +89,52 @@ public class DamageNumberMotionTests
         }
     }
 
+    [Test]
+    public void SameTargetStacksApartAcrossFramesAndMovementWhileOtherTargetsStayIndependent()
+    {
+        var entryList = new List<DamageNumberEntry>
+        {
+            new(null, Vector3.zero, Vector3.zero, 7) { Age = .3f },
+            new(null, Vector3.one * 20, Vector3.zero, 8),
+            new(null, Vector3.one * 2, Vector3.zero, 7) { Age = .1f },
+            new(null, Vector3.one * 3, Vector3.zero, 7)
+        };
+        var rules = Rules;
+        var old = DamageNumberMotion.GetStackOffsetPx(entryList, 0, rules.FontSizePx);
+        var middle = DamageNumberMotion.GetStackOffsetPx(entryList, 2, rules.FontSizePx);
+        Assert.AreEqual(-3, old.x);
+        Assert.AreEqual(3, middle.x);
+        Assert.AreEqual(Vector2.zero, DamageNumberMotion.GetStackOffsetPx(entryList, 3, rules.FontSizePx));
+        Assert.AreEqual(Vector2.zero, DamageNumberMotion.GetStackOffsetPx(entryList, 1, rules.FontSizePx));
+        var gap = Mathf.Ceil(rules.FontSizePx) + 2;
+        Assert.AreEqual(gap * 2, old.y);
+        Assert.AreEqual(gap, middle.y);
+        Assert.GreaterOrEqual(old.y + DamageNumberMotion.GetRisePx(.3f, rules)
+            - middle.y - DamageNumberMotion.GetRisePx(.1f, rules), gap);
+        foreach (var index in new[] { 0, 2, 3 })
+        {
+            Assert.AreEqual(Vector3.one * 3, DamageNumberMotion.GetStackOrigin(entryList, index));
+        }
+        Assert.AreEqual(Vector3.one * 20, DamageNumberMotion.GetStackOrigin(entryList, 1));
+        entryList.RemoveAt(0);
+        Assert.AreEqual(middle, DamageNumberMotion.GetStackOffsetPx(entryList, 1, rules.FontSizePx));
+    }
+
+    [Test]
+    public void UnassignedTargetsAndNewRegistryDoNotInheritStackSlots()
+    {
+        var entryList = new List<DamageNumberEntry>
+        {
+            new(null, Vector3.one, Vector3.zero),
+            new(null, Vector3.zero, Vector3.zero)
+        };
+        Assert.AreEqual(Vector2.zero, DamageNumberMotion.GetStackOffsetPx(entryList, 0, Rules.FontSizePx));
+        Assert.AreEqual(Vector3.one, DamageNumberMotion.GetStackOrigin(entryList, 0));
+        entryList.Clear();
+        entryList.Add(new DamageNumberEntry(null, Vector3.zero, Vector3.zero, 7));
+        Assert.AreEqual(Vector2.zero, DamageNumberMotion.GetStackOffsetPx(entryList, 0, Rules.FontSizePx));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void N1N2NonzeroDepthAndTerrainSurviveRiseAndPoolReuse(bool hasTerrain)
@@ -102,7 +149,7 @@ public class DamageNumberMotionTests
         var rules = new FeedbackRulesRepository(resources);
         var factory = new DamageNumberViewFactory(pool, placeholder, atlas, rules, registry,
             resources.Load<DamageNumberView>("Prefab/DamageNumberView"), parent.transform);
-        var monsters = new MonsterViewFactory(pool, resources, new MonsterViewRegistry(), placeholder, atlas, context.RunRules, new EffectSpriteCache());
+        var monsters = new MonsterViewFactory(pool, resources, new MonsterViewRegistry(), placeholder, atlas, context.RunRules, new EffectSpriteCache(resources));
         var heights = new int[73 * 73];
         for (var j = 0; j < 73; j++)
         {
@@ -135,7 +182,25 @@ public class DamageNumberMotionTests
                 presenter.LateTick();
                 var h = monsters.GetHeadHeight(monster)+rules.Rules.DamageNumber.OffsetPx/Const.PixelsPerUnit
                     +DamageNumberMotion.GetRisePx(.3f,rules.Rules.DamageNumber)/Const.PixelsPerUnit;
-                Assert.That(Vector3.Distance(anchor+TiltedViewMath.UprightOffset(h,30),entry.View.transform.position),Is.LessThan(1e-4));
+                Assert.That(Vector3.Distance(anchor+TiltedViewMath.UprightOffset(h,context.ViewRules.TiltDegrees),entry.View.transform.position),Is.LessThan(1e-4));
+                // 정지 상태에서 같은 숫자를 다른 Game 뷰 크기·화각으로 그려도 머리 위 픽셀 간격은 유지된다.
+                var head = anchor + TiltedViewMath.UprightOffset(monsters.GetHeadHeight(monster), context.ViewRules.TiltDegrees);
+                var camera = head + Vector3.back * 10;
+                var frames = new[]
+                {
+                    new PerspectiveFrame(camera, Quaternion.identity, 35, 4f / 3, 1536),
+                    new PerspectiveFrame(camera, Quaternion.identity, 25, 16f / 9, 1080)
+                };
+                foreach (var frame in frames)
+                {
+                    context.ViewRules.SetProjection(frame, context.RunRules.UnitScale, terrain);
+                    presenter.LateTick();
+                    var offset = frame.Project(entry.View.transform.position) - frame.Project(head);
+                    var expected = rules.Rules.DamageNumber.OffsetPx + DamageNumberMotion.GetRisePx(.3f, rules.Rules.DamageNumber);
+                    Assert.AreEqual(expected * frame.Height / 540f, offset.y, .01f);
+                    Assert.AreEqual(0f, offset.x, .01f);
+                }
+                context.ViewRules.Frame = default;
                 if(previous != null) Assert.AreSame(previous,entry.View);
                 previous=entry.View;
                 factory.Release(0);

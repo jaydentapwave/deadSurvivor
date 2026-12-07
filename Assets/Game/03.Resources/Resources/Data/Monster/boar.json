@@ -1,5 +1,6 @@
 {
   "id": "boar",
+  "name": "멧돼지",
   "behavior": "charge",
   "hp": 18,
   "damage": 8,
@@ -19,5 +20,6 @@
     "dashHitRadius": 28,
     "recoverSeconds": 0.8,
     "cooldown": 2
-  }
+  },
+  "viewScale": 1
 }

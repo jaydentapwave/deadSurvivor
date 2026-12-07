@@ -5,16 +5,18 @@ using System.Collections.Generic;
 public class MonsterBehaviorService
 {
     private readonly MonsterModel _monsterModel;
-    private readonly PartyService _partyService;
-    private readonly float _fieldLimit;
+    private readonly BossPatternService _patterns;
+    private readonly PartyModel _party;
+    private readonly UnityEngine.Rect _lane;
     // MonsterBehavior 값 → 행동 객체
     private readonly IMonsterBehavior[] _behaviorTable;
 
-    public MonsterBehaviorService(MonsterModel monsterModel, PartyService partyService, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository)
+    public MonsterBehaviorService(MonsterModel monsterModel, PartyModel party, IReadOnlyList<IMonsterBehavior> behaviorList, RunRulesData runRules, MonsterRepository monsterRepository, StageData stage, BossPatternService patterns)
     {
         _monsterModel = monsterModel;
-        _partyService = partyService;
-        _fieldLimit = runRules.FieldCells / (2f * runRules.UnitScale) - monsterRepository.SpawnRules.FieldEdgeMargin;
+        _party = party;
+        _patterns = patterns;
+        _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
         var kinds = (MonsterBehavior[])Enum.GetValues(typeof(MonsterBehavior));
         _behaviorTable = new IMonsterBehavior[kinds.Length];
         foreach (var kind in kinds)
@@ -39,16 +41,28 @@ public class MonsterBehaviorService
     public void Tick(float deltaSeconds)
     {
         var monsterList = _monsterModel.MonsterList;
-        for (var i = 0; i < monsterList.Count; i++)
+        int count = monsterList.Count;
+        for (var i = 0; i < count; i++)
         {
             var monster = monsterList[i];
-            if (!monster.IsAlive)
+            if (!monster.IsAlive || monster.IsWaitingForEncounter)
             {
                 continue;
             }
 
             monster.AttackClock -= deltaSeconds;
-            var target = _partyService.FindNearestAlive(monster.Position);
+            monster.TauntSeconds = UnityEngine.Mathf.Max(0, monster.TauntSeconds - deltaSeconds);
+            if (monster.AggroMember >= 0 && !_party.MemberList[monster.AggroMember].IsAlive)
+            {
+                monster.AggroMember = -1;
+                monster.TauntSeconds = 0;
+            }
+            if (monster.Data.Boss != null && _patterns.Tick(monster, deltaSeconds))
+            {
+                continue;
+            }
+
+            var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {
                 continue;
@@ -56,7 +70,7 @@ public class MonsterBehaviorService
 
             _behaviorTable[(int)monster.Behavior].Tick(monster, target, deltaSeconds);
             // Dash damage is evaluated on the original step segment before clipping its final position.
-            monster.Position = PartyMoveMath.ClampToDiamond(monster.Position, _fieldLimit);
+            monster.Position = StageLaneMath.ClampToLane(monster.Position, _lane);
         }
     }
 }

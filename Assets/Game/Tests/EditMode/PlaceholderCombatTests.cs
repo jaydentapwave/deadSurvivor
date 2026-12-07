@@ -30,6 +30,7 @@ public class PlaceholderCombatTests
         var context = new TestRunContext();
         var slime = context.MonsterRepository.Get("slime");
         context.PartyService.CreateParty();
+        foreach (var member in context.PartyModel.MemberList) member.Position += context.Lane.center;
         var bruno = context.PartyModel.MemberList[0];
         var monster = context.CreateMonster(1, "slime", bruno.Position + Vector2.left * 100f);
         context.MonsterModel.Add(monster);
@@ -44,27 +45,14 @@ public class PlaceholderCombatTests
         Assert.Less(bruno.Hp, bruno.MaxHp);
     }
 
-    // F4: 추가로 나오는 적은 slime·boar이고 정규 생성 수에 들지 않는다(기대 변경 허용 목록)
-    [Test]
-    public void BurningTimeSpawnsExtra()
-    {
-        var withoutBurning = new TestRunContext();
-        withoutBurning.SpawnWholeWave(withoutBurning.BeginWaveOnly(5, 3));
-        var context = new TestRunContext();
-        var waveData = context.BeginWaveOnly(6, 3);
-        context.SpawnWholeWave(waveData);
-
-        Assert.AreEqual(withoutBurning.WaveRepository.WaveDataList[4].SpawnCount, withoutBurning.MonsterModel.MonsterList.Count);
-        Assert.AreEqual(0, withoutBurning.MonsterModel.BurningSpawnedCount);
-        Assert.AreEqual(waveData.SpawnCount, context.MonsterModel.SpawnedCount);
-        Assert.Greater(context.MonsterModel.BurningSpawnedCount, 0);
-        Assert.AreEqual(waveData.SpawnCount + context.MonsterModel.BurningSpawnedCount, context.MonsterModel.MonsterList.Count);
-    }
-
     [Test]
     public void NoEnemiesWhenEnemyCountScaleIsZero()
     {
-        Assert.AreEqual(0, CountSpawnsInWave(6, 0f));
+        var context = new TestRunContext();
+        context.RunService.StartRun(3, 0f);
+        context.StepSeconds(60f);
+        Assert.AreEqual(0, context.MonsterModel.MonsterList.Count);
+        Assert.AreEqual(RunPhase.Battle, context.RunModel.Phase.CurrentValue);
     }
 
     [Test]
@@ -75,6 +63,11 @@ public class PlaceholderCombatTests
         bySixtieth.RunService.StartRun(7, 2f);
         bySecond.RunService.StartRun(7, 2f);
 
+        foreach (var context in new[] { bySecond, bySixtieth })
+        {
+            context.OrderFirstEnemy();
+            context.MonsterModel.MonsterList[0].Hp = 1f;
+        }
         for (var second = 0; second < 25; second++)
         {
             for (var frame = 0; frame < 60; frame++)
@@ -87,7 +80,7 @@ public class PlaceholderCombatTests
 
         Assert.Greater(bySecond.RunModel.Kills.CurrentValue, 0);
         Assert.AreEqual(bySecond.RunModel.Kills.CurrentValue, bySixtieth.RunModel.Kills.CurrentValue);
-        Assert.AreEqual(bySecond.RunModel.RemainingSeconds.CurrentValue, bySixtieth.RunModel.RemainingSeconds.CurrentValue);
+        Assert.AreEqual(bySecond.RunModel.TotalBattleSeconds.CurrentValue, bySixtieth.RunModel.TotalBattleSeconds.CurrentValue);
         Assert.AreEqual(bySecond.MonsterModel.MonsterList.Count, bySixtieth.MonsterModel.MonsterList.Count);
         for (var i = 0; i < bySecond.PartyModel.MemberList.Count; i++)
         {
@@ -95,11 +88,4 @@ public class PlaceholderCombatTests
         }
     }
 
-    // 웨이브 하나를 생성만 돌려(무기·이동 없이) 나온 적 수를 센다
-    private static int CountSpawnsInWave(int wave, float enemyCountScale = 1f)
-    {
-        var context = new TestRunContext();
-        context.SpawnWholeWave(context.BeginWaveOnly(wave, 3, enemyCountScale));
-        return context.MonsterModel.MonsterList.Count;
-    }
 }

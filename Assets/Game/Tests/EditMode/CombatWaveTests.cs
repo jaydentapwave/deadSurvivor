@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 // AC14 — 판·웨이브 시작(기획서 B7)
 public class CombatWaveTests
@@ -8,8 +9,9 @@ public class CombatWaveTests
     {
         var context = new TestRunContext();
         context.RunService.StartRun(3, 4f);
+        context.OrderFirstEnemy();
         context.StepSeconds(15f);
-        Assert.Greater(context.CombatModel.GetFireCount("sword") + context.CombatModel.GetFireCount("shortbow"), 0);
+        Assert.Greater(context.CombatModel.GetFireCount("basic:bruno") + context.CombatModel.GetFireCount("basic:lena"), 0);
 
         // 판을 끝낸다: 모두 쓰러뜨리고 한 걸음 → 패배 → 로비 → 새 판
         foreach (var member in context.PartyModel.MemberList)
@@ -26,16 +28,16 @@ public class CombatWaveTests
 
         foreach (var itemId in new[] { "sword", "shortbow", "firestaff", "relic" })
         {
-            Assert.AreEqual(0, context.CombatModel.GetFireCount(itemId), itemId);
+            Assert.AreEqual(0, context.CombatModel.GetFireCount("skill:" + itemId), itemId);
         }
 
-        Assert.AreEqual(0, context.CombatModel.ReviveCount.CurrentValue);
-        Assert.AreEqual(-1, context.CombatModel.LastRevivedMember);
         for (var i = 0; i < context.PartyModel.MemberList.Count; i++)
         {
             var member = context.PartyModel.MemberList[i];
+            Assert.AreEqual(0, context.CombatModel.GetFireCount("basic:" + member.CharacterId));
+            Assert.IsFalse(context.CombatModel.MemberStateList[i].SkillSlotList[0].IsSkillQueued);
             Assert.AreEqual(member.MaxHp, member.Hp, $"member {i}");
-            Assert.AreEqual(0f, context.CombatModel.MemberStateList[i].SlotList[0].RemainingCooldown, $"member {i}");
+            Assert.AreEqual(0f, context.CombatModel.MemberStateList[i].SlotList[0].SkillCooldown, $"member {i}");
         }
     }
 
@@ -48,18 +50,18 @@ public class CombatWaveTests
         context.CombatService.PrepareWave();
         foreach (var state in context.CombatModel.MemberStateList)
         {
-            state.SlotList[0].RemainingCooldown = 0.5f;
+            state.SlotList[0].SkillCooldown = 0.5f;
         }
 
         context.PartyModel.MemberList[1].Equip("sword");
         context.CombatService.PrepareWave();
 
         var states = context.CombatModel.MemberStateList;
-        Assert.AreEqual(0.5f, states[0].SlotList[0].RemainingCooldown);
+        Assert.AreEqual(0.5f, states[0].SlotList[0].SkillCooldown);
         Assert.AreEqual(2, states[1].SlotList.Count);
-        Assert.AreEqual(0f, states[1].SlotList[0].RemainingCooldown);
-        Assert.AreEqual(0f, states[1].SlotList[1].RemainingCooldown);
-        Assert.AreEqual(0.5f, states[2].SlotList[0].RemainingCooldown);
+        Assert.AreEqual(0f, states[1].SlotList[0].SkillCooldown);
+        Assert.AreEqual(0f, states[1].SlotList[1].SkillCooldown);
+        Assert.AreEqual(0.5f, states[2].SlotList[0].SkillCooldown);
     }
 
     [Test]
@@ -89,15 +91,16 @@ public class CombatWaveTests
     {
         var context = new TestRunContext();
         context.RunService.StartRun(5, 1f);
-        var sawProjectile = false;
-        while (context.RunModel.Phase.CurrentValue == RunPhase.Battle)
-        {
-            context.RunService.Step(context.RunRules.SimStep);
-            sawProjectile |= context.CombatModel.ProjectileList.Count > 0;
-        }
+        context.PrepareZoneClearStep();
+        var origin = context.PartyModel.Center;
+        context.CombatModel.AddProjectile(new ProjectileState(1, origin, Vector2.right, 1f, 1f,
+            100f, 0, false, 0f, origin + Vector2.right * 100f));
+        context.CombatModel.AddBurst(new BurstState(2, origin, 10f, 1f, kind: BurstEffectKind.Explosion));
+        Assert.IsNotEmpty(context.CombatModel.ProjectileList);
+        Assert.IsNotEmpty(context.CombatModel.BurstList);
 
-        Assert.IsTrue(sawProjectile);
-        Assert.AreEqual(RunPhase.Prep, context.RunModel.Phase.CurrentValue);
+        context.RunService.Step(context.RunRules.SimStep);
+        Assert.AreEqual(RunPhase.Map, context.RunModel.Phase.CurrentValue);
         Assert.AreEqual(0, context.CombatModel.ProjectileList.Count);
         Assert.AreEqual(0, context.CombatModel.BurstList.Count);
     }

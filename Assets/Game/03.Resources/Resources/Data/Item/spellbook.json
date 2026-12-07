@@ -31,5 +31,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "spellbook"
+  "icon": "spellbook",
+  "role": "공용"
 }

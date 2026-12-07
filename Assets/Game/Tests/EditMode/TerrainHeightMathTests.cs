@@ -112,20 +112,41 @@ public class TerrainHeightMathTests
     }
 
     [Test]
-    public void TB1TB2_ActorBiasUsesRayDepthAndFlatIsZero()
+    public void TB1TB2_SpriteBiasWalksTheCameraRayAndFlatIsZero()
     {
-        Assert.AreEqual(0, TerrainHeightMath.ActorDepthBias(TerrainHeightGrid.Flat, .15f, .5f));
-        var grid = Plane(.2f, 0);
-        Assert.AreEqual(.1098f, TerrainHeightMath.ActorDepthBias(grid, .15f, .5f), .0001);
-        Assert.AreEqual(.2016f, TerrainHeightMath.ActorDepthBias(grid, .3f, .5f), .0001);
-        for (var i = 0; i < 200; i++)
+        var camera = new Vector3(0, 4, -12);
+        Assert.AreEqual(0, TerrainHeightTexture.SpriteBias(TerrainHeightGrid.Flat, new Vector3(-.6f, 0, 0), new Vector3(.6f, 2, 0), camera));
+        // Side slope 0.3: the uphill corner is 0.18 m under ground and needs a pull; the bottom edge on the ground needs none above.
+        var side = Plane(.3f, 0);
+        var bias = TerrainHeightTexture.SpriteBias(side, new Vector3(-.6f, 0, 0), new Vector3(.6f, 2, 0), camera);
+        Assert.Greater(bias, .3f);
+        Assert.Less(bias, 1.2f);
+        // Edge above the ground everywhere (airborne sprite): no pull.
+        Assert.AreEqual(0, TerrainHeightTexture.SpriteBias(side, new Vector3(-.6f, .2f, 0), new Vector3(.6f, 2, 0), camera));
+        // Outside the grid the height clamps to the edge like TerrainHeightMath.Sample: same answer as at the edge.
+        // (side varies only in x, so a sprite far beyond the grid in z sees the same heights as one on the edge).
+        Assert.AreEqual(TerrainHeightTexture.SpriteBias(side, new Vector3(-.6f, 0, 0), new Vector3(.6f, 2, 0), camera),
+            TerrainHeightTexture.SpriteBias(side, new Vector3(-.6f, 0, 40), new Vector3(.6f, 2, 40), camera + new Vector3(0, 0, 40)), 1e-5);
+        // Both ends exposed, a 0.3 crease crossing the edge between two samples (x = 0.037): still pulled.
+        var ridge = TerrainHeightGrid.FromMillimetres(1, -3, -3, 7, 7, Heights(7, (i, j) => i == 3 ? 300 : 0));
+        Assert.Greater(TerrainHeightTexture.SpriteBias(ridge, new Vector3(-.963f, 0, 0), new Vector3(1.037f, 2, 0), camera), .2f);
+        // A sprite whose edge is buried deep behind a 2 m wall in front keeps its depth (occlusion wins), even if
+        // another sample is merely shallowly buried.
+        var wall = TerrainHeightGrid.FromMillimetres(1, -3, -3, 7, 7, Heights(7, (i, j) => j <= 2 ? 2000 : i >= 4 ? 300 : 0));
+        Assert.AreEqual(0, TerrainHeightTexture.SpriteBias(wall, new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 2, -.5f), camera));
+    }
+
+    private static int[] Heights(int size, System.Func<int, int, int> height)
+    {
+        var heights = new int[size * size];
+        for (var j = 0; j < size; j++)
         {
-            var angle = i * Mathf.PI * 2 / 200;
-            var slope = Plane(.2f * Mathf.Cos(angle), .2f * Mathf.Sin(angle));
-            var p = new Vector3(.15f, 0, 0);
-            Assert.LessOrEqual(TerrainHeightMath.RayGroundDepthGap(slope, p, Mathf.PI / 6),
-                TerrainHeightMath.ActorDepthBias(slope, .15f, .5f) - .018f + 1e-5);
+            for (var i = 0; i < size; i++)
+            {
+                heights[j * size + i] = height(i, j);
+            }
         }
+        return heights;
     }
 
     [Test]
@@ -138,38 +159,32 @@ public class TerrainHeightMathTests
     [Test]
     public void TV2_ClampedSpawnAndRecycleRespectPadAfterClampingCenter()
     {
-        var old = new Vector2(-7.99656f, -2.75344f);
-        var angle = 3.9837138f;
-        var d = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        var before = PartyMoveMath.ClampToDiamond(old + d * (new Vector2(10, 11.25f).magnitude + 70f * .0113f), 32);
-        Assert.AreEqual(.01011f, Mathf.Abs(before.y - old.y) - 11.25f, .00002);
+        var lane = Rect.MinMaxRect(-32, -24, 32, 24);
         const float pad = .907692f;
-        var center = PartyMoveMath.ClampToDiamond(old, 32 - 10 - 11.25f - pad);
-        Assert.AreEqual(-7.542714f, center.x, 1e-5);
-        Assert.AreEqual(-2.299594f, center.y, 1e-5);
-        var after = PartyMoveMath.ClampToDiamond(center + d * (new Vector2(10, 11.25f + pad).magnitude + 70f * .0113f), 32);
-        Assert.AreEqual(-17.95879056f, after.x, 1e-5);
-        Assert.Greater(Mathf.Abs(after.x - center.x), 10);
-        var limit = 32 - 10 - 11.25f - pad;
-        for (var i = 0; i <= 40; i++)
+        var extent = new Vector2(10, 11.25f + pad);
+        var inner = Rect.MinMaxRect(lane.xMin + extent.x, lane.yMin + extent.y,
+            lane.xMax - extent.x, lane.yMax - extent.y);
+        for (int i = 0; i <= 40; i++)
+        for (int j = 0; j <= 40; j++)
         {
-            for (var j = 0; j <= 40; j++)
+            var center = StageLaneMath.ClampToLane(lane.min + Vector2.Scale(lane.size, new Vector2(i, j) / 40), inner);
+            for (int degree = 0; degree < 360; degree++)
             {
-                var c = PartyMoveMath.ClampToDiamond(new Vector2((i / 20f - 1) * limit, (j / 20f - 1) * limit), limit);
-                for (var degrees = 0; degrees < 360; degrees++)
+                var angle = degree * Mathf.Deg2Rad;
+                var d = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                float recycle = Mathf.Min((extent.x + 1.695f) / Mathf.Max(.0001f, Mathf.Abs(d.x)),
+                    (extent.y + 1.695f) / Mathf.Max(.0001f, Mathf.Abs(d.y)));
+                Check(extent.magnitude + .791f);
+                Check(recycle);
+                void Check(float distance)
                 {
-                    var v = new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
-                    Check(c, v, new Vector2(10, 11.25f + pad).magnitude + 70f * .0113f);
-                    Check(c, v, Mathf.Min((10 + 150f * .0113f) / Mathf.Max(.0001f, Mathf.Abs(v.x)), (11.25f + pad + 150f * .0113f) / Mathf.Max(.0001f, Mathf.Abs(v.y))));
+                    var point = StageLaneMath.ClampToLane(center + d * distance, lane);
+                    Assert.That(point.x, Is.InRange(lane.xMin, lane.xMax));
+                    Assert.That(point.y, Is.InRange(lane.yMin, lane.yMax));
+                    var offset = point - center;
+                    if (Mathf.Abs(offset.x) < extent.x - .0001f)
+                        Assert.GreaterOrEqual(Mathf.Abs(offset.y) - 11.25f, pad - .0001f);
                 }
-            }
-        }
-        void Check(Vector2 c, Vector2 v, float distance)
-        {
-            var offset = PartyMoveMath.ClampToDiamond(c + v * distance, 32) - c;
-            if (Mathf.Abs(offset.x) <= 10)
-            {
-                Assert.GreaterOrEqual(Mathf.Abs(offset.y) - 11.25f, pad - 1e-4);
             }
         }
     }

@@ -13,6 +13,7 @@ public class DataLoadTests
         CollectionAssert.AreEqual(new[] { "bruno", "lena", "mira", "bolt" }, characters.Select(c => c.Id).ToArray());
         CollectionAssert.AreEqual(new[] { "브루노", "레나", "미라", "볼트" }, characters.Select(c => c.Name).ToArray());
         CollectionAssert.AreEqual(new[] { 400, 110, 140, 120 }, characters.Select(c => c.Hp).ToArray());
+        CollectionAssert.AreEqual(new[] { "근접", "원거리", "원거리", "회복" }, characters.Select(c => c.SquadRole));
         foreach (var character in characters)
         {
             Assert.IsNotNull(context.ItemRepository.Get(character.StartItem), character.Id);
@@ -22,28 +23,17 @@ public class DataLoadTests
     }
 
     [Test]
-    public void WavesLoadInOrder()
-    {
-        var context = new TestRunContext();
-        var waves = context.WaveRepository.WaveDataList;
-
-        CollectionAssert.AreEqual(Enumerable.Range(1, 10).ToArray(), waves.Select(w => w.Order).ToArray());
-        Assert.AreEqual(435f, waves.Sum(w => w.Duration));
-        CollectionAssert.AreEqual(new[] { false, false, false, false, false, true, true, true, true, true },
-            waves.Select(w => w.HasBurningTime).ToArray());
-    }
-
-    [Test]
     public void RunRulesAndPlaceholderCombatLoad()
     {
         var context = new TestRunContext();
 
         Assert.AreEqual(1f / 30f, context.RunRules.SimStep, 1e-6f);
         CollectionAssert.AreEqual(new[] { 1f, 2f }, context.RunRules.SpeedOptions.ToArray());
+        Assert.GreaterOrEqual(context.RunRules.SquadMinSize, 2);
+        Assert.GreaterOrEqual(context.RunRules.SquadMaxSize, context.RunRules.SquadMinSize);
         Assert.AreEqual(64, context.RunRules.FieldCells);
-        // F4: 임시 적 칸은 지워졌다. 같은 값이 생성 규칙(70, 0.5)과 웨이브 파일(98)에 있다
+        Assert.AreEqual(0.6f, context.MonsterRepository.SpawnRules.EntryInterval);
+        Assert.AreEqual(2f, context.RunRules.WaveGapSeconds);
         Assert.AreEqual(70f, context.MonsterRepository.SpawnRules.SpawnMargin);
-        Assert.AreEqual(0.5f, context.MonsterRepository.SpawnRules.BurningIntervalScale);
-        Assert.AreEqual(98, context.WaveRepository.WaveDataList[0].SpawnCount);
     }
 }

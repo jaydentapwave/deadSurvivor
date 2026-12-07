@@ -9,6 +9,7 @@ public class HitReactionPresenter : IInitializable, ILateTickable, IDisposable
 {
     private readonly RunModel _runModel;
     private readonly CombatFeedbackModel _combatFeedbackModel;
+    private readonly ViewRulesData _view;
     private readonly ShakeRulesData _rules;
     private readonly HapticService _hapticService;
     private readonly TiltedCameraRig _cameraShakeView;
@@ -26,8 +27,9 @@ public class HitReactionPresenter : IInitializable, ILateTickable, IDisposable
     public bool IsShaking => _shakeRemaining > 0f || _offset != Vector2.zero;
 
     public HitReactionPresenter(RunModel runModel, CombatFeedbackModel combatFeedbackModel,
-        FeedbackRulesRepository feedbackRulesRepository, HapticService hapticService, TiltedCameraRig cameraShakeView)
+        FeedbackRulesRepository feedbackRulesRepository, HapticService hapticService, TiltedCameraRig cameraShakeView, ViewRulesData view)
     {
+        _view = view;
         _runModel = runModel;
         _combatFeedbackModel = combatFeedbackModel;
         _rules = feedbackRulesRepository.Rules.Shake;
@@ -75,7 +77,15 @@ public class HitReactionPresenter : IInitializable, ILateTickable, IDisposable
         {
             // 이 프레임에 남은 시간이 다 하면 오프셋 0(seconds 뒤 0, 끝난 흔들림의 오프셋이 일시정지 동안 남지 않게)
             var isEnding = _shakeRemaining - deltaSeconds <= 0f;
-            _offset = isEnding ? Vector2.zero : ShakeMath.GetOffset(_shakeRemaining, _rules.Seconds, _rules.AmplitudePx, _shakeStep);
+            if (isEnding) _offset = Vector2.zero;
+            else if (_view.HasFrame)
+            {
+                var frame = _view.Frame;
+                var pixels = ShakeMath.GetScreenPixels(_shakeRemaining, _rules.Seconds, _rules.AmplitudePx, _shakeStep, frame.Height);
+                var world = frame.PixelOffset(_cameraShakeView.Focus, pixels);
+                _offset = new Vector2(Vector3.Dot(world, frame.Right), Vector3.Dot(world, frame.Up));
+            }
+            else _offset = ShakeMath.GetOffset(_shakeRemaining, _rules.Seconds, _rules.AmplitudePx, _shakeStep);
             if (_shakeRemaining > 0f)
             {
                 _shakeRemaining = Mathf.Max(0f, _shakeRemaining - deltaSeconds);

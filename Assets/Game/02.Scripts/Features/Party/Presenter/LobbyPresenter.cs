@@ -4,11 +4,11 @@ using R3;
 using UnityEngine;
 using VContainer.Unity;
 
-// 로비(V1): 캐릭터 카드를 채우고 출발 버튼으로 새 판을 시작한다(판 설정의 지금 값으로)
+// 야영지에서 저장된 대원 카드를 보여 주고 지도를 연다.
 public class LobbyPresenter : IInitializable, IDisposable
 {
     private readonly RunModel _runModel;
-    private readonly RunSettingsModel _runSettingsModel;
+    private readonly HeroLevelData _levels;
     private readonly RunService _runService;
     private readonly CharacterRepository _characterRepository;
     private readonly ItemRepository _itemRepository;
@@ -17,24 +17,33 @@ public class LobbyPresenter : IInitializable, IDisposable
     private readonly UI_LobbyView _lobbyView;
     private readonly CompositeDisposable _disposables = new();
 
+    private readonly ProgressModel _progress;
+
     public int CardCount { get; private set; }
     public bool CanDepart => _runModel.Phase.CurrentValue == RunPhase.Lobby && CardCount > 0 && _lobbyView.IsDepartInteractable;
 
-    public LobbyPresenter(RunModel runModel, RunSettingsModel runSettingsModel, RunService runService,
+    public LobbyPresenter(RunModel runModel, HeroLevelData levels, RunService runService,
         CharacterRepository characterRepository, ItemRepository itemRepository,
-        PlaceholderSpriteFactory placeholderSpriteFactory, SpriteAtlasService spriteAtlasService, UI_LobbyView lobbyView)
+        PlaceholderSpriteFactory placeholderSpriteFactory, SpriteAtlasService spriteAtlasService, UI_LobbyView lobbyView, ProgressModel progress)
     {
         _runModel = runModel;
-        _runSettingsModel = runSettingsModel;
+        _levels = levels;
         _runService = runService;
         _characterRepository = characterRepository;
         _itemRepository = itemRepository;
         _placeholderSpriteFactory = placeholderSpriteFactory;
         _spriteAtlasService = spriteAtlasService;
+        _progress = progress;
         _lobbyView = lobbyView;
     }
 
     public void Initialize()
+    {
+        _runModel.Phase.Where(phase => phase == RunPhase.Lobby).Subscribe(_ => Render()).AddTo(_disposables);
+        _lobbyView.ToMapButton.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_disposables);
+    }
+
+    private void Render()
     {
         var characterDataList = _characterRepository.CharacterDataList;
         if (characterDataList.Count > _lobbyView.CardSlotCount)
@@ -53,12 +62,16 @@ public class LobbyPresenter : IInitializable, IDisposable
             portraitSpriteList.Add(string.IsNullOrEmpty(data.Sprite) ? null : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix));
         }
 
-        _lobbyView.UpdateUI(characterDataList, startItemNameList, colorList, portraitSpriteList);
+        _lobbyView.UpdateUI(characterDataList, startItemNameList, colorList, portraitSpriteList, _progress, _levels);
         CardCount = Mathf.Min(characterDataList.Count, _lobbyView.CardSlotCount);
-        _lobbyView.DepartButton.OnClickAsObservable().Subscribe(_ => OnDepartClicked()).AddTo(_disposables);
     }
 
     public void Dispose() => _disposables.Dispose();
+#if UNITY_EDITOR
+    public void RefreshForCheat() => Render();
+#endif
 
-    public void OnDepartClicked() => _runService.StartRun(_runSettingsModel.Seed, _runSettingsModel.EnemyCountScale);
+    public void OnToMapClicked() =>
+        _runService.OpenStageMap();
+
 }

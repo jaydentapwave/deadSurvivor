@@ -31,5 +31,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 3,
   "effectRadius": 100,
-  "icon": "orb"
+  "icon": "orb",
+  "role": "공용"
 }

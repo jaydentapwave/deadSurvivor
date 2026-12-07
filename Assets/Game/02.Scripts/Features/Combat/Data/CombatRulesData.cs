@@ -5,6 +5,8 @@ using UnityEngine;
 [Serializable]
 public class CombatRulesData
 {
+    [SerializeField] private float tauntSeconds;
+    [SerializeField] private int maxSkillSlots;
     [SerializeField] private float rangeUnit;
     [SerializeField] private float defCap;
     [SerializeField] private float hasteCap;
@@ -21,6 +23,8 @@ public class CombatRulesData
     [SerializeField] private float firedSeconds;
 
     // 아이템 사거리 1칸 = 바닥 단위
+    public float TauntSeconds => tauntSeconds;
+    public int MaxSkillSlots => maxSkillSlots;
     public float RangeUnit => rangeUnit;
     public float DefCap => defCap;
     public float HasteCap => hasteCap;

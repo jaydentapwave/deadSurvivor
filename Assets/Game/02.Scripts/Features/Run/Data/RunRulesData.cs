@@ -6,17 +6,26 @@ using UnityEngine;
 public class RunRulesData
 {
     [SerializeField] private float simStep;
-    [SerializeField] private float burningStartRatio;
-    [SerializeField] private float burningSeconds;
+    [SerializeField] private float waveGapSeconds;
     [SerializeField] private float[] speedOptions;
     [SerializeField] private int defaultSeed;
     [SerializeField] private float defaultEnemyCountScale;
     [SerializeField] private float unitScale;
     [SerializeField] private int fieldCells;
 
+    [SerializeField] private string stageId;
+    [SerializeField] private float zoneTravelSpeed;
+    [SerializeField] private int replayExpPercent;
+    [SerializeField] private int squadMinSize;
+    [SerializeField] private int squadMaxSize;
+    public int SquadMinSize => squadMinSize;
+    public int SquadMaxSize => squadMaxSize;
+    public int ReplayExpPercent => replayExpPercent;
+    public string StageId => stageId;
+    public float ZoneTravelSpeed => zoneTravelSpeed;
+
     public float SimStep => simStep;
-    public float BurningStartRatio => burningStartRatio;
-    public float BurningSeconds => burningSeconds;
+    public float WaveGapSeconds => waveGapSeconds;
     public IReadOnlyList<float> SpeedOptions => speedOptions;
     public int DefaultSeed => defaultSeed;
     public float DefaultEnemyCountScale => defaultEnemyCountScale;

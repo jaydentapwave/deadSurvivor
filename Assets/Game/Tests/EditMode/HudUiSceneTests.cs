@@ -32,16 +32,28 @@ public class HudUiSceneTests
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var hud = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_BattleHudView>(true) != null).GetComponentInChildren<UI_BattleHudView>(true);
-        AssertScreen(hud.transform.Find("BottomPanel"));
+        var bottom = hud.transform.Find("BottomPanel");
+        AssertScreen(bottom);
+        Assert.AreEqual(4, hud.MemberStatusViews.Count);
+        foreach (var member in hud.MemberStatusViews)
+        {
+            Assert.IsTrue(member.transform.IsChildOf(bottom));
+            Assert.IsNotNull(member.GetComponentInParent<UI_SafeAreaPanel>(true), member.name);
+        }
+
+        var zoneHud = hud.GetComponentInChildren<UI_ZoneHudView>(true);
+        Assert.IsNotNull(zoneHud);
+        Assert.IsNotNull(zoneHud.GetComponentInParent<UI_SafeAreaPanel>(true), zoneHud.name);
+        Assert.IsNotNull(hud.GetComponentInParent<Canvas>(true));
     }
 
     [Test]
-    public void PrepHeaderAndFormationMeetTouchAndArtContract()
+    public void PrepHeaderMeetsTouchAndArtContract()
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var prep = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_PrepView>(true) != null).GetComponentInChildren<UI_PrepView>(true);
         AssertScreen(prep.transform.Find("Box"));
-        AssertScreen(prep.GetComponentInChildren<UI_FormationView>(true).transform);
+        Assert.IsNull(prep.transform.Find("FormationPanel"));
     }
 
     [Test]
@@ -70,7 +82,7 @@ public class HudUiSceneTests
         rect.anchorMin = rect.anchorMax = Vector2.zero;
         rect.sizeDelta = new Vector2(480, 52);
         var timer = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.transform.Find("Remaining"));
-        foreach (var name in new[] { "Wave", "Kills", "Threat" })
+        foreach (var name in new[] { "Wave", "Kills" })
         {
             var label = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.transform.Find(name));
             Assert.Less(label.max.x, timer.min.x, name);
@@ -163,7 +175,7 @@ public class HudUiSceneTests
     [TestCase(697.846f, 354f)]
     [TestCase(697.846f, 354.4615f)]
     [TestCase(697.846f, 360f)]
-    public void PrepReflowsWithoutOverlappingBagAndStash(float width, float height)
+    public void PrepReflowsWithoutOverlappingBags(float width, float height)
     {
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var source = Array.Find(scene.GetRootGameObjects(), r => r.GetComponentInChildren<UI_PrepView>(true) != null).GetComponentInChildren<UI_PrepView>(true);
@@ -173,13 +185,13 @@ public class HudUiSceneTests
         rect.sizeDelta = new Vector2(width, height);
         try
         {
-            clone.RotateButton.interactable = false;
             clone.CancelButton.interactable = false;
             typeof(UI_PrepView).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(clone, null);
-            Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.RotateButton.GetComponentInChildren<Text>(true).color);
+            Assert.IsFalse(Array.Exists(clone.GetComponentsInChildren<Button>(true), button => button.name == "RotateButton"));
+            Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.CancelButton.GetComponentInChildren<Text>(true).color);
             var bag = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.BagViews[0].transform);
-            var stash = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.StashView.transform);
-            Assert.GreaterOrEqual(bag.min.y + 0.001f, stash.max.y);
+            var info = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.ItemInfoView.transform);
+            Assert.GreaterOrEqual(bag.min.y + 0.001f, info.max.y);
             var serialized = new SerializedObject(clone);
             for (var i = 0; i < clone.BagViews.Count; i++)
             {
@@ -188,11 +200,9 @@ public class HudUiSceneTests
                 var fill = (RectTransform)serialized.FindProperty("memberHpFills").GetArrayElementAtIndex(i).objectReferenceValue;
                 var nameBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, member.transform);
                 var hpBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, fill.parent);
-                var revive = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.ReviveViews[i].transform);
                 Assert.AreEqual(column.center.x, nameBounds.center.x + 22, 0.001f, "name column " + i);
                 Assert.AreEqual(column.center.x, hpBounds.center.x + 22, 0.001f, "HP column " + i);
-                Assert.AreEqual(column.center.x, revive.center.x - 36, 0.001f, "revive column " + i);
-                Assert.GreaterOrEqual(column.min.y + 0.001f, stash.max.y, "bag column " + i);
+                Assert.GreaterOrEqual(column.min.y + 0.001f, info.max.y, "bag column " + i);
             }
         }
         finally

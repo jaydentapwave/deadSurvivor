@@ -10,6 +10,7 @@ Shader "HD2D/HD2D_FieldSurface"
         _Category("0 floor, 2 water, 3 bank, 4 wood, 5 UV",Float)=0
         _Dirt("Soil gravel ground",2D)="white" {}
         _MainTex("UV albedo",2D)="white" {}
+        _AlbedoTint("UV painted tint",Vector)=(1,1,1,1)
         _PathMask("Game path mask",2D)="black" {}
         _WaterMask("Water opening",2D)="black" {}
         _ZoneMask("R worn, G gravel, B tone, A meadow",2D)="gray" {}
@@ -19,6 +20,8 @@ Shader "HD2D/HD2D_FieldSurface"
         _Cull("Cull mode",Float)=2
         _AlphaClip("UV alpha cutout",Float)=0
         _Diagnostic("Lighting factor only",Float)=0
+        _TerrainLightSlope("View-only slope light exaggeration",Float)=4
+        _FlagWind("Discrete cloth wind",Float)=0
     }
     SubShader
     {
@@ -40,6 +43,8 @@ Shader "HD2D/HD2D_FieldSurface"
         float4 _FieldRect; float _FlatDepth; float _Dither;
         float _Category;
         float _Diagnostic; float _AlphaClip; int _OcclusionRectCount;
+        float _TerrainLightSlope; float _FlagWind;
+        float4 _AlbedoTint;
         float4 _OcclusionRects[64];
         CBUFFER_END
         #if defined(_TERRAIN_HEIGHT)
@@ -49,8 +54,14 @@ Shader "HD2D/HD2D_FieldSurface"
         struct A { float3 p:POSITION; float3 n:NORMAL; float2 uv:TEXCOORD0; };
         struct V { float4 p:SV_POSITION; float3 w:TEXCOORD0; float3 n:TEXCOORD1; float2 uv:TEXCOORD2; float2 floorDepth:TEXCOORD3; float4 screen:TEXCOORD4; };
         #endif
+        float _HD2DAmbientFrame;
         V Vert(A i)
         {
+            if (_FlagWind>.5)
+            {
+                float wind=_HD2DAmbientFrame<.5 ? 0 : _HD2DAmbientFrame<1.5 ? 1 : -1;
+                i.p.x+=wind*floor(i.uv.x*3.999)/48;
+            }
         #if defined(_TERRAIN_HEIGHT)
             V o; o.w=TransformObjectToWorld(i.p); o.n=TransformObjectToWorldNormal(i.n); o.p=TransformWorldToHClip(o.w); o.uv=i.uv; o.screen=ComputeScreenPos(o.p); o.href=i.terrain.x; float4 flat=TransformWorldToHClip(float3(o.w.x,o.href,o.w.z)); o.floorDepth=flat.zw; return o;
         #else
@@ -104,13 +115,18 @@ Shader "HD2D/HD2D_FieldSurface"
             grass+=tone*half3(-9,3,-4)/255;
             half3 meadow=half3(5,8,1);
             grass+=zone.a*(meadow-dot(meadow,half3(.2126,.7152,.0722)))/255;
+        #if defined(_TERRAIN_HEIGHT)
+            grass=lerp(grass,soilGround,zone.r*.18);
+            grass=lerp(grass,soilGround,zone.g*.45);
+        #else
             grass=lerp(grass,soilGround,zone.r*.45);
             grass=lerp(grass,soilGround,zone.g);
+        #endif
             grass=lerp(grass,soilGround,step(.5,path));
             Light sun=GetMainLight(TransformWorldToShadowCoord(i.w));
             float3 cellNormal=normalize(i.n);
             float d=saturate(dot(cellNormal,sun.direction));
-            float band=d<.25 ? .60 : d<.68 ? .82 : 1;
+            float band=d<.25 ? .58 : d<.68 ? .80 : 1;
             float finger=fmod(abs(cells.x+floor(cells.x/5)*3),9)<3 ? .055 : .018;
         #if defined(_TERRAIN_HEIGHT)
             if (_Diagnostic>1.5) { output.color=_Category<.5 && i.w.y-i.href>.3 ? half4(1,0,0,1) : _Category>2.5 && _Category<3.5 ? (i.n.y>.7 ? half4(1,0,0,1) : i.w.y-i.href<=.36-finger && i.w.y-i.href>.36-finger-1.0/48 ? half4(0,1,0,1) : i.w.y-i.href>.36-finger ? half4(0,0,0,1) : half4(0,0,1,1)) : half4(0,0,0,1); return output; }
@@ -119,6 +135,20 @@ Shader "HD2D/HD2D_FieldSurface"
         #endif
             if (_Diagnostic>.5) { output.color=half4(SRGBToLinear(band.xxx),1); return output; }
             half3 c=grass;
+        #if defined(_TERRAIN_HEIGHT)
+            // Normals originate in the height-grid mesh. Exaggerate only lighting;
+            // positions, support heights and the keyword-OFF path stay unchanged.
+            if (_Category < .5)
+            {
+                float3 slopeNormal=normalize(float3(i.n.x*_TerrainLightSlope,i.n.y,i.n.z*_TerrainLightSlope));
+                float slopeLight=dot(slopeNormal,sun.direction);
+                // Broad peak-to-foot contours, shifted toward the sun by the lighting-only normal.
+                // No change to vertex/support height or the flat keyword-OFF path.
+                // Use the walking-ground reference, not the decorative bank top (+.36m).
+                float contour=i.href+(slopeLight-.529919)*.12;
+                c*=contour<.03 ? .94 : contour<.16 ? 1.02 : contour<.30 ? 1.13 : 1.25;
+            }
+        #endif
             if (_Category>.5 && _Category<1.5)
             {
                 float rank=d<.12 ? 0 : d<.45 ? 1 : 2;
@@ -129,7 +159,7 @@ Shader "HD2D/HD2D_FieldSurface"
             }
             else if (_Category>1.5 && _Category<2.5)
             {
-                c=LinearToSRGB(SAMPLE_TEXTURE2D(_Water,sampler_Water,floorUV).rgb);
+                c=LinearToSRGB(SAMPLE_TEXTURE2D(_Water,sampler_Water,floorUV+float2(_HD2DAmbientFrame/2048,0)).rgb);
             }
             else if (_Category>2.5 && _Category<3.5)
             {
@@ -158,7 +188,7 @@ Shader "HD2D/HD2D_FieldSurface"
                     c=soil*bandSide;
                 }
             }
-            else if (_Category>4.5) { c=LinearToSRGB(SAMPLE_TEXTURE2D(_MainTex,sampler_PointClamp,i.uv).rgb); }
+            else if (_Category>4.5) { c=LinearToSRGB(SAMPLE_TEXTURE2D(_MainTex,sampler_PointClamp,i.uv).rgb)*_AlbedoTint.rgb; }
             else if (_Category>3.5)
             {
                 float rank=(d<.25 ? 0 : d<.68 ? 1 : 2);
@@ -167,7 +197,7 @@ Shader "HD2D/HD2D_FieldSurface"
                 c=rank<.5 ? half3(66,52,32)/255 : rank<1.5 ? half3(111,94,62)/255 : half3(168,165,133)/255;
             }
             float shadow=(_Category>.5 && _Category<1.5) ? 1 : _Category>2.5 && _Category<3.5 && i.n.y<.7 ? 1 : step(.5,sun.shadowAttenuation);
-            half3 shadowFactor=lerp(half3(.44,.43,.39),half3(1,1,1),shadow);
+            half3 shadowFactor=lerp(half3(.52,.45,.36),half3(1,1,1),shadow);
             // Toon face shade and hard shadow describe the same occluded light.
             // Applying both multiplicatively crushed tent cloth to grey.
             c*=_Category>4.5 ? min(band.xxx,shadowFactor) : shadowFactor;

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// 수치 변화 미리보기(기획서 C절): 지금 가방·보관함을 복사해 같은 BagService 규칙으로 조작을 적용해 보고,
+// 수치 변화 미리보기(기획서 C절): 지금 가방을 복사해 같은 BagService 규칙으로 조작을 적용해 보고,
 // 대원마다 F3 EquipmentStatService로 이전·이후를 계산해 바뀐 항목만 줄로 낸다. 원본은 바꾸지 않는다
 public class BagPreviewService
 {
@@ -33,35 +33,40 @@ public class BagPreviewService
 
     public BagPreviewResult Preview(int uid, int rotation, BagTarget target)
     {
-        var result = new BagPreviewResult { Member = -1 };
-        if (target.Kind == BagTargetKind.Cell)
-        {
-            result.Member = target.Member;
-            CollectTargetCells(uid, rotation, target, result.CellList);
-        }
+        return Preview(null, uid, rotation, target);
+    }
 
-        var before = CalculateSheet(_bagModel);
-        using var copy = _bagModel.CreateCopy();
+    public BagPreviewResult Preview(BagContext context, int uid, int rotation, BagTarget target)
+    {
+        var model = context?.Model ?? _bagModel;
+        var result = new BagPreviewResult { Member = -1 };
+        result.Member = target.Member;
+        CollectTargetCells(model, uid, rotation, target, result.CellList);
+
+        var before = CalculateSheet(model, context);
+        using var copy = model.CreateCopy();
         result.IsSuccess = _bagService.TryApply(copy, uid, rotation, target, out var reason);
         result.Reason = reason;
         if (result.IsSuccess)
         {
-            AddChangeLines(before, CalculateSheet(copy), result.LineList);
+            AddChangeLines(context, before, CalculateSheet(copy, context), result.LineList);
         }
 
         return result;
     }
 
     // 대원마다 전체 능력치와 발동 아이템(가방 목록 순)의 계산값. 계산은 그 모델의 배치 정보로 만든 F3 계산 그대로
-    public List<MemberStatSheet> CalculateSheet(BagModel model)
+    public List<MemberStatSheet> CalculateSheet(BagModel model, BagContext context = null)
     {
         var placementInfo = new BagPlacementInfo(model, _gradeRepository, _itemRepository);
         var statService = new EquipmentStatService(_itemRepository, _combatRulesRepository, placementInfo);
         var sheetList = new List<MemberStatSheet>();
-        var memberList = _partyModel.MemberList;
-        for (var member = 0; member < memberList.Count && member < model.MemberCount; member++)
+
+        int count = context == null ? System.Math.Min(_partyModel.MemberList.Count, model.MemberCount) : model.MemberCount;
+        for (var member = 0; member < count; member++)
         {
-            var character = _characterRepository.Get(memberList[member].CharacterId);
+            var character = _characterRepository.Get(context?.CharacterId(member) ?? _partyModel.MemberList[member].CharacterId);
+            int level = context?.Level(member) ?? _partyModel.MemberList[member].Level;
             var bag = model.GetBag(member);
             var equippedIdList = new List<string>(bag.Count);
             foreach (var bagItem in bag)
@@ -69,7 +74,7 @@ public class BagPreviewService
                 equippedIdList.Add(bagItem.ItemId);
             }
 
-            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1) };
+            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1, level) };
             for (var slot = 0; slot < bag.Count; slot++)
             {
                 var item = _itemRepository.Get(bag[slot].ItemId);
@@ -78,13 +83,13 @@ public class BagPreviewService
                     continue;
                 }
 
-                var actionStats = statService.Calculate(member, character, equippedIdList, slot);
+                var actionStats = statService.Calculate(member, character, equippedIdList, slot, level);
                 var multiplier = placementInfo.GetGradeMultiplier(member, slot);
                 sheet.ActionList.Add(new ActionStat
                 {
                     Uid = bag[slot].Uid,
                     Item = item,
-                    Power = statService.GetPower(item, multiplier, character, actionStats),
+                    Power = statService.GetPower(item, multiplier, character, actionStats, level),
                     Period = statService.GetPeriod(item, actionStats),
                     Range = statService.GetRange(item, actionStats),
                     Pierce = actionStats.Pierce,
@@ -99,20 +104,12 @@ public class BagPreviewService
         return sheetList;
     }
 
-    // 놓기면 놓일 칸(가방 안만), 그 칸 아이템과 합성이면 그 아이템 칸
-    private void CollectTargetCells(int uid, int rotation, BagTarget target, List<Vector2Int> cellList)
+    // 드래그한 모양이 차지할 가방 안쪽 칸
+    private void CollectTargetCells(BagModel model, int uid, int rotation, BagTarget target, List<Vector2Int> cellList)
     {
-        var item = _bagModel.FindItem(uid, out _);
-        if (item == null || target.Member < 0 || target.Member >= _bagModel.MemberCount)
+        var item = model.FindItem(uid, out _);
+        if (item == null || target.Member < 0 || target.Member >= model.MemberCount)
         {
-            return;
-        }
-
-        var bag = _bagModel.GetBag(target.Member);
-        var cover = BagRules.FindItemAt(bag, target.X, target.Y, uid, _itemRepository);
-        if (cover != null && BagRules.CanMerge(item, cover, _gradeRepository.LastGrade))
-        {
-            BagRules.GetItemCells(cover, _itemRepository, cellList);
             return;
         }
 
@@ -120,11 +117,11 @@ public class BagPreviewService
         cellList.RemoveAll(cell => cell.x < 0 || cell.y < 0 || cell.x >= _bagRules.BagWidth || cell.y >= _bagRules.BagHeight);
     }
 
-    private void AddChangeLines(List<MemberStatSheet> beforeList, List<MemberStatSheet> afterList, List<string> lineList)
+    private void AddChangeLines(BagContext context, List<MemberStatSheet> beforeList, List<MemberStatSheet> afterList, List<string> lineList)
     {
         for (var member = 0; member < beforeList.Count && member < afterList.Count; member++)
         {
-            var name = _characterRepository.Get(_partyModel.MemberList[member].CharacterId).Name;
+            var name = _characterRepository.Get(context?.CharacterId(member) ?? _partyModel.MemberList[member].CharacterId).Name;
             var before = beforeList[member];
             var after = afterList[member];
             AddLine(lineList, $"{name} 최대 HP", before.Stats.MaxHp, after.Stats.MaxHp, true, false);
@@ -195,7 +192,7 @@ public class BagPreviewService
             : value.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-// 미리보기 결과. Member·CellList = 칠할 가방 칸(놓기·가방 위 합성일 때만), LineList = 바뀐 항목 줄(성공일 때만)
+// 미리보기 결과. Member·CellList = 칠할 가방 칸(놓을 때), LineList = 바뀐 항목 줄(성공일 때만)
 public class BagPreviewResult
 {
     public bool IsSuccess { get; set; }

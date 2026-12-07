@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "steps": [
+    {
+      "id": "G1",
+      "name": "로비 출발 준비",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart",
+      "capture": true
+    },
+    {
+      "id": "BALANCE",
+      "name": "기본 스테이지 한 판 측정",
+      "do": "PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 600,
+      "expect": "true"
+    },
+    {
+      "id": "RECORD",
+      "name": "시드별 승패·전투 시간·생존 인원 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText($\"Logs/playable/f14-balance-{PlayableProbe.RunSeed}.txt\", System.FormattableString.Invariant($\"seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount}\"));"
+    }
+  ],
+  "size": [
+    1920,
+    1080
+  ]
+}

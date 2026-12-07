@@ -39,6 +39,19 @@ public class CombatDataLoadTests
             UnityEngine.Object.DestroyImmediate(icon);
         }
 
+        foreach (var item in repository.ItemDataList)
+        {
+            if (item.Mode == ItemMode.Passive)
+            {
+                Assert.AreEqual("공용", item.Role, item.Id);
+                continue;
+            }
+            CollectionAssert.Contains(new[] { "전사", "궁수", "마법사", "사제" }, item.Role, item.Id);
+            Assert.IsNotEmpty(item.Skill.Name, item.Id);
+            Assert.Greater(item.Skill.Cooldown, 0, item.Id);
+            Assert.Greater(item.Skill.PowerScale, 0, item.Id);
+        }
+
         var shield = repository.Get("ironshield");
         Assert.AreEqual(ItemEffectKind.Def, shield.BaseEffect);
         Assert.AreEqual(0.08f, shield.BaseValue, 1e-6f);
@@ -57,6 +70,8 @@ public class CombatDataLoadTests
     public void CharactersKeepF1ValuesAndHaveSpriteField()
     {
         var repository = new CharacterRepository(new ResourceService());
+        Assert.AreEqual(.7f, repository.Get("lena").BasicAttack.Interval);
+        Assert.AreEqual(1f, repository.Get("bruno").BasicAttack.Interval);
         var expected = new (string id, string name, string role, int hp, float atk, float def, string startItem)[]
         {
             ("bruno", "브루노", "전사", 400, 0.8f, 0.15f, "sword"),
@@ -74,6 +89,9 @@ public class CombatDataLoadTests
             Assert.AreEqual(row.hp, character.Hp);
             Assert.AreEqual(row.atk, character.Atk, 1e-6f);
             Assert.AreEqual(row.def, character.Def, 1e-6f);
+            Assert.IsNotNull(character.BasicAttack);
+            Assert.AreEqual(row.startItem, character.BasicAttack.Effect);
+            Assert.Greater(character.BasicAttack.Power, 0);
             Assert.AreEqual(row.startItem, character.StartItem);
             Assert.AreEqual(row.id, character.Sprite, row.id);
         }
@@ -84,6 +102,8 @@ public class CombatDataLoadTests
     {
         var rules = new CombatRulesRepository(new ResourceService()).Rules;
 
+        Assert.AreEqual(3f, rules.TauntSeconds);
+        Assert.AreEqual(2, rules.MaxSkillSlots);
         Assert.AreEqual(42f, rules.RangeUnit);
         Assert.AreEqual(0.8f, rules.DefCap, 1e-6f);
         Assert.AreEqual(1f, rules.HasteCap);

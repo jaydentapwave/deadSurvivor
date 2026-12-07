@@ -1,0 +1,348 @@
+{
+  "id": "stage_1_3",
+  "label": "1-3",
+  "region": "meadow",
+  "recommendedLevel": 3,
+  "trialOf": "",
+  "order": 3,
+  "bossKind": "boss",
+  "exp": 50,
+  "shopTable": "shop_1_1",
+  "heightFile": "Data/Field/Stage/stage_1_3_height",
+  "layoutFile": "Data/Field/Stage/stage_1_3_layout",
+  "xMin": 0,
+  "xMax": 88,
+  "laneZMin": -6,
+  "laneZMax": 6,
+  "startZone": "z1",
+  "partySpots": [
+    {
+      "x": 1.6,
+      "z": 0
+    },
+    {
+      "x": -1,
+      "z": 2.2
+    },
+    {
+      "x": -1,
+      "z": -2.2
+    },
+    {
+      "x": -2.4,
+      "z": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "z1",
+      "order": 1,
+      "kind": "main",
+      "x": 6,
+      "length": 18,
+      "anchorX": 0,
+      "background": "meadow_path",
+      "links": [
+        "z2"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 1.89,
+              "damageScale": 0.4,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "mushroom",
+              "count": 5,
+              "hpScale": 1.89,
+              "damageScale": 0.4,
+              "side": "both"
+            }
+          ]
+        }
+      ],
+      "mapCol": 0,
+      "mapRow": 0
+    },
+    {
+      "id": "z2",
+      "order": 2,
+      "kind": "main",
+      "x": 24,
+      "length": 16,
+      "anchorX": 0,
+      "background": "rocky_grove",
+      "links": [
+        "z3"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 2.457,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 2,
+              "hpScale": 2.457,
+              "damageScale": 0.4,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 2.551,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 2.551,
+              "damageScale": 0.4,
+              "side": "left"
+            },
+            {
+              "monster": "mushroom",
+              "count": 2,
+              "hpScale": 2.551,
+              "damageScale": 0.4,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 2.646,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 2,
+              "hpScale": 2.646,
+              "damageScale": 0.4,
+              "side": "both"
+            }
+          ]
+        }
+      ],
+      "mapCol": 1,
+      "mapRow": 0
+    },
+    {
+      "id": "z3",
+      "order": 3,
+      "kind": "main",
+      "x": 40,
+      "length": 18,
+      "anchorX": 0,
+      "background": "stream_bridge",
+      "links": [
+        "z4",
+        "d1"
+      ],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 2.835,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 2,
+              "hpScale": 2.835,
+              "damageScale": 0.4,
+              "side": "left"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 2.835,
+              "damageScale": 0.4,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 5,
+              "hpScale": 3.024,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 3,
+              "hpScale": 3.024,
+              "damageScale": 0.4,
+              "side": "both"
+            }
+          ]
+        }
+      ],
+      "mapCol": 2,
+      "mapRow": 0
+    },
+    {
+      "id": "z4",
+      "order": 4,
+      "kind": "boss",
+      "x": 58,
+      "length": 14,
+      "anchorX": 0,
+      "background": "camp_flags",
+      "links": [],
+      "reward": {
+        "soulStones": 0,
+        "shopBonusSlots": 0
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 6,
+              "hpScale": 3.402,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 2,
+              "hpScale": 3.402,
+              "damageScale": 0.4,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 8,
+              "hpScale": 3.78,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 3.78,
+              "damageScale": 0.4,
+              "side": "left"
+            },
+            {
+              "monster": "mushroom",
+              "count": 2,
+              "hpScale": 3.78,
+              "damageScale": 0.4,
+              "side": "right"
+            },
+            {
+              "monster": "mushroom_chief",
+              "count": 1,
+              "hpScale": 3.78,
+              "damageScale": 0.32,
+              "side": "right"
+            }
+          ]
+        }
+      ],
+      "mapCol": 3,
+      "mapRow": 0
+    },
+    {
+      "id": "d1",
+      "order": 5,
+      "kind": "deadend",
+      "x": 72,
+      "length": 14,
+      "anchorX": 0,
+      "background": "meadow_path",
+      "links": [],
+      "reward": {
+        "soulStones": 35,
+        "shopBonusSlots": 1
+      },
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "puffer",
+              "count": 3,
+              "hpScale": 3.024,
+              "damageScale": 0.4,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 3.024,
+              "damageScale": 0.4,
+              "side": "both"
+            },
+            {
+              "monster": "puffer",
+              "count": 2,
+              "hpScale": 3.024,
+              "damageScale": 0.4,
+              "side": "left"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 6.048,
+              "damageScale": 0.4,
+              "side": "right"
+            }
+          ]
+        }
+      ],
+      "mapCol": 2,
+      "mapRow": 1
+    }
+  ],
+  "isTrial": false
+}

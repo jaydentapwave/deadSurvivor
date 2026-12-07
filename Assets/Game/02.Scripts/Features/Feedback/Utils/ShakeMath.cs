@@ -12,14 +12,19 @@ public static class ShakeMath
     // 축마다 round(amplitudePx × 남은 시간 ÷ seconds) 픽셀, 1/PPU 유닛 배수. 남은 시간이 0 이하면 0
     public static Vector2 GetOffset(float remaining, float seconds, int amplitudePx, int step)
     {
+        return (Vector2)GetScreenPixels(remaining, seconds, amplitudePx, step, 540) / Const.PixelsPerUnit;
+    }
+
+    public static Vector2Int GetScreenPixels(float remaining, float seconds, int amplitudePx, int step, int screenHeight)
+    {
         if (remaining <= 0f || seconds <= 0f)
         {
-            return Vector2.zero;
+            return Vector2Int.zero;
         }
 
-        var pixels = Mathf.RoundToInt(amplitudePx * Mathf.Clamp01(remaining / seconds));
+        var pixels = Mathf.RoundToInt(amplitudePx * (screenHeight / 540f) * Mathf.Clamp01(remaining / seconds));
         var direction = Directions[((step % Directions.Length) + Directions.Length) % Directions.Length];
-        return new Vector2(direction.x * pixels, direction.y * pixels) / Const.PixelsPerUnit;
+        return direction * pixels;
     }
 
     // 지난 시작에서 minInterval이 지났는가

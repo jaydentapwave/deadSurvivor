@@ -14,8 +14,29 @@ using Object = UnityEngine.Object;
 [InitializeOnLoad]
 public static class HD2DMainPlateCapture
 {
-    public const string Output = "output/hd2d-background/plates";
-    public const string GateOutput = "output/hd2d-관문/main1";
+    public static string Output { get; private set; } = "output/hd2d-background/plates";
+    public static string GateOutput { get; private set; } = "output/hd2d-관문/main1";
+
+    public static void Configure(string output, string gateOutput)
+    {
+        if (_camera != null && _shot > 0 && _shot < 15)
+        {
+            throw new InvalidOperationException("Do not change a running collection.");
+        }
+        Output = output;
+        GateOutput = gateOutput;
+    }
+
+    public static void CaptureStill(string path, int width = 1920, int height = 1080)
+    {
+        if (!Application.isPlaying)
+        {
+            throw new InvalidOperationException("Owned Main Play required.");
+        }
+        _camera = Camera.main;
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        CaptureCamera(path, width, height);
+    }
     private static int _shot;
     private static int _lastFrame;
     private static double _next;
@@ -39,7 +60,6 @@ public static class HD2DMainPlateCapture
         _camera = Camera.main;
         Directory.CreateDirectory(Output);
         Time.timeScale = 0;
-        PlayableProbe.SetMove(0,0);
         _origin = _camera.transform.position;
         _shot = 0;
         _lastFrame = Time.frameCount;
@@ -355,6 +375,13 @@ public static class HD2DMainPlateCapture
 
     private static void WriteCollection()
     {
+        var length = MeasureShadowLength();
+        var collection = new Collection { context = JsonUtility.FromJson<Context>(File.ReadAllText(GateOutput + "/capture-context.json")),shots = ShotList,ledgeHeight = Object.FindFirstObjectByType<FieldView>().Landscape.Find("bank").GetComponent<MeshFilter>().sharedMesh.bounds.size.y,shadowLength = length,pondCrop = new[] { _pondCropX, _pondCropY, _pondCropX + 600, _pondCropY + 240 } };
+        File.WriteAllText(GateOutput + "/collection.json",JsonUtility.ToJson(collection,true));
+    }
+
+    public static float MeasureShadowLength()
+    {
         var hero = Hero();
         var direction = RenderSettings.sun.transform.forward;
         var origin = hero.transform.position;
@@ -386,17 +413,174 @@ public static class HD2DMainPlateCapture
             }
         }
         Object.DestroyImmediate(pixels);
-        var collection = new Collection { context = JsonUtility.FromJson<Context>(File.ReadAllText(GateOutput + "/capture-context.json")),shots = ShotList,ledgeHeight = Object.FindFirstObjectByType<FieldView>().Landscape.Find("bank").GetComponent<MeshFilter>().sharedMesh.bounds.size.y,shadowLength = length,pondCrop = new[] { _pondCropX, _pondCropY, _pondCropX + 600, _pondCropY + 240 } };
-        File.WriteAllText(GateOutput + "/collection.json",JsonUtility.ToJson(collection,true));
+        return length;
+    }
+
+    public static void CaptureLightUnit(string directory, string mode)
+    {
+        if (!Application.isPlaying || Time.timeScale != 0)
+        {
+            throw new InvalidOperationException("Freeze the owned frame before paired light captures.");
+        }
+        _camera = Camera.main;
+        var oldOutput = Output;
+        Output = directory;
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Capture("main.png", 1920, 1080);
+            if (mode == "vignette")
+            {
+                var volume = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None)
+                    .Single(v => v.sharedProfile != null && v.sharedProfile.Has<Vignette>());
+                volume.profile.TryGet<Vignette>(out var vignette);
+                var intensity = vignette.intensity.value;
+                try
+                {
+                    vignette.intensity.value = 0;
+                    Capture("vignette-off.png", 1920, 1080);
+                }
+                finally
+                {
+                    vignette.intensity.value = intensity;
+                    UpdateAndSelectVolumeStack();
+                }
+                File.WriteAllText(directory + "/settings.json", JsonUtility.ToJson(ActualSettings(), true));
+            }
+            if (mode == "baseline" || mode == "sun")
+            {
+                var sun = RenderSettings.sun;
+                var wasEnabled = sun.enabled;
+                try
+                {
+                    sun.enabled = false;
+                    Capture("sun-off.png", 1920, 1080);
+                }
+                finally { sun.enabled = wasEnabled; }
+                File.WriteAllText(directory + "/shadow.json", "{\"space\":\"world\",\"hero_height\":1,\"length\":" + MeasureShadowLength().ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+            }
+            if (mode == "baseline" || mode == "toon")
+            {
+                CaptureLighting();
+                CropMain("main.png", "closeup.png", CropX, CropY, CropWidth, CropHeight, CropScale);
+            }
+            if (mode == "baseline" || mode == "bloom")
+            {
+                var profile = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).First(v => v.sharedProfile != null && v.sharedProfile.Has<Bloom>()).profile;
+                profile.TryGet<Bloom>(out var bloom);
+                var intensity = bloom.intensity.value;
+                try
+                {
+                    bloom.intensity.value = 0;
+                    Capture("bloom-off.png", 1920, 1080);
+                }
+                finally { bloom.intensity.value = intensity; }
+                File.WriteAllText(directory + "/settings.json", JsonUtility.ToJson(ActualSettings(), true));
+            }
+            if (mode == "baseline" || mode == "bloom")
+            {
+                var feature = AssetDatabase.LoadAllAssetsAtPath("Assets/Settings/Mobile_Renderer.asset")
+                    .OfType<ScriptableRendererFeature>().Single(f => f.name == "HD2D focus band");
+                var wasActive = feature.isActive;
+                try
+                {
+                    feature.SetActive(false);
+                    Capture("blur-off.png", 1920, 1080);
+                }
+                finally { feature.SetActive(wasActive); }
+            }
+            if (mode == "baseline" || mode == "bank")
+            {
+                CaptureBankDiagnostic();
+            }
+            File.WriteAllText(directory + "/frame.json", "{\"wave\":" + PlayableProbe.Wave + ",\"waveFrame\":" + HD2DLightCapture.WaveFrame + ",\"numbers\":" + PlayableProbe.DamageNumberCount + ",\"hpBars\":" + PlayableProbe.MonsterHpBarCount + "}");
+        }
+        finally { _camera.UpdateVolumeStack(); Output = oldOutput; }
+    }
+
+    // Transient view-only patches: identical point stripes in the two blur bands,
+    // and an actual pooled HP bar. No scene or gameplay asset is saved.
+    public static void CaptureBlurReview(string directory)
+    {
+        if (!Application.isPlaying || Time.timeScale != 0)
+            throw new InvalidOperationException("Freeze the owned light frame first.");
+        _camera = Camera.main;
+        Directory.CreateDirectory(directory);
+        var feature = AssetDatabase.LoadAllAssetsAtPath("Assets/Settings/Mobile_Renderer.asset")
+            .OfType<ScriptableRendererFeature>().Single(f => f.name == "HD2D focus band");
+        var wasActive = feature.isActive;
+        var texture = new Texture2D(128, 1, TextureFormat.RGBA32, false, true);
+        texture.filterMode = FilterMode.Point;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.SetPixels(Enumerable.Range(0, 128).Select(x => (x / 4) % 2 == 0 ? new Color(.2f,.2f,.2f) : new Color(.6f,.6f,.6f)).ToArray());
+        texture.Apply();
+        var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        material.SetTexture("_BaseMap", texture);
+        material.SetFloat("_Cull", 0);
+        var patches = new List<GameObject>();
+        var container = Object.FindAnyObjectByType<GameSceneLifetimeScope>().Container;
+        var factory = container.Resolve<MonsterHpBarViewFactory>();
+        const int barId = 19061119;
+        MonsterHpBarView bar = null;
+        try
+        {
+            var pixel = 2 * _camera.orthographicSize / 1080;
+            // Same normalized band depth: bottom .08/.16, top (.88-.76)/.24.
+            foreach (var v in new[] { .08f, .88f })
+            {
+                var patch = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                patches.Add(patch);
+                Object.DestroyImmediate(patch.GetComponent<Collider>());
+                patch.name = "Transient identical blur texture";
+                patch.transform.SetPositionAndRotation(_camera.ViewportToWorldPoint(new Vector3(.5f,v,5)), _camera.transform.rotation);
+                patch.transform.localScale = new Vector3(128 * pixel,64 * pixel,1);
+                patch.GetComponent<MeshRenderer>().sharedMaterial = material;
+                patch.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            CaptureCamera(directory + "/texture-on.png", 1920, 1080);
+            feature.SetActive(false);
+            CaptureCamera(directory + "/texture-off.png", 1920, 1080);
+            feature.SetActive(wasActive);
+            foreach (var patch in patches) patch.SetActive(false);
+            texture.SetPixels(Enumerable.Repeat(new Color(.4f,.4f,.4f),128).ToArray());
+            texture.Apply();
+            patches[0].transform.position = _camera.ViewportToWorldPoint(new Vector3(.5f,.08f,6));
+            patches[0].SetActive(true);
+            bar = factory.Create(barId);
+            bar.UpdateView(Vector3.zero, .625f);
+            bar.transform.position = _camera.ViewportToWorldPoint(new Vector3(.5f,.08f,5));
+            CaptureCamera(directory + "/hp-on.png", 1920, 1080);
+            feature.SetActive(false);
+            CaptureCamera(directory + "/hp-off.png", 1920, 1080);
+            var barRenderers = bar.GetComponentsInChildren<SpriteRenderer>();
+            File.WriteAllText(directory + "/hp-renderers.txt", string.Join("\n",barRenderers.Select(r => r.name + " layer=" + r.gameObject.layer + " enabled=" + r.enabled + " sprite=" + r.sprite.name + " viewport=" + _camera.WorldToViewportPoint(r.bounds.center))));
+        }
+        finally
+        {
+            if (bar != null) factory.Release(barId);
+            feature.SetActive(wasActive);
+            foreach (var patch in patches) Object.DestroyImmediate(patch);
+            Object.DestroyImmediate(material);
+            Object.DestroyImmediate(texture);
+        }
     }
 
     private static SpriteRenderer Hero() => Object.FindObjectsByType<MemberView>(FindObjectsSortMode.None)
         .First(v => v.BodySpriteName.StartsWith("bruno")).BodyRenderer;
 
+    private static void UpdateAndSelectVolumeStack()
+    {
+        _camera.UpdateVolumeStack();
+        var data = _camera.GetUniversalAdditionalCameraData();
+        if (data.volumeStack != null) VolumeManager.instance.stack = data.volumeStack;
+        else VolumeManager.instance.Update(data.volumeTrigger != null ? data.volumeTrigger : _camera.transform, data.volumeLayerMask);
+    }
+
     private static void CaptureCamera(string path, int width, int height)
     {
         var oldTarget = _camera.targetTexture;
         var active = RenderTexture.active;
+        var oldStack = VolumeManager.instance.stack;
         // Keep HDR precision until standard linear-to-sRGB PNG encoding; do not filter or redraw pixels.
         var target = RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGBHalf,RenderTextureReadWrite.sRGB);
         target.antiAliasing=1;
@@ -408,7 +592,12 @@ public static class HD2DMainPlateCapture
             foreach (var canvas in canvases) canvas.enabled=false;
             _camera.targetTexture=target;
             _camera.GetComponent<HD2DBackgroundRig>().RenderBackgroundForCapture();
+            // SingleCameraRequest does not run RenderCameraStack's volume selection.
+            // UpdateVolumeStack fills the camera-local stack but does not select it
+            // globally. Select that stack explicitly after the background request.
+            UpdateAndSelectVolumeStack();
             RenderPipeline.SubmitRenderRequest(_camera,new UniversalRenderPipeline.SingleCameraRequest { destination=target });
+            File.WriteAllText(path + ".settings.json", JsonUtility.ToJson(ActualSettings(), true));
             RenderTexture.active=target;
             texture.ReadPixels(new Rect(0,0,width,height),0,0);texture.Apply();
             var png=new Texture2D(width,height,TextureFormat.RGBA32,false);
@@ -417,6 +606,7 @@ public static class HD2DMainPlateCapture
         }
         finally
         {
+            VolumeManager.instance.stack = oldStack;
             _camera.targetTexture=oldTarget;
             RenderTexture.active=active;
             for (var i=0;i<canvases.Length;i++) canvases[i].enabled=enabled[i];
@@ -437,7 +627,6 @@ public static class HD2DMainPlateCapture
     public static void Prepare()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Main Play required");
-        Time.timeScale=0;PlayableProbe.SetMove(0,0);
         _camera=Camera.main;
         _camera.aspect=1920f/1080;
         Directory.CreateDirectory(GateOutput);

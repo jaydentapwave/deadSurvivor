@@ -3,7 +3,7 @@
     "lifetime": 0.65,
     "risePx": 12,
     "fadeStartRatio": 0.6,
-    "offsetPx": 5,
+    "offsetPx": 80,
     "fontSizePx": 8,
     "maxActive": 40,
     "textColor": "#ffffff",
@@ -24,7 +24,13 @@
     "minInterval": 0.3
   },
   "monsterHp": {
-    "alwaysShowBehaviors": ["armored"],
+    "alwaysShowBehaviors": [
+      "contact",
+      "projectile",
+      "charge",
+      "armored",
+      "bomb"
+    ],
     "lingerSeconds": 1,
     "maxActive": 40,
     "widthPx": 16,

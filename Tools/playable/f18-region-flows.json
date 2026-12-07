@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      2340,
+      1080
+    ],
+    [
+      2520,
+      1080
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "time_scale": 1,
+  "steps": [
+    {
+      "id": "R1-seed",
+      "name": "임시 저장에서 들판을 모두 깬다",
+      "do": "PlayableProbe.SetClearedStagesForCheck(\"stage_1_1\", \"stage_1_2\", \"stage_1_3\", \"stage_1_4\", \"stage_1_5\", \"stage_1_6\", \"stage_1_7\", \"stage_1_8\", \"stage_1_9\", \"stage_1_10\");",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.IsStageClearedInProgress(\"stage_1_10\")"
+    },
+    {
+      "id": "R2-forest",
+      "name": "숲길 첫 방문",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\" && PlayableProbe.StageMapVisibleSlotCount == 10 && PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapSlotVisible(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_2_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_2_2\") == \"Locked\" && PlayableProbe.SelectedMapStage == \"stage_2_1\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.IsStageMapDepartVisiblyDisabled && PlayableProbe.StageMapInfoStateText == \"준비 중\" && PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && !PlayableProbe.IsStageMapSlotVisible(\"stage_3_1\")",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsStageMapInsideSafeArea && !PlayableProbe.StageMapElementsOverlap"
+      }
+    },
+    {
+      "id": "R3-back",
+      "name": "들판으로 돌아간다",
+      "do": "PlayableProbe.PressStageMapPreviousRegion();",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.IsStageMapSlotVisible(\"stage_1_10\") && PlayableProbe.IsMapSlotChecked(\"stage_1_10\") && PlayableProbe.StageMapState(PlayableProbe.SelectedMapStage) == \"Cleared\" && PlayableProbe.StageMapDepartText == \"다시 하기\" && PlayableProbe.CanPressStageMapDepart && !PlayableProbe.IsStageMapPreviousRegionVisible && PlayableProbe.IsStageMapNextRegionVisible",
+      "capture": "all"
+    },
+    {
+      "id": "R4-next",
+      "name": "다시 숲길로 간다",
+      "do": "PlayableProbe.PressStageMapNextRegion();",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\" && PlayableProbe.SelectedMapStage == \"stage_2_1\""
+    },
+    {
+      "id": "R5-reload",
+      "name": "장면을 다시 연다",
+      "do": "PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\"",
+      "timeout": 30
+    },
+    {
+      "id": "R5-map",
+      "name": "저장된 진행으로 숲길을 연다",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\""
+    }
+  ]
+}

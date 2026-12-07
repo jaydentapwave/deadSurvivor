@@ -1,7 +1,8 @@
 {
+  "replayExpPercent": 50,
+  "squadMinSize": 2,
+  "squadMaxSize": 4,
   "simStep": 0.0333333333,
-  "burningStartRatio": 0.5,
-  "burningSeconds": 10,
   "speedOptions": [
     1,
     2
@@ -9,5 +10,8 @@
   "defaultSeed": 0,
   "defaultEnemyCountScale": 1,
   "unitScale": 0.0113,
-  "fieldCells": 64
+  "fieldCells": 64,
+  "stageId": "stage_1_1",
+  "zoneTravelSpeed": 3.0,
+  "waveGapSeconds": 2.0
 }

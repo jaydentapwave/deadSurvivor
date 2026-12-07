@@ -49,7 +49,7 @@ public class CombatFeedbackRecordTests
         var context = new TestRunContext();
         var monster = context.AddMonster(5, new Vector2(30f, -12f), 100f);
 
-        context.MonsterService.ApplyDamage(monster, 30f);
+        context.MonsterService.ApplyDamage(monster, 30f, -1, false);
 
         Assert.AreEqual(70f, monster.Hp, 1e-5f);
         var hitList = context.CombatFeedbackModel.MonsterHitList;
@@ -67,7 +67,7 @@ public class CombatFeedbackRecordTests
         var monster = context.AddMonster(5, Vector2.zero, 100f);
         monster.Hp = 0f;
 
-        context.MonsterService.ApplyDamage(monster, 30f);
+        context.MonsterService.ApplyDamage(monster, 30f, -1, false);
 
         Assert.AreEqual(0f, monster.Hp);
         Assert.AreEqual(0, context.CombatFeedbackModel.MonsterHitList.Count);
@@ -83,6 +83,7 @@ public class CombatFeedbackRecordTests
         var monster = context.AddMonster(1, member.Position + Vector2.right * 10f, 1000f);
         var startHp = monster.Hp;
 
+        context.UseSkill(0);
         context.StepCombat(90, context.RunRules.SimStep);
 
         var recorded = 0f;

@@ -19,5 +19,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "amulet"
+  "icon": "amulet",
+  "role": "공용"
 }

@@ -56,6 +56,30 @@ public static class BagRules
     public static void GetItemCells(BagItem item, ItemRepository itemRepository, List<Vector2Int> result) =>
         GetPlacedCells(itemRepository.Get(item.ItemId).Shape, item.Rotation, item.X, item.Y, result);
 
+    public static bool FindFirstPlace(IReadOnlyList<BagItem> bag, int excludeUid, IReadOnlyList<ItemCell> shape,
+        ItemRepository items, BagRulesData size, out (int rotation, int x, int y) place,
+        bool allowRotation = true, int startX = 0, int startY = 0)
+    {
+        int rotationCount = allowRotation ? 4 : 1;
+        for (int rotation = 0; rotation < rotationCount; rotation++)
+        {
+            for (int y = startY; y < size.BagHeight; y++)
+            {
+                for (int x = y == startY ? startX : 0; x < size.BagWidth; x++)
+                {
+                    if (Fits(bag, excludeUid, shape, rotation, x, y, items, size.BagWidth, size.BagHeight, out _))
+                    {
+                        place = (rotation, x, y);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        place = default;
+        return false;
+    }
+
     // 들어감: 모든 칸이 가방 안이고, 그 가방의 다른 아이템(같은 Uid는 뺀다) 칸과 겹치지 않는다
     public static bool Fits(IReadOnlyList<BagItem> bag, int uid, IReadOnlyList<ItemCell> shape, int rotation, int x, int y,
         ItemRepository itemRepository, int width, int height, out BagFailReason reason)
@@ -142,7 +166,4 @@ public static class BagRules
         return false;
     }
 
-    // 합성 가능: 서로 다른 Uid, 같은 아이템 id, 같은 등급, 등급 < 마지막 등급 번호
-    public static bool CanMerge(BagItem source, BagItem target, int lastGrade) =>
-        source.Uid != target.Uid && source.ItemId == target.ItemId && source.Grade == target.Grade && target.Grade < lastGrade;
 }

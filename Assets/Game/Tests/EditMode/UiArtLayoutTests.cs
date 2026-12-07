@@ -256,7 +256,7 @@ public class UiArtLayoutTests
                     type.GetMethod("ApplyToCanvas").Invoke(null, new object[] { clone.GetComponent<Canvas>() });
                     var safe = clone.transform.Find("SafeArea");
                     Assert.That(safe, Is.Not.Null);
-                    foreach (var name in new[] { "LobbyView", "BattleHudView", "PrepView", "ResultView" })
+                    foreach (var name in new[] { "LobbyView", "BattleHudView", "PrepView", "ResultView", "StageMapView" })
                     {
                         Assert.That(safe.Find(name), Is.Not.Null, name);
                     }

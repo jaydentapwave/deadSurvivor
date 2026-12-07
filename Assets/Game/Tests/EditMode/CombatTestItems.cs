@@ -7,9 +7,9 @@ using UnityEngine;
 internal static class CombatTestItems
 {
     public static ItemData Action(string id, string mode, float power, float interval, float range, string bonusEffect = "",
-        float bonusValue = 0f, float effectInterval = 0f, float effectRadius = 0f)
+        float bonusValue = 0f, float effectInterval = 0f, float effectRadius = 0f, string role = "전사")
     {
-        return Create(id, mode, power, interval, range, "", 0f, bonusEffect, bonusValue, "", false, effectInterval, effectRadius);
+        return Create(id, mode, power, interval, range, "", 0f, bonusEffect, bonusValue, "", false, effectInterval, effectRadius, role);
     }
 
     public static ItemData Passive(string id, string baseEffect, float baseValue, string bonusEffect = "", float bonusValue = 0f,
@@ -28,8 +28,8 @@ internal static class CombatTestItems
             Action("t_axe", "sweep", 35f, 1.8f, 3.5f),
             Action("t_bow", "projectile", 13f, 0.7f, 8f),
             Action("t_staff", "explosion", 24f, 1.7f, 7f),
-            Action("t_wand", "chain", 17f, 1.4f, 7f),
-            Action("t_relic", "heal", 12f, 2f, 6f),
+            Action("t_wand", "chain", 17f, 1.4f, 7f, role: "마법사"),
+            Action("t_relic", "heal", 12f, 2f, 6f, role: "사제"),
             Action("t_censer", "healArea", 6f, 2.5f, 4f),
             Passive("t_ring", "haste", 0.04f, "haste", 0.1f, "attack", true),
             Passive("t_whetstone", "attack", 0.06f, "attack", 0.14f, "attack", true),
@@ -55,9 +55,10 @@ internal static class CombatTestItems
 
     private static ItemData Create(string id, string mode, float power, float interval, float range, string baseEffect,
         float baseValue, string bonusEffect, float bonusValue, string bonusTarget, bool bonusNeedsAdjacent,
-        float effectInterval = 0f, float effectRadius = 0f)
+        float effectInterval = 0f, float effectRadius = 0f, string role = "공용")
     {
-        var json = "{" + $"\"id\":\"{id}\",\"name\":\"{id}\",\"mode\":\"{mode}\",\"shape\":[{{\"x\":0,\"y\":0}}],"
+        var skill = mode == "passive" ? "" : $"\"skill\":{{\"name\":\"{id}\",\"powerScale\":1,\"rangeScale\":1,\"radiusScale\":1,\"cooldown\":{F(interval)}}},";
+        var json = "{" + skill + $"\"role\":\"{role}\"," + $"\"id\":\"{id}\",\"name\":\"{id}\",\"mode\":\"{mode}\",\"shape\":[{{\"x\":0,\"y\":0}}],"
             + $"\"power\":{F(power)},\"interval\":{F(interval)},\"range\":{F(range)},"
             + $"\"baseEffect\":\"{baseEffect}\",\"baseValue\":{F(baseValue)},"
             + $"\"bonusEffect\":\"{bonusEffect}\",\"bonusValue\":{F(bonusValue)},\"bonusTarget\":\"{bonusTarget}\","

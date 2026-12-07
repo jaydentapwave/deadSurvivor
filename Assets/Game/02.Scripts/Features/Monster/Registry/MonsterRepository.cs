@@ -20,6 +20,10 @@ public class MonsterRepository
         SpawnRules = resourceService.LoadJson<SpawnRulesData>(SpawnRulesPath);
     }
 
+    public IEnumerable<string> NamesInZones(IEnumerable<ZoneData> zones) =>
+        zones.SelectMany(zone => zone.waves).SelectMany(wave => wave.enemies)
+            .Select(entry => Get(entry.monster).Name).Distinct();
+
     public MonsterData Get(string id)
     {
         if (!_monsterDict.TryGetValue(id, out var data))

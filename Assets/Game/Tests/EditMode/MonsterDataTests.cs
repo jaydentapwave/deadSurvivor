@@ -8,7 +8,9 @@ public class MonsterDataTests
     public void FiveMonstersOnePerBehavior()
     {
         var context = new TestRunContext();
-        var monsters = context.MonsterRepository.MonsterDataList;
+        var all = context.MonsterRepository.MonsterDataList;
+        var monsters = all.Where(m => m.Boss == null).ToArray();
+        CollectionAssert.AreEquivalent(new[] { "boar_chief", "slime_chief", "mushroom_chief", "rock_chief", "meadow_lord" }, all.Where(m => m.Boss != null).Select(m => m.Id));
 
         CollectionAssert.AreEquivalent(new[] { "slime", "mushroom", "boar", "rock", "puffer" }, monsters.Select(m => m.Id).ToArray());
         CollectionAssert.AreEquivalent(
@@ -26,38 +28,56 @@ public class MonsterDataTests
     }
 
     [Test]
+    public void RegionBossOnlyInRegionBossStage()
+    {
+        var c = new TestRunContext();
+        var repository = c.MonsterRepository;
+        var sprites = repository.MonsterDataList.Where(m => m.Boss == null).Select(m => m.Sprite).ToArray();
+        var motion = new DQMotionLibrary(c.ResourceService, new SpriteAtlasService(c.ResourceService));
+        foreach (var boss in repository.MonsterDataList.Where(m => m.Boss != null))
+        {
+            CollectionAssert.Contains(sprites, boss.Sprite);
+            var actor = motion.Get(boss.Sprite);
+            foreach (FacingDirection direction in System.Enum.GetValues(typeof(FacingDirection)))
+                Assert.IsNotNull(actor.Clip(actor.PhaseAction(MonsterPhase.Windup), direction), $"{boss.Id}/{direction}");
+        }
+        foreach (var stage in new RegionRepository(c.ResourceService).Get(c.Stage.region).stages
+                     .Select(new StageRepository(c.ResourceService).Get))
+        foreach (var entry in stage.zones.SelectMany(z => z.waves).SelectMany(w => w.enemies))
+        {
+            if (repository.Get(entry.monster).Boss != null)
+                Assert.AreEqual(stage.bossKind == "regionBoss", entry.monster == "meadow_lord", stage.id);
+        }
+    }
+
+    [Test]
     public void WavesHaveSpawnFields()
     {
         var context = new TestRunContext();
-        var waves = context.WaveRepository.WaveDataList;
-
-        // 대표 웨이브 1·3·6(기획서 C절). 나머지 7개는 콘텐츠 대기열이 채운다(MA1, 5c33b44..0c5d324)
-        CollectionAssert.AreEqual(new[] { 98, 167, 270 }, new[] { waves[0].SpawnCount, waves[2].SpawnCount, waves[5].SpawnCount });
-        foreach (var wave in waves)
+        foreach (var zone in context.Stage.zones)
         {
-            Assert.Greater(wave.HpScale, 0f, wave.Id);
-            Assert.Greater(wave.DamageScale, 0f, wave.Id);
-            Assert.GreaterOrEqual(wave.TypeWeights.Count, 1, wave.Id);
-            foreach (var entry in wave.TypeWeights)
+            Assert.IsNotEmpty(zone.waves, zone.id);
+            foreach (var wave in zone.waves)
             {
-                Assert.IsNotNull(context.MonsterRepository.Get(entry.Monster), $"{wave.Id} {entry.Monster}");
-                Assert.Greater(entry.Weight, 0f, $"{wave.Id} {entry.Monster}");
+                Assert.IsNotEmpty(wave.enemies, zone.id);
+                foreach (var entry in wave.enemies)
+                {
+                    Assert.IsNotNull(context.MonsterRepository.Get(entry.monster), entry.monster);
+                    Assert.Greater(entry.count, 0, zone.id);
+                    Assert.Greater(entry.hpScale, 0f, zone.id);
+                    Assert.Greater(entry.damageScale, 0f, zone.id);
+                    CollectionAssert.Contains(new[] { "left", "right", "both" }, entry.side);
+                }
             }
         }
-
-        Assert.AreEqual(0.924f, waves[2].HpScale, 1e-6f);
-        Assert.AreEqual(1.5f, waves[5].DamageScale, 1e-6f);
     }
 
     [Test]
     public void SpawnRulesLoad()
     {
         var rules = new TestRunContext().MonsterRepository.SpawnRules;
-
-        Assert.AreEqual(4f, rules.SpawnEndGap);
         Assert.AreEqual(1f, rules.InitialAttackDelay);
-        CollectionAssert.AreEqual(new[] { "slime", "boar" }, rules.BurningTypeWeights.Select(w => w.Monster).ToArray());
-        Assert.AreEqual(1f, rules.Heading.Front + rules.Heading.Left + rules.Heading.Right + rules.Heading.Back, 1e-6f);
-        Assert.AreEqual(2, rules.Recycle.MaxPerCheck);
+        Assert.AreEqual(0.6f, rules.EntryInterval);
+        Assert.AreEqual(0.8f, rules.EntryDepthMargin);
     }
 }

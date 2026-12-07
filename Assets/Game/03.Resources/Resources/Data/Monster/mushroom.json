@@ -1,5 +1,6 @@
 {
   "id": "mushroom",
+  "name": "버섯",
   "behavior": "projectile",
   "hp": 25,
   "damage": 8,
@@ -19,5 +20,6 @@
     "shotHitRadius": 15,
     "shotColor": "#f2d3ff",
     "shotSprite": "spore"
-  }
+  },
+  "viewScale": 1
 }

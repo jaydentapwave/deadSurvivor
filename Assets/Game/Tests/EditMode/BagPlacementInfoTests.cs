@@ -10,8 +10,7 @@ public class BagPlacementInfoTests
     {
         var context = Setup();
         var bowUid = BagTestItems.BagItemAt(context, Lena, 0).Uid;
-        var copyUid = BagTestItems.AddToStash(context, "b_bow");
-        Assert.IsTrue(context.BagService.Merge(copyUid, bowUid, out _));
+        context.BagModel.FindItem(bowUid, out _).Grade = 1;
 
         Assert.AreEqual(1.4f, context.EquipmentStatService.GetGradeMultiplier(Lena, 0), 1e-6f);
         Assert.AreEqual(21.84f, BowPower(context), 1e-4f);
@@ -21,7 +20,7 @@ public class BagPlacementInfoTests
     public void WhetstoneNextToShortbow()
     {
         var context = Setup();
-        var whetUid = BagTestItems.AddToStash(context, "b_whet");
+        var whetUid = BagTestItems.AddToBag(context, "b_whet");
         Assert.IsTrue(context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _));
 
         Assert.IsTrue(context.EquipmentStatService.IsBonusApplied(Lena, Equipped(context), 1, 0));
@@ -32,7 +31,7 @@ public class BagPlacementInfoTests
     public void WhetstoneOneCellAway()
     {
         var context = Setup();
-        var whetUid = BagTestItems.AddToStash(context, "b_whet");
+        var whetUid = BagTestItems.AddToBag(context, "b_whet");
         Assert.IsTrue(context.BagService.Drop(whetUid, Lena, 0, 2, 0, out _));
 
         Assert.IsFalse(context.EquipmentStatService.IsBonusApplied(Lena, Equipped(context), 1, 0));

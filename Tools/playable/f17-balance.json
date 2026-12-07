@@ -1,0 +1,922 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "time_scale": 24,
+  "steps": [
+    {
+      "id": "G1",
+      "name": "판정용 임시 저장 확인",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "Clock",
+      "name": "한 입력 프레임에 전투 한 걸음",
+      "do": "var oldRate = UnityEngine.Application.targetFrameRate;\nvar oldDelta = UnityEngine.Time.captureDeltaTime;\nvar oldInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;\nSystem.Action<UnityEditor.PlayModeStateChange> restore = null;\nrestore = state => {\n    if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;\n    UnityEngine.Application.targetFrameRate = oldRate;\n    UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = oldInterval;\n    UnityEngine.Time.captureDeltaTime = oldDelta;\n    UnityEditor.EditorApplication.playModeStateChanged -= restore;\n};\nUnityEditor.EditorApplication.playModeStateChanged += restore;\nUnityEngine.Application.targetFrameRate = 720;\nUnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 24;\nUnityEngine.Time.captureDeltaTime = 0.0333333333f / 24.00000000f;",
+      "wait": "UnityEngine.Mathf.Abs(UnityEngine.Time.deltaTime - 0.0333333333f) < 0.0001f"
+    },
+    {
+      "id": "stage_1_1_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_1_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_1\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_1\")"
+    },
+    {
+      "id": "stage_1_1_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_1_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_1_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_1-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_1_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_1_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_1\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_1\")"
+    },
+    {
+      "id": "stage_1_1_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_1_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_1_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_1-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_1_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_1\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_1_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_1\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_1\")"
+    },
+    {
+      "id": "stage_1_1_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_1\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_1\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_1_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_1_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_1-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_2_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_2\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_2_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_2\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_2\")"
+    },
+    {
+      "id": "stage_1_2_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_2_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_2_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_2-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_2_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_2\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_2_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_2\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_2\")"
+    },
+    {
+      "id": "stage_1_2_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_2_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_2_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_2-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_2_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_2\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_2_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_2\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_2\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_2\")"
+    },
+    {
+      "id": "stage_1_2_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_2\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_2\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_2_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_2_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_2-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_3_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_3\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_3_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_3\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_3\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_3\")"
+    },
+    {
+      "id": "stage_1_3_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_3_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_3_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_3-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_3_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_3\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_3_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_3\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_3\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_3\")"
+    },
+    {
+      "id": "stage_1_3_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_3_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_3_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_3-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_3_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_3\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_3_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_3\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_3\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_3\")"
+    },
+    {
+      "id": "stage_1_3_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_3\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_3\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_3_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_3_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_3-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_4_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_4\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_4_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_4\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_4\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_4\")"
+    },
+    {
+      "id": "stage_1_4_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_4_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_4_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_4-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_4_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_4\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_4_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_4\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_4\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_4\")"
+    },
+    {
+      "id": "stage_1_4_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_4_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_4_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_4-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_4_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_4\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_4_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_4\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_4\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_4\")"
+    },
+    {
+      "id": "stage_1_4_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_4\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_4\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_4_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_4_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_4-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_5_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_5\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_5_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_5\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_5\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_5\")"
+    },
+    {
+      "id": "stage_1_5_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_5_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_5_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_5-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_5_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_5\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_5_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_5\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_5\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_5\")"
+    },
+    {
+      "id": "stage_1_5_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_5_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_5_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_5-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_5_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_5\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_5_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_5\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_5\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_5\")"
+    },
+    {
+      "id": "stage_1_5_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_5\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_5\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_5_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_5_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_5-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_6_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_6\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_6_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_6\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_6\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_6\")"
+    },
+    {
+      "id": "stage_1_6_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_6_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_6_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_6-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_6_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_6\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_6_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_6\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_6\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_6\")"
+    },
+    {
+      "id": "stage_1_6_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_6_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_6_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_6-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_6_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_6\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_6_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_6\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_6\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_6\")"
+    },
+    {
+      "id": "stage_1_6_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_6\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_6\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_6_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_6_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_6-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_7_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_7\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_7_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_7\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_7\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_7\")"
+    },
+    {
+      "id": "stage_1_7_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_7_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_7_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_7-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_7_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_7\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_7_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_7\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_7\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_7\")"
+    },
+    {
+      "id": "stage_1_7_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_7_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_7_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_7-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_7_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_7\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_7_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_7\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_7\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_7\")"
+    },
+    {
+      "id": "stage_1_7_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_7\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_7\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_7_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_7_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_7-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_8_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_8\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_8_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_8\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_8\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_8\")"
+    },
+    {
+      "id": "stage_1_8_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_8_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_8_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_8-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_8_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_8\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_8_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_8\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_8\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_8\")"
+    },
+    {
+      "id": "stage_1_8_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_8_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_8_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_8-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_8_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_8\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_8_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_8\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_8\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_8\")"
+    },
+    {
+      "id": "stage_1_8_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_8\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_8\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_8_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_8_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_8-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_9_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_9\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_9_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_9\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_9\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_9\")"
+    },
+    {
+      "id": "stage_1_9_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_9_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_9_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_9-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_9_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_9\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_9_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_9\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_9\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_9\")"
+    },
+    {
+      "id": "stage_1_9_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_9_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_9_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_9-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_9_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_9\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_9_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_9\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_9\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_9\")"
+    },
+    {
+      "id": "stage_1_9_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_9\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_9\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_9_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_9_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_9-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_10_101_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_10\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_10_101_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_10\"); PlayableProbe.UseRunSettings(101, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_10\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_10\")"
+    },
+    {
+      "id": "stage_1_10_101_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 101"
+    },
+    {
+      "id": "stage_1_10_101_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_10_101_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_10-101.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_10_202_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_10\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_10_202_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_10\"); PlayableProbe.UseRunSettings(202, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_10\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_10\")"
+    },
+    {
+      "id": "stage_1_10_202_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 202"
+    },
+    {
+      "id": "stage_1_10_202_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_10_202_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_10-202.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    },
+    {
+      "id": "stage_1_10_303_load",
+      "name": "스테이지 준비",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.ReloadWithStage(\"stage_1_10\");",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "stage_1_10_303_map",
+      "name": "추천 레벨로 지도 열기",
+      "do": "PlayableProbe.UseMeasureProgress(\"stage_1_10\"); PlayableProbe.UseRunSettings(303, 1f); PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapState(\"stage_1_10\") == \"Open\" && PlayableProbe.IsStageReady(\"stage_1_10\")"
+    },
+    {
+      "id": "stage_1_10_303_depart",
+      "name": "열린 칸에서 출전",
+      "do": "PlayableProbe.TapStageMapSlot(\"stage_1_10\"); PlayableProbe.PressStageMapDepart(); PlayableProbe.PressSquadDepart(); PlayableProbe.StartBot(PlayableProbe.BotMode.Command | PlayableProbe.BotMode.Map);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.StageId == \"stage_1_10\" && PlayableProbe.ZoneOrder == 1 && PlayableProbe.Wave == 1 && PlayableProbe.RunSeed == 303"
+    },
+    {
+      "id": "stage_1_10_303_battle",
+      "name": "전투 결과 기다리기",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 900
+    },
+    {
+      "id": "stage_1_10_303_record",
+      "name": "결과 기록",
+      "do": "System.IO.Directory.CreateDirectory(\"Logs/playable\"); System.IO.File.WriteAllText(\"Logs/playable/f17-balance-stage_1_10-303.txt\", System.FormattableString.Invariant($\"stage={PlayableProbe.StageId} seed={PlayableProbe.RunSeed} outcome={PlayableProbe.Outcome} battleSeconds={PlayableProbe.BattleSeconds:F3} aliveCount={PlayableProbe.AliveCount} hpSum={PlayableProbe.PartyHpSum:R} maxHpSum={PlayableProbe.PartyMaxHpSum:R}\"));"
+    }
+  ]
+}

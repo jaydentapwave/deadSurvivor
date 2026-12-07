@@ -1,6 +1,7 @@
 using UnityEngine;
+using Screen = UnityEngine.Device.Screen;
 
-// Decorative child only: interactive content stays under the safe area parent.
+// 장식과 F12 명령 입력·선 층만 화면 끝까지 넓힌다. 카드·버튼은 안전 영역 안에 둔다.
 public class UI_SafeAreaBleed : MonoBehaviour
 {
     [SerializeField] private bool left;
@@ -18,6 +19,7 @@ public class UI_SafeAreaBleed : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_canvas.scaleFactor <= 0 || Screen.width <= 0 || Screen.height <= 0) return;
         var inset = SafeAreaLayout.Bleed(new Vector2(Screen.width, Screen.height),
             UI_SafeAreaPanel.CurrentSafeArea, _canvas.scaleFactor, left, bottom, right, top);
         _rect.offsetMin = new Vector2(-inset.x, -inset.y);

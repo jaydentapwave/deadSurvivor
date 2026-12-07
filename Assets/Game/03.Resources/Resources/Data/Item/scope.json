@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "scope"
+  "icon": "scope",
+  "role": "공용"
 }

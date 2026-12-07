@@ -31,6 +31,9 @@ else the measured stroke width of the reference. reach = 0 for a 1px band (the e
 ceil(band/2). luma_max: --luma-max, else the approved spec's 2d-measure block (the kit config, or KIT2D_CONFIG=<path>).
 --key-bg: the picture has an opaque flat background (a direction sheet): flood it away from the border first (TOL = sum
 of channel differences, default 40).
+Record: in a kit project every frame gets work_dir/measure/<sha256>.exposed.json (verdict, reference and spec hashes).
+sheet.py reads it for frames whose origin record says "video" (2d-animation 3: the video-frame set is judged by
+compare + exposed, not jitter). Without a kit config nothing is recorded (--json still writes its file).
 Exit: 0 PASS / 1 FAIL / 2 input or config problem. Kit-owned (overwritten on update). Needs numpy and Pillow."""
 import argparse
 import json
@@ -329,6 +332,20 @@ def check(frames, ref=None, inner=False, out=None, json_out=None, luma_max=None,
                   + (f"  <- {'; '.join(fails)}" if fails else ''))
     if not quiet:
         print(f"{'FAIL' if bad else 'PASS'} {len(frames)} frames, {bad} with exposed fill beyond the allowance")
+    if kit is not None:
+        # one record per frame content for sheet.py: a video-frame set (origin record "video") needs exposed PASS
+        # against the identity's reference picture instead of jitter (2d-animation 3). Bound to the reference and the
+        # approved spec it was measured under; either changing makes it stale.
+        try:
+            spec_sha = K.sha256(K.approved_tolerance(kit)[2])
+        except K.KitError:
+            spec_sha = None
+        ref_sha = K.sha256(ref) if ref else None
+        for row in rows:
+            K.write_record(kit, {'schema': K.MEASURE_SCHEMA, 'kind': 'exposed', 'image': row['image'], 'sha256': row['sha256'],
+                                 'ref': str(Path(ref).resolve()) if ref else None, 'ref_sha256': ref_sha, 'spec_sha256': spec_sha,
+                                 'luma_max': luma_max, 'luma_source': luma_src, 'allow': allow, 'inner_judged': inner,
+                                 'ratio': round(row['ratio'], 4), 'run_px': row['run_px'], 'fails': row['fails'], 'verdict': row['verdict']})
     if json_out:
         rec = {'schema': '2d-exposed/1', 'tool': 'exposed.py', 'luma_max': luma_max, 'luma_source': luma_src,
                'ref': str(Path(ref).resolve()) if ref else None,
@@ -402,7 +419,27 @@ def _pixel(leg_dy=0, leg_closed=False):
 
 
 def selftest():
+    import os
     td = Path(tempfile.mkdtemp(prefix='exposed-selftest-'))
+    # an own kit project: the records of the test pictures must not land in the project the selftest is run from
+    proj = td / 'proj'
+    (proj / '.ai/2d-art').mkdir(parents=True)
+    (proj / '.ai/2d-art/config.json').write_text(json.dumps({'schema': '2d-art-config/1', 'spec': 'spec.md', 'work_dir': 'out'}))
+    (proj / 'spec.md').write_text('- 상태: 승인\n- 승인: 2026-01-01 — "ok"\n```json 2d-measure\n{"outline": {"luma_max": 60}, "tolerance": {}}\n```\n',
+                                  encoding='utf-8')
+    (proj / 'spec.approval.json').write_text(json.dumps({'schema': 'art-spec-approval/1', 'revision': '', 'sha256': K.sha256(proj / 'spec.md')}))
+    saved_env = os.environ.get('KIT2D_CONFIG')
+    os.environ['KIT2D_CONFIG'] = str(proj / '.ai/2d-art/config.json')
+    try:
+        return _selftest(td, proj)
+    finally:
+        if saved_env is None:
+            os.environ.pop('KIT2D_CONFIG', None)
+        else:
+            os.environ['KIT2D_CONFIG'] = saved_env
+
+
+def _selftest(td, proj):
     cases = []
 
     def save(name, im):
@@ -473,6 +510,16 @@ def selftest():
     run([out40], ref=str(rest), out=str(ov), json_out=str(jf))
     rec = json.loads(jf.read_text())
     case('overlay png and json record written', ov.is_file() and rec['verdict'] == 'FAIL' and rec['frames'][0]['run_box'])
+    # kit record per frame (sheet.py reads it for video-frame sets): verdict, reference and spec hashes
+    kit = K.load_kit()
+    run([out40, out10], ref=str(rest))
+    r40, r10 = (K.read_record(kit, K.sha256(p), 'exposed') for p in (out40, out10))
+    case('kit record per frame: FAIL and PASS, bound to the reference and the approved spec',
+         r40 and r10 and (r40['verdict'], r10['verdict']) == ('FAIL', 'PASS') and r10['ref_sha256'] == K.sha256(rest)
+         and r10['spec_sha256'] == K.sha256(proj / 'spec.md'))
+    run([out10])
+    case('counterexample: measured again without --ref, the record says no reference (sheet.py cannot match it to an identity)',
+         K.read_record(kit, K.sha256(out10), 'exposed')['ref_sha256'] is None)
     # band from the spec row
     row_c = '| K2 | 외곽선 | 사용자·방법 | 색 #300c00 근처. 굵기는 키의 약 1.2%(520px 키에서 6px) |'
     row_d = '| K2 | 외곽선 | 사용자 | 바깥 윤곽은 어두운 갈색 1픽셀. 안쪽 구분선도 1픽셀 |'

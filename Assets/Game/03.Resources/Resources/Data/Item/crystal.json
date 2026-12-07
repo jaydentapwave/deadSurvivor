@@ -19,5 +19,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "crystal"
+  "icon": "crystal",
+  "role": "공용"
 }

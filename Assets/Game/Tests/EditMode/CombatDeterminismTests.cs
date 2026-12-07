@@ -4,7 +4,7 @@ using NUnit.Framework;
 public class CombatDeterminismTests
 {
     private static readonly string[] CountedItemIds =
-        { "sword", "shortbow", "firestaff", "relic", "t_wand", "t_censer", "t_orb" };
+        { "basic:bruno", "basic:lena", "basic:mira", "basic:bolt", "skill:firestaff", "skill:t_wand", "t_orb" };
 
     [Test]
     public void SameSeedSameResultAcrossFrameSplits()
@@ -14,6 +14,14 @@ public class CombatDeterminismTests
 
         for (var second = 0; second < 25; second++)
         {
+            if (second == 2 || second == 10)
+            {
+                foreach (var run in new[] { bySecond, bySixtieth })
+                {
+                    run.UseSkill(2, 0);
+                    run.UseSkill(2, 1);
+                }
+            }
             for (var frame = 0; frame < 60; frame++)
             {
                 bySixtieth.RunService.AdvanceFrame(1f / 60f);
@@ -23,8 +31,10 @@ public class CombatDeterminismTests
         }
 
         Assert.Greater(bySecond.RunModel.Kills.CurrentValue, 0);
-        Assert.Greater(bySecond.CombatModel.GetFireCount("t_wand"), 0, "chain fired");
-        Assert.Greater(bySecond.CombatModel.GetFireCount("firestaff"), 0, "explosion fired");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:mira"), 0, "mage basic attack");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:lena"), 0, "archer basic attack");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:bruno"), 0, "warrior basic attack");
+        Assert.Greater(bySecond.CombatModel.GetFireCount("basic:bolt"), 0, "healer basic attack");
         Assert.Greater(bySecond.CombatModel.MemberStateList[2].ShieldRefill, 0f, "shield item active");
         Assert.AreEqual(bySecond.RunModel.Kills.CurrentValue, bySixtieth.RunModel.Kills.CurrentValue);
         Assert.AreEqual(bySecond.MonsterModel.MonsterList.Count, bySixtieth.MonsterModel.MonsterList.Count);
@@ -46,7 +56,7 @@ public class CombatDeterminismTests
         var context = new TestRunContext(CombatTestItems.CreateRepository(), new FakePlacementInfo { IsAllAdjacent = true });
         context.RunService.StartRun(7, 2f);
         var members = context.PartyModel.MemberList;
-        members[0].Equip("t_wand");
+        members[2].Equip("t_wand");
         members[0].Equip("t_orb");
         members[1].Equip("t_pierce");
         members[1].Equip("t_split");
@@ -55,6 +65,9 @@ public class CombatDeterminismTests
         members[3].Equip("t_censer");
         members[3].Equip("t_scripture");
         context.CombatService.PrepareWave();
+        // 지시 없는 대원은 자신을 쫓는 적만 반격한다. 두 실행에서 같은 적을 공격하게 한다.
+        context.OrderFirstEnemy();
+        members[3].Hp = members[3].MaxHp * .5f;
         return context;
     }
 }

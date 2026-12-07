@@ -4,6 +4,16 @@ using UnityEngine;
 // F6 AC9(흔들림) — 간격, 정수 픽셀 오프셋, 끝나면 기준 위치(기획서 D절). 값은 실제 feedback_rules.json
 public class ShakeMathTests
 {
+    [TestCase(540, 2, 1)]
+    [TestCase(1080, 4, 2)]
+    [TestCase(1536, 6, 3)]
+    public void ScreenPixelsScaleWithHeight(int height, int full, int half)
+    {
+        Assert.AreEqual(new Vector2Int(full, full), ShakeMath.GetScreenPixels(1, 1, 2, 0, height));
+        Assert.AreEqual(new Vector2Int(-half, -half), ShakeMath.GetScreenPixels(.5f, 1, 2, 1, height));
+        Assert.AreEqual(Vector2Int.zero, ShakeMath.GetScreenPixels(0, 1, 2, 0, height));
+    }
+
     private const float Frame = 1f / 60f;
 
     private static ShakeRulesData Rules => new FeedbackRulesRepository(new ResourceService()).Rules.Shake;

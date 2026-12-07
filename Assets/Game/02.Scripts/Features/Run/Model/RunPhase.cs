@@ -3,6 +3,10 @@ public enum RunPhase
 {
     Lobby,
     Battle,
+    Map,
     Prep,
     Result,
+    Shop,
+    StageMap,
+    Squad,
 }

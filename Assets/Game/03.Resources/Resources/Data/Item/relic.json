@@ -31,5 +31,13 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "relic"
+  "icon": "relic",
+  "role": "사제",
+  "skill": {
+    "name": "큰 치유",
+    "powerScale": 4,
+    "cooldown": 10,
+    "rangeScale": 1,
+    "radiusScale": 1
+  }
 }

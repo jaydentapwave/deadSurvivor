@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": false,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "vestment"
+  "icon": "vestment",
+  "role": "공용"
 }

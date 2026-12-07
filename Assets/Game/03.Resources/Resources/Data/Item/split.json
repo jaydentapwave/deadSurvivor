@@ -27,5 +27,6 @@
   "bonusNeedsAdjacent": true,
   "effectInterval": 0,
   "effectRadius": 0,
-  "icon": "split"
+  "icon": "split",
+  "role": "공용"
 }

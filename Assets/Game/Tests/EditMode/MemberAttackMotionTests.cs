@@ -72,12 +72,14 @@ public class MemberAttackMotionTests
     [TestCase("shortbow", true)]
     public void WeaponWaitsForHitFrame(string itemId, bool isProjectile)
     {
-        var context = new TestRunContext();
-        context.SetupParty(new[] { itemId });
-        var member = context.PartyModel.MemberList[0];
+        var bow = CombatTestItems.Action("t_bow_plain", "projectile", 10, 1, 8, role: "궁수");
+        var context = new TestRunContext(CombatTestItems.CreateRepository(bow), disableBasicAttack: true);
+        int owner = context.SetupPartyByRole(isProjectile ? bow.Id : itemId);
+        context.UseSkill(owner);
+        var member = context.PartyModel.MemberList[owner];
         var target = context.AddMonster(1, member.Position + Vector2.right * 50f, 1000f);
         context.CombatService.Step(0f);
-        var motion = context.CombatModel.MemberStateList[0].AttackMotion;
+        var motion = context.CombatModel.MemberStateList[owner].AttackMotion;
         Assert.AreEqual(1000f, target.Hp);
         Assert.AreEqual(0, context.CombatModel.ProjectileList.Count);
         context.CombatService.Step(motion.HitSeconds - 0.001f);
@@ -86,14 +88,15 @@ public class MemberAttackMotionTests
         context.CombatService.Step(0.001f);
         Assert.AreEqual(isProjectile ? 1 : 0, context.CombatModel.ProjectileList.Count);
         Assert.AreEqual(!isProjectile, target.Hp < 1000f);
-        Assert.AreEqual(0, context.CombatModel.MemberStateList[0].PendingActionList.Count);
+        Assert.AreEqual(0, context.CombatModel.MemberStateList[owner].PendingActionList.Count);
     }
 
     [Test]
-    public void DownedBeforeHitCancelsDamageAndReviveStartsFresh()
+    public void DownedBeforeHitCancelsDamage()
     {
-        var context = new TestRunContext();
+        var context = new TestRunContext(disableBasicAttack: true);
         context.SetupParty(new[] { "sword" });
+        context.UseSkill(0);
         var member = context.PartyModel.MemberList[0];
         var target = context.AddMonster(1, member.Position + Vector2.right * 30f, 1000f);
         context.CombatService.Step(0f);
@@ -103,27 +106,26 @@ public class MemberAttackMotionTests
         Assert.IsFalse(state.AttackMotion.IsPlaying);
         Assert.AreEqual(0, state.PendingActionList.Count);
         Assert.AreEqual(1000f, target.Hp);
-        context.CombatService.ReviveMember(0);
-        context.CombatService.Step(0f);
-        Assert.IsTrue(state.AttackMotion.IsPreparing);
-        Assert.AreEqual(0f, state.AttackMotion.Elapsed);
-        Assert.AreEqual(1000f, target.Hp);
     }
 
     [Test]
     public void SimultaneousWeaponsShareHitAndKeepOwnCooldowns()
     {
-        var context = new TestRunContext();
-        context.SetupParty(new[] { "sword", "shortbow" });
+        var context = new TestRunContext(CombatTestItems.CreateRepository(
+            CombatTestItems.Action("t_motion_melee", "melee", 10, 1, 3),
+            CombatTestItems.Action("t_motion_shot", "projectile", 10, .7f, 8)), disableBasicAttack: true);
+        context.SetupParty(new[] { "t_motion_melee", "t_motion_shot" });
+        context.UseSkill(0);
         var member = context.PartyModel.MemberList[0];
         context.AddMonster(1, member.Position + Vector2.right * 30f, 1000f);
+        context.UseSkill(0, 1);
         context.CombatService.Step(0f);
         var state = context.CombatModel.MemberStateList[0];
         Assert.AreEqual(2, state.PendingActionList.Count);
         foreach (var slot in state.SlotList)
         {
-            Assert.AreEqual(slot.LastPeriod, slot.RemainingCooldown);
-            Assert.AreEqual(1, context.CombatModel.GetFireCount(slot.Item.Id));
+            Assert.AreEqual(slot.LastPeriod, slot.SkillCooldown);
+            Assert.AreEqual(1, context.CombatModel.GetFireCount("skill:" + slot.Item.Id));
         }
 
         context.CombatService.Step(state.AttackMotion.HitSeconds);
@@ -134,21 +136,25 @@ public class MemberAttackMotionTests
     [Test]
     public void LaterWeaponJoinsPreparationButRestartsRecovery()
     {
-        var context = new TestRunContext();
-        context.SetupParty(new[] { "sword", "shortbow" });
+        var context = new TestRunContext(CombatTestItems.CreateRepository(
+            CombatTestItems.Action("t_motion_melee", "melee", 10, 1, 3),
+            CombatTestItems.Action("t_motion_shot", "projectile", 10, .7f, 8)), disableBasicAttack: true);
+        context.SetupParty(new[] { "t_motion_melee", "t_motion_shot" });
+        context.UseSkill(0);
         var member = context.PartyModel.MemberList[0];
         context.AddMonster(1, member.Position + Vector2.right * 30f, 1000f);
         var state = context.CombatModel.MemberStateList[0];
-        state.SlotList[1].RemainingCooldown = 0.1f;
         context.CombatService.Step(0f);
         Assert.AreEqual(1, state.PendingActionList.Count);
+        context.UseSkill(0, 1);
         context.CombatService.Step(0.1f);
         Assert.AreEqual(2, state.PendingActionList.Count);
         Assert.AreEqual(0.1f, state.AttackMotion.Elapsed, 1e-5f);
         context.CombatService.Step(0.1f);
         Assert.IsTrue(state.AttackMotion.HasHit);
         Assert.AreEqual(0, state.PendingActionList.Count);
-        state.SlotList[1].RemainingCooldown = 0f;
+        state.SlotList[1].SkillCooldown = 0f;
+        context.UseSkill(0, 1);
         context.CombatService.Step(0f);
         Assert.IsTrue(state.AttackMotion.IsPreparing);
         Assert.AreEqual(0f, state.AttackMotion.Elapsed);

@@ -8,11 +8,15 @@
 - 크기: length·width는 축마다 맞춘다. --height 0이면 높이는 length·width 배율의 평균으로(모양 비율 유지), 주면 그 값으로.
 - --uniform: 세 축을 --height / 높이 하나로(모양 비율 그대로, length·width는 긴 축 판별에만 쓴다).
 - 피벗: 바닥 사각형 가운데, 가장 낮은 점 z=0.
-- 결과: model.fbx, model.glb, post.json(삼각형 전후, 바운드 전후, 배율), preview_front/34/top.png
+- 결과: model.fbx, model.glb, post.json(삼각형 전후, 바운드 전후, 배율, mesh_check), preview_front/34/top.png
+- 메시 검사: 감면이 끝난 최종 메시를 mesh_check.py로 센다(뒤집힌 면·떠 있는 조각·안쪽 면·구멍). 기록만 하고 멈추지 않는다.
 """
 import bpy, bmesh, json, math, sys
 from pathlib import Path
 from mathutils import Vector, Matrix
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_check import check_object
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 src, out = Path(argv[0]), Path(argv[1])
@@ -129,6 +133,7 @@ for p in me.polygons:
 mn, mx = bounds(obj)
 med = sorted((sx, sy, sz))[1]
 distortion = {k: round(v / med, 3) for k, v in (('x', sx), ('y', sy), ('z', sz))}
+mesh_check = check_object(obj)
 
 bpy.ops.object.select_all(action='DESELECT')
 obj.select_set(True)
@@ -176,6 +181,8 @@ report = {
     'rotated_90_to_put_length_on_y': rotated, 'yaw_deg': opt['--yaw'],
     'scale_xyz': [round(sx, 4), round(sy, 4), round(sz, 4)], 'scale_distortion_vs_median': distortion,
     'pivot': 'bottom-face centre, lowest point z=0', 'materials': 'none (generated texture discarded)',
+    'mesh_check': mesh_check,
 }
 (out / 'post.json').write_text(json.dumps(report, indent=1, ensure_ascii=False))
 print('POST_OK', json.dumps({k: report[k] for k in ('tris_before', 'tris_after', 'size_after_xyz_m', 'scale_distortion_vs_median')}))
+print('MESH_OK' if not mesh_check['issues'] else 'MESH_ISSUES', json.dumps(mesh_check))

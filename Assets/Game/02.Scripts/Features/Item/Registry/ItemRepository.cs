@@ -13,6 +13,8 @@ public class ItemRepository
     [Inject]
     public ItemRepository(ResourceService resourceService) : this(resourceService.LoadAllJson<ItemData>(Folder))
     {
+        foreach (var item in ItemDataList)
+            if (string.IsNullOrEmpty(item.Role)) GameLogger.LogError($"[ItemRepository] {item.Id}: role missing");
     }
 
     // 시험이 만든 아이템 목록으로 만든다

@@ -10,6 +10,11 @@ public class GradeData
     [SerializeField] private string color;
     [SerializeField] private float mult;
 
+    [SerializeField] private int dupExp;
+    [SerializeField] private int expToNext;
+    public int DupExp => dupExp;
+    public int ExpToNext => expToNext;
+
     public string Id => id;
     public string Name => name;
     // #rrggbb
