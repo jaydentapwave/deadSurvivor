@@ -1,0 +1,86 @@
+{
+  "status": "final motion reads: nine clip PASS with scope limitations; user adoption not run",
+  "verdicts": {
+    "A/walk_right/retry": [
+      "PASS",
+      "Claude 독립 판독 PASS. 그림·재생 파일을 바꾸지 않고 판정을 이어 갑니다. 작은 흠은 리뷰 기록에 남겼습니다."
+    ],
+    "A/walk_down": [
+      "PASS",
+      "Claude 독립 판독 PASS. 그림·재생 파일을 바꾸지 않고 판정을 이어 갑니다. 작은 흠은 리뷰 기록에 남겼습니다."
+    ],
+    "A/attack_right": [
+      "PASS",
+      "Claude 독립 판독 PASS. 3장째 손 근처의 작은 검은 덩어리는 후속 목록에 남겼으며 이번에는 수정하지 않았습니다."
+    ],
+    "B/walk_right": [
+      "PASS",
+      "Claude 독립 판독 PASS. 그림·재생 파일을 바꾸지 않고 판정을 이어 갑니다. 작은 흠은 리뷰 기록에 남겼습니다."
+    ],
+    "B/walk_down": [
+      "PASS",
+      "Claude 독립 판독 PASS(낮은 확신). 다리 사이 망토 조각 때문에 읽기 어렵고 3장째는 거의 읽히지 않는다는 후속 의견을 유지합니다. 이번에는 수정하지 않았습니다."
+    ],
+    "B/attack_right": [
+      "PASS",
+      "Claude 독립 판독 PASS. 그림·재생 파일을 바꾸지 않고 판정을 이어 갑니다. 작은 흠은 리뷰 기록에 남겼습니다."
+    ],
+    "C/walk_right": [
+      "PASS",
+      "Claude C4 동작 판독 PASS(중간 확신). 밝은 가까운 다리가 앞→뒤로 가며 교대하고 장화는 정강이에 연결됩니다. 상체가 고정돼 조금 뻣뻣하다는 후속 의견을 유지합니다. 기준 그림 별도 대조는 하지 않은 판독입니다."
+    ],
+    "C/walk_down": [
+      "PASS",
+      "Claude 독립 판독 PASS. 올린 발이 조금 떨어져 보인다는 후속 의견을 유지하며 이번에는 수정하지 않았습니다."
+    ],
+    "C/attack_right": [
+      "PASS",
+      "Claude C5 동작 판독 PASS. 준비→휘두름→끝→복귀로 읽히며 팔이 몸에 붙어 보입니다. 1장째 팔이 조금 가늘고 2·3장째 상체가 넓어 보이는 점은 후속 의견입니다. 기준 그림 별도 대조는 하지 않은 판독입니다."
+    ]
+  },
+  "legs": {
+    "A/walk_right/retry": [
+      "가까운 다리",
+      "가까운 다리 접지·통과",
+      "먼 다리",
+      "먼 다리 접지·통과"
+    ],
+    "A/walk_down": [
+      "화면 왼발",
+      "왼발 접지·통과",
+      "화면 오른발",
+      "오른발 접지·통과"
+    ],
+    "B/walk_right": [
+      "가까운 다리",
+      "다리 통과·뒤꿈치 연결(Claude PASS)",
+      "먼 다리",
+      "다리 통과·뒤꿈치 연결(Claude PASS)"
+    ],
+    "B/walk_down": [
+      "화면 왼발",
+      "왼발 접지·통과",
+      "화면 오른발",
+      "오른발 접지·통과"
+    ],
+    "C/walk_right": [
+      "가까운 다리",
+      "가까운 다리 접지·통과",
+      "먼 다리",
+      "먼 다리 접지·통과"
+    ],
+    "C/walk_down": [
+      "화면 왼발",
+      "왼발 접지·통과",
+      "화면 오른발",
+      "오른발 접지·통과"
+    ]
+  },
+  "attack_order": [
+    "wind-up: upward",
+    "strike: right",
+    "follow-through: downward",
+    "recovery: waist"
+  ],
+  "recommendation": "소량 자세 시안과 손질 출발점은 B. 40클립 양산 승인은 보류. Aether 품질은 이번에 측정하지 않아 우열을 단정하지 않음."
+}

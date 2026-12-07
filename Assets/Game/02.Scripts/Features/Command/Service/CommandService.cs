@@ -1,0 +1,120 @@
+using UnityEngine;
+
+public sealed class CommandService
+{
+    private readonly CommandModel _commands;
+    private readonly PartyModel _party;
+    private readonly MonsterModel _monsters;
+    private readonly ZoneTravelModel _travel;
+    private readonly RunModel _run;
+    private readonly ZoneTravelService _zoneTravel;
+    private readonly CommandRulesData _rules;
+    private readonly float _scale;
+    private readonly CombatModel _combat;
+    private readonly CharacterRepository _characters;
+    private readonly CombatRulesData _combatRules;
+    private ZoneData _travelTarget;
+
+    public CommandService(CommandModel commands, PartyModel party, MonsterModel monsters, ZoneTravelModel travel,
+        RunModel run, ZoneTravelService zoneTravel, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules)
+    {
+        _commands = commands; _party = party; _monsters = monsters; _travel = travel; _run = run;
+        _zoneTravel = zoneTravel; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
+    }
+
+    public Rect FloorBounds => _zoneTravel.FloorBounds;
+
+    public bool CanDraw => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
+    public void Select(int member)
+    {
+        if (_run.Phase.CurrentValue == RunPhase.Battle && _party.MemberList[member].IsAlive) _commands.Select(member);
+    }
+    public bool TrySetCommand(int member, MemberCommand command)
+    {
+        if (!CanDraw || !_party.MemberList[member].IsAlive) return false;
+        _commands.Set(member, command);
+        return true;
+    }
+
+    public void ResetForRun()
+    {
+        _travelTarget = null;
+        ClearAll(CommandEndReason.Reset);
+        _commands.Select(-1);
+    }
+
+    private void ClearAll(CommandEndReason reason)
+    {
+        for (int i = 0; i < _party.MemberList.Count; i++) Clear(i, reason);
+    }
+    private void Clear(int i, CommandEndReason reason) => _commands.Set(i, new MemberCommand(CommandKind.None, reason: reason));
+
+    public void ClearDowned()
+    {
+        for (int i = 0; i < _party.MemberList.Count; i++)
+        {
+            var command = _commands[i];
+            if (!_party.MemberList[i].IsAlive)
+            {
+                Clear(i, CommandEndReason.MemberDown);
+                if (_commands.SelectedMember.CurrentValue == i) _commands.Select(-1);
+            }
+            else if ((command.Kind == CommandKind.Heal || command.Kind == CommandKind.Guard) &&
+                !_party.MemberList[command.TargetMember].IsAlive) Clear(i, CommandEndReason.AllyDown);
+        }
+    }
+
+    public void Step(float dt)
+    {
+        System.Array.Fill(_commands.HasMovedThisStep, _travel.IsTraveling);
+        if (_travel.IsTraveling)
+        {
+            if (_travelTarget != _travel.Target.CurrentValue) ClearAll(CommandEndReason.Travel);
+            _travelTarget = _travel.Target.CurrentValue;
+            return;
+        }
+        _travelTarget = null;
+        ClearDowned();
+        for (int i = 0; i < _party.MemberList.Count; i++)
+        {
+            var command = _commands[i];
+            if (command.Kind == CommandKind.None) continue;
+            if (!TryTarget(command, out var target)) { Clear(i, CommandEndReason.TargetGone); continue; }
+            var member = _party.MemberList[i];
+            var previous = member.Position;
+            member.Position = CommandMoveMath.StepToward(member.Position, target, Stop(i), _rules.moveSpeed * dt / _scale, FloorBounds);
+            _commands.HasMovedThisStep[i] = !previous.Equals(member.Position);
+        }
+    }
+
+    public bool TryTarget(MemberCommand command, out Vector2 target)
+    {
+        target = command.DestinationFloor;
+        switch (command.Kind)
+        {
+            case CommandKind.Move: return true;
+            case CommandKind.Guard:
+            case CommandKind.Heal: target = _party.MemberList[command.TargetMember].Position; return true;
+            case CommandKind.Attack:
+                var enemy = command.FindTarget(_monsters.MonsterList);
+                if (enemy == null) return false;
+                target = enemy.Position;
+                return true;
+            default: return false;
+        }
+    }
+
+    public bool IsEngaged(int i) => TryTarget(_commands[i], out var target) &&
+        CommandMoveMath.IsEngaged(_party.MemberList[i].Position, target, Stop(i));
+
+    private float Stop(int i)
+    {
+        var kind = _commands[i].Kind;
+        var attack = _characters.Get(_party.MemberList[i].CharacterId).BasicAttack;
+        float range = float.PositiveInfinity;
+        if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
+            && (attack.Mode == "heal") == (kind == CommandKind.Heal))
+            range = BasicAttackMath.Range(attack, _combat.MemberStateList[i].Stats, _combatRules.RangeUnit);
+        return CommandMoveMath.StopDistance(kind, range, _rules, _scale);
+    }
+}

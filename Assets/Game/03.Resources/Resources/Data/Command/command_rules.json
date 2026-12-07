@@ -1,0 +1,18 @@
+{
+  "pickRadius": 0.065,
+  "targetRadius": 0.065,
+  "minDragFraction": 0.04,
+  "memberPickHeight": 1.167,
+  "monsterPickHeight": 0.8,
+  "moveSpeed": 3,
+  "engageRatio": 0.9,
+  "fallbackEngageMeters": 1,
+  "guardMeters": 1.5,
+  "markerSeconds": 0.6,
+  "allyCommands": [
+    {
+      "role": "사제",
+      "command": "heal"
+    }
+  ]
+}

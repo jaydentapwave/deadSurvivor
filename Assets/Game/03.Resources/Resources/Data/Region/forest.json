@@ -1,0 +1,20 @@
+{
+  "id": "forest",
+  "name": "숲길",
+  "order": 2,
+  "background": "meadow_far",
+  "light": "day",
+  "stages": [
+    "stage_2_1",
+    "stage_2_2",
+    "stage_2_3",
+    "stage_2_4",
+    "stage_2_5",
+    "stage_2_6",
+    "stage_2_7",
+    "stage_2_8",
+    "stage_2_9",
+    "stage_2_10"
+  ],
+  "bossStage": "stage_2_10"
+}

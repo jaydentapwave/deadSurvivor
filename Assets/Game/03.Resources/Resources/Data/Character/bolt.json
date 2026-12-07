@@ -1,0 +1,29 @@
+{
+  "id": "bolt",
+  "order": 4,
+  "name": "볼트",
+  "squadRole": "회복",
+  "role": "사제",
+  "hp": 120,
+  "atk": 1.1,
+  "def": 0.05,
+  "levelUp": { "hp": 12, "atk": 0.055, "def": 0.005 },
+  "startItem": "relic",
+  "color": "#c2ac6f",
+  "sprite": "bolt",
+  "motion": {
+    "fps": 10,
+    "walkFrames": 7,
+    "attackFrames": 6,
+    "hitFront": 2,
+    "hitBack": 2
+  },
+  "basicAttack": {
+    "mode": "heal",
+    "power": 6,
+    "interval": 1.5,
+    "range": 6,
+    "taunt": false,
+    "effect": "relic"
+  }
+}

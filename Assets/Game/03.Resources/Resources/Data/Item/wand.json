@@ -1,0 +1,40 @@
+{
+  "id": "wand",
+  "name": "번개 완드",
+  "mode": "chain",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "power": 17,
+  "interval": 1.4,
+  "range": 7,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "wand",
+  "role": "마법사",
+  "skill": {
+    "name": "연쇄 번개",
+    "powerScale": 1.3,
+    "cooldown": 9,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "chain": 3
+  }
+}

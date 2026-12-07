@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class MonsterSpawnService
+{
+    private readonly MonsterModel _monsterModel;
+    private readonly PartyModel _partyModel;
+    private readonly MonsterRepository _monsterRepository;
+    private readonly Rect _lane;
+    private readonly RunRulesData _runRules;
+
+    private readonly Queue<(ZoneEnemy enemy, string side)> _entries = new();
+    private int _stepsUntilEntry;
+    private readonly int _entrySteps;
+    private System.Random _positionRandom = new(0);
+
+    private int _nextMonsterId;
+
+    public MonsterSpawnService(MonsterModel monsterModel, PartyModel partyModel, MonsterRepository monsterRepository,
+        RunRulesData runRules, StageData stage)
+    {
+        _monsterModel = monsterModel;
+        _partyModel = partyModel;
+        _monsterRepository = monsterRepository;
+        _runRules = runRules;
+        _entrySteps = Mathf.Max(1, Mathf.RoundToInt(monsterRepository.SpawnRules.EntryInterval * Mathf.Round(1 / runRules.SimStep)));
+        _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
+    }
+
+    public void BeginRun(int seed)
+    {
+        var seedRandom = new System.Random(seed);
+        _positionRandom = new System.Random(seedRandom.Next());
+    }
+
+    public void BeginWave(ZoneWave wave, float enemyCountScale)
+    {
+        _entries.Clear();
+        foreach (var enemy in wave.enemies)
+        {
+            int count = Mathf.RoundToInt(enemy.count * enemyCountScale);
+            for (int i = 0; i < count; i++)
+            {
+                _entries.Enqueue((enemy, SideEntryMath.Side(enemy.side, i)));
+            }
+        }
+        _stepsUntilEntry = 0;
+        _monsterModel.SpawnedCount = 0;
+        _monsterModel.SpawnTarget = _entries.Count;
+    }
+
+    public void Tick(float dt)
+    {
+        if (_entries.Count == 0 || --_stepsUntilEntry > 0)
+        {
+            return;
+        }
+
+        var entry = _entries.Dequeue();
+        SpawnNow(_monsterRepository.Get(entry.enemy.monster), entry.side, entry.enemy.hpScale, entry.enemy.damageScale);
+        _stepsUntilEntry = _entrySteps;
+    }
+
+    public void SpawnNow(MonsterData data, string side, float hpScale, float damageScale)
+    {
+        float margin = _monsterRepository.SpawnRules.EntryDepthMargin / _runRules.UnitScale;
+        float z = Mathf.Lerp(_lane.yMin + margin, _lane.yMax - margin, NextPositionRoll());
+        var position = ResolveSideEntry(side, z, out bool constrained);
+        AddMonster(data, position, hpScale, damageScale).PlacementBoundaryConstrained = constrained;
+        _monsterModel.SpawnedCount++;
+    }
+
+    public Vector2 ResolveSideEntry(string side, float z) => ResolveSideEntry(side, z, out _);
+
+    public Vector2 ResolveSideEntry(string side, float z, out bool constrained)
+    {
+        var direction = side == "right" ? Vector2.right : Vector2.left;
+        var margin = _monsterRepository.SpawnRules.SpawnMargin;
+        var model = _monsterModel;
+        if (model.PlacementFrame.Height == 0)
+        {
+            throw new System.InvalidOperationException("[MonsterSpawnService] Perspective placement must be initialized before spawn.");
+        }
+        var scale = model.PlacementScale;
+        var viewCenter = model.GetViewCenter(_partyModel.Center);
+        var center = new Vector2(_partyModel.Center.x, z) * scale;
+        var focus = IsoProjection.FloorToWorld(viewCenter, scale, model.PlacementTerrain);
+        var old = model.PlacementFrame;
+        var frame = new PerspectiveFrame(old.Position + focus - model.PlacementFocus, old.Rotation,
+            old.FieldOfView, old.Aspect, old.Height, old.Near, old.Far);
+        return PerspectivePlacementMath.Resolve(frame, model.PlacementTerrain, center, direction,
+            0, _lane.xMin * scale, _lane.xMax * scale, _lane.yMin * scale, _lane.yMax * scale, margin * scale, out constrained) / scale;
+    }
+
+    private Monster AddMonster(MonsterData data, Vector2 position, float hpScale, float damageScale)
+    {
+        var monster = new Monster(++_nextMonsterId, data, position, data.Hp * hpScale, data.Damage * damageScale,
+            _monsterRepository.SpawnRules.InitialAttackDelay);
+        monster.PlacementVersion++;
+        _monsterModel.Add(monster);
+        return monster;
+    }
+
+    private float NextPositionRoll() => (float)_positionRandom.NextDouble();
+}

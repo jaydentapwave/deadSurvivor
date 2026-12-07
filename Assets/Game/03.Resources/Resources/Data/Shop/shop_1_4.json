@@ -1,0 +1,28 @@
+{
+  "id": "shop_1_4",
+  "slotCount": 6,
+  "gradeWeights": [
+    80,
+    20,
+    0,
+    0,
+    0
+  ],
+  "bonusGradeWeights": [
+    0,
+    0,
+    80,
+    20,
+    0
+  ],
+  "buyPrices": [
+    30,
+    60,
+    120,
+    240,
+    480
+  ],
+  "sellRatio": 0.5,
+  "soulStonesPerKill": 2,
+  "soulStonesPerBossKill": 20
+}

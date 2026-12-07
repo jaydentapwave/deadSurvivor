@@ -1,0 +1,77 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+// 맵에서 연 정비 화면의 대원별 HP·배낭과 복귀 버튼.
+public class UI_PrepView : MonoBehaviour
+{
+    [SerializeField] private RectTransform[] memberHpFills;
+    [SerializeField] private Text titleText;
+    [SerializeField] private Text[] memberTexts;
+    [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("nextWaveButton")] private Button backToMapButton;
+    // 가방·설명과 선택 취소(BagPresenter가 그린다)
+    [SerializeField] private UI_BagView[] bagViews;
+    [SerializeField] private UI_ItemInfoView itemInfoView;
+    [SerializeField] private Button cancelButton;
+
+    private Vector2 _layoutSize;
+
+    public Button BackToMapButton => backToMapButton;
+    // 대원 자리 순서
+    public IReadOnlyList<UI_BagView> BagViews => bagViews;
+    public UI_ItemInfoView ItemInfoView => itemInfoView;
+    public Button CancelButton => cancelButton;
+
+    private void LateUpdate()
+    {
+        UpdateButtonLabel(cancelButton);
+        var size = ((RectTransform)transform).rect.size;
+        if (size == _layoutSize)
+        {
+            return;
+        }
+        _layoutSize = size;
+        // A landscape notch reduces usable height. Wide headers can share the
+        // next-wave and member rows horizontally while retaining 44px hit areas.
+        bool compact = size.y < 360 && size.x >= 580;
+        var header = (RectTransform)titleText.transform.parent;
+        header.sizeDelta = new Vector2(0, compact ? 64 : 90);
+        var anchor = new Vector2(compact ? 0 : 0.5f, 1);
+        for (var i = 0; i < memberTexts.Length; i++)
+        {
+            var x = (compact ? 65 : -168) + i * 112;
+            var bag = (RectTransform)bagViews[i].transform;
+            bag.anchorMin = bag.anchorMax = anchor;
+            bag.anchoredPosition = new Vector2(x, compact ? -70 : -96);
+            var member = memberTexts[i].rectTransform;
+            member.anchorMin = member.anchorMax = anchor;
+            member.anchoredPosition = new Vector2(x - 22, compact ? -42 : -58);
+            var bar = (RectTransform)memberHpFills[i].parent;
+            bar.anchorMin = bar.anchorMax = anchor;
+            bar.anchoredPosition = new Vector2(x - 22, compact ? -60 : -79);
+        }
+    }
+
+    private static void UpdateButtonLabel(Button button)
+    {
+        button.GetComponentInChildren<Text>(true).color = button.IsInteractable()
+            ? new Color(236f / 255, 236f / 255, 236f / 255)
+            : new Color(168f / 255, 172f / 255, 175f / 255);
+    }
+
+    public void UpdateUI(IReadOnlyList<string> memberLineList, IReadOnlyList<float> memberHpRatioList)
+    {
+        titleText.text = "정비";
+        for (var i = 0; i < memberTexts.Length; i++)
+        {
+            var hasMember = i < memberLineList.Count;
+            memberTexts[i].gameObject.SetActive(hasMember);
+            memberHpFills[i].parent.gameObject.SetActive(hasMember);
+            if (hasMember)
+            {
+                memberTexts[i].text = memberLineList[i];
+                memberHpFills[i].anchorMax = new Vector2(Mathf.Clamp01(memberHpRatioList[i]), 1);
+            }
+        }
+    }
+}

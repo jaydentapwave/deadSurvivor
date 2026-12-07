@@ -1,0 +1,20 @@
+{
+  "id": "highland",
+  "name": "밤의 고원",
+  "order": 3,
+  "background": "meadow_far",
+  "light": "day",
+  "stages": [
+    "stage_3_1",
+    "stage_3_2",
+    "stage_3_3",
+    "stage_3_4",
+    "stage_3_5",
+    "stage_3_6",
+    "stage_3_7",
+    "stage_3_8",
+    "stage_3_9",
+    "stage_3_10"
+  ],
+  "bossStage": "stage_3_10"
+}

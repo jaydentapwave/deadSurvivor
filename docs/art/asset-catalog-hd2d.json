@@ -1,0 +1,437 @@
+{
+ "schema": "3dkit-asset-catalog/2",
+ "_comment": "HD-2D 3D 배경 소품 카탈로그(3d-art 팩, 설정 3dkit.hd2d.config.json). 예전 docs/art/asset-catalog.json(3dkit)과 따로 둔다.",
+ "assets": [
+  {
+   "id": "hd2d_bridge",
+   "kind": "prop_large",
+   "status": "adopted",
+   "method": "build",
+   "folder": "Props",
+   "note": "개울 위 나무 다리. 기준서 K28: 4.0 x 1.8m, 높이 0.75m 이하. 명세 output/assets/hd2d-bridge/spec.md, 채택 컨셉 concept.png(bridge_E). 모양만 쓰고 질감은 도트 질감으로 다시 칠함",
+   "tripo": {
+    "asset": "hd2d_bridge",
+    "budget": "hd2d_props",
+    "seed": 20261118,
+    "face_limit": 600,
+    "concept": "output/assets/hd2d-bridge/concept.png",
+    "work_dir": "output/assets/hd2d-bridge/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-bridge/dot/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_tent",
+   "kind": "prop_large",
+   "status": "adopted",
+   "method": "build",
+   "folder": "Props",
+   "note": "야영지 A자 천막. 기준서 K28: 2.0 x 2.0 x 1.6m. 명세 output/assets/hd2d-tent/spec.md, 채택 컨셉 concept.png(tent_B). 모양만 쓰고 질감은 도트 질감으로 다시 칠함",
+   "tripo": {
+    "asset": "hd2d_tent",
+    "budget": "hd2d_props",
+    "seed": 20261118,
+    "face_limit": 500,
+    "concept": "output/assets/hd2d-tent/concept.png",
+    "work_dir": "output/assets/hd2d-tent/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-tent/dot/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_pilot_tree",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "시범 3D 나무(잎 덩어리 3~5 + 짧은 줄기), 높이 약 1.7m(K28), 잎 색 K23(지금 세운 판 tree_02 색). 모양만 쓰고 질감은 도트 질감으로 다시 칠함. 사용자 2026-11-18 \"나무까지 전부 3D\"",
+   "tripo": {
+    "asset": "hd2d_pilot_tree",
+    "budget": "hd2d_3d_pilot",
+    "seed": 20261118,
+    "face_limit": 600,
+    "concept": "output/assets/hd2d-3d-pilot/tree/concept.png",
+    "work_dir": "output/assets/hd2d-3d-pilot/tree/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d-pilot/tree/dot/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_pilot_bush",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "시범 3D 덤불(잎 덩어리 2~3), 0.6~0.8m. 잎 색 K23(bush_01 색). 모양만 쓰고 질감은 도트 질감으로 다시 칠함",
+   "tripo": {
+    "asset": "hd2d_pilot_bush",
+    "budget": "hd2d_3d_pilot",
+    "seed": 20261118,
+    "face_limit": 300,
+    "concept": "output/assets/hd2d-3d-pilot/bush/concept.png",
+    "work_dir": "output/assets/hd2d-3d-pilot/bush/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d-pilot/bush/dot/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_pilot_boulder",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "시범 3D 큰 바위(비대칭 덩어리, 넓은 면), 0.8~1.2m, 색 K22 #d8d3a9/#9d9778/#403d2a. 모양만 쓰고 질감은 도트 질감으로 다시 칠함",
+   "tripo": {
+    "asset": "hd2d_pilot_boulder",
+    "budget": "hd2d_3d_pilot",
+    "seed": 20261118,
+    "face_limit": 300,
+    "concept": "output/assets/hd2d-3d-pilot/boulder/concept.png",
+    "work_dir": "output/assets/hd2d-3d-pilot/boulder/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d-pilot/boulder/dot/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_tree_v1",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "나무 1(시범 나무 형태 그대로, 잎 칠만 r2: 연두 잎은 덩어리 윗부분에서만), 1.51x1.10x1.69m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_tree_v1",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 600,
+    "work_dir": "output/assets/hd2d-3d/tree_v1/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/tree/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/tree_v1/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_tree_v2",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "나무 2(키 크고 좁게), 1.10x0.99x2.06m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_tree_v2",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 600,
+    "work_dir": "output/assets/hd2d-3d/tree_v2/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/tree/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/tree_v2/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_tree_v3",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "나무 3(넓게), 1.99x1.09x1.60m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_tree_v3",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 600,
+    "work_dir": "output/assets/hd2d-3d/tree_v3/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/tree/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/tree_v3/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_bush_v1",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "덤불 1(작은 잎 뭉치 14개 무더기, 톱니 실루엣), 1.21x0.88x0.66m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_bush_v1",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 300,
+    "work_dir": "output/assets/hd2d-3d/bush_v1/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/bush/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/bush_v1/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_bush_v2",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "덤불 2(더 작고 들쭉날쭉, 잎 뭉치 10개), 0.82x0.62x0.49m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_bush_v2",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 300,
+    "work_dir": "output/assets/hd2d-3d/bush_v2/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/bush/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/bush_v2/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_boulder_v1",
+   "kind": "prop_large",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "큰 바위 r4(뭉툭한 두 덩어리, 각도 기준 매끈 음영, 바탕 R0 + 금), 1.20x0.80x0.80m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_boulder_v1",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 300,
+    "work_dir": "output/assets/hd2d-3d/boulder_v1/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/boulder/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/boulder_v1/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_boulder_v2",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "작은 큰 바위, 0.65x0.47x0.48m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_boulder_v2",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 300,
+    "work_dir": "output/assets/hd2d-3d/boulder_v2/tripo",
+    "concept": "output/assets/hd2d-3d-pilot/boulder/concept.png"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/boulder_v2/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_stone_v1",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "작은 돌 1(물가 돌 겸용), 0.50x0.36x0.25m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_stone_v1",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 120,
+    "work_dir": "output/assets/hd2d-3d/stone_v1/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/stone_v1/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_stone_v2",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "작은 돌 2(두 덩어리, 물가 돌 겸용), 0.56x0.34x0.27m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_stone_v2",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 120,
+    "work_dir": "output/assets/hd2d-3d/stone_v2/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/stone_v2/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_wall_a",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "돌담 토막 A(길이 1.0m, 양 끝 평평 → 이어 붙임, 높이 0.5m, 벽돌 한 줄 0.12m·길이 0.25m). 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_wall_a",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 200,
+    "work_dir": "output/assets/hd2d-3d/wall_a/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/wall_a/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_wall_b",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "돌담 토막 B(벽돌 길이 섞음, 꼭대기 한 장 빠짐), 길이 1.0m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_wall_b",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 200,
+    "work_dir": "output/assets/hd2d-3d/wall_b/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/wall_b/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_grass_v1",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "풀포기 1(grass_tuft_01 색), 0.23x0.23x0.19m, 많이 깔림(약 450개 중). 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_grass_v1",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 40,
+    "work_dir": "output/assets/hd2d-3d/grass_v1/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/grass_v1/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_grass_v2",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "풀포기 2(grass_tuft_02 색), 0.27x0.28x0.26m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_grass_v2",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 40,
+    "work_dir": "output/assets/hd2d-3d/grass_v2/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/grass_v2/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_flower_white",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "꽃 흰색(flower_01 색), 0.38x0.36x0.28m. 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_flower_white",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 40,
+    "work_dir": "output/assets/hd2d-3d/flower_white/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/flower_white/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_flower_yellow",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "꽃 노랑(flower_02 색). 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_flower_yellow",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 40,
+    "work_dir": "output/assets/hd2d-3d/flower_yellow/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/flower_yellow/model.fbx"
+   }
+  },
+  {
+   "id": "hd2d_flower_purple",
+   "kind": "prop_small",
+   "status": "trial",
+   "method": "build",
+   "folder": "Props",
+   "note": "꽃 보라(flower_03 색). 크레딧 0 Blender 손 모델 + 도트 질감(K18 r7). manifest output/assets/hd2d-3d/manifest.json",
+   "tripo": {
+    "asset": "hd2d_flower_purple",
+    "budget": "hd2d_3d_full",
+    "seed": 20261118,
+    "face_limit": 40,
+    "work_dir": "output/assets/hd2d-3d/flower_purple/tripo"
+   },
+   "source": {
+    "model": "output/assets/hd2d-3d/flower_purple/model.fbx"
+   }
+  }
+ ],
+ "budgets": {
+  "hd2d_props": {
+   "cap": 1000,
+   "approval": "2026-11-18 사용자 \"다리 천막 관련해서는 나한테 묻질말고 작업진행해줘\", \"그냥 상한 없앨테니 계속해서 해줘\" — 사용자가 상한을 없앰. cap 1000은 도구 형식(정수 필수)과 오작동 방지용 값이며 사용자 상한이 아니다. 쓴 크레딧은 작업 기록에 요청별로 적는다",
+   "assets": [
+    "hd2d_bridge",
+    "hd2d_tent"
+   ]
+  },
+  "hd2d_3d_pilot": {
+   "cap": 200,
+   "approval": "2026-11-18 사용자 \"원래 hd2d, 2.5d할떄 기본적으로 캐릭터를 제외하곤 모두 3d로 제작되는거아니야?\" → 선택 \"나무까지 전부 3D\"(캐릭터·몬스터·효과 빼고 모두 3D. 나무·덤불은 도트 질감 3D(잎 덩어리)), 유료 생성 \"그냥 상한 없앨테니 계속해서 해줘\". 시범 3종(나무·덤불·큰 바위) 상한 200크레딧은 디렉터가 정함",
+   "assets": [
+    "hd2d_pilot_tree",
+    "hd2d_pilot_bush",
+    "hd2d_pilot_boulder"
+   ]
+  },
+  "hd2d_3d_full": {
+   "cap": 300,
+   "approval": "2026-11-18 사용자 \"나무까지 전부 3D\"(캐릭터·몬스터·효과 빼고 모두 3D), 기준서 r7 승인 \"승인, 이 방향으로 진행\"(시범 방향 승인 포함). 나머지 배경 3D 상한 300크레딧은 디렉터가 정함. 이번 작업은 크레딧 0(Blender 손 모델)으로 끝내 쓰지 않음",
+   "assets": [
+    "hd2d_tree_v1",
+    "hd2d_tree_v2",
+    "hd2d_tree_v3",
+    "hd2d_bush_v1",
+    "hd2d_bush_v2",
+    "hd2d_boulder_v1",
+    "hd2d_boulder_v2",
+    "hd2d_stone_v1",
+    "hd2d_stone_v2",
+    "hd2d_wall_a",
+    "hd2d_wall_b",
+    "hd2d_grass_v1",
+    "hd2d_grass_v2",
+    "hd2d_flower_white",
+    "hd2d_flower_yellow",
+    "hd2d_flower_purple"
+   ]
+  }
+ }
+}

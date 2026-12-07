@@ -1,0 +1,7 @@
+{
+  "spawnMargin": 70,
+  "initialAttackDelay": 1,
+  "fieldEdgeMargin": 0,
+  "entryInterval": 0.6,
+  "entryDepthMargin": 0.8
+}

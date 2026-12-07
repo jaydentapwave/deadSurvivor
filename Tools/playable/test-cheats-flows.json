@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      2340,
+      1080
+    ],
+    [
+      2520,
+      1080
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "time_scale": 1,
+  "steps": [
+    {
+      "id": "camp",
+      "name": "첫 야영지와 임시 저장",
+      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CardCount == 4 && PlayableProbe.CanDepart && PlayableProbe.LobbyMainButtonText == \"지도로\" && PlayableProbe.LobbyExperienceVisible",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.SoulStones == 0"
+    },
+    {
+      "id": "panel",
+      "name": "테스트 도구 펼치기",
+      "do": "PlayableProbe.PressTestCheatToggle();",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsTestCheatInsideSafeArea && !PlayableProbe.TestCheatOverlapsLobby"
+      }
+    },
+    {
+      "id": "unlock",
+      "name": "전부 해금한 야영지",
+      "do": "PlayableProbe.PressTestCheat(\"UnlockAll\"); PlayableProbe.PressTestCheatToggle();",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.TestCheatUnlocked",
+      "capture": "all"
+    },
+    {
+      "id": "R2-forest",
+      "name": "숲길 첫 방문",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"숲길\" && PlayableProbe.StageMapVisibleSlotCount == 10 && PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapSlotVisible(\"stage_1_1\") && PlayableProbe.StageMapState(\"stage_2_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_2_2\") == \"Locked\" && PlayableProbe.SelectedMapStage == \"stage_2_1\" && !PlayableProbe.CanPressStageMapDepart && PlayableProbe.IsStageMapDepartVisiblyDisabled && PlayableProbe.StageMapInfoStateText == \"준비 중\" && PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && !PlayableProbe.IsStageMapSlotVisible(\"stage_3_1\")",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsStageMapInsideSafeArea && !PlayableProbe.StageMapElementsOverlap"
+      }
+    },
+    {
+      "id": "R3-back",
+      "name": "들판으로 돌아간다",
+      "do": "PlayableProbe.PressStageMapPreviousRegion();",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.IsStageMapSlotVisible(\"stage_1_10\") && PlayableProbe.IsMapSlotChecked(\"stage_1_10\") && PlayableProbe.StageMapState(PlayableProbe.SelectedMapStage) == \"Cleared\" && PlayableProbe.StageMapDepartText == \"다시 하기\" && PlayableProbe.CanPressStageMapDepart && !PlayableProbe.IsStageMapPreviousRegionVisible && PlayableProbe.IsStageMapNextRegionVisible",
+      "capture": "all"
+    },
+    {
+      "id": "back",
+      "name": "야영지로 돌아오기",
+      "do": "PlayableProbe.PressStageMapToLobby();",
+      "wait": "PlayableProbe.Screen == \"Lobby\""
+    },
+    {
+      "id": "reset",
+      "name": "진행 지우기 뒤 야영지",
+      "do": "PlayableProbe.PressTestCheatToggle(); PlayableProbe.PressTestCheat(\"ResetProgress\"); PlayableProbe.PressTestCheatToggle();",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.TestCheatReset",
+      "capture": "all"
+    },
+    {
+      "id": "fresh-map",
+      "name": "진행 지우기 뒤 들판",
+      "do": "PlayableProbe.PressLobbyToMap();",
+      "wait": "PlayableProbe.Screen == \"StageMap\"",
+      "expect": "PlayableProbe.StageMapShownRegionName == \"들판\" && PlayableProbe.StageMapVisibleSlotCount == 10 && !PlayableProbe.IsStageMapSlotVisible(\"stage_2_1\") && !PlayableProbe.IsStageMapPreviousRegionVisible && !PlayableProbe.IsStageMapNextRegionVisible && PlayableProbe.StageMapState(\"stage_1_1\") == \"Open\" && PlayableProbe.StageMapState(\"stage_1_2\") == \"Locked\" && PlayableProbe.StageMapState(\"stage_2_1\") == \"Locked\" && !PlayableProbe.IsMapSlotLockVisible(\"stage_1_1\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_2\") && PlayableProbe.IsMapSlotLockVisible(\"stage_1_3\") && !PlayableProbe.IsMapSlotChecked(\"stage_1_1\") && PlayableProbe.SelectedMapStage == \"stage_1_1\" && PlayableProbe.CanPressStageMapDepart && PlayableProbe.StageMapDepartText == \"출전\" && !PlayableProbe.IsArenaButtonInteractable",
+      "capture": "all",
+      "per_size": {
+        "do": "PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsStageMapInsideSafeArea && !PlayableProbe.StageMapElementsOverlap"
+      }
+    }
+  ]
+}

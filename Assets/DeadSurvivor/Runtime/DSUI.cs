@@ -12,6 +12,7 @@ namespace DeadSurvivor
 #if UNITY_EDITOR
         public Rect? SafeAreaPreview { get; set; }
 #endif
+        RectTransform backdrop;
         DSGame g; Canvas canvas; RectTransform root, page, modal, toastRoot, tooltip, ghost; TMP_FontAsset font; TextMeshProUGUI toastText, hudWave, hudTimer, hudInfo, banner; List<TextMeshProUGUI> teamTexts = new(); float toastUntil, nextHud; public int Held = -1; bool dragged; public bool JoystickActive; public Vector2 Joystick; Vector2 joystickStart; RectTransform joystickRing, joystickKnob; UnityEngine.UI.Image burningBorder; Sprite borderSprite, joystickBaseSprite, joystickKnobSprite; public float W = 1600, H = 900; UnityEngine.UI.CanvasScaler scaler; Rect lastSafeArea; Vector2 lastScreen;
         TMP_FontAsset privateMapFont;
         void OnDestroy()
@@ -44,6 +45,18 @@ namespace DeadSurvivor
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(W, H);
             scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand;
+            // Full-canvas backdrop behind the safe-area root for non-battle pages. The fixed 1600x900 page
+            // leaves uncovered canvas on other aspect ratios / safe areas; in 2D the camera clears to the
+            // same colour, but in the 3D map scene the map showed through (044).
+            var backObject = new GameObject("PageBackdrop", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            backdrop = backObject.GetComponent<RectTransform>();
+            backdrop.SetParent(go.transform, false);
+            backdrop.anchorMin = Vector2.zero;
+            backdrop.anchorMax = Vector2.one;
+            backdrop.offsetMin = backdrop.offsetMax = Vector2.zero;
+            var backImage = backObject.GetComponent<UnityEngine.UI.Image>();
+            backImage.color = C("#0d1317");
+            backImage.raycastTarget = false;
             var safeObject = new GameObject("SafeArea", typeof(RectTransform));
             root = safeObject.GetComponent<RectTransform>();
             root.SetParent(go.transform, false);
@@ -156,11 +169,12 @@ namespace DeadSurvivor
             JoystickActive = false;
             Joystick = Vector2.zero;
             page = Box("Page_" + g.State, root, 0, 0, W, H, g.State == "battle" ? null : "#0d1317");
+            backdrop.gameObject.SetActive(g.State != "battle");
             Header();
         }
         void Header()
         {
-            Box("Header", page, 0, 0, W, 64, "#0d1317");
+            Box("Header", page, -W, 0, 3 * W, 64, "#0d1317");   // S1-20: full width on wide screens (3D map behind)
             Text(page, "✚  DEAD SURVIVOR", 32, 16, 400, 32, 22, "#c7ed83", true);
             Button(page, "테스트 설정", W - 160, 12, 128, 40, Settings).interactable = g.State != "battle";
         }
@@ -174,7 +188,7 @@ namespace DeadSurvivor
             for (int i = 0; i < 4; i++)
             {
                 int n = i;
-                Button(page, i < g.Selected.Count ? g.Data.characters[g.Selected[i]].name + "  ×" : "＋ 생존자 " + (i + 1), 32 + i * (slotW + 10), 228, slotW, 52, () => { if (n < g.Selected.Count) g.ToggleSelection(g.Selected[n]); }, i < g.Selected.Count);
+                Button(page, i < g.Selected.Count ? g.Data.characters[g.Selected[i]].name + "  ×" : "＋ 생존자 " + (i + 1), 32 + i * (slotW + 10), 228, slotW, 52, () => { if (n < g.Selected.Count) g.SubmitMapCommand("ToggleSelection",g.Selected[n]); }, i < g.Selected.Count);
             }
             int cols = 3;
             float cardW = (W - 64 - (cols - 1) * 16) / cols, cardH = 198;
@@ -186,7 +200,7 @@ namespace DeadSurvivor
                 var card = Box("Card_" + c.id, page, x, y, cardW, cardH, g.Selected.Contains(i) ? "#354535" : "#182125", true);
                 var b = card.gameObject.AddComponent<UnityEngine.UI.Button>();
                 b.targetGraphic = card.GetComponent<UnityEngine.UI.Image>();
-                b.onClick.AddListener(() => g.ToggleSelection(id));
+                b.onClick.AddListener(() => g.SubmitMapCommand("ToggleSelection",id));
                 Image(card, g.World.Load("Portraits/" + c.id), cardW - 138, 3, 132, 122);
                 Text(card, c.name, 18, 20, cardW - 150, 48, 25, "#ecf0e8", true);
                 Text(card, "시작: " + g.Items[c.weapon].name, 18, 58, 130, 25, 14, "#93a5a5");
@@ -195,7 +209,7 @@ namespace DeadSurvivor
             }
             float end = 300 + Mathf.Ceil(6f / cols) * (cardH + 14) + 8;
             Text(page, "WASD / 방향키 이동 · 화면 드래그 이동\n공격은 자동입니다. 1: 웨이브 종료", 32, end, W - 340, 54, 14, "#93a5a5");
-            Button(page, "스쿼드 출전 →", W - 280, end, 248, 54, g.StartRun, true).interactable = g.Selected.Count > 0;
+            Button(page, "스쿼드 출전 →", W - 280, end, 248, 54, () => g.SubmitMapCommand("StartRun"), true).interactable = g.Selected.Count > 0;
         }
         public void Battle()
         {
@@ -203,7 +217,9 @@ namespace DeadSurvivor
             teamTexts.Clear();
             Canvas.ForceUpdateCanvases();
             float battleBottom = Mathf.Max(H, root.rect.height);
-            var touch = Box("MovementInput", page, 0, 64, W, battleBottom - 64, "#ffffff00", true);
+            // S1-20: battle layers span the safe-area width, not only the 1600-wide page (wide screens showed uncovered edges)
+            float battleWidth = Mathf.Max(W, root.rect.width), battleLeft = -(battleWidth - W) / 2;
+            var touch = Box("MovementInput", page, battleLeft, 64, battleWidth, battleBottom - 64, "#ffffff00", true);
             var pointer = touch.gameObject.AddComponent<DSPointer>();
             pointer.ui = this;
             pointer.joystick = true;
@@ -222,7 +238,7 @@ namespace DeadSurvivor
                 texture.Apply();
                 borderSprite = Sprite.Create(texture, new Rect(0, 0, n, n), Vector2.one * .5f, n);
             }
-            var border = Box("BurningBorder", page, 0, 64, W, H - 64);
+            var border = Box("BurningBorder", page, battleLeft, 64, battleWidth, battleBottom - 64);
             burningBorder = border.gameObject.AddComponent<UnityEngine.UI.Image>();
             burningBorder.sprite = borderSprite;
             burningBorder.raycastTarget = false;
@@ -233,7 +249,7 @@ namespace DeadSurvivor
             Box("TimerHUD", page, W / 2 - 110, 84, 220, 104, "#10191de8");
             hudTimer = Text(page, "", W / 2 - 95, 100, 190, 72, 27);
             hudTimer.alignment = TextAlignmentOptions.Center;
-            Button(page, "Ⅱ", W - 85, 84, 60, 48, () => { g.Paused = true; ShowPause(); });
+            Button(page, "Ⅱ", W - 85, 84, 60, 48, () => { g.SubmitMapCommand("Pause"); });
             banner = Text(page, "", 60, H * .25f, W - 120, 100, 30, "#c7ed83", true);
             banner.alignment = TextAlignmentOptions.Center;
             int itemRows = Mathf.Max(1, Mathf.CeilToInt(g.Team.Max(c => c.items.Count) / 4f));
@@ -245,21 +261,29 @@ namespace DeadSurvivor
                 teamTexts.Add(Text(box, "", 12, 8, width - 32, 60, 13));
                 BuildBattleItems(box, g.Team[i], width - 8);
             }
-            Text(page, "WASD 이동  /  SPACE 일시정지  /  1 정비 화면", 24, battleBottom - 25, W - 48, 22, 11, "#93a5a5");
+            Text(page, g.MapSession && g.MapSession.GetComponent<DSDayNight>() ? "WASD 이동  /  SPACE 일시정지  /  1 정비 화면  /  N 낮·밤" : "WASD 이동  /  SPACE 일시정지  /  1 정비 화면", 24, battleBottom - 25, W - 48, 22, 11, "#93a5a5");
             RefreshBattleItems();
             nextHud = 0;
+        }
+        // S1-20: a modal frame of the 1600x900 page plus a dim layer three times larger, so wide (19.5:9) and tall (4:3)
+        // screens are covered to the edges. Content stays positioned in the centred frame.
+        RectTransform Overlay(string name, string color)
+        {
+            var frame = Box(name, root, 0, 0, W, H);
+            Box(name + "Dim", frame, -W, -H, 3 * W, 3 * H, color, true);
+            return frame;
         }
         public void ShowPause()
         {
             Dispose(ref modal);
             if (!g.Paused)
                 return;
-            modal = Box("Pause", root, 0, 0, W, H, "#060b10dd", true);
+            modal = Overlay("Pause", "#060b10dd");
             var d = Box("Dialog", modal, W / 2 - 230, H / 2 - 140, 460, 280, "#182125");
             Text(d, "작전 일시정지", 28, 28, 400, 50, 28, "#ecf0e8", true);
             Text(d, "전투 시간과 모든 행동이 멈췄습니다.", 28, 92, 400, 50, 17, "#93a5a5");
-            Button(d, "선발 화면으로", 28, 190, 190, 52, g.ReturnLobby);
-            Button(d, "계속하기 →", 240, 190, 192, 52, () => { g.Paused = false; ShowPause(); }, true);
+            Button(d, "선발 화면으로", 28, 190, 190, 52, () => g.SubmitMapCommand("ReturnLobby"));
+            Button(d, "계속하기 →", 240, 190, 192, 52, () => { g.SubmitMapCommand("Resume"); }, true);
         }
         public void Prep()
         {
@@ -279,7 +303,7 @@ namespace DeadSurvivor
                     var cover = Box("ReviveOverlay", p, 0, 0, packW, packH, "#000000", true);
                     var deadName = Text(cover, g.Def(c).name, 12, 4, gridW, 22, 18, "#ecf0e8", true);
                     deadName.alignment = TextAlignmentOptions.Center;
-                    var revive = Button(cover, "부활하기", (packW - 180) / 2, (packH - 56) / 2, 180, 56, () => g.Revive(idx), true);
+                    var revive = Button(cover, "부활하기", (packW - 180) / 2, (packH - 56) / 2, 180, 56, () => g.SubmitMapCommand("Revive",idx), true);
                     revive.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.Center;
                     continue;
                 }
@@ -359,7 +383,7 @@ namespace DeadSurvivor
             FormationControls();
             Button(page, "회전", W / 2 - 270, H - 96, 120, 52, RotateHeld);
             Button(page, "선택 취소", W / 2 + 150, H - 96, 120, 52, () => { Held = -1; Prep(); });
-            Button(page, g.Wave == 10 ? "결과 확인 →" : "다음 웨이브 →", W / 2 - 130, H - 96, 260, 52, g.NextWave, true);
+            Button(page, g.Wave == 10 ? "결과 확인 →" : "다음 웨이브 →", W / 2 - 130, H - 96, 260, 52, () => g.SubmitMapCommand("NextWave"), true);
             var help = Text(page, "같은 장비는 합성 · 중앙 빈 곳에 놓으면 탈착", stashX, H - 38, stashW, 24, 12, "#93a5a5");
             help.alignment = TextAlignmentOptions.Center;
         }
@@ -372,7 +396,7 @@ namespace DeadSurvivor
             Text(d, g.Win ? "새벽이 밝았습니다." : "다음 구조대를 기다리며.", 32, 80, W - 224, 60, 36, "#ecf0e8", true);
             Text(d, $"클리어 웨이브  {(g.Win ? 10 : g.Wave - 1)} / 10\n처치한 몬스터  {g.Kills}\n전투 시간  {Mathf.FloorToInt(g.TotalTime / 60)}:{Mathf.FloorToInt(g.TotalTime % 60):00}", 32, 160, W - 224, 135, 23);
             Button(d, "테스트 기록 저장", 32, 340, 230, 54, () => g.Export());
-            Button(d, "스쿼드 재편성 →", W - 160 - 300, 340, 268, 54, g.ReturnLobby, true);
+            Button(d, "스쿼드 재편성 →", W - 160 - 300, 340, 268, 54, () => g.SubmitMapCommand("ReturnLobby"), true);
         }
         public void Tick()
         {
@@ -623,7 +647,7 @@ namespace DeadSurvivor
         public void Settings()
         {
             Dispose(ref modal);
-            modal = Box("Settings", root, 0, 0, W, H, "#060b10ee", true);
+            modal = Overlay("Settings", "#060b10ee");
             float dw = Mathf.Min(860, W - 40), x = (W - dw) / 2;
             var d = Box("SettingsDialog", modal, x, 60, dw, H - 100, "#182125");
             Text(d, "플레이테스트 설정", 24, 20, dw - 150, 44, 27, "#ecf0e8", true);
@@ -638,6 +662,9 @@ namespace DeadSurvivor
             var json = Field(d, "고급 설정 JSON · weights / waves", JsonUtility.ToJson(g.Config, true), 24, 310, dw - 48, jsonH, true);
             Button(d, "빠른 테스트", 24, H - 170, 160, 46, () => { duration.text = "15"; speed.text = "2"; });
             Button(d, "기본값 복원", 196, H - 170, 160, 46, () => { g.Config = JsonUtility.FromJson<RunSettings>(JsonUtility.ToJson(g.Data.settings)); Settings(); });
+            // 047: day/night look (map scenes with DSDayNight only)
+            var dayNight = g.MapSession ? g.MapSession.GetComponent<DSDayNight>() : null;
+            if (dayNight) Button(d, dayNight.Night ? "낮 화면으로" : "밤 화면으로", 368, H - 170, 170, 46, () => { dayNight.Toggle(); Settings(); });
             Button(d, "설정 적용", dw - 210, H - 170, 186, 46, () => { try { var c = JsonUtility.FromJson<RunSettings>(json.text); c.duration = float.Parse(duration.text); c.speed = float.Parse(speed.text); c.countScale = float.Parse(count.text); c.drops = int.Parse(drops.text); if (!ValidSettings(c)) throw new Exception("시간·배속·적 수·10개 웨이브·드랍 가중치를 확인하세요."); g.Config = c; g.TestControlsUsed = true; Dispose(ref modal); Toast("테스트 설정을 적용했습니다."); } catch (Exception ex) { Toast("설정 오류: " + ex.Message); } }, true);
         }
         public bool ValidSettings(RunSettings c) => c != null && c.duration >= 5 && c.duration <= 60 && (c.speed == 1 || c.speed == 2 || c.speed == 3) && c.countScale >= .1f && c.countScale <= 3 && c.drops >= 0 && c.drops <= 8 && c.weights != null && c.weights.Length > 0 && c.weights.All(w => g.Items.ContainsKey(w.id) && float.IsFinite(w.weight) && w.weight >= 0) && c.weights.Where(w => g.Items[w.id].expand == 0).Sum(w => w.weight) > 0 && c.waves != null && c.waves.Length == 10 && c.waves.All(w => w != null && float.IsFinite(w.duration) && w.duration > 0 && w.duration <= 180 && w.drops >= 0 && w.drops <= 8 && w.count >= 1 && w.count <= 3000 && w.hp > 0 && w.hp <= 20 && w.damage > 0 && w.damage <= 20 && w.types != null && w.types.Length > 0 && w.types.All(t => g.Monsters.ContainsKey(t))) && c.waves[9].drops == 0;

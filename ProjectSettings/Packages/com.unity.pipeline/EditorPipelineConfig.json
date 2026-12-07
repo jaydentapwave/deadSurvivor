@@ -1,5 +1,5 @@
 {
-    "m_Port": 7801,
+    "m_Port": 0,
     "m_AutoStart": true,
     "m_WatchdogEnabled": true,
     "m_WatchdogIntervalSeconds": 5,
@@ -10,6 +10,6 @@
     "m_MethodReloadRepushOnConnect": true,
     "m_RunInBackgroundInPlayMode": false,
     "m_RunInBackgroundOverridden": false,
-    "m_RunInBackgroundOriginal": false,
+    "m_RunInBackgroundOriginal": true,
     "m_RunInBackgroundCommandOverride": false
 }
