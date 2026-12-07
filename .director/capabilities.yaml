@@ -97,7 +97,7 @@ capabilities:
     playbooks: [unity-feature]
     rules: [CLAUDE.md, ./CLAUDE.md, ./.ai/rules/playable-check.md]
     gates:
-      - cmd: python3 -B ./tools/playable.py
+      - cmd: python3 -B ./tools/playable.py --all-sizes
         level: runtime
       - evidence: "./Logs/playable/latest/report.json (단계별 결과와 화면 캡처)"
         level: runtime

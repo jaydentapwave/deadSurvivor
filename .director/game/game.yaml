@@ -2,8 +2,8 @@ schema: 1
 id: 20261115-pack-expedition-2d
 goal: 배낭 원정대 2D(아이소 도트)를 에디터에서 Play를 누르면 로비 → 10웨이브 → 결과 → 다시 시작까지 한 판이 도는 상태로 만든다
 created: 2026-11-15 22:10:00+09:00
-status: building
-next_action: F17·F18·F19 기능 기획서를 나란히 띄움 → 디렉터 승인 → F17 구현부터 차례로
+status: playable
+next_action: 궁수 화살 명중 고침을 사용자가 다시 플레이해 보기 기다림. 의견 오면 7절로 가른다
 direction: docs/game/direction.md
 spec:
   path: docs/game/gdd.md
@@ -18,7 +18,7 @@ start_approval:
   paid_generation: Aether 동작 클립 16개까지(캐릭터 4 × 걷기·공격 × 앞뒤) — "16개까지 허용 (추천)". 그림 생성은 Codex(11-15 "6 codex를 활용해")
   engine_version: 6000.4.3f1
   executor: claude
-playable_cmd: python3 -B ./tools/playable.py
+playable_cmd: python3 -B ./tools/playable.py --all-sizes
 features:
 - id: F1
   title: 한 판의 뼈대
@@ -106,21 +106,21 @@ features:
   title: 들판 맵 설계(1-2~1-10, 지역 보스)
   depends_on:
   - F16
-  status: running
+  status: done
   run: .director/runs/20261130-f17-field-maps
   plan: docs/features/f17-field-maps/plan.md
 - id: F18
   title: 지도 고치기(지금 지역만, 다 깨면 다음 지역)
   depends_on:
   - F17
-  status: running
+  status: done
   run: .director/runs/20261130-f18-region-map
   plan: docs/features/f18-region-map/plan.md
 - id: F19
   title: 원정대 편성(스테이지 정보·2~4명·배낭 정비·출전)
   depends_on:
   - F18
-  status: running
+  status: done
   run: .director/runs/20261130-f19-squad
   plan: docs/features/f19-squad/plan.md
 content:
@@ -378,7 +378,33 @@ assumptions:
   text: 테스트용 치트(A35 지도 진행 잠금 풀기)가 코드에 없어 F18 구현 뒤 별도 치트 실행으로 만든다
   by: director
   where: F18 1단계
+- id: D37
+  text: F17 기능 기획서(docs/features/f17-field-maps/plan.md)·들판 맵 설계(docs/game/maps/들판.md)를 디렉터가 시작 전 승인 범위 안으로 확인해 승인. L1. 맵 보스 3종(왕 슬라임·큰 버섯·큰 가시 바위)·지역 보스 들판의 군주는 기존 그림 재사용, 데이터만
+  by: director
+  where: F17 1단계
+  instead_of: 기능 기획서 승인
+- id: D38
+  text: 1-1 상점 진열도 M7(1-1~1-3 일반 100%)로 맞춘다(지금 70·25·5). M7은 PPT 예시값 — 13절 확정 대기
+  by: director
+  where: F17 1단계
+- id: D39
+  text: M4 난이도 순서의 남은 HP 합은 대원 최대 HP 대비 비율로 잰다
+  by: director
+  where: F17 1단계
+- id: D40
+  text: 'F19 설계 검토 D01: 미출전 대원이 가진 종류를 상점에서 사면 그 대원 배낭의 아이템 레벨이 오른다(R1 종류당 1개는 원정대 전체 기준)'
+  by: director
+  where: F19 설계 검토
+- id: D41
+  text: '테스트용 치트 기획서 승인(디렉터, autonomy 1절). A35("지도 진행 잠금 풀기")보다 넓혀 영웅 최고 레벨·영혼석 버튼도 둔다(test-cheats.md 잠금 종류마다 버튼 하나), 플레이어용 진행 지우기가 없어 치트 판넬에 에디터 전용 진행 지우기 버튼을 둔다'
+  by: director
+  where: 20261201-test-cheats 1단계
+  instead_of: 사람 기획서 승인, 게임 기획서 A35 문구대로 지도 잠금만
 checks:
+- at: '2026-12-01T02:10:00+09:00'
+  result: pass
+  reason: 'F17~F19·치트 묶음 확인. 마감 리뷰(Opus, 만든 쪽 Codex): validator-client PASS, spec F17·F18 PASS(열린 지적 디렉터 인정 기록), spec 치트 PASS, spec F19 FAIL 1건(치트 저장 형식 테스트가 F19 편성 칸으로 깨짐) → 고치기 실행 20261201-batch-fix(74e0f592: 테스트 기대에 lastSquadIdList, 지도·편성에서 전투 구역 소품 숨김, 편성 가드 경고). algorithm-tester PASS 67케이스 실행. 74e0f592에서 EditMode 991/991, 판정 경로 51/51 네 화면비 종료 0. 디렉터가 캡처 직접 봄: batch-f17-f19/playable/03-G2-squad-2048x1536·2520x1080(잘림·겹침 없음), 20261201-batch-fix/1/1/playable/46-G6-1920x1080(깃발 비침 없어짐). 남은 것: F17 봇 균형 M1 3·M4 4 스테이지 미달(반복 상한)'
+  report: .director/evidence/20261201-batch-fix/1/1/playable/report.json
 - at: '2026-11-17T21:28:51+09:00'
   result: pass
   reason: '고치기 실행 20261117-d30-fix 뒤. 87e5735에서 G1~G8 8/8(143.7초), EditMode 395/395, 수정 확인 validator·algorithm PASS. 2072dee(그림자 배율 .5 내림, 한 줄)에서 EditMode 403/403, --until G2. 성능: 웨이브 6 그리기 호출 P95 12(이전 22, 목표 50 이하)·set-pass 9·프레임 4.16ms, wave_targets 42행 OK·M7 8.44ms. 디렉터가 캡처 직접 봄: 1/2/playable/02-G2-2340x1080 — 대원 4명 그림자 같은 크기로 발밑, 위 표시줄 불투명 가죽+흰 시간; 1/1/03-G3 4화면비 — 보관함 카드·새 표시·진형 칩 잘림 없음(칩 글자 7px로 작음)'
@@ -424,8 +450,13 @@ feedback:
   kind: fix
   handled_by: 실행 20261117-portrait-bottom(9e12bb9, Codex 7분). 디렉터가 .director/evidence/20261117-portrait-bottom/1/1/02-G2-{1920x1080,2340x1080,2520x1080,2048x1536}.png 하단 판넬 직접 봄 — 4명 초상, 겹침·잘림 없음
   status: done
-cost_usd: 441.11
+- text: 우선 궁수가 쏘는 화살이 전혀 맞지 않는것 같아, 이걸 개선을 해줘 (2026-12-01)
+  kind: fix
+  handled_by: '디렉터 직접 작은 수정: 맞는 프레임에 표적 현재 자리로 다시 겨눔 + 화살이 안 맞힌 동안 표적을 쫓음(갈래 각 유지). 재현 테스트 ProjectileTrackingTests 원래 코드 0/4 → 고친 뒤 4/4, 전체 995/995, 판정 경로 51/51(한 크기, 첫 회 G3 끌기 대기 시간 초과 → 다시 돌려 통과), algorithm-tester PASS 5/5'
+  status: done
+cost_usd: 456.4
 notes:
+- '2026-12-01 테스트용 치트(20261201-test-cheats, 커밋 180ac6a6·5b428704·3f6bb78a): 야영지 오른쪽 위 테스트 도구 — 지도 전부 열기·영웅 최고 레벨·영혼석 +N·전부 해금·진행 지우기, 에디터 전용. 리뷰는 묶음'
 - '2026-11-15 그림체 시범 r1: Codex 이미지 생성 1회(낮·밤 2장, 사용자 11-15 ''6 codex를 활용해'', 컨셉 그림 입력은 같은 날 ''컨셉 그림을 넣음 (추천)''). 본 캡처: output/art-pilot/r1/check_zoom.png — 36·48px 원정대 확대 낮·밤, check_full.png — 전체 4장, 잘림·깨짐 없음'
 - 2026-11-15 예전 3D pre-commit gate 연결 끊음(사용자 "2D에선 끄기 (추천)"), 작업 브랜치 epic/pack-expedition-2d → claude/pack-expedition-2d, 기준 커밋 f9c54c8
 - 2026-11-15 사용자 "비용상한 고려하지말고 우선 작업을 진행해줘" — 시작 승인의 $200 상한과 80% 멈춤을 적용하지 않는다. 비용은 기록만 하고 넘기기 보고에 합계를 적는다. 유료 생성(Aether 16클립) 상한은 별개로 유지
@@ -519,3 +550,24 @@ reaims:
   - 지역 2·3과 아레나는 준비 중 표시(첫 판 범위대로 1-1만 데이터)
   result: keep
   reason: 첫 판 기능 F11~F16 끝. 묶음 확인(전체 테스트·네 화면비·리뷰 3종) 뒤 5절 판정
+- after: F18
+  at: '2026-11-30'
+  seen: 'yes'
+  evidence: .director/evidence/20261130-f18-region-map/2/2/region/02-R2-forest-1920x1080.png(숲길 한 줄·◀·출전 꺼짐), 2/1/default/42-G6-1920x1080.png(들판 한 줄 1-1 ✓) 디렉터 열람. 기본 경로 47/47·지역 경로 6/6 종료 0
+  drift:
+  - 지도 뒤 배경에 전투 구역 깃발이 비침(G6) — 묶음에서 볼 것
+  - 사람용 전부 열기 치트 없음 — 별도 실행
+  result: reorder
+  next: F17
+  reason: F17 기획서가 늦게 나와 F18을 먼저 구현(디렉터). 다음은 기획서 순서대로 F17 → 치트 → F19
+- after: F17
+  at: '2026-12-01'
+  seen: partial
+  evidence: .director/evidence/20261130-f17-field-maps/2/2/stage_1_5/05-Map-1920x1080.png(1-5 본길 6칸+막다른 2칸·보스 칸), stage_1_10/05-Lord-1920x1080.png(1-10 구역 6/8 들판의 군주) 디렉터 열람. 기본 경로 --one-size 종료 0(2/3/default.log). 봇 30판 29승
+  drift:
+  - 'M1 미달(봇 승리 평균 초, 목표 240~420): 1-6 438, 1-9 482, 1-10 426'
+  - 'M4 미달(남은 HP가 스테이지마다 5% 이상 줄어야 함): 1-3 95%(1-2 61% 뒤), 1-4 91%, 1-7 58%(1-6 59%), 1-8 77% — 1-2가 한 판 져서 r이 낮음, 공유 보스(왕 슬라임 1-2·1-6, 우두머리 멧돼지 1-1·1-4·1-9)가 따로 조정을 막음'
+  - 조정 2회로 반복 상한 — 판정 문턱은 그대로, 사람 플레이 뒤 tune 대상
+  result: keep
+  next: F19
+  reason: 다음은 테스트용 치트(notes) 뒤 F19. 균형 미달은 기획서 가정(M4)·봇 측정 한계와 묶여 사용자 의견으로 다룸
