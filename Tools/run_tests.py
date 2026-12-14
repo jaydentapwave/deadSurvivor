@@ -6,9 +6,11 @@
   python3 -B <유니티 프로젝트>/tools/run_tests.py --names           판정 뒤에 걸린 테스트 이름·상태·메시지를 모두 낸다
   python3 -B <유니티 프로젝트>/tools/run_tests.py --self-test       응답 읽기 자체 시험(에디터를 건드리지 않는다)
 
-`unity command test run`의 응답에는 합계가 없다(통과하면 테스트별 목록, 실패하면 오류 문장). 이 도구가 세어
-"TESTS: PASS 286/286" 또는 "TESTS: FAIL 2/18"과 실패한 이름을 낸다.
-첫 줄은 "RUN: <시각> commit <짧은 해시>[ +미커밋 N]"이다. 출력을 증거 파일로 남기면 어느 커밋에서 돌렸는지 함께 남는다.
+`unity command test run --mode editor`의 응답을 세어 "TESTS: PASS 286/286" 또는 "TESTS: FAIL 2/18"과 실패한 이름·단언
+메시지를 낸다. 응답 꼴은 CLI 판마다 다르다(테스트별 목록, 맨 위 Results와 Summary, 실패 문장) — 셋 다 읽는다.
+EditMode만 돌린다. mode를 주지 않으면 all로 도는 CLI가 있어 PlayMode 시험이 비동기로 떠 판정이 나오지 않고,
+뒤이은 Play 진입(playable.py)이 막힌다.
+첫 줄에 실행 시각, 커밋, 어셈블리 빌드 시각을 기록한다.
 도메인 재로드를 쓰는 시험은 비동기 실행의 루트 집계로 판정한다. --names 목록은 재연결 후 수집분만 남을 수 있다.
 CLI 응답에는 테스트가 찍은 출력(TestContext.Out, 로그)이 없다. 참고값을 증거로 남기려면 테스트가 파일로 쓰거나
 단언 메시지에 넣는다(--names가 메시지를 낸다).
@@ -179,6 +181,24 @@ def names(out):
     return [(str(t.get("fullName")), str(t["status"]), " ".join(str(t.get("message") or "").split())) for t in doc]
 
 
+def why_cannot_run(out, filtered):
+    """CANNOT-RUN의 원인 한 줄. 에디터가 답하지 않은 것과 걸린 테스트가 없는 것은 할 일이 다르다."""
+    text = str(out)
+    if "playmode_running" in text:
+        return "PlayMode 시험이 비동기로 떴다(mode all). 끝나기를 기다렸다가 Play가 꺼진 것을 확인하고 다시 돌린다"
+    if re.search(r"EDITOR_NOT_RUNNING|socket hang up|ECONNREFUSED|ECONNRESET|No Unity Editor|not connected", text, re.I):
+        return ("에디터가 답하지 않았다(걸린 테스트 수와 무관). 재컴파일 직후면 도메인을 다시 읽는 중일 수 있다 — "
+                "editor_ready.py --check로 준비를 확인한 뒤 다시 돌린다")
+    if re.search(r"timed? ?out|TimeoutExpired|시간 초과", text, re.I):
+        return "시간 안에 응답이 오지 않았다. editor_ready.py --check로 에디터가 살아 있는지 먼저 본다"
+    if re.search(r"error CS\d+|compilation (failed|error)|compile error", text, re.I):
+        return "컴파일 오류로 보인다. 콘솔 오류를 먼저 고친다"
+    if filtered:
+        return ("filter에 걸린 테스트가 없다. 방금 테스트 파일을 더했으면 에디터가 아직 컴파일하지 않은 것이다 — "
+                "unity recompile 뒤 준비를 확인하고 다시 돌린다")
+    return "걸린 테스트가 없거나 응답을 읽지 못했다"
+
+
 def self_test():
     passed = json.dumps([{"fullName": "A.x", "status": "Passed"}, {"fullName": "A.y", "status": "Passed"}])
     assert read(passed) == ("pass", 2, 2, [])
@@ -196,6 +216,10 @@ def self_test():
     assert read(editor) == ("fail", 1, 2, ["A.y"]), read(editor)
     assert names(editor)[1] == ("A.y", "Failed", "m")
     assert read(json.dumps({"Results": [], "result": None}))[0] == "cannot-run"
+    running = json.dumps({"Mode": "All", "success": True, "result": "playmode_running"})
+    assert read(running)[0] == "cannot-run" and "PlayMode" in why_cannot_run(running, False)
+    assert "답하지" in why_cannot_run('{"errors": [{"code": "EDITOR_NOT_RUNNING"}]}', True)   # 필터 탓으로 읽지 않는다
+    assert "recompile" in why_cannot_run("[]", True) and "recompile" not in why_cannot_run("[]", False)
     assert re.match(r"RUN: \d{4}-\d\d-\d\dT[\d:+-]+ commit \S+", stamp(Path(__file__).resolve().parent))
     resumed = {"status": "completed", "summary": {"total": 2, "passed": 1, "failed": 1, "skipped": 0, "inconclusive": 0},
                "results": [{"FullName": "A.x", "Status": "Passed"}]}
@@ -298,12 +322,15 @@ def main(argv):
         except ValueError:
             empty = False
         reason = empty_filter_reason(project, args.filter) if args.filter and empty else ""
-        print("TESTS: CANNOT-RUN" + (" — " + reason if reason else ""))
+        print("TESTS: CANNOT-RUN" + (f" (filter {args.filter!r})" if args.filter else ""))
+        print("  원인: " + (reason or why_cannot_run(out, bool(args.filter))))
         print("\n".join(str(out).strip().splitlines()[-8:]))
         return 2
     print(f"TESTS: {verdict.upper()} {good}/{total}" + (f" (filter {args.filter!r})" if args.filter else ""))
+    said = {name: text for name, status, text in names(out)}
     for name in failed:
-        print("  failed: " + name)
+        # 매개변수 테스트는 사례 이름과 단언 원문이 있어야 다시 돌리지 않고 가른다
+        print("  failed: " + name + (f" — {said[name]}" if said.get(name) else ""))
     if args.names:
         for name, status, text in names(out):
             print(f"  {status}: {name}" + (f" — {text}" if text else ""))

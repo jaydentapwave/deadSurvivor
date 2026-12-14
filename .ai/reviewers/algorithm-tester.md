@@ -20,6 +20,7 @@ Test case design:
 - Case 1: simplest valid input (smallest n, no edge conditions)
 - Case 2-3: typical inputs (representative of expected use)
 - Case 4-5: known edge cases (empty input, max size, gimmick combos, etc.)
+- Event-driven state machine (input press / release / cancel, focus loss and return, pause): in the first round list the event kinds and cover every order of two and of three events, even when that takes more than 5 cases. Report all failing orders together, not one per round.
 
 ## Verification strategy (in priority order)
 

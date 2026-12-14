@@ -14,15 +14,19 @@
      가져오는 중인 에디터를 닫지 않는다.
   2. 있는데 준비가 안 됐으면 기다린다. 끝내 안 되면 닫고 다시 연다.
   3. 스크립트를 다시 컴파일해 오류가 0개인지 본다(unity recompile).
-  4. 환경 점검(아래). 막힘이 있으면 실패로 끝낸다.
+  4. 이 도구가 에디터를 열었거나 다시 열었으면, 저장된 창 배치에서 같이 열린 Simulator 창을 Game 창으로 바꾼다.
+     이미 열려 있던 에디터의 창은 건드리지 않는다(사람이 쓰던 배치일 수 있다 — 주의로만 알린다).
+  5. 환경 점검(아래). 막힘이 있으면 실패로 끝낸다.
 
 컴파일 오류는 다시 열어도 고쳐지지 않으므로 다시 열지 않고 실패로 끝낸다.
-다시 열기는 한 번만 한다. 저장하지 않은 씬 변경은 닫을 때 버려진다.
+다시 열기는 한 번만 한다. 저장하지 않은 씬 변경은 닫을 때 버려진다. 닫기 명령의 종료 코드와 출력, 닫은 뒤에도
+에디터 프로세스가 남았는지를 출력한다(남은 프로세스가 프로젝트 잠금을 잡으면 다시 열기가 실패한다).
 
 환경 점검: 줄마다 "ENV <ok|warn|fail|unknown> <무엇>: <본 것>"을 내고 끝에 한 줄로 모은다.
   fail(막힘)   이 프로젝트를 연 에디터가 없음(--check)·둘 이상, 에디터가 준비되지 않음·명령에 답하지 않음,
                저장하지 않은 장면(테스트 실행기가 저장 창을 띄워 멈춘다), Play 중(누가 켰는지 모른다)
-  warn(주의)   다른 프로젝트를 연 에디터, Game 창 둘 이상, Simulator 창이 열림, 화면 잠김, 잠자기·화면 꺼짐 설정이 켜져 있음
+  warn(주의)   다른 프로젝트를 연 에디터, Game 창 둘 이상, Simulator 창이 열림, 기본 Editor.log가 다른 프로젝트의 것,
+               화면 잠김, 잠자기·화면 꺼짐 설정이 켜져 있음
   unknown      그 운영체제·도구로 볼 수 없었다. 통과가 아니다(화면 잠금·잠자기는 macOS에서만 본다)
   마지막 줄: ENVIRONMENT: BLOCKED | UNCHECKED(막힘은 없지만 확인 못 한 것이 있다) | WARN | OK
 에디터에는 읽기만 하는 식 하나를 보낸다. 장면을 저장하거나 버리지 않고 Play를 끄지 않는다.
@@ -32,7 +36,8 @@
 EDITOR_READY_COMPILE_TIMEOUT(초, 기본 300), EDITOR_READY_POLL(연결을 기다리며 다시 묻는 간격 초, 기본 5),
 EDITOR_READY_PS(프로세스 목록 명령, 기본 ps -axo command=. 이 명령을 못 돌리는 환경에서는 프로세스 확인을 건너뛴다),
 EDITOR_READY_EVAL_TIMEOUT(환경 점검 식의 응답 상한 초, 기본 30), EDITOR_READY_IOREG(기본 ioreg -n Root -d1),
-EDITOR_READY_PMSET(기본 pmset -g), EDITOR_READY_PLATFORM(기본 이 컴퓨터. 시험용).
+EDITOR_READY_PMSET(기본 pmset -g), EDITOR_READY_PLATFORM(기본 이 컴퓨터. 시험용),
+EDITOR_READY_LOG(기본 Editor.log 경로. 기본은 macOS ~/Library/Logs/Unity/Editor.log, Windows %LOCALAPPDATA%/Unity/Editor/Editor.log).
 """
 import json
 import os
@@ -128,8 +133,52 @@ def open_editor(project):
 
 
 def reopen(project):
-    unity("close", project, "--force", "--timeout", "30", timeout=60)
+    rc, out = unity("close", project, "--force", "--timeout", "30", timeout=60)
+    # 출처: 복구에서 이전 에디터가 프로젝트 잠금을 계속 잡아 다시 열기가 실패했는데 닫기 결과가 어디에도 남지 않았다
+    print(f"닫기: 종료 코드 {rc}" + (" — " + " ".join(tail(out, 2).split()) if out.strip() else ""))
+    if process_up(project):
+        print("닫기 뒤에도 이 프로젝트의 에디터 프로세스가 남아 있다(프로젝트 잠금을 잡고 있을 수 있다). "
+              "다시 열기가 실패하면 사람이 그 에디터를 끈다 — 이 도구는 프로세스를 강제로 끝내지 않는다")
     return open_editor(project)
+
+
+# 이 도구가 연 에디터에서만 쓴다: Simulator 창을 Game 창으로 바꾸고 바꾼 수를 돌려준다
+TO_GAME_VIEW = ('int n = 0; foreach (var w in UnityEngine.Resources.FindObjectsOfTypeAll<UnityEditor.EditorWindow>()) '
+                '{ if (w.GetType().Name == "SimulatorWindow") n++; } '
+                'if (n > 0) UnityEditor.PlayModeWindow.SetViewType(UnityEditor.PlayModeWindow.PlayModeViewTypes.GameView); '
+                'return "switched=" + n;')
+
+
+def simulator_to_game_view(project):
+    """이 도구가 연 에디터의 Simulator 창을 Game 창으로 바꾼다. 출처: 다시 연 에디터에 저장된 배치의 Simulator 창이
+    함께 열려 판정 경로의 마우스 단계가 환경 때문에 끊겼다(두 실행에서 되풀이). 못 바꿔도 실패로 치지 않는다 — 환경 점검이 알린다."""
+    rc, out = unity("command", "script", "eval", "--project-path", project, "--code", TO_GAME_VIEW,
+                    "--timeout", str(EVAL_TIMEOUT), timeout=EVAL_TIMEOUT, grace=EVAL_GRACE)
+    value = eval_value(out) if rc == 0 else None
+    n = value.split("=", 1)[1] if isinstance(value, str) and value.startswith("switched=") else None
+    if n and n != "0":
+        print(f"이 도구가 연 에디터의 Simulator 창 {n}개를 Game 창으로 바꿨다(마우스 장치가 꺼지지 않게)")
+
+
+def log_owner():
+    """기본 Editor.log를 쓴 에디터의 프로젝트 경로. 파일이 없거나 읽지 못하면 None."""
+    path = os.environ.get("EDITOR_READY_LOG")
+    if not path:
+        if PLATFORM == "darwin":
+            path = str(Path.home() / "Library/Logs/Unity/Editor.log")
+        elif PLATFORM.startswith("win") and os.environ.get("LOCALAPPDATA"):
+            path = str(Path(os.environ["LOCALAPPDATA"]) / "Unity/Editor/Editor.log")
+        else:
+            return None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = [next(f, "") for _ in range(120)]
+    except OSError:
+        return None
+    for i, line in enumerate(head[:-1]):
+        if line.strip().lower() == "-projectpath":
+            return head[i + 1].strip() or None
+    return None
 
 
 def recompile(project):
@@ -196,7 +245,10 @@ def environment(project, connected=None):
     st = connected if connected is not None else state(project)
     projects = editor_projects()
     if projects is None:
-        add("unknown", "같은 프로젝트를 연 에디터", "프로세스 목록을 읽지 못했다(이 운영체제에서는 보지 않는다)")
+        # 샌드박스 세션은 macOS에서도 ps가 막힌다. unity status로 본 것과 보지 못한 것(중복)을 나눠 적는다
+        seen = (f"unity status로는 이 프로젝트의 에디터가 연결돼 있다({st}). " if st is not None else "")
+        add("unknown", "같은 프로젝트를 연 에디터", seen + "프로세스 목록을 읽지 못해 둘 이상 떠 있는지는 보지 못했다"
+            "(샌드박스가 ps를 막았거나 이 운영체제에서는 보지 않는다)")
         add("unknown", "다른 프로젝트를 연 에디터", "프로세스 목록을 읽지 못했다")
     else:
         mine = [p for p in projects if same_path(p, project)]
@@ -253,7 +305,15 @@ def environment(project, connected=None):
             else:
                 # 출처: 판정 경로는 전부 통과했는데 사람은 Simulator 탭에서 플레이해 마우스 클릭이 한 번도 들어가지 않았다
                 add("warn" if int(sim) else "ok", "Simulator 창", f"{sim}개 — Simulator 탭에서는 마우스가 터치로 바뀌고 마우스 장치가 꺼진다."
-                    " 마우스·키보드 게임이면 사람에게 넘기기 전에 닫거나 Game 탭으로 바꾼다" if int(sim) else "없음")
+                    " 판정 경로의 마우스 단계 전에, 그리고 사람에게 넘기기 전에 닫거나 Game 탭으로 바꾼다" if int(sim) else "없음")
+
+    owner = log_owner()
+    if owner and not same_path(owner, project):
+        # 출처: 에디터 둘이 떠 있을 때 기본 Editor.log가 다른 프로젝트의 기록이라 컴파일 근거를 잘못 읽을 뻔했다(두 기능, 다섯 단계)
+        add("warn", "기본 Editor.log", f"다른 프로젝트({owner})의 기록이다 — 컴파일·오류 근거로 쓰지 않는다. "
+            "이 프로젝트 경로를 붙인 unity recompile 출력과 콘솔(unity command console)로 남긴다")
+    elif owner:
+        add("ok", "기본 Editor.log", "이 프로젝트의 기록")
 
     if PLATFORM != "darwin":
         add("unknown", "화면 잠금", f"이 운영체제({PLATFORM})에서는 보지 않는다")
@@ -355,6 +415,8 @@ def main():
     if rc:
         print("컴파일이 통과하지 않는다:\n" + tail(out))
         return 1
+    if reopened:
+        simulator_to_game_view(project)
     if report(environment(project, connected="ready")):
         print("에디터는 열렸지만 환경이 막혔다. 위 fail 줄을 없앤 뒤 다시 돌린다")
         return 1
