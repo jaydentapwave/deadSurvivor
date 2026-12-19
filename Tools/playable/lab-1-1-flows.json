@@ -31,7 +31,11 @@
       "wait": "PlayableProbe.LabShows(\"Command\")",
       "do": "PlayableProbe.PressLabEntry();",
       "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\") && PlayableProbe.LabCanDepart",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.LabCanDepart && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Lab-auto",
@@ -54,7 +58,7 @@
     {
       "id": "Auto-input",
       "name": "선 입력 차단과 수동 무기 스킬",
-      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1);",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1); PlayableProbe.EndCommandDrag(); PlayableProbe.TapSkillButton(0,0);",
       "expect": "!PlayableProbe.IsCommandLineVisible"
     },
     {
@@ -80,7 +84,6 @@
     {
       "id": "Auto-choice",
       "name": "구역 1 완료와 스킬 선택",
-      "do": "PlayableProbe.EndCommandDrag(); PlayableProbe.TapSkillButton(0,0);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
       "capture": true
@@ -98,7 +101,11 @@
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsShopInsideSafeArea && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Auto-map",
@@ -106,7 +113,11 @@
       "do": "PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "capture": "all",
-      "expect": "PlayableProbe.LabFieldHidden"
+      "expect": "PlayableProbe.LabFieldHidden",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsMapInsideSafeArea && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Auto-zone2-early",
@@ -239,7 +250,11 @@
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 150,
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Auto-z4-shop",
@@ -247,7 +262,11 @@
       "do": "PlayableProbe.PressResultNext();",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "timeout": 150,
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Auto-z4-leave",
@@ -276,7 +295,11 @@
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
       "expect": "PlayableProbe.SoulStones == 46 && PlayableProbe.LabFieldHidden",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Lab-lena",
@@ -470,7 +493,11 @@
       "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150,
       "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Lab-zone2-bolt",
@@ -569,7 +596,11 @@
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "timeout": 150,
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Lab-z4-shop",
@@ -577,7 +608,11 @@
       "do": "PlayableProbe.PressResultNext();",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "timeout": 150,
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Lab-z4-leave",
@@ -646,7 +681,11 @@
       "name": "출발 전 밀린 선택 초상화",
       "do": "PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEngine.Screen.width == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEngine.Screen.width != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     }
   ]
 }
