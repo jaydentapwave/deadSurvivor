@@ -23,6 +23,7 @@ public class UI_ResultView : MonoBehaviour
 
     public void ShowLabRecord(LabCatalog lab, int downed, string skills)
     {
+        transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
         box.GetComponent<Image>().color = new Color(.07f, .09f, .13f, 1f);
         box.GetComponent<Image>().sprite = null;

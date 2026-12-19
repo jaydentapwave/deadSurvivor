@@ -14,8 +14,8 @@ public partial class RunService
     private SaveData _pendingLab;
     private bool _labStarting;
     private string _pendingSkillId;
-    private readonly List<string> _chosenSkillNames = new();
-    internal string ChosenSkillNames => _chosenSkillNames.Count == 0 ? Lab.Text("noneChosen") : string.Join(" · ", _chosenSkillNames);
+    private readonly Dictionary<string, int> _chosenSkillNames = new();
+    internal string ChosenSkillNames => _chosenSkillNames.Count == 0 ? Lab.Text("noneChosen") : string.Join(" · ", _chosenSkillNames.Select(skill => Lab.Text("recordRank", Lab.Text(skill.Key + ".name"), skill.Value)));
     internal int DownedMembers => _party.MemberList.Count(member => !member.IsAlive);
     private bool _pendingCard, _returnAfterRecovery;
     public bool LabWriteFailed => _pendingLab != null;
@@ -111,7 +111,7 @@ public partial class RunService
             }
         }
         else if (_labNext != LabNext.Depart)
-            _chosenSkillNames.Add(Lab.Text(_pendingSkillId + ".name"));
+            _chosenSkillNames[_pendingSkillId] = _progress.SetLabHero(ChoosingHero.characterId).passives.First(p => p.id == _pendingSkillId).rank;
         _pendingCard = false;
         ContinueLab();
     }

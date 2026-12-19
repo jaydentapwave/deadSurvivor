@@ -489,6 +489,10 @@
       "ko": "{0} → {1}"
     },
     {
+      "key": "recordRank",
+      "ko": "{0} {1}단계"
+    },
+    {
       "key": "recordSkills",
       "ko": "고른 스킬  {0}"
     },

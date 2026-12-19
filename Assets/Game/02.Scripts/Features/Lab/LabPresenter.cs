@@ -119,7 +119,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     public void Tick()
     {
         bool cover = _entrance || (LabProfile.Active != LabMode.Main &&
-            (_run.Phase.CurrentValue == RunPhase.SkillChoice || _run.Phase.CurrentValue == RunPhase.Shop));
+            (_run.Phase.CurrentValue == RunPhase.SkillChoice || _run.Phase.CurrentValue == RunPhase.Shop || _run.Phase.CurrentValue == RunPhase.Result));
         if (_backdrop.gameObject.activeSelf != cover) _backdrop.gameObject.SetActive(cover);
         if (_entrance) return;
         if (_run.Phase.CurrentValue != RunPhase.SkillChoice) { _panel.gameObject.SetActive(false); return; }

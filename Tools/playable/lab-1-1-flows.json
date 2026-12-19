@@ -47,7 +47,7 @@
     {
       "id": "Auto-field",
       "name": "네 대원의 스킬과 자동 전투",
-      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "do": "PlayableProbe.SeedNextLabRun(101); PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.IsMemberEngaged(0)",
       "expect": "PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillButtonVisible(1, 0) && PlayableProbe.IsSkillButtonVisible(2, 0) && PlayableProbe.IsSkillButtonVisible(3, 0)",
       "burst": {
@@ -259,7 +259,7 @@
       "capture": "all",
       "per_size": {
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
-        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
       }
     },
     {
@@ -290,7 +290,7 @@
     {
       "id": "Lab-depart",
       "name": "명령 전투 출발",
-      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "do": "PlayableProbe.SeedNextLabRun(58846216); PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\"",
       "expect": "PlayableProbe.SoulStones == 30"
     },
@@ -432,7 +432,7 @@
     {
       "id": "Lab-z4",
       "name": "구역 z4 전투와 스킬 선택",
-      "do": "PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
+      "do": "UnityEngine.Time.timeScale = 2f; PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150
     },
@@ -452,7 +452,7 @@
       "capture": "all",
       "per_size": {
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
-        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
       }
     },
     {
@@ -706,6 +706,30 @@
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
         "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
       }
+    },
+    {
+      "id": "Lab-pending-mira",
+      "name": "밀린 미라 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\""
+    },
+    {
+      "id": "Lab-defeat",
+      "name": "이동만 하는 명령 전투의 전멸 결과",
+      "do": "PlayableProbe.PressLab(\"Choice0\"); UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
+      "wait": "PlayableProbe.Screen == \"Result\" && PlayableProbe.Outcome == \"Lose\"",
+      "timeout": 180,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
+      }
+    },
+    {
+      "id": "Lab-defeat-return",
+      "name": "패배 뒤 입구 복귀",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")"
     }
   ]
 }

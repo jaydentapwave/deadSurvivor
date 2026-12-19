@@ -202,7 +202,7 @@ def check_lab(root, problems):
     rules = load_single(root / "Lab/lab_rules.json", problems) or {}
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
-    for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
+    for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
         if not texts.get(key):
             problems.append(f"Lab/localization: 결과 화면 키 누락 {key}")
     weapons = dict(load_kind(root, "Lab/Item", problems))

@@ -20,6 +20,27 @@ public static partial class PlayableProbe
         new GameObject("Auto zone trace").AddComponent<AutoZoneTrace>();
     }
 
+    public static void SeedNextLabRun(int seed)
+    {
+        if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnLoad;
+        void OnLoad(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnLoad;
+            UseRunSettings(seed, 1);
+        }
+    }
+
+    public static bool ResultButtonReceivesPointer()
+    {
+        var button = Resolve<UI_ResultView>().ToLobbyButton;
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        var point = new UnityEngine.EventSystems.PointerEventData(events) { position = ScreenRect((RectTransform)button.transform).center };
+        var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+        events.RaycastAll(point, hits);
+        return button.interactable && hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Button>() == button;
+    }
+
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());
@@ -100,7 +121,15 @@ public static partial class PlayableProbe
             .OrderByDescending(i => items.Get(Shop.Slots[i].ItemId).BaseEffect is ItemEffectKind.Attack or ItemEffectKind.Shield or ItemEffectKind.Def);
         foreach (int slot in slots)
         {
-            foreach (int member in Enumerable.Range(0, party.Count).Where(i => party[i].IsAlive))
+            var effect = items.Get(Shop.Slots[slot].ItemId).BaseEffect;
+            string recipient = effect switch {
+                ItemEffectKind.Heal => "bolt",
+                ItemEffectKind.Attack or ItemEffectKind.Haste or ItemEffectKind.ExtraShots or ItemEffectKind.Pierce => "lena",
+                ItemEffectKind.Chain or ItemEffectKind.Radius => "mira",
+                _ => "bruno"
+            };
+            foreach (int member in Enumerable.Range(0, party.Count).Where(i => party[i].IsAlive)
+                .OrderByDescending(i => party[i].CharacterId == recipient))
             {
                 TapShopTab(member);
                 TapShopSlot(slot);
