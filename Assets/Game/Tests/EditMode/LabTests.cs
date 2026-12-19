@@ -172,6 +172,22 @@ public class LabProgressTests
     }
 
     [Test]
+    public void SameRunAndZoneHaveSameSupportOffers()
+    {
+        var zone=_c.Stage.zones.First(z=>z.kind=="deadend");
+        for (int seed=1;seed<=1000;seed++)
+        {
+            _c.RunModel.SetRunSeed(seed);
+            _c.ShopService.OpenLab(zone);
+            var first=_c.Shop.Slots.Select(s=>(s.ItemId,s.Grade,s.Price)).ToArray();
+            _c.ShopService.OpenLab(zone);
+            CollectionAssert.AreEqual(first,_c.Shop.Slots.Select(s=>(s.ItemId,s.Grade,s.Price)));
+            Assert.AreEqual(5,first.Length);
+            Assert.True(first.All(s=>_c.ItemRepository.Get(s.ItemId).Mode==ItemMode.Passive));
+        }
+    }
+
+    [Test]
     public void RepairRanksFromDisk()
     {
         var save=_c.Progress.Snapshot();

@@ -30,6 +30,14 @@ public sealed class UI_ShopView : MonoBehaviour
     public string WalletText => wallet.text;
     public IEnumerable<RectTransform> VisibleElements => slots.Concat(tabs).Concat(new[] { buy, sell, leave }).Where(b => b.gameObject.activeSelf).Select(b => (RectTransform)b.transform).Concat(new[] { wallet.rectTransform, (RectTransform)bag.transform, (RectTransform)info.transform });
 
+    public void SetLabLabels(LabCatalog lab, int stones, bool last)
+    {
+        wallet.text = lab.Text("stones", stones);
+        buy.GetComponentInChildren<Text>(true).text = lab.Text("buy");
+        sell.GetComponentInChildren<Text>(true).text = lab.Text("sell");
+        leave.GetComponentInChildren<Text>(true).text = lab.Text(last ? "lab" : "map");
+    }
+
     public void UpdateUI(int stones, IReadOnlyList<ShopSlotDisplay> offers, string[] heroes, int member, List<BagCellDisplay> cells, string description, string message, bool buying, bool selling)
     {
         wallet.text = $"영혼석 {stones}";

@@ -42,6 +42,6 @@ public class ResultPresenter : IInitializable, IDisposable
     {
         _resultView.UpdateUI(_runModel.Outcome.CurrentValue, _runModel.IsAbandoned.CurrentValue, _runModel.ClearedZoneCount.CurrentValue,
             _stage.zones.Length, _runModel.Kills.CurrentValue, _runModel.TotalBattleSeconds.CurrentValue, _runModel.LastSoulGain, _runModel.LastExpGain,
-            string.Join("·", _runModel.LeveledHeroes.Select(id => _characters.Get(id).Name)), _runModel.SettlementResult);
+            string.Join("·", _runModel.LeveledHeroes.Select(id => _characters.Get(id).Name)), _runModel.SettlementResult, _runService.Lab);
     }
 }

@@ -5,6 +5,7 @@ using System.Linq;
 public partial class RunService
 {
     private enum LabNext { Depart, MapShop, Boss, Defeat }
+    internal LabCatalog Lab => _progress.Lab;
     internal ISceneReloader LabReloader;
     private LabNext _labNext;
     private readonly HashSet<string> _clearedLabZones = new();

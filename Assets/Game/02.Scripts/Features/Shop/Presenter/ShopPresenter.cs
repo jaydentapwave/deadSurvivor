@@ -85,19 +85,21 @@ public sealed class ShopPresenter : IInitializable, IDisposable
 
     private void Render()
     {
+        var lab = _flow.Lab;
         var offers = _shop.Slots.Select((s, i) =>
         {
             var data = _items.Get(s.ItemId);
             string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
+            if (lab != null) suffix = s.Sold ? lab.Text("sold") : lab.Text("price", s.Price);
             return new ShopSlotDisplay
             {
-                Label = $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
+                Label = lab != null ? lab.Text("offer", (i == _shop.SelectedSlot ? "✓ " : "") + data.Name, s.Bonus ? lab.Text("bonus") : "", suffix) : $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
                 Color = GradeColor(s.Grade),
                 Icon = Icon(data),
                 Sold = s.Sold
             };
         }).ToArray();
-        var tabs = _party.MemberList.Select(m => $"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}" + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
+        var tabs = _party.MemberList.Select(m => (lab?.Text("hero", _characters.Get(m.CharacterId).Name, _progress.Hero(m.CharacterId).level) ?? $"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
         var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, 16).ToList();
         var occupied = new List<Vector2Int>();
         foreach (var item in _bags.GetBag(_shop.Member))
@@ -129,12 +131,13 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             var slot = _shop.Slots[_shop.SelectedSlot];
             var owned = _service.Owned(slot.ItemId);
             buying = _service.CanReceive(owned);
-            string prediction = "새 아이템";
+            string prediction = lab?.Text("newItem") ?? "새 아이템";
             if (owned != null)
             {
                 var after = owned.Clone();
                 ItemLevelMath.AddDuplicate(after, slot.Grade, _grades.GradeDataList);
                 prediction = after.Grade == owned.Grade ? $"경험치 {owned.Exp}/{_grades.Get(owned.Grade).ExpToNext} → {after.Exp}/{_grades.Get(after.Grade).ExpToNext}" : $"레벨 업 {_grades.Get(owned.Grade).Name} → {_grades.Get(after.Grade).Name}";
+                if (lab != null) prediction = lab.Text("gradeUp", lab.Text("itemExp", owned.Exp, _grades.Get(owned.Grade).ExpToNext), lab.Text("itemExp", after.Exp, _grades.Get(after.Grade).ExpToNext));
             }
 
             description = $"{_items.Get(slot.ItemId).Name} · {_grades.Get(slot.Grade).Name}\n{prediction}";
@@ -145,18 +148,20 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             var item = _bags.FindItem(_shop.SelectedUid, out _);
             selling = _service.CanSell(item);
             description = $"{_items.Get(item.ItemId).Name} · {_grades.Get(item.Grade).Name}\n경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext} · 판매 {_service.SalePrice(item.Grade)}";
+            if (lab != null) description = _items.Get(item.ItemId).Name + " · " + _grades.Get(item.Grade).Name + "\n" + lab.Text("itemExp", item.Exp, _grades.Get(item.Grade).ExpToNext) + " · " + lab.Text("sale", _service.SalePrice(item.Grade));
         }
 
         string message = _shop.LastResult switch
         {
-            ShopResult.NotEnoughSoulStones => "영혼석이 모자랍니다",
+            ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
             ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
-            ShopResult.NoSpace => "빈칸이 없습니다",
-            ShopResult.SaveFailed => "저장하지 못했습니다",
+            ShopResult.NoSpace => lab?.Text("full") ?? "빈칸이 없습니다",
+            ShopResult.SaveFailed => lab?.Text("saveError") ?? "저장하지 못했습니다",
             _ => ""
         };
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, cells, description, message, buying, selling);
+        if (lab != null) _view.SetLabLabels(lab, _progress.SoulStones.CurrentValue, _run.Outcome.CurrentValue == RunOutcome.Win);
     }
 
     public void OnToMapClicked() => _flow.OpenStageMap();
