@@ -327,7 +327,7 @@
       "name": "다음 구역 선택",
       "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
     },
     {
       "id": "Lab-next",
@@ -369,7 +369,7 @@
       "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "timeout": 150,
-      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
     },
     {
       "id": "Lab-d1",
@@ -398,7 +398,7 @@
       "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "timeout": 150,
-      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
     },
     {
       "id": "Lab-z3",
@@ -427,7 +427,7 @@
       "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "timeout": 150,
-      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
     },
     {
       "id": "Lab-z4",
@@ -715,8 +715,8 @@
     },
     {
       "id": "Lab-defeat",
-      "name": "이동만 하는 명령 전투의 전멸 결과",
-      "do": "PlayableProbe.PressLab(\"Choice0\"); UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
+      "name": "공격 명령과 스킬 입력 없이 전멸한 결과",
+      "do": "PlayableProbe.PressLab(\"Choice0\"); UnityEngine.Time.timeScale = 6f;",
       "wait": "PlayableProbe.AdvanceToLabDefeat()",
       "timeout": 360,
       "capture": "all",

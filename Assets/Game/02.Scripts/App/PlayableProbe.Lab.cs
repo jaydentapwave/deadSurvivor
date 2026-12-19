@@ -53,7 +53,9 @@ public static partial class PlayableProbe
 
     public static bool AdvanceToLabDefeat()
     {
-        if (!IsTempSave || LabProfile.Active != LabMode.Command)
+        string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+        if (root.Length == 0 || LabProfile.Active != LabMode.Command ||
+            Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
             throw new InvalidOperationException("명령 시험판 임시 저장이 필요합니다");
         if (Screen == "SkillChoice" && LabShows("Choice0")) PressLab("Choice0");
         else if (Screen == "Shop") PressShopToMap();
@@ -131,16 +133,20 @@ public static partial class PlayableProbe
             throw new InvalidOperationException("입구 전환 실패");
     }
 
+    public static int LabSupportCost { get; private set; }
+
     public static void BuyLabSupport()
     {
         if (LabProfile.Active != LabMode.Command) throw new InvalidOperationException("명령 전투 상점이 필요합니다");
         var party = Resolve<PartyModel>().MemberList;
         var items = Resolve<ItemRepository>();
+        LabSupportCost = 0;
         var slots = Enumerable.Range(0, ShopSlotCount)
             .Where(i => items.Get(Shop.Slots[i].ItemId).Mode == ItemMode.Passive && Shop.Slots[i].Price <= SoulStones)
             .OrderByDescending(i => items.Get(Shop.Slots[i].ItemId).BaseEffect is ItemEffectKind.Attack or ItemEffectKind.Shield or ItemEffectKind.Def);
         foreach (int slot in slots)
         {
+            if (Shop.Slots[slot].Price > SoulStones) continue;
             var effect = items.Get(Shop.Slots[slot].ItemId).BaseEffect;
             string recipient = effect switch {
                 ItemEffectKind.Heal => "bolt",
@@ -154,8 +160,12 @@ public static partial class PlayableProbe
                 TapShopTab(member);
                 TapShopSlot(slot);
                 if (!ShopView.Buy.interactable) continue;
+                int before = SoulStones;
                 PressShopBuy();
-                if (IsShopSlotSold(slot)) return;
+                if (!IsShopSlotSold(slot) || LastBuyPrice <= 0 || before - SoulStones != LastBuyPrice)
+                    throw new InvalidOperationException("보조품 결제 금액 불일치");
+                LabSupportCost += LastBuyPrice;
+                break;
             }
         }
     }
