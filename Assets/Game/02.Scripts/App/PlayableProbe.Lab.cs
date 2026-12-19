@@ -7,6 +7,19 @@ using UnityEngine.UI;
 
 public static partial class PlayableProbe
 {
+    public static void TraceNextAutoZone()
+    {
+        if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += AttachTrace;
+    }
+
+    private static void AttachTrace(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AttachTrace;
+        Resolve<RunSettingsModel>().Set(101, 1);
+        new GameObject("Auto zone trace").AddComponent<AutoZoneTrace>();
+    }
+
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());
@@ -102,5 +115,55 @@ public static partial class PlayableProbe
 
     public static bool LabHasBarrier => Resolve<RunService>().Choices.Any(p => p.id == "manaBarrier");
     public static string LabChoosing => Resolve<RunService>().ChoosingHero?.characterId;
+}
+
+[DefaultExecutionOrder(32000)]
+public sealed class AutoZoneTrace : MonoBehaviour
+{
+    private readonly System.Text.StringBuilder rows = new("time,wave,engaged,kind,id,floorX,floorY,minX,minY,maxX,maxY,inside\n");
+    private float sampled = -1;
+    private void LateUpdate()
+    {
+        var run = PlayableProbe.Resolve<RunModel>();
+        if (run.Phase.CurrentValue != RunPhase.Battle)
+        {
+            if (sampled >= 0)
+            {
+                System.IO.File.WriteAllText("Logs/auto-zone-trace.csv", rows.ToString());
+                Destroy(gameObject);
+            }
+            return;
+        }
+        float time = run.TotalBattleSeconds.CurrentValue;
+        if (time == sampled) return;
+        sampled = time;
+        var camera = PlayableProbe.Resolve<Camera>();
+        var party = PlayableProbe.Resolve<PartyModel>().MemberList;
+        var views = PlayableProbe.Resolve<IReadOnlyList<MemberView>>();
+        var orders = PlayableProbe.Resolve<CommandModel>();
+        var service = PlayableProbe.Resolve<CommandService>();
+        bool engaged = Enumerable.Range(0, party.Count).Any(i => orders[i].Kind == CommandKind.Attack && service.IsEngaged(i));
+        void Sample(string kind, int id, Vector2 floor, SpriteRenderer renderer)
+        {
+            var bounds = renderer.localBounds;
+            Vector2 lo = Vector2.positiveInfinity, hi = Vector2.negativeInfinity;
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                {
+                    var world = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents,new Vector3(x,y,0)));
+                    Vector2 uv = camera.WorldToViewportPoint(world);
+                    lo = Vector2.Min(lo, uv);
+                    hi = Vector2.Max(hi, uv);
+                }
+            bool inside = lo.x >= 0 && lo.y >= 0 && hi.x <= 1 && hi.y <= 1;
+            rows.AppendLine(FormattableString.Invariant($"{time},{run.Wave.CurrentValue},{engaged},{kind},{id},{floor.x},{floor.y},{lo.x},{lo.y},{hi.x},{hi.y},{inside}"));
+        }
+        for (int i=0; i<party.Count; i++)
+            if (party[i].IsAlive) Sample("member", i, party[i].Position, views[i].BodyRenderer);
+        var registry = PlayableProbe.Resolve<MonsterViewRegistry>();
+        foreach (var enemy in PlayableProbe.Resolve<MonsterModel>().MonsterList)
+            if (enemy.CanBeTargeted && registry.TryGet(enemy.Id, out var view))
+                Sample("enemy", enemy.Id, enemy.Position, view.BodyRenderer);
+    }
 }
 #endif
