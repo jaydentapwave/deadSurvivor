@@ -80,6 +80,27 @@ public static partial class PlayableProbe
             throw new InvalidOperationException("입구 전환 실패");
     }
 
+    public static void BuyLabSupport()
+    {
+        if (LabProfile.Active != LabMode.Command) throw new InvalidOperationException("명령 전투 상점이 필요합니다");
+        var party = Resolve<PartyModel>().MemberList;
+        var items = Resolve<ItemRepository>();
+        var slots = Enumerable.Range(0, ShopSlotCount)
+            .Where(i => items.Get(Shop.Slots[i].ItemId).Mode == ItemMode.Passive && Shop.Slots[i].Price <= SoulStones)
+            .OrderByDescending(i => items.Get(Shop.Slots[i].ItemId).BaseEffect is ItemEffectKind.Attack or ItemEffectKind.Shield or ItemEffectKind.Def);
+        foreach (int slot in slots)
+        {
+            foreach (int member in Enumerable.Range(0, party.Count).Where(i => party[i].IsAlive))
+            {
+                TapShopTab(member);
+                TapShopSlot(slot);
+                if (!ShopView.Buy.interactable) continue;
+                PressShopBuy();
+                if (IsShopSlotSold(slot)) return;
+            }
+        }
+    }
+
     public static int LabSampleBalance { get; private set; }
     public static bool LabSampleReplaced => HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
         && LastBuyResult == ShopResult.NewItem.ToString() && SoulStones == LabSampleBalance;

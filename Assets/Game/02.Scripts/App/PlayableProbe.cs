@@ -1568,7 +1568,16 @@ public class PlayableBot : MonoBehaviour
 
     private static void Issue(int i, int ally, int enemy)
     {
-        PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(i));
+        var origin = PlayableProbe.MemberScreenPoint(i);
+        if (LabProfile.Active == LabMode.Command)
+        {
+            // 대원이 같은 자리에 서도 선택이 바뀌지 않게 카드로 고른 뒤 빈 전장에서 선을 긋는다.
+            PlayableProbe.TapMemberCard(i);
+            float width = PlayableProbe.Resolve<ViewRulesData>().Frame.Height * PlayableProbe.Resolve<ViewRulesData>().Frame.Aspect;
+            var end = ally >= 0 ? PlayableProbe.MemberScreenPoint(ally) : PlayableProbe.MonsterScreenPointById(enemy);
+            origin = new Vector2(width * (end.x < width * .5f ? .85f : .15f), PlayableProbe.Resolve<ViewRulesData>().Frame.Height * .7f);
+        }
+        PlayableProbe.BeginCommandDrag(origin);
         if (ally >= 0) PlayableProbe.MoveCommandDragToMember(ally);
         else PlayableProbe.MoveCommandDragToMonster(enemy);
         PlayableProbe.EndCommandDrag();

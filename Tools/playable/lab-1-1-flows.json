@@ -325,9 +325,9 @@
     {
       "id": "Lab-map",
       "name": "다음 구역 선택",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "expect": "PlayableProbe.SoulStones == 46"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
     },
     {
       "id": "Lab-next",
@@ -366,9 +366,10 @@
     {
       "id": "Lab-zone2-map",
       "name": "다음 구역 맵",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "timeout": 150
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
     },
     {
       "id": "Lab-d1",
@@ -394,9 +395,10 @@
     {
       "id": "Lab-d1-leave",
       "name": "다음 구역 맵",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "timeout": 150
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
     },
     {
       "id": "Lab-z3",
@@ -422,9 +424,10 @@
     {
       "id": "Lab-z3-leave",
       "name": "다음 구역 맵",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "timeout": 150
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LastBuyPrice && PlayableProbe.LastBuyPrice > 0"
     },
     {
       "id": "Lab-z4",
