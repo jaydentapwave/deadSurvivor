@@ -1,0 +1,43 @@
+{
+  "id": "harp",
+  "name": "치유의 하프",
+  "mode": "healArea",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 1
+    },
+    {
+      "x": 1,
+      "y": 1
+    }
+  ],
+  "power": 5,
+  "interval": 1.2,
+  "range": 7.0,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "lab_weapon_harp",
+  "role": "사제",
+  "skill": {
+    "name": "치유의 노래",
+    "powerScale": 2.2,
+    "cooldown": 10,
+    "rangeScale": 1.5,
+    "radiusScale": 1
+  }
+}

@@ -61,6 +61,7 @@ public class MemberCombatState
 
     // 대원 전체 능력치(B3, 발동 아이템 없음)
     public List<BattleItemSlot> SkillSlotList { get; } = new();
+    public BasicAttackData BasicAttack { get; internal set; }
     public float BasicAttackCooldown { get; set; }
     public string LastSkillHitItem { get; set; }
     public long LastSkillHitStep { get; set; }

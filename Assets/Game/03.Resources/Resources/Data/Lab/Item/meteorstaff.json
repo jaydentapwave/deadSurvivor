@@ -1,0 +1,39 @@
+{
+  "id": "meteorstaff",
+  "name": "운석 지팡이",
+  "mode": "explosion",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "power": 38,
+  "interval": 2.0,
+  "range": 8.0,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "lab_weapon_meteorstaff",
+  "role": "마법사",
+  "skill": {
+    "name": "운석 낙하",
+    "powerScale": 2.0,
+    "cooldown": 14,
+    "rangeScale": 1,
+    "radiusScale": 2.2
+  }
+}

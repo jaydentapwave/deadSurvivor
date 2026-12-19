@@ -11,6 +11,10 @@ public class BasicAttackData
     [SerializeField] private bool taunt;
     [SerializeField] private string effect;
 
+    public BasicAttackData WithWeapon(float strength, float period, float distance, string key) =>
+        new BasicAttackData { mode = this.mode, taunt = this.taunt, power = strength,
+            interval = period, range = distance, effect = key };
+
     public string Mode => mode;
     public float Power => power;
     public float Interval => interval;

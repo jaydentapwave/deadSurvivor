@@ -51,6 +51,12 @@ public class ItemData : ISerializationCallbackReceiver
     public string Icon => icon;
     public bool IsHealMode => _mode == ItemMode.Heal || _mode == ItemMode.HealArea;
 
+    internal void Localize(string itemName, string skillName)
+    {
+        name = itemName;
+        skill.SetName(skillName);
+    }
+
     public void OnBeforeSerialize()
     {
     }

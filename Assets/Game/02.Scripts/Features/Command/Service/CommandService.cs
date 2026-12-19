@@ -110,7 +110,8 @@ public sealed class CommandService
     private float Stop(int i)
     {
         var kind = _commands[i].Kind;
-        var attack = _characters.Get(_party.MemberList[i].CharacterId).BasicAttack;
+        var attack = _combat.MemberStateList.Count > i ? _combat.MemberStateList[i].BasicAttack : null;
+        attack ??= _characters.Get(_party.MemberList[i].CharacterId).BasicAttack;
         float range = float.PositiveInfinity;
         if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
             && (attack.Mode == "heal") == (kind == CommandKind.Heal))

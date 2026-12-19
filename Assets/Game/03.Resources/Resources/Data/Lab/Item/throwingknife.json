@@ -1,0 +1,41 @@
+{
+  "id": "throwingknife",
+  "name": "투척 단검",
+  "mode": "projectile",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "power": 17,
+  "interval": 0.7,
+  "range": 5.5,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "lab_weapon_throwingknife",
+  "role": "궁수",
+  "skill": {
+    "name": "칼날 부채",
+    "powerScale": 1.1,
+    "cooldown": 7,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "extraShots": 3,
+    "pierce": 1
+  }
+}

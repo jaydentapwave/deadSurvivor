@@ -45,6 +45,13 @@ public sealed class ShopService
                 _rules, zone.reward.shopBonusSlots, Array.Empty<string>(),
                 _items.ItemDataList.Where(item => item.Mode == ItemMode.Passive), legendary,
                 _progressService.Lab.Rules.shopSupportSlots);
+            int seed = unchecked((_run.RunSeed.CurrentValue * 16777619 ^ zone.order) + 104729);
+            var random = new Random(seed);
+            var roles = _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role)
+                .OrderBy(_ => random.Next()).ToArray();
+            var weapons = _items.ItemDataList.Where(item => item.Mode != ItemMode.Passive);
+            _shop.Slots.AddRange(ShopRollMath.Roll(seed, _rules, 0, roles, weapons, legendary,
+                _progressService.Lab.Rules.shopWeaponSlots));
         }
         else _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
         _shop.Member = 0;
@@ -73,6 +80,8 @@ public sealed class ShopService
             return;
         }
 
+        int owner = WeaponOwner(_shop.Slots[slot].ItemId);
+        if (owner >= 0) _shop.Member = owner;
         _shop.SelectedSlot = slot;
         _shop.SelectedUid = -1;
         _shop.LastResult = null;
@@ -124,6 +133,19 @@ public sealed class ShopService
     public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
         (_bagService.CanChange(_shop.Member) && _items.Get(item.ItemId).Mode == ItemMode.Passive);
 
+    public int WeaponOwner(string itemId)
+    {
+        if (LabProfile.Active == LabMode.Main) return -1;
+        var item = _items.Get(itemId);
+        if (item.Mode == ItemMode.Passive) return -1;
+        for (int i = 0; i < _party.MemberList.Count; i++)
+            if (_characters.Get(_party.MemberList[i].CharacterId).Role == item.Role) return i;
+        return -1;
+    }
+
+    public BagItem EquippedWeapon(int owner) =>
+        _bags.GetBag(owner).First(item => _items.Get(item.ItemId).Mode != ItemMode.Passive);
+
     public int SalePrice(int grade) => (int)Math.Floor(_rules.buyPrices[grade] * (double)_rules.sellRatio);
     public ShopResult TryBuy(int index)
     {
@@ -149,7 +171,10 @@ public sealed class ShopService
         }
 
         var owned = Owned(slot.ItemId);
-        if (!CanReceive(owned)) return Finish(ShopResult.Locked);
+        int weaponOwner = WeaponOwner(slot.ItemId);
+        int recipient = weaponOwner >= 0 ? weaponOwner : _shop.Member;
+        int refund = 0;
+        if (weaponOwner >= 0 ? !_bagService.CanChange(recipient) : !CanReceive(owned)) return Finish(ShopResult.Locked);
         using var copy = _bags.CreateCopy();
         if (owned != null)
         {
@@ -168,15 +193,21 @@ public sealed class ShopService
         }
         else
         {
-            if (!BagRules.FindFirstPlace(copy.GetBag(_shop.Member), 0, _items.Get(slot.ItemId).Shape, _items, _size, out var place))
+            if (weaponOwner >= 0)
+            {
+                var old = copy.FindItem(EquippedWeapon(recipient).Uid, out _);
+                refund = SalePrice(old.Grade);
+                copy.RemoveItem(old);
+            }
+            if (!BagRules.FindFirstPlace(copy.GetBag(recipient), 0, _items.Get(slot.ItemId).Shape, _items, _size, out var place))
             {
                 return Finish(ShopResult.NoSpace);
             }
 
-            copy.AddToBag(_shop.Member, new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y));
+            copy.AddToBag(recipient, new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y));
         }
 
-        return Commit(copy, -slot.Price, owned == null ? ShopResult.NewItem : ShopResult.LevelUp, slot);
+        return Commit(copy, refund - slot.Price, owned == null ? ShopResult.NewItem : ShopResult.LevelUp, slot);
     }
 
     public ShopResult TrySell(int uid)

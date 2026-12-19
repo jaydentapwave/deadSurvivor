@@ -26,6 +26,39 @@ public static partial class PlayableProbe
         if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("추첨 번호 저장 실패");
     }
 
+    public static int LabSampleBalance { get; private set; }
+    public static bool LabSampleReplaced => HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
+        && LastBuyResult == ShopResult.NewItem.ToString() && SoulStones == LabSampleBalance;
+
+    // 임시 프로필에서 지정 아이템이 실제 추첨되는 시드를 찾아 구매 화면을 재현한다.
+    public static void SelectLabWeaponSample(string id)
+    {
+        string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+        if (root.Length == 0 || LabProfile.Active != LabMode.Command ||
+            Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
+            throw new InvalidOperationException("시험판 판정용 저장이 필요합니다");
+        var service = Resolve<ShopService>();
+        var run = Resolve<RunModel>();
+        var zone = Resolve<ZoneTravelModel>().CurrentZone.CurrentValue;
+        int previousSeed = run.RunSeed.CurrentValue;
+        for (int seed = 1; seed <= 2000; seed++)
+        {
+            run.SetRunSeed(seed);
+            service.OpenLab(zone);
+            run.SetRunSeed(previousSeed);
+            int index = Shop.Slots.FindIndex(s => s.ItemId == id && s.Grade == 0);
+            if (index < 0) continue;
+            var next = Progress.Snapshot();
+            next.soulStones = 46;
+            if (Resolve<ProgressService>().Commit(next) != SaveResult.Saved) throw new InvalidOperationException(id);
+            TapShopSlot(index);
+            var old = service.EquippedWeapon(service.WeaponOwner(id));
+            LabSampleBalance = 46 - Shop.Slots[index].Price + service.SalePrice(old.Grade);
+            return;
+        }
+        throw new InvalidOperationException(id);
+    }
+
     public static bool LabHasBarrier => Resolve<RunService>().Choices.Any(p => p.id == "manaBarrier");
     public static string LabChoosing => Resolve<RunService>().ChoosingHero?.characterId;
 }

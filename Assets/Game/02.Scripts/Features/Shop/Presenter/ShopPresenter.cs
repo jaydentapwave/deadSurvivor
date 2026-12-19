@@ -140,6 +140,15 @@ public sealed class ShopPresenter : IInitializable, IDisposable
                 if (lab != null) prediction = lab.Text("gradeUp", lab.Text("itemExp", owned.Exp, _grades.Get(owned.Grade).ExpToNext), lab.Text("itemExp", after.Exp, _grades.Get(after.Grade).ExpToNext));
             }
 
+            int owner = _service.WeaponOwner(slot.ItemId);
+            if (lab != null && owner >= 0 && owned == null)
+            {
+                var previous = _service.EquippedWeapon(owner);
+                var old = _items.Get(previous.ItemId);
+                var next = _items.Get(slot.ItemId);
+                prediction = lab.Text("swapPreview", old.Name, old.Skill.Name, next.Name, next.Skill.Name,
+                    _service.SalePrice(previous.Grade));
+            }
             description = $"{_items.Get(slot.ItemId).Name} · {_grades.Get(slot.Grade).Name}\n{prediction}";
         }
 

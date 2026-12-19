@@ -74,7 +74,163 @@
       "name": "구역 상점",
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
-      "expect": "PlayableProbe.ShopSlotCount == 4 && PlayableProbe.LabFieldHidden",
+      "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-chalice",
+      "name": "chalice 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"chalice\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-chalice",
+      "name": "chalice 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-greatsword",
+      "name": "greatsword 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"greatsword\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-greatsword",
+      "name": "greatsword 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-harp",
+      "name": "harp 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"harp\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-harp",
+      "name": "harp 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-lighthammer",
+      "name": "lighthammer 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"lighthammer\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-lighthammer",
+      "name": "lighthammer 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-longbow",
+      "name": "longbow 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"longbow\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-longbow",
+      "name": "longbow 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-mace",
+      "name": "mace 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"mace\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-mace",
+      "name": "mace 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-meteorstaff",
+      "name": "meteorstaff 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"meteorstaff\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-meteorstaff",
+      "name": "meteorstaff 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-repeater",
+      "name": "repeater 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"repeater\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-repeater",
+      "name": "repeater 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-spear",
+      "name": "spear 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"spear\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-spear",
+      "name": "spear 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-starorb",
+      "name": "starorb 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"starorb\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-starorb",
+      "name": "starorb 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-stormtome",
+      "name": "stormtome 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"stormtome\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-stormtome",
+      "name": "stormtome 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-throwingknife",
+      "name": "throwingknife 교체 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"throwingknife\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-throwingknife",
+      "name": "throwingknife 구매 후 배낭",
+      "do": "PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LabSampleReplaced",
       "capture": true
     },
     {
@@ -82,7 +238,7 @@
       "name": "다음 구역 선택",
       "do": "PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "expect": "PlayableProbe.SoulStones == 46"
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.LabSampleBalance"
     },
     {
       "id": "Lab-next",

@@ -202,6 +202,18 @@ def check_lab(root, problems):
     rules = load_single(root / "Lab/lab_rules.json", problems) or {}
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
+    weapons = dict(load_kind(root, "Lab/Item", problems))
+    existing = {key for key, data in load_kind(root, "Item", problems) if data.get("mode") != "passive"}
+    rows = (load_single(root / "Lab/weapon_basics.json", problems) or {}).get("rows", [])
+    if len(weapons) != 12 or len(rows) != 20 or {row.get("itemId") for row in rows} != existing.union(weapons):
+        problems.append("Lab/weapon_basics: 무기 목록 불일치")
+    for row in rows:
+        if row.get("effect") not in existing or not all(is_num(row.get(k)) and row[k] > 0 for k in ("power", "range", "interval")):
+            problems.append("Lab/weapon_basics: 효과 키 또는 기본 공격 수치 오류")
+    for key, item in weapons.items():
+        if item.get("id") != key or not texts.get(key + ".name") or not texts.get(key + ".skill"):
+            problems.append("Lab/Item: 무기 이름 또는 스킬 키 누락")
+        check_shape("Lab/Item/" + key, item.get("shape"), problems)
     ids, owners = set(), set()
     for row in catalog.get("entries", []):
         key = row.get("id")
@@ -1146,6 +1158,8 @@ def self_test(root, art_root):
 
     cases.extend([
         ("스킬 단계 수치 누락", change_file("Lab/passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
+        ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
         ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d["entries"].pop(0)), "효과 키 누락"),
     ])
 

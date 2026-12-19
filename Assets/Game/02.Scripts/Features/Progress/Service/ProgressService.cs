@@ -30,10 +30,14 @@ public sealed partial class ProgressService
     internal HeroSaveData SetLabHero(string id) => _model.Hero(id);
     public LabCatalog Lab { get; private set; }
 
+    private ItemRepository _previewItems;
+
     public SaveData LabSnapshot(SaveData stored, LabCatalog catalog)
     {
         var warnings = new List<string>();
-        var next = SaveRepairUtils.Restore(stored, _characters, _items, _bags.Rules, _grades.LastGrade,
+        var catalogItems = LabProfile.Active == LabMode.Main
+            ? (_previewItems ??= new ItemRepository(new ResourceService(), true)) : _items;
+        var next = SaveRepairUtils.Restore(stored, _characters, catalogItems, _bags.Rules, _grades.LastGrade,
             int.MaxValue, warnings, _rules, catalog);
         foreach (string warning in warnings) GameLogger.LogWarning(warning);
         if (stored == null)

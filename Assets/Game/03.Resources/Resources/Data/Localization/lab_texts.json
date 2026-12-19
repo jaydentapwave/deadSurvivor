@@ -363,6 +363,106 @@
     {
       "key": "reloaded",
       "ko": "저장된 진행을 다시 불러왔습니다"
+    },
+    {
+      "key": "greatsword.name",
+      "ko": "대검"
+    },
+    {
+      "key": "greatsword.skill",
+      "ko": "내려찍기"
+    },
+    {
+      "key": "spear.name",
+      "ko": "장창"
+    },
+    {
+      "key": "spear.skill",
+      "ko": "꿰뚫기"
+    },
+    {
+      "key": "mace.name",
+      "ko": "철퇴"
+    },
+    {
+      "key": "mace.skill",
+      "ko": "지면 강타"
+    },
+    {
+      "key": "longbow.name",
+      "ko": "장궁"
+    },
+    {
+      "key": "longbow.skill",
+      "ko": "저격 화살"
+    },
+    {
+      "key": "repeater.name",
+      "ko": "연발 석궁"
+    },
+    {
+      "key": "repeater.skill",
+      "ko": "화살 세례"
+    },
+    {
+      "key": "throwingknife.name",
+      "ko": "투척 단검"
+    },
+    {
+      "key": "throwingknife.skill",
+      "ko": "칼날 부채"
+    },
+    {
+      "key": "meteorstaff.name",
+      "ko": "운석 지팡이"
+    },
+    {
+      "key": "meteorstaff.skill",
+      "ko": "운석 낙하"
+    },
+    {
+      "key": "starorb.name",
+      "ko": "별빛 구슬"
+    },
+    {
+      "key": "starorb.skill",
+      "ko": "별똥별"
+    },
+    {
+      "key": "stormtome.name",
+      "ko": "폭풍 마도서"
+    },
+    {
+      "key": "stormtome.skill",
+      "ko": "폭풍 사슬"
+    },
+    {
+      "key": "chalice.name",
+      "ko": "은빛 성배"
+    },
+    {
+      "key": "chalice.skill",
+      "ko": "생명의 물"
+    },
+    {
+      "key": "harp.name",
+      "ko": "치유의 하프"
+    },
+    {
+      "key": "harp.skill",
+      "ko": "치유의 노래"
+    },
+    {
+      "key": "lighthammer.name",
+      "ko": "빛의 망치"
+    },
+    {
+      "key": "lighthammer.skill",
+      "ko": "심판의 빛"
+    },
+    {
+      "key": "swapPreview",
+      "ko": "{0} ({1}) → {2} ({3}) · 환급 ◆ {4}"
     }
   ]
 }

@@ -214,6 +214,8 @@ public class CombatService
                 state.SkillSlotList.Count < _rules.MaxSkillSlots;
             if (slot.IsSkillSlot) state.SkillSlotList.Add(slot);
         }
+        state.BasicAttack = _itemRepository.BasicAttack(_characterRepository.Get(member.CharacterId),
+            state.SkillSlotList.Count > 0 ? state.SkillSlotList[0].Item : null);
         state.SetSlots(member.EquippedItemIdList, slotList);
     }
 
@@ -416,7 +418,7 @@ public class CombatService
     private bool Reserve(int i, PartyMember member, MemberCombatState state, BattleItemSlot slot)
     {
         var character = _characterRepository.Get(member.CharacterId);
-        var basic = character.BasicAttack;
+        var basic = state.BasicAttack;
         var item = slot?.Item;
         var skill = item?.Skill;
         var mode = item != null ? item.Mode : basic.Mode switch
@@ -470,7 +472,7 @@ public class CombatService
             slot.FiredSeconds = _rules.FiredSeconds;
             _combatModel.AddFireCount("skill:" + item.Id);
         }
-        var action = new PendingCombatAction(i, mode, item?.Id ?? basic.Effect, skill?.Taunt ?? basic.Taunt,
+        var action = new PendingCombatAction(i, mode, (item == null || LabProfile.Active != LabMode.Main) ? basic.Effect : item.Id, skill?.Taunt ?? basic.Taunt,
             slot, range, power, direction, nearest, healTargetList);
         // 그림 키가 없는 임시 도형은 종전처럼 즉시 실행한다.
         if (character.Motion == null)
@@ -506,7 +508,7 @@ public class CombatService
             {
                 state.LastSkillHit.Clear();
                 state.LastSkillTaunt.Clear();
-                state.LastSkillHitItem = action.Effect;
+                state.LastSkillHitItem = slot.Item.Id;
                 state.LastSkillHitStep = _visualStep;
             }
             if (skill.TauntRadius > 0)
