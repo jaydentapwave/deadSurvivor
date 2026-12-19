@@ -1479,7 +1479,9 @@ public class PlayableBot : MonoBehaviour
 
     private PlayableProbe.BotMode _mode;
     private BalanceBotPolicy _policy;
-    private int _skillMember = -1, _skillFrame, _startingCount;
+    private int _skillMember = -1, _startingCount;
+    private float _selectedSeconds;
+    public static string SkillTrace { get; private set; }
     private bool _tapped;
     public void SetMode(PlayableProbe.BotMode mode)
     {
@@ -1516,10 +1518,11 @@ public class PlayableBot : MonoBehaviour
                 {
                     PlayableProbe.TapSkillButton(_skillMember, 0);
                     _tapped = true;
+                    SkillTrace += $" 입력 후 {PlayableProbe.LastSkillReject(_skillMember, 0)}, 발동 {PlayableProbe.SkillFireCount(_skillMember, 0)}";
                 }
-                else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
+                else if (PlayableProbe.BattleSeconds - _selectedSeconds > 2f) _skillMember = -1;
             }
-            else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
+            else if (PlayableProbe.BattleSeconds - _selectedSeconds > 2f) _skillMember = -1;
         }
         if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
             _policy.IsDue(PlayableProbe.BattleSeconds, PlayableProbe.IsTraveling))
@@ -1533,7 +1536,8 @@ public class PlayableBot : MonoBehaviour
                 {
                     PlayableProbe.TapMemberCard(i);
                     _skillMember = i;
-                    _skillFrame = Time.frameCount;
+                    _selectedSeconds = PlayableProbe.BattleSeconds;
+                    SkillTrace = $"선택 {i}, 발동 {PlayableProbe.SkillFireCount(i, 0)}";
                     _startingCount = PlayableProbe.SkillFireCount(i, 0);
                     _tapped = false;
                 }

@@ -156,6 +156,28 @@ public sealed class PassiveCombatTests
         Assert.AreEqual(before,bruno.SkillShield);
     }
 
+    [TestCase(0f)]
+    [TestCase(.2f)]
+    public void SurgeShortensThreeReservedIntervals(float initialCooldown)
+    {
+        Learn(1, "manaSurge");
+        var mira = c.Passives.Owner("mira");
+        var enemy = c.AddMonster(24, mira.Position + Vector2.right * 10, 100000);
+        c.Command.TrySetCommand(2, new MemberCommand(CommandKind.Attack, monsterId: enemy.Id, version: enemy.PlacementVersion));
+        var state = c.CombatModel.MemberStateList[2];
+        state.BasicAttackCooldown = initialCooldown;
+        c.UseSkill(2);
+        var periods = new System.Collections.Generic.List<float>();
+        for (int i = 0; i < 300 && periods.Count < 5; i++)
+        {
+            int before = c.CombatModel.GetFireCount("basic:mira");
+            c.CombatService.Step(1f / 30);
+            if (c.CombatModel.GetFireCount("basic:mira") > before) periods.Add(state.BasicAttackCooldown);
+        }
+        Assert.AreEqual(5, periods.Count);
+        CollectionAssert.AreEqual(new[] { periods[0], periods[0] / 2, periods[0] / 2, periods[0] / 2, periods[0] }, periods);
+    }
+
     [TestCase(1,.1f,.2f,.2f,.08f,3)]
     [TestCase(3,.2f,.5f,.4f,.16f,5)]
     public void WeaponTriggersAndTimedBonuses(int rank,float buff,float weak,float haste,float shield,int swings)
@@ -171,7 +193,7 @@ public sealed class PassiveCombatTests
         Assert.AreEqual(mira.MaxHp * shield,mira.SkillShield,.001f);
         for (int i = 0; i < swings; ++i)
         {
-            Assert.AreEqual(.5f,c.Passives.Period(mira,1));
+            Assert.AreEqual(.5f,c.Passives.ReservePeriod(mira,1));
             c.Passives.Fire(mira,false);
         }
         Assert.AreEqual(1,c.Passives.Period(mira,1));

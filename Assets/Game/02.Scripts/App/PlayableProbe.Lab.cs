@@ -58,6 +58,16 @@ public static partial class PlayableProbe
         if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("판정용 저장 실패");
     }
 
+    public static bool CancelKeepsCommandSave(string button)
+    {
+        if (!IsTempSave) throw new InvalidOperationException("임시 저장이 필요합니다");
+        string path = System.IO.Path.Combine(LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command), "progress.json");
+        var before = System.IO.File.ReadAllBytes(path);
+        PressLab(button);
+        PressLab("Cancel");
+        return LabCanDepart && before.SequenceEqual(System.IO.File.ReadAllBytes(path));
+    }
+
     public static void ArmPassiveCapture(string id)
     {
         var rules = Resolve<LabPassiveCombatRules>();

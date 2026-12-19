@@ -87,6 +87,13 @@ public sealed class LabPassiveCombatRules
         return member.CharacterId == "lena" && clock < huntEnd ? period / (1 + Fraction("huntMomentum")) : period;
     }
 
+    public float ReservePeriod(PartyMember member, float period)
+    {
+        float next = Period(member, period);
+        if (member.CharacterId == "mira" && surge > 0) --surge;
+        return next;
+    }
+
     public void Tick(float dt, System.Action<Monster,float> burnHit)
     {
         if (!Active) return;
@@ -120,7 +127,6 @@ public sealed class LabPassiveCombatRules
         {
             attacks.TryGetValue(member, out int previous);
             attacks[member] = previous + 1;
-            if (member.CharacterId == "mira" && surge > 0) surge--;
             return previous + 1;
         }
         if (member.CharacterId == "bruno" && Value("battleCry") > 0) {

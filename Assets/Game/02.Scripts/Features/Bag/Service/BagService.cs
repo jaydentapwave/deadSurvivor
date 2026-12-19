@@ -103,7 +103,7 @@ public class BagService
         var bag = model.GetBag(member);
         if (!CanMove(item, owner, member))
         {
-            reason = BagFailReason.Locked;
+            reason = CanChange(owner) && CanChange(member) ? BagFailReason.WeaponOwner : BagFailReason.Locked;
             return false;
         }
 

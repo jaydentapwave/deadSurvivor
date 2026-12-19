@@ -16,6 +16,7 @@ public class BagPresenter : IInitializable, IDisposable
     private readonly BagContext _prep;
     private BagContext _squad;
     private BagContext Context => _runModel.Phase.CurrentValue == RunPhase.Squad ? _squad : _prep;
+    private readonly ProgressService _progress;
     private readonly BagPreviewService _bagPreviewService;
     private readonly RunModel _runModel;
     private readonly ItemRepository _itemRepository;
@@ -50,8 +51,9 @@ public class BagPresenter : IInitializable, IDisposable
         PartyModel partyModel, ItemRepository itemRepository, GradeRepository gradeRepository,
         CharacterRepository characterRepository, CombatRulesRepository combatRulesRepository,
         EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository,
-        UI_PrepView prepView, SpriteAtlasService spriteAtlasService)
+        UI_PrepView prepView, SpriteAtlasService spriteAtlasService, ProgressService progress = null)
     {
+        _progress = progress;
         _bagPreviewService = bagPreviewService;
         _runModel = runModel;
         _itemRepository = itemRepository;
@@ -532,10 +534,12 @@ public class BagPresenter : IInitializable, IDisposable
 
     private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static string GetReasonText(BagFailReason reason)
+    private string GetReasonText(BagFailReason reason)
     {
         switch (reason)
         {
+            case BagFailReason.WeaponOwner:
+                return _progress.Lab.Text("weaponOwner");
             case BagFailReason.Locked:
                 return "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
             case BagFailReason.OutOfBag:

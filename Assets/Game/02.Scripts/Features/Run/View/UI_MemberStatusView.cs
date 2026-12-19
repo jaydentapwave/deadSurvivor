@@ -55,10 +55,10 @@ public class UI_MemberStatusView : MonoBehaviour
         hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp / maxHp), 1f);
     }
 
-    public void ShowPassiveStatus(float amount, string activeSkill)
+    public void ShowPassiveStatus(string shield, string activeSkill)
     {
         if (activeSkill != null) nameText.text = activeSkill;
-        if (amount > 0) hpText.text += $" 방패{Mathf.CeilToInt(amount)}";
+        if (shield != null) hpText.text += " " + shield;
     }
 
     public void SetVisible(bool isVisible) => gameObject.SetActive(isVisible);

@@ -481,7 +481,7 @@ public class CombatService
         {
             power = BasicAttackMath.Power(basic, character, state.Stats, member.Level);
             state.BasicAttackCooldown = BasicAttackMath.Period(basic, state.Stats);
-            if (_passives?.Active == true) state.BasicAttackCooldown = _passives.Period(member, state.BasicAttackCooldown);
+            if (_passives?.Active == true) state.BasicAttackCooldown = _passives.ReservePeriod(member, state.BasicAttackCooldown);
             _combatModel.AddFireCount("basic:" + character.Id);
             if (nearest != null && command.Kind != CommandKind.Attack) _combatModel.CounterAttackCount++;
         }

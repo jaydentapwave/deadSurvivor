@@ -163,6 +163,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         string message = _shop.LastResult switch
         {
             ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
+            ShopResult.WeaponOwner => lab.Text("weaponOwner"),
             ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => lab?.Text("full") ?? "빈칸이 없습니다",

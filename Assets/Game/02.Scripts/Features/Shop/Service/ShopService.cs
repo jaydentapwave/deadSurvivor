@@ -186,10 +186,10 @@ public sealed class ShopService
                 var hero = next.heroes.First(h => h.items.Any(i => i.uid == owned.Uid));
                 ItemLevelMath.AddDuplicate(owned, slot.Grade, _grades.GradeDataList);
                 hero.items[hero.items.FindIndex(i => i.uid == owned.Uid)] = SavedItem.From(owned);
-                _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(hero.characterId).Name})";
+                _shop.LevelUpText = _progressService.Lab?.Text("itemLevelUp", _items.Get(slot.ItemId).Name, _characters.Get(hero.characterId).Name) ?? $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(hero.characterId).Name})";
                 return Commit(next, null, -slot.Price, ShopResult.LevelUp, slot);
             }
-            _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(_party.MemberList[owner].CharacterId).Name})";
+            _shop.LevelUpText = _progressService.Lab?.Text("itemLevelUp", _items.Get(slot.ItemId).Name, _characters.Get(_party.MemberList[owner].CharacterId).Name) ?? $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(_party.MemberList[owner].CharacterId).Name})";
             ItemLevelMath.AddDuplicate(activeItem, slot.Grade, _grades.GradeDataList);
         }
         else
@@ -267,7 +267,7 @@ public sealed class ShopService
 
         if (!_bagService.TryDrop(copy, uid, target, x, y, rotation, out var reason))
         {
-            return Finish(reason == BagFailReason.Locked ? ShopResult.Locked : ShopResult.NoSpace);
+            return Finish(reason switch { BagFailReason.Locked => ShopResult.Locked, BagFailReason.WeaponOwner => ShopResult.WeaponOwner, _ => ShopResult.NoSpace });
         }
 
         return Commit(copy, 0, ShopResult.Moved);

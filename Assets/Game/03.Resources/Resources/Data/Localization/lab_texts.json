@@ -262,7 +262,7 @@
     },
     {
       "key": "ask",
-      "ko": "{0}을 진행할까요?"
+      "ko": "{0} — 진행할까요?"
     },
     {
       "key": "locked",
@@ -499,6 +499,18 @@
     {
       "key": "noneChosen",
       "ko": "없음"
+    },
+    {
+      "key": "shieldAmount",
+      "ko": "방패{0}"
+    },
+    {
+      "key": "itemLevelUp",
+      "ko": "{0} 레벨 업 ({1})"
+    },
+    {
+      "key": "weaponOwner",
+      "ko": "다른 대원의 무기는 들 수 없습니다"
     }
   ]
 }

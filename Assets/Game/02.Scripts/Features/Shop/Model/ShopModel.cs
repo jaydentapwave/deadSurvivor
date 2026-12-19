@@ -24,7 +24,8 @@ public enum ShopResult
     NotFound,
     SaveFailed,
     Locked,
-    ReloadedExisting
+    ReloadedExisting,
+    WeaponOwner
 }
 
 public sealed class ShopModel : IDisposable
