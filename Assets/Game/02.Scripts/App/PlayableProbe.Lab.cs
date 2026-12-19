@@ -63,6 +63,29 @@ public static partial class PlayableProbe
         return Screen == "Result" && Outcome == "Lose" && AliveCount == 0 && !IsAbandoned;
     }
 
+    // 실제 결과를 찍은 뒤 표시용 사본에 대원별 최장 이름 3·3·2·2개를 넣는다.
+    public static void ShowLongestSkillRecord()
+    {
+        var view = Resolve<UI_ResultView>();
+        var text = view.transform.Find("Box/LevelUp").GetComponent<Text>();
+        var lab = Resolve<RunService>().Lab;
+        var settings = text.GetGenerationSettings(Vector2.zero);
+        var names = lab.PassivesByOrder.GroupBy(p => p.characterId).SelectMany(group =>
+            group.Select(p => lab.Text("recordRank", lab.Text(p.id + ".name"), 3))
+                .OrderByDescending(name => text.cachedTextGeneratorForLayout.GetPreferredWidth(name, settings))
+                .Take(group.Key == "bruno" || group.Key == "lena" ? 3 : 2));
+        text.text = lab.Text("recordSkills", string.Join(" · ", names));
+    }
+
+    public static bool FullSkillRecordFits()
+    {
+        Canvas.ForceUpdateCanvases();
+        var view = Resolve<UI_ResultView>();
+        var text = view.transform.Find("Box/LevelUp").GetComponent<Text>();
+        return text.preferredHeight <= text.rectTransform.rect.height &&
+            ScreenRect(text.rectTransform).yMin > ScreenRect((RectTransform)view.ToLobbyButton.transform).yMax;
+    }
+
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());

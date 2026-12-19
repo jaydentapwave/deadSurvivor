@@ -25,14 +25,15 @@ public class UI_ResultView : MonoBehaviour
     {
         transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 390);
         box.GetComponent<Image>().color = new Color(.07f, .09f, .13f, 1f);
         box.GetComponent<Image>().sprite = null;
         outcomeText.color = Color.white;
         killsText.text += "   " + lab.Text("recordDown", downed);
         levels.gameObject.SetActive(true);
         levels.text = lab.Text("recordSkills", skills);
-        levels.rectTransform.sizeDelta = new Vector2(285, 56);
-        levels.rectTransform.anchoredPosition = new Vector2(0, -82);
+        levels.rectTransform.sizeDelta = new Vector2(376, 68);
+        levels.rectTransform.anchoredPosition = new Vector2(0, -80);
         var buttonRect = (RectTransform)toLobbyButton.transform;
         buttonRect.anchoredPosition = new Vector2(0, -139);
     }

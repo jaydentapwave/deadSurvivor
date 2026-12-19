@@ -263,6 +263,17 @@
       }
     },
     {
+      "id": "Lab-longest-record",
+      "name": "최장 스킬 10종의 단계와 마지막 줄",
+      "do": "PlayableProbe.ShowLongestSkillRecord();",
+      "expect": "PlayableProbe.FullSkillRecordFits()",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed && PlayableProbe.FullSkillRecordFits()"
+      }
+    },
+    {
       "id": "Auto-z4-shop",
       "name": "마지막 상점",
       "do": "PlayableProbe.PressResultNext();",
