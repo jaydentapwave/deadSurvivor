@@ -537,6 +537,11 @@ def cs_string(text):
 def run_step(ed, step, route, out_dir, index):
     """(통과 여부, 이유, 캡처 경로들)"""
     shots = []
+    if "PlayableProbe.StartDeviceDrag(" in step.get("do", "") and not ed.routed_to_game:
+        rc, out = ed.eval(ROUTE_TO_GAME)
+        if rc:
+            return False, "가상 드래그 입력 준비 실패:\n" + tail(out), shots
+        ed.routed_to_game = True
     if "do" in step:
         rc, out = ed.eval(step["do"])
         if rc:
@@ -755,7 +760,7 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
         report["result"] = "partial" if report.get("partial_until") else "pass"
         return report
     finally:
-        if any("device" in s for s in route["steps"]):
+        if ed.routed_to_game or any("device" in s for s in route["steps"]):
             # 사람이 이어서 플레이할 수 있게: 가상 장치를 지우고, 꺼진 채 남은 진짜 마우스·키보드를 보고서에 남긴다
             off = ed.release_devices()
             if off is None:
