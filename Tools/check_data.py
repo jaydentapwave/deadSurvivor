@@ -192,7 +192,34 @@ def check(root, art_root=None):
     check_bag(root, items, characters, problems, notes)
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
+    check_lab(root, problems)
     return problems, notes
+
+
+def check_lab(root, problems):
+    catalog = load_single(root / "Lab/passives.json", problems) or {}
+    table = load_single(root / "Localization/lab_texts.json", problems) or {}
+    rules = load_single(root / "Lab/lab_rules.json", problems) or {}
+    heroes = {"bruno", "lena", "mira", "bolt"}
+    texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
+    ids, owners = set(), set()
+    for row in catalog.get("entries", []):
+        key = row.get("id")
+        owner = (row.get("characterId"), row.get("order"))
+        if not key or key in ids or owner in owners or row.get("kind") != key:
+            problems.append("Lab/passives: 스킬 키 또는 순서 중복")
+        ids.add(key)
+        owners.add(owner)
+        values = row.get("values")
+        if not isinstance(values, list) or len(values) != 3 or not all(type(v) in (int, float) and v > 0 for v in values):
+            problems.append("Lab/passives: 단계별 수치 오류")
+        if not texts.get(f"{key}.name") or "{0}" not in (texts.get(f"{key}.effect") or ""):
+            problems.append("Lab/localization: 이름 또는 효과 키 누락")
+    if owners != {(hero, n) for hero in heroes for n in range(1, 7)}:
+        problems.append("Lab/passives: 대원별 6종 필요")
+    if rules.get("stageId") != "stage_1_1" or not all(type(rules.get(k)) is int and rules[k] > 0 for k in
+            ("expPerLevel", "zoneExp", "choiceCount", "maxRank", "shopSupportSlots", "shopWeaponSlots")):
+        problems.append("Lab/lab_rules: 구역 또는 성장 규칙 오류")
 
 
 def check_combat_roles(root, characters, items, problems):
@@ -1116,6 +1143,11 @@ def self_test(root, art_root):
              ("동작 프레임 빠짐", break_motion_frames, "walk_front 프레임 목록")]
     def change_file(path, change):
         return lambda root: edit_json(root / path, change)
+
+    cases.extend([
+        ("스킬 단계 수치 누락", change_file("Lab/passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d["entries"].pop(0)), "효과 키 누락"),
+    ])
 
     def thirteen_edges(stage):
         # 6개 구역 중 본길 5곳에서 뒤쪽을 잇는다. 보스에서 나가는 선은 없다.

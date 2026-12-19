@@ -101,7 +101,7 @@ public class BagService
         }
 
         var bag = model.GetBag(member);
-        if (!CanChange(owner) || !CanChange(member))
+        if (!CanMove(item, owner, member))
         {
             reason = BagFailReason.Locked;
             return false;
@@ -130,7 +130,7 @@ public class BagService
     public bool CanPlace(BagModel model, int uid, int member, int x, int y, int rotation)
     {
         var item = model.FindItem(uid, out var owner);
-        if (item == null || !CanChange(owner) || !CanChange(member))
+        if (item == null || !CanMove(item, owner, member))
         {
             return false;
         }
@@ -140,8 +140,12 @@ public class BagService
         return BagRules.Fits(bag, uid, shape, rotation, x, y, _itemRepository, _rules.BagWidth, _rules.BagHeight, out _);
     }
 
+    private bool CanMove(BagItem item, int owner, int member) =>
+        CanChange(owner) && CanChange(member) && (LabProfile.Active == LabMode.Main ||
+        owner == member || _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive);
+
     // 상점에서는 쓰러진 대원도 장비를 바꿀 수 있다
-    internal bool CanChange(int member) => _runModel.Phase.CurrentValue is RunPhase.Shop or RunPhase.Squad || _partyService.CanChangeEquipment(member);
+    internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && (LabProfile.Active == LabMode.Main || _runModel.Outcome.CurrentValue == RunOutcome.Win)) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);
 
     private bool CanEdit(out BagFailReason reason)
     {

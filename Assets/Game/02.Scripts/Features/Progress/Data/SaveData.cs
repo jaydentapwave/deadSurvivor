@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class SaveData
 {
     public int version;
+    public int passiveSeed;
     public int soulStones;
     public int nextUid;
     public List<HeroSaveData> heroes = new();
@@ -20,6 +21,7 @@ public sealed class HeroSaveData
     public string characterId;
     public int level;
     public int exp;
+    public List<PassiveRank> passives = new();
     public List<SavedItem> items = new();
 }
 
@@ -47,4 +49,11 @@ public sealed class SavedItem
         x = item.X,
         y = item.Y
     };
+}
+
+[Serializable]
+public sealed class PassiveRank
+{
+    public string id;
+    public int rank;
 }

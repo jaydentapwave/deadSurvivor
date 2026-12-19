@@ -37,6 +37,19 @@ public sealed class SaveService
         return Path.Combine(Application.persistentDataPath, "save");
     }
 
+    public bool TryPreview(out SaveData stored)
+    {
+        stored = null;
+        try
+        {
+            stored = JsonUtility.FromJson<SaveData>(_files.Read(FilePath));
+            return stored?.version == 1;
+        }
+        catch (FileNotFoundException) { return true; }
+        catch (DirectoryNotFoundException) { return true; }
+        catch (Exception error) when (IsFileError(error) || error is ArgumentException) { return false; }
+    }
+
     public SaveData Load()
     {
         FirstAccessDirectory ??= _directory;

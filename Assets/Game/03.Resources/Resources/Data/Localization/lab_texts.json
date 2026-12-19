@@ -1,0 +1,272 @@
+{
+  "entries": [
+    {
+      "key": "ironWall.name",
+      "ko": "철벽"
+    },
+    {
+      "key": "ironWall.effect",
+      "ko": "적 2명 이상이 브루노를 노리면 받는 피해 감소 · {0}%"
+    },
+    {
+      "key": "counter.name",
+      "ko": "되받아치기"
+    },
+    {
+      "key": "counter.effect",
+      "ko": "붙어서 때린 적에게 기본 공격 피해로 반격. 0.5초에 한 번 · {0}%"
+    },
+    {
+      "key": "sweepingStrike.name",
+      "ko": "회전 타격"
+    },
+    {
+      "key": "sweepingStrike.effect",
+      "ko": "기본 공격 네 번째마다 둘레의 적을 모두 공격 · 피해 {0}%"
+    },
+    {
+      "key": "defiance.name",
+      "ko": "불굴"
+    },
+    {
+      "key": "defiance.effect",
+      "ko": "체력이 30% 이하가 되면 보호막 획득. 구역마다 한 번 · 최대 체력의 {0}%"
+    },
+    {
+      "key": "battleCry.name",
+      "ko": "전투의 함성"
+    },
+    {
+      "key": "battleCry.effect",
+      "ko": "무기 스킬을 쓰면 4초 동안 모든 대원의 공격 피해 증가 · {0}%"
+    },
+    {
+      "key": "intercept.name",
+      "ko": "대신 맞기"
+    },
+    {
+      "key": "intercept.effect",
+      "ko": "3m 안의 동료가 받을 피해 일부를 브루노가 대신 받음 · {0}%"
+    },
+    {
+      "key": "piercingArrow.name",
+      "ko": "꿰뚫는 화살"
+    },
+    {
+      "key": "piercingArrow.effect",
+      "ko": "기본 공격 세 번째 화살마다 적을 뚫고 지나감 · 추가 {0}명"
+    },
+    {
+      "key": "splitArrow.name",
+      "ko": "갈래 화살"
+    },
+    {
+      "key": "splitArrow.effect",
+      "ko": "정해진 횟수마다 기본 공격 화살 한 발 추가 · {0}번째마다"
+    },
+    {
+      "key": "weakSpot.name",
+      "ko": "약점 노리기"
+    },
+    {
+      "key": "weakSpot.effect",
+      "ko": "체력이 40% 이하인 적에게 주는 피해 증가 · {0}%"
+    },
+    {
+      "key": "huntMomentum.name",
+      "ko": "사냥의 기세"
+    },
+    {
+      "key": "huntMomentum.effect",
+      "ko": "적을 처치하면 3초 동안 공격 속도 증가 · {0}%"
+    },
+    {
+      "key": "sniperStance.name",
+      "ko": "저격 자세"
+    },
+    {
+      "key": "sniperStance.effect",
+      "ko": "2초 이상 움직이지 않으면 사거리와 피해 증가 · {0}%"
+    },
+    {
+      "key": "markPrey.name",
+      "ko": "사냥감 표시"
+    },
+    {
+      "key": "markPrey.effect",
+      "ko": "무기 스킬에 맞은 적이 5초 동안 모든 대원에게 받는 피해 증가 · {0}%"
+    },
+    {
+      "key": "spreadingEmber.name",
+      "ko": "번지는 불씨"
+    },
+    {
+      "key": "spreadingEmber.effect",
+      "ko": "기본 공격에 맞은 적 둘레 1m의 다른 적에게도 피해 · {0}%"
+    },
+    {
+      "key": "chainSpell.name",
+      "ko": "연쇄 주문"
+    },
+    {
+      "key": "chainSpell.effect",
+      "ko": "무기 스킬로 적 3명 이상을 맞히면 남은 대기 시간 감소 · {0}초"
+    },
+    {
+      "key": "burn.name",
+      "ko": "화상"
+    },
+    {
+      "key": "burn.effect",
+      "ko": "무기 스킬에 맞은 적이 3초에 걸쳐 피해를 받음 · 기본 공격 피해의 {0}%"
+    },
+    {
+      "key": "manaSurge.name",
+      "ko": "마력 폭주"
+    },
+    {
+      "key": "manaSurge.effect",
+      "ko": "무기 스킬을 쓴 뒤 다음 기본 공격 몇 번의 간격이 절반 · {0}번"
+    },
+    {
+      "key": "manaBarrier.name",
+      "ko": "마력 방벽"
+    },
+    {
+      "key": "manaBarrier.effect",
+      "ko": "무기 스킬을 쓰면 미라와 체력 비율이 가장 낮은 다른 동료에게 보호막 · 최대 체력의 {0}%"
+    },
+    {
+      "key": "finalFlame.name",
+      "ko": "마지막 불꽃"
+    },
+    {
+      "key": "finalFlame.effect",
+      "ko": "미라가 처치한 적이 터져 둘레 1.2m의 적에게 피해 · 기본 공격 피해의 {0}%"
+    },
+    {
+      "key": "overflow.name",
+      "ko": "넘치는 빛"
+    },
+    {
+      "key": "overflow.effect",
+      "ko": "최대 체력을 넘는 치유량 일부가 보호막이 됨. 최대 체력의 20%까지 · {0}%"
+    },
+    {
+      "key": "firstAid.name",
+      "ko": "응급 처치"
+    },
+    {
+      "key": "firstAid.effect",
+      "ko": "체력이 30% 이하인 동료를 치유하면 치유량 증가 · {0}%"
+    },
+    {
+      "key": "sharedLight.name",
+      "ko": "나누는 빛"
+    },
+    {
+      "key": "sharedLight.effect",
+      "ko": "기본 치유 세 번째마다 다친 다른 동료 한 명도 치유 · {0}%"
+    },
+    {
+      "key": "blessing.name",
+      "ko": "축복"
+    },
+    {
+      "key": "blessing.effect",
+      "ko": "무기 스킬로 치유받은 동료의 공격 피해가 5초 동안 증가 · {0}%"
+    },
+    {
+      "key": "protectionPrayer.name",
+      "ko": "보호의 기도"
+    },
+    {
+      "key": "protectionPrayer.effect",
+      "ko": "구역을 시작할 때 모든 대원에게 보호막 · 최대 체력의 {0}%"
+    },
+    {
+      "key": "retribution.name",
+      "ko": "빛의 응징"
+    },
+    {
+      "key": "retribution.effect",
+      "ko": "치유할 동료가 없으면 사거리 안의 가장 가까운 적을 공격 · 치유량의 {0}% 피해"
+    },
+    {
+      "key": "lab",
+      "ko": "시험판"
+    },
+    {
+      "key": "command",
+      "ko": "명령 전투"
+    },
+    {
+      "key": "auto",
+      "ko": "자동 전투"
+    },
+    {
+      "key": "depart",
+      "ko": "출발"
+    },
+    {
+      "key": "pending",
+      "ko": "준비 중"
+    },
+    {
+      "key": "clearBag",
+      "ko": "배낭 비우기"
+    },
+    {
+      "key": "reset",
+      "ko": "처음부터 다시"
+    },
+    {
+      "key": "confirm",
+      "ko": "확인"
+    },
+    {
+      "key": "cancel",
+      "ko": "취소"
+    },
+    {
+      "key": "back",
+      "ko": "돌아가기"
+    },
+    {
+      "key": "retry",
+      "ko": "다시 저장"
+    },
+    {
+      "key": "saveError",
+      "ko": "저장하지 못했습니다."
+    },
+    {
+      "key": "choose",
+      "ko": "{0}의 스킬 선택"
+    },
+    {
+      "key": "newRank",
+      "ko": "{0}단계"
+    },
+    {
+      "key": "upgrade",
+      "ko": "{0}단계 → {1}단계"
+    },
+    {
+      "key": "stones",
+      "ko": "영혼석 {0}"
+    },
+    {
+      "key": "hero",
+      "ko": "{0} · 레벨 {1}"
+    },
+    {
+      "key": "ask",
+      "ko": "{0}을 진행할까요?"
+    },
+    {
+      "key": "locked",
+      "ko": "쓰러진 대원의 배낭은 바꿀 수 없습니다."
+    }
+  ]
+}

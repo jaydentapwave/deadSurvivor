@@ -22,7 +22,7 @@ public class PartyMember
 {
     private readonly List<string> _equippedItemIdList = new();
 
-    public int Level { get; }
+    public int Level { get; internal set; }
     public string CharacterId { get; }
     public float MaxHp { get; set; }
     public float Hp { get; set; }

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      2340,
+      1080
+    ],
+    [
+      2520,
+      1080
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "time_scale": 1,
+  "steps": [
+    {
+      "id": "Lab-entry",
+      "name": "시험판 방식 선택",
+      "wait": "PlayableProbe.LabShows(\"Command\")",
+      "do": "PlayableProbe.PressLabEntry();",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\")",
+      "capture": true
+    },
+    {
+      "id": "Lab-depart",
+      "name": "명령 전투 출발",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\"",
+      "expect": "PlayableProbe.SoulStones == 30"
+    },
+    {
+      "id": "Lab-choice",
+      "name": "구역 1 완료와 브루노의 스킬 선택",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 120,
+      "expect": "PlayableProbe.SoulStones == 46",
+      "capture": true
+    },
+    {
+      "id": "Lab-lena",
+      "name": "레나의 스킬 선택",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\"",
+      "expect": "PlayableProbe.LabShows(\"Choice2\")"
+    },
+    {
+      "id": "Lab-shop",
+      "name": "구역 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "expect": "PlayableProbe.ShopSlotCount == 4",
+      "capture": true
+    },
+    {
+      "id": "Lab-map",
+      "name": "다음 구역 선택",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "expect": "PlayableProbe.SoulStones == 46"
+    }
+  ]
+}

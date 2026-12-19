@@ -5,11 +5,12 @@ using UnityEngine;
 
 public static class SaveRepairUtils
 {
-    public static SaveData Restore(SaveData stored, CharacterRepository characters, ItemRepository items, BagRulesData bagRules, int lastGrade, int maxLevel, List<string> warnings, RunRulesData runRules = null)
+    public static SaveData Restore(SaveData stored, CharacterRepository characters, ItemRepository items, BagRulesData bagRules, int lastGrade, int maxLevel, List<string> warnings, RunRulesData runRules = null, LabCatalog lab = null)
     {
         var data = new SaveData
         {
             version = 1,
+            passiveSeed = stored?.passiveSeed ?? 0,
             soulStones = Math.Max(0, stored?.soulStones ?? 0),
             clearedStageIdList = stored?.clearedStageIdList?.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList() ?? new List<string>()
         };
@@ -55,9 +56,22 @@ public static class SaveRepairUtils
                 warnings.Add(character.Id + " 레벨·경험치 복구");
             }
 
+            if (lab != null) lab.RestoreRanks(hero, saved?.passives, warnings);
             data.heroes.Add(hero);
             var placed = new List<BagItem>();
             var candidates = saved?.items;
+            if (lab != null && exists)
+            {
+                var weapon = candidates?.FirstOrDefault(item => item?.itemId != null &&
+                    knownItems.TryGetValue(item.itemId, out var definition) && definition.Mode != ItemMode.Passive &&
+                    definition.Role == character.Role && item.rotation >= 0 && item.rotation <= 3 &&
+                    BagRules.Fits(placed, 0, definition.Shape, item.rotation, item.x, item.y, items,
+                        bagRules.BagWidth, bagRules.BagHeight, out _));
+                candidates = (candidates ?? new()).Where(item => item?.itemId == null ||
+                    !knownItems.TryGetValue(item.itemId, out var definition) || definition.Mode == ItemMode.Passive).ToList();
+                candidates.Insert(0, weapon ?? new SavedItem { itemId = character.StartItem,
+                    x = bagRules.StartCell.X, y = bagRules.StartCell.Y });
+            }
             if (!exists)
             {
                 var start = bagRules.StartCell;

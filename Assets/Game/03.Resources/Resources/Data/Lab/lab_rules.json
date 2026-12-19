@@ -1,0 +1,31 @@
+{
+  "stageId": "stage_1_1",
+  "zoneExp": 30,
+  "expPerLevel": 60,
+  "startSoulStones": 30,
+  "startExp": [
+    {
+      "characterId": "bruno",
+      "exp": 30
+    },
+    {
+      "characterId": "lena",
+      "exp": 30
+    },
+    {
+      "characterId": "mira",
+      "exp": 0
+    },
+    {
+      "characterId": "bolt",
+      "exp": 0
+    }
+  ],
+  "choiceCount": 3,
+  "maxRank": 3,
+  "autoDecisionSeconds": 0.5,
+  "autoHealRatio": 0.9,
+  "autoClusterMeters": 1.2,
+  "shopWeaponSlots": 2,
+  "shopSupportSlots": 4
+}

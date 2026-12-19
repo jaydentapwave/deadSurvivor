@@ -1,0 +1,42 @@
+using System.IO;
+using UnityEngine;
+
+public enum LabMode { Main, Command, Auto }
+
+public static class LabProfile
+{
+    public static LabMode Active { get; private set; }
+    public static LabMode Returning { get; set; }
+    private static string _previousStage;
+
+    public static string Directory(string root, LabMode mode) => mode switch
+    {
+        LabMode.Command => Path.Combine(root, "lab-command"),
+        LabMode.Auto => Path.Combine(root, "lab-auto"),
+        _ => root
+    };
+
+    public static bool Switch(LabMode next, string stage, ISceneReloader reloader)
+    {
+        var previous = Active;
+        var previousReturn = Returning;
+        var previousStage = _previousStage;
+        if (previous == LabMode.Main) _previousStage = StageSelection.StageId;
+        Returning = next == LabMode.Main ? previous : LabMode.Main;
+        var selection = StageSelection.Request(next == LabMode.Main ? _previousStage : stage, next != LabMode.Main);
+        Active = next;
+        if (reloader.TryReloadActiveScene()) return true;
+        StageSelection.Restore(selection);
+        Active = previous;
+        Returning = previousReturn;
+        _previousStage = previousStage;
+        return false;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Clear()
+    {
+        Active = Returning = LabMode.Main;
+        _previousStage = null;
+    }
+}

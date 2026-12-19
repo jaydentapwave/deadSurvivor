@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // 한 판 규칙(S4, 기획서 B·C절). RunModel을 쓰는 유일한 곳.
-public class RunService
+public partial class RunService
 {
     // 걸음 단위로 모은 시간이 1에 이만큼 모자라도 한 걸음으로 친다(float 프레임 시간을 나눠 더한 오차, 0.0001걸음 ≈ 3.3µs)
     private const double StepTolerance = 1e-4;
@@ -59,7 +59,7 @@ public class RunService
     // seed 0 = 시작 시각에서 뽑는다(A11)
     public void StartRun(int seed, float enemyCountScale)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap && _runModel.Phase.CurrentValue != RunPhase.Squad)
+        if (!_labStarting && _runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap && _runModel.Phase.CurrentValue != RunPhase.Squad)
         {
             GameLogger.LogWarning($"[RunService] StartRun in {_runModel.Phase.CurrentValue}");
             return;
@@ -73,7 +73,9 @@ public class RunService
         _battleSeconds = 0;
         _accumulatedSteps = 0;
         _gapSteps = 0;
-        _partyService.CreateParty(_progress.LastSquadIds);
+        _settledStones = 0;
+        _clearedLabZones.Clear();
+        _partyService.CreateParty(_progress.Lab == null ? _progress.LastSquadIds : null);
         _travel.ResetForStage();
         _command.ResetForRun();
         // 저장된 배낭에서 장착 목록을 복원한다. 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
@@ -239,6 +241,13 @@ public class RunService
     public void OpenStageMap()
     {
         var phase = _runModel.Phase.CurrentValue;
+        if (_progress.Lab != null && (phase == RunPhase.Shop || phase == RunPhase.Result))
+        {
+            if (phase == RunPhase.Shop && _runModel.Outcome.CurrentValue == RunOutcome.None)
+                _runModel.SetPhase(RunPhase.Map);
+            else LabProfile.Switch(LabMode.Main, null, LabReloader);
+            return;
+        }
         if (phase == RunPhase.Lobby)
         {
             _runModel.SetPhase(RunPhase.StageMap);
@@ -328,6 +337,11 @@ public class RunService
             _runModel.SetIsWaveGap(true);
             return;
         }
+        if (_progress.Lab != null)
+        {
+            SettleLab(true);
+            return;
+        }
         _map.MarkCleared(Zone);
         _runModel.AddReward(Zone.reward.soulStones, Zone.reward.shopBonusSlots);
         _runModel.SetClearedZoneCount(_runModel.ClearedZoneCount.CurrentValue + 1);
@@ -354,6 +368,11 @@ public class RunService
 
     private void EndRun(RunOutcome outcome)
     {
+        if (_progress.Lab != null)
+        {
+            SettleLab(false);
+            return;
+        }
         ClearBattle();
         _runModel.SetPaused(false);
         _runModel.SetOutcome(outcome);
@@ -391,7 +410,8 @@ public class RunService
             GameLogger.LogWarning("[RunService] 상점을 열 수 없습니다");
             return;
         }
-        _shop.Open();
+        if (_progress.Lab != null) _shop.OpenLab(Zone);
+        else _shop.Open();
         _runModel.SetPhase(RunPhase.Shop);
     }
 }

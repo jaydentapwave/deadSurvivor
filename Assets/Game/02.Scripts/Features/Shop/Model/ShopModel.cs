@@ -23,6 +23,7 @@ public enum ShopResult
     NoSpace,
     NotFound,
     SaveFailed,
+    Locked,
     ReloadedExisting
 }
 

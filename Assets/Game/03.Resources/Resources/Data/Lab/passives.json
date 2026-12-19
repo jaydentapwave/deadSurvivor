@@ -1,0 +1,364 @@
+{
+  "entries": [
+    {
+      "id": "ironWall",
+      "characterId": "bruno",
+      "order": 1,
+      "kind": "ironWall",
+      "values": [
+        12.0,
+        18.0,
+        24.0
+      ],
+      "threshold": 2,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "counter",
+      "characterId": "bruno",
+      "order": 2,
+      "kind": "counter",
+      "values": [
+        40.0,
+        60.0,
+        80.0
+      ],
+      "threshold": 0,
+      "seconds": 0.5,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "sweepingStrike",
+      "characterId": "bruno",
+      "order": 3,
+      "kind": "sweepingStrike",
+      "values": [
+        100.0,
+        130.0,
+        160.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 4
+    },
+    {
+      "id": "defiance",
+      "characterId": "bruno",
+      "order": 4,
+      "kind": "defiance",
+      "values": [
+        20.0,
+        30.0,
+        40.0
+      ],
+      "threshold": 0.3,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "battleCry",
+      "characterId": "bruno",
+      "order": 5,
+      "kind": "battleCry",
+      "values": [
+        10.0,
+        15.0,
+        20.0
+      ],
+      "threshold": 0,
+      "seconds": 4,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "intercept",
+      "characterId": "bruno",
+      "order": 6,
+      "kind": "intercept",
+      "values": [
+        10.0,
+        15.0,
+        20.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 3,
+      "everyCount": 0
+    },
+    {
+      "id": "piercingArrow",
+      "characterId": "lena",
+      "order": 1,
+      "kind": "piercingArrow",
+      "values": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 3
+    },
+    {
+      "id": "splitArrow",
+      "characterId": "lena",
+      "order": 2,
+      "kind": "splitArrow",
+      "values": [
+        5.0,
+        4.0,
+        3.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "weakSpot",
+      "characterId": "lena",
+      "order": 3,
+      "kind": "weakSpot",
+      "values": [
+        20.0,
+        35.0,
+        50.0
+      ],
+      "threshold": 0.4,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "huntMomentum",
+      "characterId": "lena",
+      "order": 4,
+      "kind": "huntMomentum",
+      "values": [
+        20.0,
+        30.0,
+        40.0
+      ],
+      "threshold": 0,
+      "seconds": 3,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "sniperStance",
+      "characterId": "lena",
+      "order": 5,
+      "kind": "sniperStance",
+      "values": [
+        10.0,
+        15.0,
+        20.0
+      ],
+      "threshold": 0,
+      "seconds": 2,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "markPrey",
+      "characterId": "lena",
+      "order": 6,
+      "kind": "markPrey",
+      "values": [
+        10.0,
+        15.0,
+        20.0
+      ],
+      "threshold": 0,
+      "seconds": 5,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "spreadingEmber",
+      "characterId": "mira",
+      "order": 1,
+      "kind": "spreadingEmber",
+      "values": [
+        30.0,
+        45.0,
+        60.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 1,
+      "everyCount": 0
+    },
+    {
+      "id": "chainSpell",
+      "characterId": "mira",
+      "order": 2,
+      "kind": "chainSpell",
+      "values": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "threshold": 3,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "burn",
+      "characterId": "mira",
+      "order": 3,
+      "kind": "burn",
+      "values": [
+        60.0,
+        90.0,
+        120.0
+      ],
+      "threshold": 0,
+      "seconds": 3,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "manaSurge",
+      "characterId": "mira",
+      "order": 4,
+      "kind": "manaSurge",
+      "values": [
+        3.0,
+        4.0,
+        5.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "manaBarrier",
+      "characterId": "mira",
+      "order": 5,
+      "kind": "manaBarrier",
+      "values": [
+        8.0,
+        12.0,
+        16.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "finalFlame",
+      "characterId": "mira",
+      "order": 6,
+      "kind": "finalFlame",
+      "values": [
+        80.0,
+        120.0,
+        160.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 1.2,
+      "everyCount": 0
+    },
+    {
+      "id": "overflow",
+      "characterId": "bolt",
+      "order": 1,
+      "kind": "overflow",
+      "values": [
+        50.0,
+        75.0,
+        100.0
+      ],
+      "threshold": 0.2,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "firstAid",
+      "characterId": "bolt",
+      "order": 2,
+      "kind": "firstAid",
+      "values": [
+        30.0,
+        45.0,
+        60.0
+      ],
+      "threshold": 0.3,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "sharedLight",
+      "characterId": "bolt",
+      "order": 3,
+      "kind": "sharedLight",
+      "values": [
+        50.0,
+        75.0,
+        100.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 3
+    },
+    {
+      "id": "blessing",
+      "characterId": "bolt",
+      "order": 4,
+      "kind": "blessing",
+      "values": [
+        10.0,
+        15.0,
+        20.0
+      ],
+      "threshold": 0,
+      "seconds": 5,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "protectionPrayer",
+      "characterId": "bolt",
+      "order": 5,
+      "kind": "protectionPrayer",
+      "values": [
+        5.0,
+        8.0,
+        11.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    },
+    {
+      "id": "retribution",
+      "characterId": "bolt",
+      "order": 6,
+      "kind": "retribution",
+      "values": [
+        80.0,
+        120.0,
+        160.0
+      ],
+      "threshold": 0,
+      "seconds": 0,
+      "radiusMeters": 0,
+      "everyCount": 0
+    }
+  ]
+}

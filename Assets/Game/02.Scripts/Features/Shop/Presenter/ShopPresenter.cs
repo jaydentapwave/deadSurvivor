@@ -128,6 +128,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         {
             var slot = _shop.Slots[_shop.SelectedSlot];
             var owned = _service.Owned(slot.ItemId);
+            buying = _service.CanReceive(owned);
             string prediction = "새 아이템";
             if (owned != null)
             {
@@ -142,12 +143,14 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         if (selling)
         {
             var item = _bags.FindItem(_shop.SelectedUid, out _);
+            selling = _service.CanSell(item);
             description = $"{_items.Get(item.ItemId).Name} · {_grades.Get(item.Grade).Name}\n경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext} · 판매 {_service.SalePrice(item.Grade)}";
         }
 
         string message = _shop.LastResult switch
         {
             ShopResult.NotEnoughSoulStones => "영혼석이 모자랍니다",
+            ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => "빈칸이 없습니다",
             ShopResult.SaveFailed => "저장하지 못했습니다",

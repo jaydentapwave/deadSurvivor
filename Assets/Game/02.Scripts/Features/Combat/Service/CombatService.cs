@@ -218,6 +218,15 @@ public class CombatService
     }
 
     // 대원 전체·칸별 능력치와 등급 배수, 파동 칸·나눔·보호막 채움 값을 다시 계산하고 최대 HP·유효 방어를 쓴다
+    internal void ApplyLabLevel(int index, int level)
+    {
+        var member = _partyModel.MemberList[index];
+        float oldMax = member.MaxHp;
+        member.Level = level;
+        RefreshStats(index);
+        if (member.IsAlive) member.Hp += member.MaxHp - oldMax;
+    }
+
     private void RefreshStats(int memberIndex)
     {
         var member = _partyModel.MemberList[memberIndex];

@@ -32,12 +32,21 @@ public sealed class ShopService
         _grades = grades;
     }
 
-    internal void Open()
+    internal void OpenLab(ZoneData zone) => Open(zone);
+    internal void Open() => Open(null);
+    private void Open(ZoneData zone)
     {
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
         legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
             .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
-        _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
+        if (zone != null)
+        {
+            _shop.Slots = ShopRollMath.Roll(unchecked(_run.RunSeed.CurrentValue * 16777619 ^ zone.order),
+                _rules, zone.reward.shopBonusSlots, Array.Empty<string>(),
+                _items.ItemDataList.Where(item => item.Mode == ItemMode.Passive), legendary,
+                _progressService.Lab.Rules.shopSupportSlots);
+        }
+        else _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
         _shop.Member = 0;
         _shop.SelectedSlot = _shop.SelectedUid = -1;
         _shop.LastResult = null;
@@ -102,6 +111,19 @@ public sealed class ShopService
         return BenchedHeroes().SelectMany(hero => hero.items).FirstOrDefault(item => item.itemId == id)?.ToBagItem();
     }
 
+    public string LockedText => _progressService.Lab.Text("locked");
+
+    public bool CanReceive(BagItem owned)
+    {
+        if (LabProfile.Active == LabMode.Main) return true;
+        int owner = _shop.Member;
+        if (owned != null) _bags.FindItem(owned.Uid, out owner);
+        return owner >= 0 && _bagService.CanChange(owner);
+    }
+
+    public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
+        (_bagService.CanChange(_shop.Member) && _items.Get(item.ItemId).Mode == ItemMode.Passive);
+
     public int SalePrice(int grade) => (int)Math.Floor(_rules.buyPrices[grade] * (double)_rules.sellRatio);
     public ShopResult TryBuy(int index)
     {
@@ -127,6 +149,7 @@ public sealed class ShopService
         }
 
         var owned = Owned(slot.ItemId);
+        if (!CanReceive(owned)) return Finish(ShopResult.Locked);
         using var copy = _bags.CreateCopy();
         if (owned != null)
         {
@@ -170,6 +193,8 @@ public sealed class ShopService
             return Finish(ShopResult.NotFound);
         }
 
+        if (!CanSell(item))
+            return Finish(ShopResult.Locked);
         copy.RemoveItem(item);
         return Commit(copy, SalePrice(item.Grade), ShopResult.SoldItem);
     }
@@ -208,9 +233,9 @@ public sealed class ShopService
             return Finish(ShopResult.NotFound);
         }
 
-        if (!_bagService.TryDrop(copy, uid, target, x, y, rotation, out _))
+        if (!_bagService.TryDrop(copy, uid, target, x, y, rotation, out var reason))
         {
-            return Finish(ShopResult.NoSpace);
+            return Finish(reason == BagFailReason.Locked ? ShopResult.Locked : ShopResult.NoSpace);
         }
 
         return Commit(copy, 0, ShopResult.Moved);
