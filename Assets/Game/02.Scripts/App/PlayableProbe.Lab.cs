@@ -51,6 +51,16 @@ public static partial class PlayableProbe
         return button.interactable && hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Button>() == button;
     }
 
+    public static bool AdvanceToLabDefeat()
+    {
+        if (!IsTempSave || LabProfile.Active != LabMode.Command)
+            throw new InvalidOperationException("명령 시험판 임시 저장이 필요합니다");
+        if (Screen == "SkillChoice" && LabShows("Choice0")) PressLab("Choice0");
+        else if (Screen == "Shop") PressShopToMap();
+        else if (Screen == "Map" && CanPressMapDepart) PressMapDepart();
+        return Screen == "Result" && Outcome == "Lose" && AliveCount == 0 && !IsAbandoned;
+    }
+
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());

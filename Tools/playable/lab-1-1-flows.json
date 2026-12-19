@@ -717,8 +717,8 @@
       "id": "Lab-defeat",
       "name": "이동만 하는 명령 전투의 전멸 결과",
       "do": "PlayableProbe.PressLab(\"Choice0\"); UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Circle);",
-      "wait": "PlayableProbe.Screen == \"Result\" && PlayableProbe.Outcome == \"Lose\"",
-      "timeout": 180,
+      "wait": "PlayableProbe.AdvanceToLabDefeat()",
+      "timeout": 360,
       "capture": "all",
       "per_size": {
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
