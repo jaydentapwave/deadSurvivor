@@ -30,6 +30,7 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             for (int slot = 0; slot < views.Count; slot++)
             {
                 int member = i, k = slot;
+                if (LabProfile.Active == LabMode.Auto && slot == 0) views[k].UseAutoLayout();
                 views[k].Button.onClick.AddListener(() => OnSkillClicked(member, k));
             }
         }
@@ -46,7 +47,7 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             var slots = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].SkillSlotList : null;
             for (int k = 0; k < views.Count; k++)
             {
-                var slot = slots != null && k < slots.Count && i == _commands.SelectedMember.CurrentValue ? slots[k] : null;
+                var slot = slots != null && k < slots.Count && (LabProfile.Active == LabMode.Auto || i == _commands.SelectedMember.CurrentValue) ? slots[k] : null;
                 var icon = slot?.Item.Icon;
                 views[k].UpdateUI(string.IsNullOrEmpty(icon) ? null : _atlas.Get(icon), slot?.Item.Skill.Name,
                     slot?.IsSkillQueued == true, slot != null && _party.MemberList[i].IsAlive, slot?.SkillCooldown ?? 0,

@@ -60,7 +60,7 @@ public static partial class PlayableProbe
     public static void ReopenLabEntrance()
     {
         string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
-        if (root.Length == 0 || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
+        if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active))
             throw new InvalidOperationException("판정용 저장이 필요합니다");
         StopBot();
         if (!LabProfile.Switch(LabMode.Main, null, Resolve<ISceneReloader>()))

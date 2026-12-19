@@ -84,8 +84,8 @@ public sealed class LabPresenter : IInitializable, ITickable
         Button(_panel,"ClearBag",T("clearBag"),.18f,.15f,.49f,.25f,()=>Confirm("clearBag")).interactable = readable;
         Button(_panel,"Reset",T("reset"),.51f,.15f,.82f,.25f,()=>Confirm("reset")).interactable = readable;
         Button(_panel,"Back",T("back"),.18f,.02f,.49f,.13f,()=> { _entrance=false; _panel.gameObject.SetActive(false); });
-        Button(_panel,"Depart",T(_selected == LabMode.Auto ? "pending" : "depart"),.51f,.02f,.82f,.13f,()=>Write("depart"))
-            .interactable = readable && _selected == LabMode.Command;
+        Button(_panel,"Depart",T("depart"),.51f,.02f,.82f,.13f,()=>Write("depart"))
+            .interactable = readable;
     }
 
     private void Select(LabMode mode) { _selected = mode; _message = ""; DrawEntry(); }

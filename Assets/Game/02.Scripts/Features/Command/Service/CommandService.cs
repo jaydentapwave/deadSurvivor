@@ -26,20 +26,31 @@ public sealed class CommandService
 
     public Rect FloorBounds => _zoneTravel.FloorBounds;
 
-    public bool CanDraw => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
+    private LabRules _autoRules;
+    private float _decisionClock;
+    public bool CanDraw => LabProfile.Active != LabMode.Auto && CanCommand;
+    private bool CanCommand => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
     public void Select(int member)
     {
-        if (_run.Phase.CurrentValue == RunPhase.Battle && _party.MemberList[member].IsAlive) _commands.Select(member);
+        if (LabProfile.Active != LabMode.Auto && _run.Phase.CurrentValue == RunPhase.Battle && _party.MemberList[member].IsAlive) _commands.Select(member);
     }
     public bool TrySetCommand(int member, MemberCommand command)
     {
-        if (!CanDraw || !_party.MemberList[member].IsAlive) return false;
+        if (!CanDraw) return false;
+        return Assign(member, command);
+    }
+
+    private bool Assign(int member, MemberCommand command)
+    {
+        if (!CanCommand || !_party.MemberList[member].IsAlive) return false;
         _commands.Set(member, command);
         return true;
     }
 
-    public void ResetForRun()
+    public void ResetForRun(LabRules autoRules = null)
     {
+        _autoRules = autoRules;
+        _decisionClock = 0;
         _travelTarget = null;
         ClearAll(CommandEndReason.Reset);
         _commands.Select(-1);
@@ -77,6 +88,19 @@ public sealed class CommandService
         }
         _travelTarget = null;
         ClearDowned();
+        if (_autoRules != null)
+        {
+            _decisionClock += dt;
+            if (_decisionClock >= _autoRules.autoDecisionSeconds)
+            {
+                _decisionClock -= _autoRules.autoDecisionSeconds;
+                for (int i = 0; i < _party.MemberList.Count; i++)
+                {
+                    var choice = AutoBattleRule.Choose(i, _commands[i], _party, _monsters.MonsterList, _autoRules, _scale);
+                    if (choice.Kind != CommandKind.None) Assign(i, choice);
+                }
+            }
+        }
         for (int i = 0; i < _party.MemberList.Count; i++)
         {
             var command = _commands[i];

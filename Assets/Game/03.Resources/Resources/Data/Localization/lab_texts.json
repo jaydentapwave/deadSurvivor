@@ -30,7 +30,7 @@
     },
     {
       "key": "defiance.effect",
-      "ko": "체력 30% 이하에서 최대 체력의 {0} 보호막. 구역당 한 번"
+      "ko": "체력 {4:0%} 이하에서 최대 체력의 {0} 보호막. 구역당 한 번"
     },
     {
       "key": "battleCry.name",
@@ -70,7 +70,7 @@
     },
     {
       "key": "weakSpot.effect",
-      "ko": "체력 40% 이하인 적에게 피해 {0} 증가"
+      "ko": "체력 {4:0%} 이하인 적에게 피해 {0} 증가"
     },
     {
       "key": "huntMomentum.name",
@@ -150,7 +150,7 @@
     },
     {
       "key": "overflow.effect",
-      "ko": "초과 치유량의 {0}를 보호막으로 전환. 최대 체력의 20%까지"
+      "ko": "초과 치유량의 {0}를 보호막으로 전환. 최대 체력의 {4:0%}까지"
     },
     {
       "key": "firstAid.name",
@@ -158,7 +158,7 @@
     },
     {
       "key": "firstAid.effect",
-      "ko": "체력 30% 이하인 동료에게 치유량 {0} 증가"
+      "ko": "체력 {4:0%} 이하인 동료에게 치유량 {0} 증가"
     },
     {
       "key": "sharedLight.name",
@@ -463,6 +463,30 @@
     {
       "key": "swapPreview",
       "ko": "{0} ({1}) → {2} ({3}) · 환급 ◆ {4}"
+    },
+    {
+      "key": "percent.amount",
+      "ko": "{0:0.##}%"
+    },
+    {
+      "key": "piercingArrow.amount",
+      "ko": "{0}명"
+    },
+    {
+      "key": "splitArrow.amount",
+      "ko": "{0}번째"
+    },
+    {
+      "key": "chainSpell.amount",
+      "ko": "{0}초"
+    },
+    {
+      "key": "manaSurge.amount",
+      "ko": "{0}회"
+    },
+    {
+      "key": "rankChange",
+      "ko": "{0} → {1}"
     }
   ]
 }

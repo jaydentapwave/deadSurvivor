@@ -1,0 +1,109 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+public sealed class AutoBattleRuleTests
+{
+    private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
+    private readonly Reload reload = new();
+    private TestRunContext c;
+    private MemberCommand Pick(int index, MemberCommand previous = default) =>
+        AutoBattleRule.Choose(index, previous, c.PartyModel, c.MonsterModel.MonsterList, c.ProgressService.Lab.Rules, c.RunRules.UnitScale);
+
+    [SetUp]
+    public void Begin()
+    {
+        LabProfile.Switch(LabMode.Auto, "stage_1_1", reload);
+        c = Start();
+    }
+
+    private static TestRunContext Start()
+    {
+        var context = new TestRunContext(files: new F15.ShopTestFiles());
+        context.RunService.DepartWithChoices(101, 1);
+        return context;
+    }
+
+    [TearDown]
+    public void End()
+    {
+        LabProfile.Switch(LabMode.Main, null, reload);
+        LabProfile.Returning = LabMode.Main;
+        StageSelection.Clear();
+    }
+
+    [Test]
+    public void ThreatHealthClusterAndLockedTargetDeath()
+    {
+        c.MonsterModel.Clear();
+        var origin = c.PartyModel.MemberList[0].Position;
+        var a = c.AddMonster(8, origin, 2);
+        var b = c.AddMonster(9, origin, 3);
+        var lone = c.AddMonster(1, origin + Vector2.right * (10 / c.RunRules.UnitScale), 1);
+        a.AggroMember = b.AggroMember = 0;
+        lone.AggroMember = 2;
+        Assert.AreEqual(lone.Id, Pick(0).TargetMonsterId);
+        var lena = Pick(1);
+        var mira = Pick(2);
+        Assert.AreEqual(lone.Id, lena.TargetMonsterId);
+        Assert.AreEqual(b.Id, mira.TargetMonsterId);
+        a.Hp = .1f;
+        b.Hp = .05f;
+        Assert.AreEqual(lone.Id, Pick(1, lena).TargetMonsterId);
+        Assert.AreEqual(b.Id, Pick(2, mira).TargetMonsterId);
+        lone.Hp = b.Hp = 0;
+        Assert.AreEqual(a.Id, Pick(1, lena).TargetMonsterId);
+        Assert.AreEqual(a.Id, Pick(2, mira).TargetMonsterId);
+    }
+
+    [Test]
+    public void TiesUseDistanceThenIdAndBoltFollowsSurvivor()
+    {
+        c.MonsterModel.Clear();
+        var party = c.PartyModel.MemberList;
+        var origin = party[1].Position;
+        c.AddMonster(1, origin + Vector2.right);
+        c.AddMonster(3, origin);
+        c.AddMonster(2, origin);
+        Assert.AreEqual(2, Pick(1).TargetMonsterId);
+        Assert.AreEqual(0, Pick(3).TargetMember);
+        party[0].Hp = 0;
+        Assert.AreEqual(1, Pick(3).TargetMember);
+        party[2].Hp *= .5f;
+        Assert.AreEqual(CommandKind.Heal, Pick(3).Kind);
+        Assert.AreEqual(2, Pick(3).TargetMember);
+    }
+
+    [Test]
+    public void NoCommandsInTransitAndNoAutomaticWeaponSkills()
+    {
+        c.TravelModel.Begin(c.Stage.zones.Last());
+        c.AddMonster(303, Vector2.zero);
+        c.Command.Step(1);
+        Assert.True(Enumerable.Range(0,4).All(i => c.Commands[i].Kind == CommandKind.None));
+        c.TravelModel.Enter(c.Stage.zones.First());
+        c.StepSeconds(4);
+        Assert.True(c.CombatModel.MemberStateList.SelectMany(m => m.SkillSlotList)
+            .All(slot => !slot.IsSkillQueued && slot.SkillHitCount == 0 && slot.LastPeriod == 0));
+        Assert.False(c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move)));
+    }
+
+    [Test]
+    public void SameSeedAndSkillInputProduceSameZoneResultAtBothSpeeds()
+    {
+        var fast = Start();
+        fast.RunService.ToggleSpeed();
+        foreach (var game in new[] { c, fast })
+        {
+            int frames = game == fast ? 30 : 60;
+            for (int i = 0; i < frames; i++) game.RunService.AdvanceFrame(game.RunRules.SimStep);
+            game.UseSkill(0);
+            for (int i = 0; i < 10000 && game.RunModel.Phase.CurrentValue == RunPhase.Battle; i++)
+                game.RunService.AdvanceFrame(game.RunRules.SimStep);
+            Assert.AreEqual(RunPhase.SkillChoice, game.RunModel.Phase.CurrentValue);
+        }
+        Assert.AreEqual(c.RunModel.TotalBattleSeconds.CurrentValue, fast.RunModel.TotalBattleSeconds.CurrentValue);
+        Assert.AreEqual(c.RunModel.Kills.CurrentValue, fast.RunModel.Kills.CurrentValue);
+        CollectionAssert.AreEqual(c.PartyModel.MemberList.Select(m => m.Hp), fast.PartyModel.MemberList.Select(m => m.Hp));
+    }
+}

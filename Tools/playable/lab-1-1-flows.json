@@ -35,10 +35,63 @@
     },
     {
       "id": "Lab-auto",
-      "name": "자동 전투 준비 중",
+      "name": "자동 전투 선택",
       "do": "PlayableProbe.PressLab(\"Auto\");",
-      "wait": "!PlayableProbe.LabCanDepart",
+      "wait": "PlayableProbe.LabCanDepart",
       "capture": true
+    },
+    {
+      "id": "Auto-field",
+      "name": "네 대원의 스킬과 자동 전투",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.BattleSeconds > 2",
+      "expect": "PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillButtonVisible(1, 0) && PlayableProbe.IsSkillButtonVisible(2, 0) && PlayableProbe.IsSkillButtonVisible(3, 0)",
+      "burst": {
+        "count": 3,
+        "time_scale": 0.5
+      }
+    },
+    {
+      "id": "Auto-input",
+      "name": "선 입력 차단과 수동 무기 스킬",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1);",
+      "expect": "!PlayableProbe.IsCommandLineVisible"
+    },
+    {
+      "id": "Auto-choice",
+      "name": "구역 1 완료와 스킬 선택",
+      "do": "PlayableProbe.EndCommandDrag(); PlayableProbe.TapSkillButton(0,0);",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 120,
+      "capture": true
+    },
+    {
+      "id": "Auto-lena",
+      "name": "레나의 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\"",
+      "expect": "PlayableProbe.LabShows(\"Choice2\")"
+    },
+    {
+      "id": "Auto-shop",
+      "name": "구역 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
+      "capture": true
+    },
+    {
+      "id": "Auto-map",
+      "name": "자동 전투 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "capture": true
+    },
+    {
+      "id": "Auto-return",
+      "name": "시험판 입구 복귀",
+      "do": "PlayableProbe.ReopenLabEntrance();",
+      "wait": "PlayableProbe.LabShows(\"Command\")"
     },
     {
       "id": "Lab-command",
