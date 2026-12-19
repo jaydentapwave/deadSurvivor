@@ -58,8 +58,13 @@
     {
       "id": "Auto-input",
       "name": "선 입력 차단과 수동 무기 스킬",
-      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1); PlayableProbe.EndCommandDrag(); PlayableProbe.TapSkillButton(0,0);",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1);",
       "expect": "!PlayableProbe.IsCommandLineVisible"
+    },
+    {
+      "id": "Auto-weapon",
+      "name": "교전 중 무기 스킬 수동 사용",
+      "do": "PlayableProbe.EndCommandDrag(); PlayableProbe.TapSkillButton(0,0);"
     },
     {
       "id": "Auto-mid",
