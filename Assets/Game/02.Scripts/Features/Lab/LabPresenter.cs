@@ -22,6 +22,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     private Font _font;
     private LabMode _selected = LabMode.Command;
     private int _lastVersion = -1;
+    private float _lastCardWidth;
     private string _message;
     private bool _entrance;
 
@@ -122,7 +123,9 @@ public sealed class LabPresenter : IInitializable, ITickable
         if (_backdrop.gameObject.activeSelf != cover) _backdrop.gameObject.SetActive(cover);
         if (_entrance) return;
         if (_run.Phase.CurrentValue != RunPhase.SkillChoice) { _panel.gameObject.SetActive(false); return; }
-        if (_lastVersion == _flow.LabScreenVersion && _panel.gameObject.activeSelf) return;
+        float width = _panel.rect.width;
+        if (_lastVersion == _flow.LabScreenVersion && _panel.gameObject.activeSelf && Mathf.Approximately(width, _lastCardWidth)) return;
+        _lastCardWidth = width;
         _lastVersion = _flow.LabScreenVersion;
         Clear();
         if (_flow.LabWriteFailed)

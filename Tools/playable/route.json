@@ -186,7 +186,7 @@
       "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command); PlayableProbe.ReleaseTime();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "timeout": 240,
-      "expect": "PlayableProbe.BotAcceptedCommandCount > 0 && PlayableProbe.Kills > PlayableProbe.BotKillsAtStart && PlayableProbe.BotSkillUseCount > 0"
+      "expect": "(PlayableProbe.BotAcceptedCommandCount > 0 && PlayableProbe.Kills > PlayableProbe.BotKillsAtStart && PlayableProbe.BotSkillUseCount > 0) ? (object)true : $\"명령 {PlayableProbe.BotAcceptedCommandCount}, 처치 {PlayableProbe.BotKillsAtStart} → {PlayableProbe.Kills}, 무기 스킬 {PlayableProbe.BotSkillUseCount}\""
     },
     {
       "id": "G3-map",

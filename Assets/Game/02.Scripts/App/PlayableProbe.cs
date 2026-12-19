@@ -1503,14 +1503,14 @@ public class PlayableBot : MonoBehaviour
     private void Update()
     {
         var screen = PlayableProbe.Screen;
+        if (_skillMember >= 0 && _tapped && PlayableProbe.SkillFireCount(_skillMember, 0) > _startingCount)
+        {
+            PlayableProbe.BotSkillUseCount++;
+            _skillMember = -1;
+        }
         if (_skillMember >= 0 && (_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle))
         {
-            if (_tapped && PlayableProbe.SkillFireCount(_skillMember, 0) > _startingCount)
-            {
-                PlayableProbe.BotSkillUseCount++;
-                _skillMember = -1;
-            }
-            else if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
+            if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
             {
                 if (PlayableProbe.Resolve<UI_BattleHudView>().MemberStatusViews[_skillMember].SkillButtonViews[0].Button.interactable)
                 {
@@ -1550,7 +1550,18 @@ public class PlayableBot : MonoBehaviour
 
     private static void GiveCommands()
     {
-        BalanceBotPolicy.GiveCommands(PlayableProbe.Resolve<PartyModel>(), PlayableProbe.Resolve<CommandModel>(),
+        var party = PlayableProbe.Resolve<PartyModel>();
+        if (LabProfile.Active == LabMode.Command)
+        {
+            int healer = Enumerable.Range(0, party.MemberList.Count)
+                .Where(i => party.MemberList[i].CharacterId == "bolt" && party.MemberList[i].IsAlive).DefaultIfEmpty(-1).First();
+            int injured = Enumerable.Range(0, party.MemberList.Count)
+                .Where(i => i != healer && party.MemberList[i].IsAlive && party.MemberList[i].Hp < .9f * party.MemberList[i].MaxHp)
+                .OrderBy(i => party.MemberList[i].Hp / party.MemberList[i].MaxHp).DefaultIfEmpty(-1).First();
+            if (healer >= 0 && injured >= 0 && PlayableProbe.CommandTargetMember(healer) != injured)
+                Issue(healer, injured, -1);
+        }
+        BalanceBotPolicy.GiveCommands(party, PlayableProbe.Resolve<CommandModel>(),
             PlayableProbe.Resolve<CommandRulesData>(), PlayableProbe.Resolve<CharacterRepository>(),
             PlayableProbe.NearestCommandableMonsterId, Issue);
     }
