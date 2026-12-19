@@ -74,7 +74,10 @@ public sealed class UI_ShopView : MonoBehaviour
 
         bag.Initialize(member, 4);
         bag.UpdateUI(cells, false);
-        info.UpdateUI(description, message, false, false);
+        if (LabProfile.Active == LabMode.Main)
+            info.UpdateUI(description, message, false, false);
+        else
+            info.UpdateLabShopInfo(description, message);
         buy.gameObject.SetActive(buying);
         sell.gameObject.SetActive(selling);
     }

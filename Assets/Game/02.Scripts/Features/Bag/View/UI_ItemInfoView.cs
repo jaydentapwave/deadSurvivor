@@ -13,6 +13,25 @@ public class UI_ItemInfoView : MonoBehaviour
 
     public Button DetailButton => detailButton;
 
+    public void UpdateLabShopInfo(string description, string message)
+    {
+        if (descriptionText.transform.parent != transform)
+        {
+            descriptionText.transform.SetParent(transform, false);
+            descriptionScroll.gameObject.SetActive(false);
+            previewText.transform.parent.gameObject.SetActive(false);
+            detailButton.gameObject.SetActive(false);
+            var rect = descriptionText.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(8f, 4f);
+            rect.offsetMax = new Vector2(-8f, -4f);
+        }
+        descriptionText.text = string.IsNullOrEmpty(description) ? message :
+            string.IsNullOrEmpty(message) ? description : description + "\n" + message;
+        gameObject.SetActive(!string.IsNullOrEmpty(descriptionText.text));
+    }
+
     private void InitializeIcon()
     {
         _iconView = ItemIconUtils.Create(transform);
