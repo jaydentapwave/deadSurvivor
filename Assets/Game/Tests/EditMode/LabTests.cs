@@ -154,6 +154,8 @@ public class LabProgressTests
         _c.RunService.Step(_c.RunRules.SimStep);
         Assert.AreEqual(RunPhase.Result,_c.RunModel.Phase.CurrentValue);
         Assert.AreEqual(49,Load().Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(19, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(30, _c.RunModel.LastExpGain);
         Assert.AreEqual(2,Load().Progress.Hero("bruno").level);
     }
 
@@ -167,6 +169,8 @@ public class LabProgressTests
         _files.FailReplace=false;
         _c.RunService.RetryLab();
         _c.RunService.RetryLab();
+        Assert.AreEqual(16, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(30, _c.RunModel.LastExpGain);
         Assert.AreEqual(46,_c.Progress.SoulStones.CurrentValue);
         Assert.AreEqual(2,_c.Progress.Hero("bruno").level);
     }
