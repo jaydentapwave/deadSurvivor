@@ -50,10 +50,21 @@ public class ItemRepository
 
     public BasicAttackData BasicAttack(CharacterData character, ItemData weapon)
     {
-        if (_basicRows == null || weapon == null) return character.BasicAttack;
+        if (_basicRows == null || weapon == null || character.BasicAttack == null) return character.BasicAttack;
         var row = _basicRows[weapon.Id];
-        return character.BasicAttack.WithWeapon(row.power, row.interval, row.range, row.effect);
+        var basic = character.BasicAttack;
+        var source = _itemDict[row.effect];
+        // 연쇄 그림에는 날아가는 탄이 없고 근접 강타 그림에는 치유가 없다.
+        bool compatible = basic.Mode switch
+        {
+            "projectile" => source.Mode == ItemMode.Projectile || source.Mode == ItemMode.Explosion,
+            "heal" => source.IsHealMode,
+            _ => source.Mode == ItemMode.Melee || source.Mode == ItemMode.Sweep
+        };
+        return basic.WithWeapon(row.power, row.interval, row.range, compatible ? row.effect : basic.Effect);
     }
+
+    public string SkillEffect(ItemData item) => _basicRows == null ? item.Id : _basicRows[item.Id].effect;
 
     public ItemData Get(string id)
     {

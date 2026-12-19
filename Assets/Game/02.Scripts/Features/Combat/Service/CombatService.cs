@@ -472,7 +472,7 @@ public class CombatService
             slot.FiredSeconds = _rules.FiredSeconds;
             _combatModel.AddFireCount("skill:" + item.Id);
         }
-        var action = new PendingCombatAction(i, mode, (item == null || LabProfile.Active != LabMode.Main) ? basic.Effect : item.Id, skill?.Taunt ?? basic.Taunt,
+        var action = new PendingCombatAction(i, mode, item == null ? basic.Effect : _itemRepository.SkillEffect(item), skill?.Taunt ?? basic.Taunt,
             slot, range, power, direction, nearest, healTargetList);
         // 그림 키가 없는 임시 도형은 종전처럼 즉시 실행한다.
         if (character.Motion == null)

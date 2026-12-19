@@ -51,6 +51,8 @@ public class SpriteAtlasService : IDisposable
     // Missing optional directions/clips are normal while stage 5 art is being produced.
     public bool TryGet(string spriteName, out Sprite sprite, string atlasPath = CharactersAtlasPath)
     {
+        if (atlasPath == CharactersAtlasPath && spriteName.StartsWith("lab_weapon_", StringComparison.Ordinal))
+            atlasPath = "Art/LabWeapons";
         if (atlasPath == CharactersAtlasPath && DQ.TryLegacy(spriteName, out sprite))
         {
             return sprite != null;

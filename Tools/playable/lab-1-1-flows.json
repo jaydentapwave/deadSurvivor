@@ -255,6 +255,19 @@
       "timeout": 150,
       "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",
       "capture": true
+    },
+    {
+      "id": "Lab-reopen",
+      "name": "구역 저장 뒤 입구 다시 열기",
+      "do": "PlayableProbe.ReopenLabEntrance();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")"
+    },
+    {
+      "id": "Lab-pending",
+      "name": "출발 전 밀린 선택 초상화",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "capture": true
     }
   ]
 }

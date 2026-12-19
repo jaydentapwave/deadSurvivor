@@ -297,7 +297,9 @@ public class LabProgressTests
         float power = item.Power * item.Skill.PowerScale;
         if (!item.IsHealMode) power *= HeroStatMath.Resolve(hero,party[owner].Level).atk;
         Assert.AreEqual(power, action.Power, .0001f);
-        _c.CombatService.Step(state.AttackMotion.HitSeconds);
+        // 명중 프레임 직전까지 진행하고, 발사된 탄이 적까지 이동하기 전에 센다.
+        _c.CombatService.Step(state.AttackMotion.HitSeconds - .001f);
+        _c.CombatService.Step(.001f);
         int count;
         if (item.IsHealMode) count = party.Count(m => m.Hp > 1);
         else if (item.Mode == ItemMode.Explosion || item.Mode == ItemMode.Projectile)

@@ -26,16 +26,21 @@ public class ItemIconTests
         Assert.IsFalse(importer.packingSettings.enableRotation);
         Assert.IsFalse(importer.packingSettings.enableTightPacking);
         Assert.Contains(AssetDatabase.LoadAssetAtPath<Object>(ArtFolder), atlas.GetPackables());
-        SpriteAtlasUtility.PackAtlases(new[] { atlas }, EditorUserBuildSettings.activeBuildTarget);
+        var labAtlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(
+            "Assets/Game/03.Resources/Resources/Art/LabWeapons.spriteatlasv2");
+        var labItems = new ResourceService().LoadAllJson<ItemData>("Data/Lab/Item");
+        Assert.AreEqual(12, labItems.Count);
+        SpriteAtlasUtility.PackAtlases(new[] { atlas, labAtlas }, EditorUserBuildSettings.activeBuildTarget);
         var service = new SpriteAtlasService(new ResourceService());
         var cellList = new List<Vector2Int>();
-        foreach (var item in itemList)
+        foreach (var item in itemList.Concat(labItems))
         {
             Assert.IsNotEmpty(item.Icon, item.Id);
             var icon = service.Get(item.Icon);
             Assert.IsNotNull(icon, item.Id);
             Assert.AreSame(icon, service.Get(item.Icon), item.Id);
-            var folder = $"{ArtFolder}/{item.Icon}";
+            string root = labItems.Contains(item) ? "Assets/Game/03.Resources/Art/AIGenerated/LabWeapons" : ArtFolder;
+            var folder = $"{root}/{item.Icon}";
             Assert.IsTrue(File.Exists($"{folder}/source.txt"), item.Id);
             var texture = new Texture2D(2, 2);
             Assert.IsTrue(texture.LoadImage(File.ReadAllBytes($"{folder}/{item.Icon}.png")), item.Id);

@@ -32,6 +32,9 @@ public sealed class UI_ShopView : MonoBehaviour
 
     public void SetLabLabels(LabCatalog lab, int stones, bool last)
     {
+        var background = GetComponent<Image>();
+        background.sprite = null;
+        background.color = new Color(.08f, .12f, .13f, 1f);
         wallet.text = lab.Text("stones", stones);
         buy.GetComponentInChildren<Text>(true).text = lab.Text("buy");
         sell.GetComponentInChildren<Text>(true).text = lab.Text("sell");

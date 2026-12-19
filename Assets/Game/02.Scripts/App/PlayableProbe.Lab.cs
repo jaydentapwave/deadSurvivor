@@ -26,6 +26,16 @@ public static partial class PlayableProbe
         if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("추첨 번호 저장 실패");
     }
 
+    public static void ReopenLabEntrance()
+    {
+        string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+        if (root.Length == 0 || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
+            throw new InvalidOperationException("판정용 저장이 필요합니다");
+        StopBot();
+        if (!LabProfile.Switch(LabMode.Main, null, Resolve<ISceneReloader>()))
+            throw new InvalidOperationException("입구 전환 실패");
+    }
+
     public static int LabSampleBalance { get; private set; }
     public static bool LabSampleReplaced => HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
         && LastBuyResult == ShopResult.NewItem.ToString() && SoulStones == LabSampleBalance;

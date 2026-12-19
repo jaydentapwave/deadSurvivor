@@ -122,9 +122,10 @@ public sealed class ShopService
 
     public string LockedText => _progressService.Lab.Text("locked");
 
-    public bool CanReceive(BagItem owned)
+    public bool CanReceive(BagItem owned, int weaponOwner)
     {
         if (LabProfile.Active == LabMode.Main) return true;
+        if (weaponOwner >= 0) return _bagService.CanChange(weaponOwner);
         int owner = _shop.Member;
         if (owned != null) _bags.FindItem(owned.Uid, out owner);
         return owner >= 0 && _bagService.CanChange(owner);
@@ -174,7 +175,7 @@ public sealed class ShopService
         int weaponOwner = WeaponOwner(slot.ItemId);
         int recipient = weaponOwner >= 0 ? weaponOwner : _shop.Member;
         int refund = 0;
-        if (weaponOwner >= 0 ? !_bagService.CanChange(recipient) : !CanReceive(owned)) return Finish(ShopResult.Locked);
+        if (!CanReceive(owned, weaponOwner)) return Finish(ShopResult.Locked);
         using var copy = _bags.CreateCopy();
         if (owned != null)
         {

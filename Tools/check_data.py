@@ -214,6 +214,7 @@ def check_lab(root, problems):
         if item.get("id") != key or not texts.get(key + ".name") or not texts.get(key + ".skill"):
             problems.append("Lab/Item: 무기 이름 또는 스킬 키 누락")
         check_shape("Lab/Item/" + key, item.get("shape"), problems)
+        check_item_combat("Lab/Item/" + key, item, problems)
     ids, owners = set(), set()
     for row in catalog.get("entries", []):
         key = row.get("id")
