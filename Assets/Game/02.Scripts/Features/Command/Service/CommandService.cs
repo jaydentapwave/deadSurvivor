@@ -2,6 +2,7 @@ using UnityEngine;
 
 public sealed class CommandService
 {
+    private readonly LabPassiveCombatRules _passives;
     private readonly CommandModel _commands;
     private readonly PartyModel _party;
     private readonly MonsterModel _monsters;
@@ -16,8 +17,9 @@ public sealed class CommandService
     private ZoneData _travelTarget;
 
     public CommandService(CommandModel commands, PartyModel party, MonsterModel monsters, ZoneTravelModel travel,
-        RunModel run, ZoneTravelService zoneTravel, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules)
+        RunModel run, ZoneTravelService zoneTravel, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules, LabPassiveCombatRules passives = null)
     {
+        _passives = passives;
         _commands = commands; _party = party; _monsters = monsters; _travel = travel; _run = run;
         _zoneTravel = zoneTravel; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
     }
@@ -116,6 +118,8 @@ public sealed class CommandService
         if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
             && (attack.Mode == "heal") == (kind == CommandKind.Heal))
             range = BasicAttackMath.Range(attack, _combat.MemberStateList[i].Stats, _combatRules.RangeUnit);
+        if (kind == CommandKind.Attack && _passives?.Sniper(_party.MemberList[i]) > 0)
+            return _passives.Range(_party.MemberList[i], range);
         return CommandMoveMath.StopDistance(kind, range, _rules, _scale);
     }
 }

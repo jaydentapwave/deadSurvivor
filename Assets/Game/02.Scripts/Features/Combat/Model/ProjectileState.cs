@@ -17,6 +17,7 @@ public class ProjectileState
     public float Range { get; }
     public float Traveled { get; set; }
     public int Pierce { get; }
+    public PendingCombatAction Action { get; set; }
     public bool IsExplosion { get; }
     public float ExplosionRadius { get; }
     public Vector2 TargetPosition { get; }

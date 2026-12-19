@@ -80,6 +80,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             var portraitSprite = string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
             statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i);
+            statusViews[i].ShowPassiveStatus(member.SkillShield, member.PassiveNotice);
         }
     }
 }

@@ -65,6 +65,7 @@ public partial class RunService
             return;
         }
 
+        _combatService.EndPassiveZone();
         var runSeed = seed != 0 ? seed : Environment.TickCount;
         _runModel.ResetRewards();
         _runModel.IsReplay = _progress.IsCleared(_stage.MapStageId);
@@ -168,10 +169,16 @@ public partial class RunService
     private void StepCombat(float stepSeconds)
     {
         _combatService.Step(stepSeconds);
+        CollectKills();
+        _monsterService.TickMove(stepSeconds);
+        if (_combatService.ResolveCounters()) CollectKills();
+    }
+
+    private void CollectKills()
+    {
         int killed = _monsterService.RemoveDead(out int bosses);
         _runModel.SetKills(_runModel.Kills.CurrentValue + killed);
         _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
-        _monsterService.TickMove(stepSeconds);
     }
 
     public void OpenPrep()
@@ -280,6 +287,7 @@ public partial class RunService
 
     private void LeaveRun(RunPhase destination)
     {
+        _combatService.EndPassiveZone();
         _accumulatedSteps = 0d;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
@@ -323,6 +331,7 @@ public partial class RunService
         _runModel.SetWave(wave);
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave();
+        if (wave == 1) _combatService.BeginPassiveZone(_progress);
         _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
@@ -358,6 +367,7 @@ public partial class RunService
 
     private void ClearBattle()
     {
+        _combatService.EndPassiveZone();
         _waveOpen = false;
         _accumulatedSteps = 0;
         _monsterService.ClearMonsters();

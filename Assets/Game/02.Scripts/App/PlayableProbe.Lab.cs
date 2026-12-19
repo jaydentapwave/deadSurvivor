@@ -26,6 +26,37 @@ public static partial class PlayableProbe
         if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("추첨 번호 저장 실패");
     }
 
+    public static void PreparePassiveCapture()
+    {
+        if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
+        var catalog = new LabCatalog(Resolve<ResourceService>());
+        var file = new SaveService(Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command));
+        var save = Resolve<ProgressService>().LabSnapshot(file.Load(),catalog);
+        var sample = new[] { "battleCry", "splitArrow", "spreadingEmber", "protectionPrayer" };
+        foreach (string id in sample)
+        {
+            var row = catalog.PassivesByOrder.Single(p => p.id == id);
+            var owner = save.heroes.Single(h => h.characterId == row.characterId);
+            owner.level = 2;
+            owner.passives = new List<PassiveRank> { new PassiveRank { id = id, rank = 1 } };
+        }
+        var bruno = save.heroes.Single(h => h.characterId == "bruno");
+        save.passiveSeed = Enumerable.Range(1,1000).First(seed => catalog.Roll(seed,bruno).Any(p => p.id == "battleCry"));
+        if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("판정용 저장 실패");
+    }
+
+    public static void ArmPassiveCapture(string id)
+    {
+        var rules = Resolve<LabPassiveCombatRules>();
+        var catalog = Resolve<ProgressService>().Lab;
+        var row = catalog.PassivesByOrder.Single(p => p.id == id);
+        var owner = rules.Owner(row.characterId);
+        string name = catalog.Text(id + ".name");
+        new GameObject("Capture passive impact").AddComponent<PlayableSkillFreeze>().When = () => owner.PassiveNotice == name;
+    }
+
+    public static bool HasPrayerShield => Resolve<PartyModel>().MemberList.Any(m => m.SkillShield > 0);
+
     public static void ReopenLabEntrance()
     {
         string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");

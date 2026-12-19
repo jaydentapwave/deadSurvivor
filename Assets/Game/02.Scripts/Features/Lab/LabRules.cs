@@ -41,6 +41,17 @@ public sealed class LabCatalog
     }
 
     public string Text(string key, params object[] values) => string.Format(_texts[key], values);
+    public string Effect(LabPassive skill, int ownedRank)
+    {
+        string unit = skill.kind switch
+        {
+            "piercingArrow" => "명", "splitArrow" => "번째", "chainSpell" => "초", "manaSurge" => "회", _ => "%"
+        };
+        string amount = skill.values[ownedRank].ToString("0.##") + unit;
+        if (ownedRank > 0) amount = skill.values[ownedRank - 1].ToString("0.##") + unit + " → " + amount;
+        return Text(skill.id + ".effect", amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold);
+    }
+
     public int Pending(HeroSaveData hero)
     {
         int taken = hero.passives.Sum(p => p.rank);

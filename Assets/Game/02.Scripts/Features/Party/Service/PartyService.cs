@@ -4,6 +4,7 @@ using UnityEngine;
 // 원정대 편성(S8)과 피해. 대원 자리·원정대 중심은 ZoneTravelService가 정한다(F11).
 public class PartyService
 {
+    private readonly LabPassiveCombatRules _passives;
     private readonly PartyModel _partyModel;
     private readonly CharacterRepository _characterRepository;
     private readonly CombatFeedbackModel _combatFeedbackModel;
@@ -27,8 +28,9 @@ public class PartyService
 
     private readonly ProgressModel _progress;
 
-    public PartyService(PartyModel partyModel, CharacterRepository characterRepository, CombatFeedbackModel combatFeedbackModel, ProgressModel progress)
+    public PartyService(PartyModel partyModel, CharacterRepository characterRepository, CombatFeedbackModel combatFeedbackModel, ProgressModel progress, LabPassiveCombatRules passives = null)
     {
+        _passives = passives;
         _progress = progress;
         _partyModel = partyModel;
         _characterRepository = characterRepository;
@@ -68,24 +70,43 @@ public class PartyService
     public void ClearParty() => _partyModel.Clear();
 
     // 받는 피해 = 피해 × (1 − 유효 방어), 보호막이 먼저 흡수(기획서 B4). 끝에 피드백 기록 한 줄(F6 A절, 계산은 그대로)
-    public void ApplyDamage(PartyMember member, float damage)
+    internal System.Func<PartyMember,float> BasicPower;
+
+    public void ApplyDamage(PartyMember member, float damage, Monster source = null, IncomingHit kind = IncomingHit.Other)
+    {
+        if (_passives?.Active == true && _passives.Guard(member) is PartyMember guard)
+        {
+            var share = damage * _passives.Fraction("intercept");
+            Receive(guard, share, null, IncomingHit.Other);
+            damage -= share;
+        }
+        Receive(member, damage, source, kind);
+    }
+
+    private void Receive(PartyMember member, float damage, Monster source, IncomingHit kind)
     {
         var hpBefore = member.Hp;
         var received = damage * (1f - member.Defense);
-        var absorbed = Mathf.Min(member.Shield, received);
+        if (_passives?.Active == true) received = _passives.Reduce(member, IndexOf(member), received);
+        var shieldHit = Mathf.Min(member.SkillShield, received);
+        member.SkillShield -= shieldHit;
+        member.OverflowShield = Mathf.Max(0, member.OverflowShield - shieldHit);
+        var absorbed = Mathf.Min(member.Shield, received - shieldHit);
         member.Shield -= absorbed;
-        member.Hp = Mathf.Max(0f, member.Hp - (received - absorbed));
+        member.Hp = Mathf.Max(0f, member.Hp - (received - shieldHit - absorbed));
         _combatFeedbackModel.AddMemberHit(IndexOf(member), received, hpBefore, member.Hp);
+        if (_passives?.Active == true) _passives.AfterHit(member, source, kind, source != null && member.CharacterId == "bruno" ? BasicPower(member) : 0);
     }
 
     // 쓰러지지 않은 대원만 최대 HP까지(기획서 B4)
-    public void Heal(PartyMember member, float amount)
+    public void Heal(PartyMember member, float amount, PartyMember healer = null, HealSource source = HealSource.Bag)
     {
         if (!member.IsAlive)
         {
             return;
         }
 
+        if (healer?.CharacterId == "bolt" && source != HealSource.Bag && _passives?.Active == true) amount = _passives.Heal(member, amount, source);
         member.Hp = Mathf.Min(member.MaxHp, member.Hp + amount);
     }
 
@@ -118,7 +139,7 @@ public class PartyService
     }
 
     // 원정대 목록 안 위치(피드백 기록의 대원 번호)
-    private int IndexOf(PartyMember member)
+    internal int IndexOf(PartyMember member)
     {
         var memberList = _partyModel.MemberList;
         for (var i = 0; i < memberList.Count; i++)

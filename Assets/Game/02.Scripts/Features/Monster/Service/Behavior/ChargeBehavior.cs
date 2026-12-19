@@ -81,7 +81,7 @@ public class ChargeBehavior : IMonsterBehavior
 
             if (SegmentMath.Distance(from, monster.Position, member.Position) < charge.DashHitRadius)
             {
-                _partyService.ApplyDamage(member, monster.Damage);
+                _partyService.ApplyDamage(member, monster.Damage, monster, IncomingHit.Charge);
                 monster.AddDashHit(member);
             }
         }

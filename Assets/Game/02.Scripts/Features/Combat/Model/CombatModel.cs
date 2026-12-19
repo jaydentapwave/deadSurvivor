@@ -156,6 +156,7 @@ public class BattleItemSlot
 // 발동 때 확정한 능력치·방향·대상. 타격 전 쓰러지거나 웨이브가 끝나면 취소한다.
 public class PendingCombatAction
 {
+    internal HashSet<int> PassiveHits;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }

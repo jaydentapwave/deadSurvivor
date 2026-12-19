@@ -101,7 +101,7 @@ public class BombBehavior : IMonsterBehavior
         {
             if (member.IsAlive && Vector2.Distance(monster.Position, member.Position) <= bomb.BlastRadius)
             {
-                _partyService.ApplyDamage(member, monster.Damage);
+                _partyService.ApplyDamage(member, monster.Damage, monster, IncomingHit.Bomb);
             }
         }
 

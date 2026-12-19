@@ -30,7 +30,7 @@ public class ContactBehavior : IMonsterBehavior
         }
         else if (monster.AttackClock <= 0f)
         {
-            _partyService.ApplyDamage(target, monster.Damage);
+            _partyService.ApplyDamage(target, monster.Damage, monster, IncomingHit.Contact);
             monster.AttackClock = data.Contact.Interval;
             _eventBus?.Publish(new GameEvent.MonsterAttackEvent { MonsterId = monster.Id, Direction = distance > 0 ? toTarget / distance : Vector2.right });
         }

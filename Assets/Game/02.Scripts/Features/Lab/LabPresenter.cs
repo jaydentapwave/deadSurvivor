@@ -138,7 +138,7 @@ public sealed class LabPresenter : IInitializable, ITickable
             portrait.sprite = _hud.MemberStatusViews[member].DisplayedPortrait ?? _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
             FixedLabel(parent, T(skill.id+".name"), .50f,.66f,20, Color.white);
             FixedLabel(parent, rank==0 ? T("newRank",1) : T("upgrade",rank,rank+1), .39f,.50f,13, new Color(.77f,.91f,.68f));
-            FixedLabel(parent, T(skill.id+".effect",skill.values[rank]), .02f,.39f,13, Color.white);
+            FixedLabel(parent, _catalog.Effect(skill, rank), .02f,.39f,13, Color.white);
             portrait.preserveAspect = true;
         }
     }

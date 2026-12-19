@@ -135,6 +135,7 @@ public class EnemyShot
     public float MaxTravel { get; }
     public float HitRadius { get; }
     public string Color { get; }
+    public Monster Source { get; set; }
     public string ShotSprite { get; }
     public bool IsAlive { get; set; } = true;
 

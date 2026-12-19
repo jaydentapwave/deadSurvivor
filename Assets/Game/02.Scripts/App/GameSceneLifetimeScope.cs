@@ -111,6 +111,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.Register<PartyService>(Lifetime.Scoped);
         builder.Register<IItemPlacementInfo, BagPlacementInfo>(Lifetime.Scoped);
         builder.Register<EquipmentStatService>(Lifetime.Scoped);
+        builder.Register<LabPassiveCombatRules>(Lifetime.Scoped);
         builder.Register<CombatService>(Lifetime.Scoped);
         builder.Register<MonsterService>(Lifetime.Scoped);
         builder.Register<MonsterSpawnService>(Lifetime.Scoped);

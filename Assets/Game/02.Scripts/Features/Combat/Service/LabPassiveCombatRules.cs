@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public enum IncomingHit { Other, Contact, Charge, Bomb, Shot }
+public enum HealSource { Bag, Basic, Skill, Shared }
+
+public sealed class LabPassiveCombatRules
+{
+    private readonly PartyModel party;
+    private readonly MonsterModel monsters;
+    private readonly RunRulesData rules;
+    private readonly Dictionary<string, (LabPassive row, float value)> skills = new();
+    private readonly Dictionary<PartyMember, float> blessings = new();
+    private readonly Dictionary<Monster, float> marks = new();
+    private readonly Dictionary<PartyMember, int> attacks = new();
+    private readonly Queue<(Monster target, float power)> counters = new();
+    private readonly List<Monster> expiredBurns = new();
+    private readonly Dictionary<Monster, Burn> burns = new();
+    private sealed class Burn { public float power, elapsed, duration; public int ticks; }
+    private LabCatalog catalog;
+    private float clock, cryEnd, huntEnd, counterReady, still;
+    private int surge;
+    private bool usedDefiance;
+    private Vector2 lastPosition;
+    public bool Active => skills.Count > 0;
+
+    public LabPassiveCombatRules(PartyModel party, MonsterModel monsters, RunRulesData rules)
+    {
+        this.party = party;
+        this.monsters = monsters;
+        this.rules = rules;
+    }
+
+    public void Clear()
+    {
+        skills.Clear();
+        blessings.Clear();
+        marks.Clear();
+        attacks.Clear();
+        counters.Clear();
+        burns.Clear();
+        foreach (var member in party.MemberList)
+        {
+            member.SkillShield = member.OverflowShield = 0;
+            member.PassiveNotice = null;
+        }
+        clock = cryEnd = huntEnd = counterReady = still = 0;
+        usedDefiance = false;
+        surge = 0;
+    }
+
+    public void Begin(ProgressService progress)
+    {
+        Clear();
+        catalog = progress.Lab;
+        if (catalog == null) return;
+        foreach (var member in party.MemberList)
+        {
+            if (member.CharacterId == "lena") lastPosition = member.Position;
+            foreach (var rank in progress.SetLabHero(member.CharacterId).passives)
+            {
+                var row = progress.Lab.PassivesByOrder.First(p => p.id == rank.id);
+                skills.Add(row.id, (row, row.values[rank.rank - 1]));
+            }
+        }
+        foreach (var member in party.MemberList)
+            if (member.IsAlive) member.SkillShield += member.MaxHp * Fraction("protectionPrayer");
+    }
+
+    public void Show(PartyMember member, string id)
+    {
+        member.PassiveNotice = catalog.Text(id + ".name");
+        member.PassiveNoticeEnd = clock + 1;
+    }
+
+    public float Value(string id) => skills.TryGetValue(id, out var skill) ? skill.value : 0;
+    public float Fraction(string id) => Value(id) * .01f;
+    private LabPassive Row(string id) => skills[id].row;
+    public PartyMember Owner(string id) => party.MemberList.FirstOrDefault(m => m.CharacterId == id);
+    public float Sniper(PartyMember member) => member.CharacterId == "lena" && Value("sniperStance") > 0
+        && still + .0001f >= Row("sniperStance").seconds ? Fraction("sniperStance") : 0;
+    public float Range(PartyMember member, float range) => range * (1 + Sniper(member));
+    public float Period(PartyMember member, float period)
+    {
+        if (member.CharacterId == "mira" && surge > 0) return period * .5f;
+        return member.CharacterId == "lena" && clock < huntEnd ? period / (1 + Fraction("huntMomentum")) : period;
+    }
+
+    public void Tick(float dt, System.Action<Monster,float> burnHit)
+    {
+        if (!Active) return;
+        clock += dt;
+        foreach (var member in party.MemberList)
+            if (member.PassiveNoticeEnd <= clock) member.PassiveNotice = null;
+        var lena = Owner("lena");
+        if (lena != null)
+        {
+            still = lastPosition.Equals(lena.Position) ? still + dt : 0;
+            lastPosition = lena.Position;
+        }
+        expiredBurns.Clear();
+        foreach (var pair in burns)
+        {
+            var b = pair.Value;
+            b.elapsed += dt;
+            while (pair.Key.CanBeTargeted && b.ticks < b.duration && b.elapsed + .0001f >= Mathf.Min(b.ticks + 1, b.duration))
+            {
+                burnHit(pair.Key, b.power * Mathf.Min(1, b.duration - b.ticks) / b.duration);
+                b.ticks++;
+            }
+            if (!pair.Key.CanBeTargeted || b.ticks >= b.duration) expiredBurns.Add(pair.Key);
+        }
+        foreach (var target in expiredBurns) burns.Remove(target);
+    }
+
+    public int Fire(PartyMember member, bool skill)
+    {
+        if (!skill)
+        {
+            attacks.TryGetValue(member, out int previous);
+            attacks[member] = previous + 1;
+            if (member.CharacterId == "mira" && surge > 0) surge--;
+            return previous + 1;
+        }
+        if (member.CharacterId == "bruno" && Value("battleCry") > 0) {
+            cryEnd = clock + Row("battleCry").seconds;
+            Show(member,"battleCry");
+        }
+        if (member.CharacterId == "mira")
+        {
+            surge = (int)Value("manaSurge");
+            if (Value("manaBarrier") > 0)
+            {
+                var other = party.MemberList.Where(m => m != member && m.IsAlive).OrderBy(m => m.Hp / m.MaxHp).FirstOrDefault();
+                member.SkillShield += member.MaxHp * Fraction("manaBarrier");
+                if (other != null) other.SkillShield += other.MaxHp * Fraction("manaBarrier");
+            }
+        }
+        return 0;
+    }
+
+    public bool Every(string id, int n) => Value(id) > 0 && n > 0 && n % Row(id).everyCount == 0;
+    public float Radius(string id) => Row(id).radiusMeters / rules.UnitScale;
+    public float Damage(PartyMember owner, Monster target, float power)
+    {
+        float bonus = Sniper(owner);
+        if (clock < cryEnd) bonus += Fraction("battleCry");
+        if (blessings.TryGetValue(owner, out float end) && clock < end) bonus += Fraction("blessing");
+        if (marks.TryGetValue(target, out end) && clock < end) bonus += Fraction("markPrey");
+        if (owner.CharacterId == "lena" && Value("weakSpot") > 0 && AtOrBelow(target.Hp, target.MaxHp, Threshold("weakSpot")))
+            bonus += Fraction("weakSpot");
+        return power * (1 + bonus);
+    }
+
+    public void WeaponHit(PartyMember owner, Monster target, float basicPower)
+    {
+        if (owner.CharacterId == "lena" && Value("markPrey") > 0) marks[target] = clock + Row("markPrey").seconds;
+        if (owner.CharacterId == "mira" && Value("burn") > 0 && target.IsAlive)
+            burns[target] = new Burn { power = basicPower * Fraction("burn"), duration = Row("burn").seconds };
+    }
+
+    public void Kill(PartyMember member)
+    {
+        if (member.CharacterId == "lena" && Value("huntMomentum") > 0) huntEnd = clock + Row("huntMomentum").seconds;
+    }
+
+    private static bool AtOrBelow(float hp, float maxHp, float threshold) => hp / maxHp <= threshold || Mathf.Approximately(hp, maxHp * threshold);
+
+    public float Threshold(string id) => Row(id).threshold;
+    public PartyMember Guard(PartyMember target)
+    {
+        var bruno = Owner("bruno");
+        return Value("intercept") > 0 && bruno != null && bruno.IsAlive && target != bruno &&
+            Vector2.Distance(target.Position, bruno.Position) <= Radius("intercept") ? bruno : null;
+    }
+
+    public float Reduce(PartyMember member, int index, float received)
+    {
+        if (member.CharacterId == "bruno" && Value("ironWall") > 0 &&
+            monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == member) >= Threshold("ironWall"))
+            received *= 1 - Fraction("ironWall");
+        return received;
+    }
+
+    public void AfterHit(PartyMember member, Monster source, IncomingHit kind, float basicPower)
+    {
+        if (!member.IsAlive || member.CharacterId != "bruno") return;
+        if (!usedDefiance && Value("defiance") > 0 && AtOrBelow(member.Hp, member.MaxHp, Threshold("defiance")))
+        {
+            usedDefiance = true;
+            member.SkillShield += member.MaxHp * Fraction("defiance");
+        }
+        if (source != null && (kind == IncomingHit.Contact || kind == IncomingHit.Charge) && Value("counter") > 0 && clock + .0001f >= counterReady)
+        {
+            counters.Enqueue((source, basicPower * Fraction("counter")));
+            counterReady = clock + Row("counter").seconds;
+        }
+    }
+
+    public bool Drain(System.Action<Monster,float> hit)
+    {
+        bool fired = counters.Count > 0;
+        while (counters.Count > 0)
+        {
+            var (target,power) = counters.Dequeue();
+            if (target.CanBeTargeted) hit(target,power);
+        }
+        return fired;
+    }
+
+    public float Heal(PartyMember target, float power, HealSource source)
+    {
+        if (Value("firstAid") > 0 && AtOrBelow(target.Hp, target.MaxHp, Threshold("firstAid"))) power *= 1 + Fraction("firstAid");
+        if (Value("overflow") > 0)
+        {
+            float extra = Mathf.Max(0, target.Hp + power - target.MaxHp) * Fraction("overflow");
+            float grant = Mathf.Min(extra, Mathf.Max(0, target.MaxHp * Threshold("overflow") - target.OverflowShield));
+            target.OverflowShield += grant;
+            target.SkillShield += grant;
+        }
+        if (source == HealSource.Skill && Value("blessing") > 0) blessings[target] = clock + Row("blessing").seconds;
+        return power;
+    }
+}
