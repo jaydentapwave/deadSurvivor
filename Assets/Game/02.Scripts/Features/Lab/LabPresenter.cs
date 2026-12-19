@@ -17,6 +17,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     private readonly SpriteAtlasService _sprites;
     private readonly LabCatalog _catalog;
     private RectTransform _panel;
+    private Image _backdrop;
     private readonly UI_BattleHudView _hud;
     private Font _font;
     private LabMode _selected = LabMode.Command;
@@ -44,6 +45,12 @@ public sealed class LabPresenter : IInitializable, ITickable
         _font = _lobby.ToMapButton.GetComponentInChildren<Text>(true).font;
         if (LabProfile.Active == LabMode.Main)
             Button(_lobby.transform, "LabEntry", T("lab"), .77f, .82f, .96f, .92f, Open);
+        var canvas = _lobby.GetComponentInParent<Canvas>().rootCanvas.transform;
+        _backdrop = Box(canvas, "LabBackdrop", 0, 0, 1, 1).gameObject.AddComponent<Image>();
+        _backdrop.color = new Color(.08f, .12f, .13f, 1f);
+        _backdrop.raycastTarget = false;
+        _backdrop.transform.SetAsFirstSibling();
+        _backdrop.gameObject.SetActive(false);
         _panel = Box(_lobby.transform.parent, "LabScreen", 0, 0, 1, 1);
         _panel.gameObject.AddComponent<Image>().color = new Color(.08f,.12f,.13f,1f);
         _panel.gameObject.SetActive(false);
@@ -110,6 +117,9 @@ public sealed class LabPresenter : IInitializable, ITickable
 
     public void Tick()
     {
+        bool cover = _entrance || (LabProfile.Active != LabMode.Main &&
+            (_run.Phase.CurrentValue == RunPhase.SkillChoice || _run.Phase.CurrentValue == RunPhase.Shop));
+        if (_backdrop.gameObject.activeSelf != cover) _backdrop.gameObject.SetActive(cover);
         if (_entrance) return;
         if (_run.Phase.CurrentValue != RunPhase.SkillChoice) { _panel.gameObject.SetActive(false); return; }
         if (_lastVersion == _flow.LabScreenVersion && _panel.gameObject.activeSelf) return;

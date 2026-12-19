@@ -1513,8 +1513,11 @@ public class PlayableBot : MonoBehaviour
             else if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
             {
                 if (PlayableProbe.Resolve<UI_BattleHudView>().MemberStatusViews[_skillMember].SkillButtonViews[0].Button.interactable)
+                {
                     PlayableProbe.TapSkillButton(_skillMember, 0);
-                _tapped = true;
+                    _tapped = true;
+                }
+                else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
             }
             else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
         }

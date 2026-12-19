@@ -176,14 +176,14 @@
     {
       "id": "G3-aggro",
       "name": "대원이 자신을 노리는 적을 맞받아침",
-      "do": "PlayableProbe.ArmCounterCount();",
+      "do": "PlayableProbe.ArmCounterCount(); new UnityEngine.GameObject(\"Counter frame\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.CounterAttackCount > PlayableProbe.CounterAttackCountAtArm;",
       "wait": "PlayableProbe.CounterAttackCount > PlayableProbe.CounterAttackCountAtArm",
       "timeout": 20
     },
     {
       "id": "G3-bot",
       "name": "명령 봇 처치",
-      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command); PlayableProbe.ReleaseTime();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "timeout": 240,
       "expect": "PlayableProbe.BotAcceptedCommandCount > 0 && PlayableProbe.Kills > PlayableProbe.BotKillsAtStart && PlayableProbe.BotSkillUseCount > 0"

@@ -183,7 +183,7 @@
     {
       "id": "Auto-d1",
       "name": "구역 d1 전투와 스킬 선택",
-      "do": "PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150
     },
@@ -529,7 +529,7 @@
     {
       "id": "Lab-d1",
       "name": "구역 d1 전투와 스킬 선택",
-      "do": "PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150
     },
@@ -644,7 +644,7 @@
     {
       "id": "Lab-replay-clear",
       "name": "구역 1 전투",
-      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150
     },
