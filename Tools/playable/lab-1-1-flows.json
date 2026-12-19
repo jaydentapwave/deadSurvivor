@@ -258,8 +258,8 @@
       "timeout": 150,
       "capture": "all",
       "per_size": {
-        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
-        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
       }
     },
     {
@@ -451,8 +451,8 @@
       "timeout": 150,
       "capture": "all",
       "per_size": {
-        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
-        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
       }
     },
     {
@@ -721,8 +721,8 @@
       "timeout": 180,
       "capture": "all",
       "per_size": {
-        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
-        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultButtonReceivesPointer()"
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
       }
     },
     {

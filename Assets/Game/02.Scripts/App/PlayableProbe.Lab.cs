@@ -31,7 +31,17 @@ public static partial class PlayableProbe
         }
     }
 
-    public static bool ResultButtonReceivesPointer()
+    public static bool ResultPointerConfirmed { get; private set; }
+
+    public static void ArmResultPointer()
+    {
+        ResultPointerConfirmed = false;
+        var result = Resolve<UI_ResultView>();
+        var probe = result.gameObject.AddComponent<LabResultPointerProbe>();
+        probe.Confirm = () => ResultPointerConfirmed = ResultButtonReceivesPointer();
+    }
+
+    private static bool ResultButtonReceivesPointer()
     {
         var button = Resolve<UI_ResultView>().ToLobbyButton;
         var events = UnityEngine.EventSystems.EventSystem.current;
@@ -178,6 +188,15 @@ public static partial class PlayableProbe
 }
 
 [DefaultExecutionOrder(32000)]
+public sealed class LabResultPointerProbe : MonoBehaviour
+{
+    public Func<bool> Confirm;
+    private void LateUpdate()
+    {
+        if (Confirm()) Destroy(this);
+    }
+}
+
 public sealed class AutoZoneTrace : MonoBehaviour
 {
     private readonly System.Text.StringBuilder rows = new("time,wave,engaged,kind,id,floorX,floorY,minX,minY,maxX,maxY,inside\n");
