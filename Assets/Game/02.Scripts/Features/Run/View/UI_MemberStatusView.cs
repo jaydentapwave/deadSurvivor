@@ -22,12 +22,14 @@ public class UI_MemberStatusView : MonoBehaviour
 
     [SerializeField] private UI_SkillButtonView[] skillButtonViews;
     public IReadOnlyList<UI_SkillButtonView> SkillButtonViews => skillButtonViews;
+    public Sprite DisplayedPortrait { get; private set; }
     public Button CardButton => GetComponent<Button>();
     public IReadOnlyList<UI_BattleItemView> BattleItemViews => battleItemViews;
     public UI_HpLossView HpLossView => hpLossView;
 
     public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false)
     {
+        DisplayedPortrait = portraitSprite;
         CardButton.interactable = isAlive;
         portraitFrame.color = isSelected ? new Color32(255, 211, 105, 255) : Color.white;
         portraitFrame.sprite = isAlive ? alivePortraitFrame : downedPortraitFrame;

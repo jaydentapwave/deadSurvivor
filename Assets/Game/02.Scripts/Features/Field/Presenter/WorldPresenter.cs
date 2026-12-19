@@ -557,6 +557,14 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         for (var i = 0; i < _memberViewList.Count; i++)
         {
             var view = _memberViewList[i];
+            if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue is RunPhase.SkillChoice or RunPhase.Shop)
+            {
+                _hitFlashes[i].Stop();
+                if (view.IsFlashOn) view.ApplyMotion(view.Facing, Vector2Int.zero, false);
+                if (i < count) _lastHps[i] = memberList[i].Hp;
+                view.SetVisible(false);
+                continue;
+            }
             if (i >= count)
             {
                 view.SetVisible(false);

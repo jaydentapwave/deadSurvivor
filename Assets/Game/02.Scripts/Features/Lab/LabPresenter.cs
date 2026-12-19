@@ -17,6 +17,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     private readonly SpriteAtlasService _sprites;
     private readonly LabCatalog _catalog;
     private RectTransform _panel;
+    private readonly UI_BattleHudView _hud;
     private Font _font;
     private LabMode _selected = LabMode.Command;
     private int _lastVersion = -1;
@@ -24,8 +25,9 @@ public sealed class LabPresenter : IInitializable, ITickable
     private bool _entrance;
 
     public LabPresenter(UI_LobbyView lobby, RunModel run, RunService flow, ProgressService progress,
-        ISaveFileSystem files, ISceneReloader reloader, CharacterRepository characters, SpriteAtlasService sprites, ResourceService resources)
+        ISaveFileSystem files, ISceneReloader reloader, CharacterRepository characters, SpriteAtlasService sprites, ResourceService resources, UI_BattleHudView hud)
     {
+        _hud = hud;
         _lobby = lobby;
         _run = run;
         _flow = flow;
@@ -43,7 +45,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         if (LabProfile.Active == LabMode.Main)
             Button(_lobby.transform, "LabEntry", T("lab"), .77f, .82f, .96f, .92f, Open);
         _panel = Box(_lobby.transform.parent, "LabScreen", 0, 0, 1, 1);
-        _panel.gameObject.AddComponent<Image>().color = new Color(.08f,.12f,.13f,.99f);
+        _panel.gameObject.AddComponent<Image>().color = new Color(.08f,.12f,.13f,1f);
         _panel.gameObject.SetActive(false);
         if (LabProfile.Returning != LabMode.Main)
         {
@@ -66,8 +68,9 @@ public sealed class LabPresenter : IInitializable, ITickable
     {
         Clear();
         Label(_panel, T("lab"), .14f,.82f,.86f,.98f);
-        Button(_panel,"Command",T("command"),.18f,.69f,.49f,.81f,() => Select(LabMode.Command));
-        Button(_panel,"Auto",T("auto"),.51f,.69f,.82f,.81f,() => Select(LabMode.Auto));
+        var command = Button(_panel,"Command",T("command"),.18f,.69f,.49f,.81f,() => Select(LabMode.Command));
+        var auto = Button(_panel,"Auto",T("auto"),.51f,.69f,.82f,.81f,() => Select(LabMode.Auto));
+        (_selected == LabMode.Command ? command : auto).image.color = new Color(.16f, .48f, .41f);
         bool readable = Store().TryPreview(out var stored);
         if (readable)
         {
@@ -126,12 +129,16 @@ public sealed class LabPresenter : IInitializable, ITickable
         {
             var skill = _flow.Choices[i];
             int rank = hero.passives.FirstOrDefault(p=>p.id==skill.id)?.rank ?? 0;
-            string caption = T(skill.id+".name")+"\n"+(rank==0 ? T("newRank",1) : T("upgrade",rank,rank+1))
-                +"\n"+T(skill.id+".effect",skill.values[rank]);
-            float x=.04f+i*.31f;
-            Button(_panel,"Choice"+i,caption,x,.12f,x+.29f,.55f,()=>_flow.ChooseLab(hero.characterId,skill.id,version));
-            var portrait = Box(_panel,"Portrait",x+.08f,.56f,x+.21f,.71f).gameObject.AddComponent<Image>();
-            portrait.sprite = _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
+            float x = .035f + i * .315f;
+            var card = Button(_panel, "Choice"+i, null, x,.08f,x+.30f,.76f,
+                ()=>_flow.ChooseLab(hero.characterId,skill.id,version));
+            var parent = card.transform;
+            var portrait = Box(parent,"Portrait",.22f,.67f,.78f,.98f).gameObject.AddComponent<Image>();
+            int member = Array.FindIndex(_catalog.Rules.startExp, entry => entry.characterId == character.Id);
+            portrait.sprite = _hud.MemberStatusViews[member].DisplayedPortrait ?? _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
+            FixedLabel(parent, T(skill.id+".name"), .50f,.66f,20, Color.white);
+            FixedLabel(parent, rank==0 ? T("newRank",1) : T("upgrade",rank,rank+1), .39f,.50f,13, new Color(.77f,.91f,.68f));
+            FixedLabel(parent, T(skill.id+".effect",skill.values[rank]), .02f,.39f,13, Color.white);
             portrait.preserveAspect = true;
         }
     }
@@ -153,7 +160,33 @@ public sealed class LabPresenter : IInitializable, ITickable
         return rect;
     }
 
-    private void Label(Transform parent,string value,float x,float y,float right,float top)
+    private void FixedLabel(Transform parent, string value, float bottom, float top, int size, Color color)
+    {
+        var label = Label(parent, "", .045f,bottom,.955f,top);
+        label.resizeTextForBestFit = false;
+        label.fontSize = size;
+        label.color = color;
+        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        Canvas.ForceUpdateCanvases();
+        var settings = label.GetGenerationSettings(Vector2.zero);
+        float width = label.rectTransform.rect.width * label.pixelsPerUnit;
+        var lines = new System.Collections.Generic.List<string>();
+        string line = "";
+        foreach (string word in value.Replace("한 번", "한\u00a0번").Split(' '))
+        {
+            string candidate = line.Length == 0 ? word : line + " " + word;
+            if (line.Length > 0 && label.cachedTextGeneratorForLayout.GetPreferredWidth(candidate, settings) > width)
+            {
+                lines.Add(line);
+                line = word;
+            }
+            else line = candidate;
+        }
+        lines.Add(line);
+        label.text = string.Join("\n", lines);
+    }
+
+    private Text Label(Transform parent,string value,float x,float y,float right,float top)
     {
         var label=Box(parent,"Label",x,y,right,top).gameObject.AddComponent<Text>();
         label.font=_font;
@@ -163,6 +196,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         label.resizeTextMaxSize=24;
         label.text=value;
         label.raycastTarget=false;
+        return label;
     }
 
     private Button Button(Transform parent,string name,string value,float x,float y,float right,float top,Action action)
@@ -172,7 +206,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         image.color=new Color(.24f,.32f,.34f);
         var button=box.gameObject.AddComponent<Button>();
         button.targetGraphic=image;
-        Label(box,value,.04f,.04f,.96f,.96f);
+        if (value != null) Label(box,value,.04f,.04f,.96f,.96f);
         button.onClick.AddListener(()=>action());
         return button;
     }

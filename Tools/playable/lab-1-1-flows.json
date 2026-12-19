@@ -30,8 +30,21 @@
       "name": "시험판 방식 선택",
       "wait": "PlayableProbe.LabShows(\"Command\")",
       "do": "PlayableProbe.PressLabEntry();",
-      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\")",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\") && PlayableProbe.LabCanDepart",
       "capture": true
+    },
+    {
+      "id": "Lab-auto",
+      "name": "자동 전투 준비 중",
+      "do": "PlayableProbe.PressLab(\"Auto\");",
+      "wait": "!PlayableProbe.LabCanDepart",
+      "capture": true
+    },
+    {
+      "id": "Lab-command",
+      "name": "명령 전투로 전환",
+      "do": "PlayableProbe.PressLab(\"Command\"); PlayableProbe.PrepareLabCaptureSeed();",
+      "wait": "PlayableProbe.LabCanDepart"
     },
     {
       "id": "Lab-depart",
@@ -46,7 +59,7 @@
       "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
-      "expect": "PlayableProbe.SoulStones == 46",
+      "expect": "PlayableProbe.SoulStones == 46 && PlayableProbe.LabFieldHidden",
       "capture": true
     },
     {
@@ -61,7 +74,7 @@
       "name": "구역 상점",
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
-      "expect": "PlayableProbe.ShopSlotCount == 4",
+      "expect": "PlayableProbe.ShopSlotCount == 4 && PlayableProbe.LabFieldHidden",
       "capture": true
     },
     {
@@ -70,6 +83,22 @@
       "do": "PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
       "expect": "PlayableProbe.SoulStones == 46"
+    },
+    {
+      "id": "Lab-next",
+      "name": "구역 2 전장 대원 복귀",
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.MemberSpriteCount == 4",
+      "capture": true
+    },
+    {
+      "id": "Lab-longest",
+      "name": "미라 마력 방벽 카드",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150,
+      "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",
+      "capture": true
     }
   ]
 }
