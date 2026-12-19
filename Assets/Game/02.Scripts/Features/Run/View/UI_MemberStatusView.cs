@@ -58,7 +58,7 @@ public class UI_MemberStatusView : MonoBehaviour
     public void ShowPassiveStatus(float amount, string activeSkill)
     {
         if (activeSkill != null) nameText.text = activeSkill;
-        if (amount > 0) hpText.text += $" · 보호막 {Mathf.CeilToInt(amount)}";
+        if (amount > 0) hpText.text += $" 방패{Mathf.CeilToInt(amount)}";
     }
 
     public void SetVisible(bool isVisible) => gameObject.SetActive(isVisible);
