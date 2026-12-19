@@ -44,7 +44,7 @@
       "id": "Auto-field",
       "name": "네 대원의 스킬과 자동 전투",
       "do": "PlayableProbe.PressLab(\"Depart\");",
-      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.BattleSeconds > 2",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.IsMemberEngaged(0)",
       "expect": "PlayableProbe.IsSkillButtonVisible(0, 0) && PlayableProbe.IsSkillButtonVisible(1, 0) && PlayableProbe.IsSkillButtonVisible(2, 0) && PlayableProbe.IsSkillButtonVisible(3, 0)",
       "burst": {
         "count": 3,
@@ -56,6 +56,26 @@
       "name": "선 입력 차단과 수동 무기 스킬",
       "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1);",
       "expect": "!PlayableProbe.IsCommandLineVisible"
+    },
+    {
+      "id": "Auto-mid",
+      "name": "구역 1 중반",
+      "wait": "PlayableProbe.Kills >= 2",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-late",
+      "name": "구역 1 후반",
+      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
     },
     {
       "id": "Auto-choice",
@@ -85,6 +105,69 @@
       "name": "자동 전투 구역 맵",
       "do": "PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
+      "capture": true,
+      "expect": "PlayableProbe.LabFieldHidden"
+    },
+    {
+      "id": "Auto-zone2-early",
+      "name": "구역 2 전투 재개",
+      "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.MemberSpriteCount == 4 && PlayableProbe.IsMemberEngaged(0)",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      },
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart();"
+    },
+    {
+      "id": "Auto-zone2-mid",
+      "name": "구역 2 중반",
+      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.IsMemberEngaged(0)",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-zone2-late",
+      "name": "구역 2 후반",
+      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-zone2-clear",
+      "name": "구역 2 정산",
+      "wait": "PlayableProbe.LabChoosing == \"mira\"",
+      "timeout": 120
+    },
+    {
+      "id": "Auto-zone2-bolt",
+      "name": "볼트 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\""
+    },
+    {
+      "id": "Auto-zone2-shop",
+      "name": "두 번째 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\""
+    },
+    {
+      "id": "Auto-zone2-map",
+      "name": "두 번째 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\" && PlayableProbe.LabFieldHidden"
+    },
+    {
+      "id": "Auto-result",
+      "name": "결과에서 전장 대원 숨김",
+      "do": "PlayableProbe.PressMapAbandon();",
+      "wait": "PlayableProbe.Screen == \"Result\" && PlayableProbe.LabFieldHidden",
       "capture": true
     },
     {

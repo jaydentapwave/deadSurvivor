@@ -75,6 +75,47 @@ public sealed class AutoBattleRuleTests
     }
 
     [Test]
+    public void WholeBodyMustCrossTheBoundaryBeforeAnyonePursues()
+    {
+        c.MonsterModel.Clear();
+        var zone = c.Command.FloorBounds;
+        float anchor = c.TravelModel.CurrentZone.CurrentValue.Anchor / c.RunRules.UnitScale;
+        float half = c.ProgressService.Lab.Rules.autoCombatHalfWidthMeters / c.RunRules.UnitScale;
+        var slime = c.AddMonster(90, new Vector2(anchor + half, zone.center.y));
+        var outside = slime.Position;
+        var positions = c.PartyModel.MemberList.Select(m => m.Position).ToArray();
+        c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
+        CollectionAssert.AreEqual(positions, c.PartyModel.MemberList.Select(m => m.Position));
+        Assert.True(Enumerable.Range(0, positions.Length).All(i => c.Commands[i].Kind == CommandKind.None));
+        slime.Position -= Vector2.right * slime.Data.Radius;
+        c.AddMonster(91, outside, 1);
+        c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
+        Assert.AreEqual(slime.Id, c.Commands[1].TargetMonsterId);
+        slime.Position = outside;
+        c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
+        Assert.AreEqual(CommandKind.None, c.Commands[1].Kind);
+    }
+
+    [Test]
+    public void OnlyStrandedRangedEnemyCanBePursuedOutsideTheCombatArea()
+    {
+        c.MonsterModel.Clear();
+        var zone = c.Command.FloorBounds;
+        float half = c.ProgressService.Lab.Rules.autoCombatHalfWidthMeters / c.RunRules.UnitScale;
+        var shooter = c.CreateMonster(11, "mushroom", zone.center + Vector2.right * (half + 1));
+        c.MonsterModel.Add(shooter);
+        c.PartyModel.MemberList[0].Position = shooter.Position - Vector2.right * shooter.Data.Projectile.Range * .8f;
+        var walker = c.AddMonster(12, shooter.Position);
+        c.Command.Step(.5f);
+        Assert.AreEqual(CommandKind.None, c.Commands[0].Kind);
+        walker.Hp = 0;
+        var before = c.PartyModel.MemberList[0].Position;
+        c.Command.Step(.5f);
+        Assert.AreEqual(shooter.Id, c.Commands[0].TargetMonsterId);
+        Assert.Greater(c.PartyModel.MemberList[0].Position.x, before.x);
+    }
+
+    [Test]
     public void NoCommandsInTransitAndNoAutomaticWeaponSkills()
     {
         c.TravelModel.Begin(c.Stage.zones.Last());
@@ -93,6 +134,9 @@ public sealed class AutoBattleRuleTests
     {
         var fast = Start();
         fast.RunService.ToggleSpeed();
+        var original = fast.MonsterModel.PlacementFrame;
+        fast.MonsterModel.PlacementFrame = new PerspectiveFrame(original.Position, original.Rotation,
+            original.FieldOfView, 4f / 3f, original.Height, original.Near, original.Far);
         foreach (var game in new[] { c, fast })
         {
             int frames = game == fast ? 30 : 60;

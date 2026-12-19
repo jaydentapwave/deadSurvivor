@@ -4,6 +4,29 @@ using System.Linq;
 // 대상만 고른다. 이동과 공격은 기존 명령 경로가 처리한다.
 public static class AutoBattleRule
 {
+    public static IReadOnlyList<Monster> Candidates(IReadOnlyList<Monster> monsters, PartyModel party,
+        UnityEngine.Rect zone, float anchor, float halfWidth)
+    {
+        var available = monsters.Where(m => m.CanBeTargeted).ToList();
+        var inside = available.Where(m =>
+        {
+            float r = m.Data.Radius;
+            return m.Position.x - r >= UnityEngine.Mathf.Max(zone.xMin, anchor - halfWidth)
+                && m.Position.x + r <= UnityEngine.Mathf.Min(zone.xMax, anchor + halfWidth)
+                && m.Position.y - r >= zone.yMin && m.Position.y + r <= zone.yMax;
+        }).ToList();
+        if (inside.Count > 0 || available.Any(m => m.Behavior != MonsterBehavior.Projectile)) return inside;
+        // 구역 안에 들어와 사거리 유지 행동을 하는 적에게만 예외를 준다.
+        return available.Where(m =>
+        {
+            var target = MonsterTargetRule.Pick(m, party);
+            var shot = m.Data.Projectile;
+            return target != null && m.Position.x >= zone.xMin && m.Position.x <= zone.xMax
+                && m.Position.y >= zone.yMin && m.Position.y <= zone.yMax
+                && (target.Position - m.Position).magnitude <= shot.Range * shot.ApproachRatio;
+        }).ToList();
+    }
+
     public static MemberCommand Choose(int index, MemberCommand current, PartyModel party,
         IReadOnlyList<Monster> monsters, LabRules rules, float unitScale)
     {

@@ -557,7 +557,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         for (var i = 0; i < _memberViewList.Count; i++)
         {
             var view = _memberViewList[i];
-            if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue is RunPhase.SkillChoice or RunPhase.Shop)
+            if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue is RunPhase.SkillChoice or RunPhase.Shop or RunPhase.Map or RunPhase.Result)
             {
                 _hitFlashes[i].Stop();
                 if (view.IsFlashOn) view.ApplyMotion(view.Facing, Vector2Int.zero, false);

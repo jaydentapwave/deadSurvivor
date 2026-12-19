@@ -332,7 +332,7 @@ public partial class RunService
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave();
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
-        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale);
+        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, LabProfile.Active == LabMode.Auto ? Zone : null);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
     }

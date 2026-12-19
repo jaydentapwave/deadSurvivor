@@ -15,6 +15,7 @@ public class MonsterSpawnService
     private System.Random _positionRandom = new(0);
 
     private int _nextMonsterId;
+    private ZoneData _autoZone;
 
     public MonsterSpawnService(MonsterModel monsterModel, PartyModel partyModel, MonsterRepository monsterRepository,
         RunRulesData runRules, StageData stage)
@@ -33,8 +34,9 @@ public class MonsterSpawnService
         _positionRandom = new System.Random(seedRandom.Next());
     }
 
-    public void BeginWave(ZoneWave wave, float enemyCountScale)
+    public void BeginWave(ZoneWave wave, float enemyCountScale, ZoneData autoZone = null)
     {
+        _autoZone = autoZone;
         _entries.Clear();
         foreach (var enemy in wave.enemies)
         {
@@ -76,6 +78,15 @@ public class MonsterSpawnService
     {
         var direction = side == "right" ? Vector2.right : Vector2.left;
         var margin = _monsterRepository.SpawnRules.SpawnMargin;
+        if (_autoZone != null)
+        {
+            // 시험판 자동 전투의 등장 위치는 화면비에 관계없이 같은 구역 양 끝이다.
+            float x = side == "right" ? (_autoZone.x + _autoZone.length) / _runRules.UnitScale + margin
+                : _autoZone.x / _runRules.UnitScale - margin;
+            var entry = StageLaneMath.ClampToLane(new Vector2(x, z), _lane);
+            constrained = entry.x != x;
+            return entry;
+        }
         var model = _monsterModel;
         if (model.PlacementFrame.Height == 0)
         {

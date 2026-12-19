@@ -7,7 +7,7 @@ public sealed class LabRules
 {
     public string stageId;
     public int zoneExp, expPerLevel, startSoulStones, choiceCount, maxRank, shopWeaponSlots, shopSupportSlots;
-    public float autoDecisionSeconds, autoHealRatio, autoClusterMeters;
+    public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
     public StartExperience[] startExp;
 
     [Serializable]
