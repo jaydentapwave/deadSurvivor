@@ -31,7 +31,7 @@
       "wait": "PlayableProbe.LabShows(\"Command\")",
       "do": "PlayableProbe.PressLabEntry();",
       "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\") && PlayableProbe.LabCanDepart",
-      "capture": true
+      "capture": "all"
     },
     {
       "id": "Lab-auto",
@@ -98,14 +98,14 @@
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
-      "capture": true
+      "capture": "all"
     },
     {
       "id": "Auto-map",
       "name": "자동 전투 구역 맵",
       "do": "PlayableProbe.PressShopToMap();",
       "wait": "PlayableProbe.Screen == \"Map\"",
-      "capture": true,
+      "capture": "all",
       "expect": "PlayableProbe.LabFieldHidden"
     },
     {
@@ -164,17 +164,97 @@
       "wait": "PlayableProbe.Screen == \"Map\" && PlayableProbe.LabFieldHidden"
     },
     {
-      "id": "Auto-result",
-      "name": "결과에서 전장 대원 숨김",
-      "do": "PlayableProbe.PressMapAbandon();",
-      "wait": "PlayableProbe.Screen == \"Result\" && PlayableProbe.LabFieldHidden",
-      "capture": true
+      "id": "Auto-d1",
+      "name": "구역 d1 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
     },
     {
-      "id": "Auto-return",
+      "id": "Auto-d1-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-d1-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-d1-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3",
+      "name": "구역 z3 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z3\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4",
+      "name": "구역 z4 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 150,
+      "capture": "all"
+    },
+    {
+      "id": "Auto-z4-shop",
+      "name": "마지막 상점",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150,
+      "capture": "all"
+    },
+    {
+      "id": "Auto-z4-leave",
       "name": "시험판 입구 복귀",
-      "do": "PlayableProbe.ReopenLabEntrance();",
-      "wait": "PlayableProbe.LabShows(\"Command\")"
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")",
+      "timeout": 150
     },
     {
       "id": "Lab-command",
@@ -196,7 +276,7 @@
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
       "expect": "PlayableProbe.SoulStones == 46 && PlayableProbe.LabFieldHidden",
-      "capture": true
+      "capture": "all"
     },
     {
       "id": "Lab-lena",
@@ -390,7 +470,170 @@
       "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150,
       "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",
-      "capture": true
+      "capture": "all"
+    },
+    {
+      "id": "Lab-zone2-bolt",
+      "name": "볼트 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-zone2-shop",
+      "name": "두 번째 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-zone2-map",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1",
+      "name": "구역 d1 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3",
+      "name": "구역 z3 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z3\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z4",
+      "name": "구역 z4 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z4-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z4-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 150,
+      "capture": "all"
+    },
+    {
+      "id": "Lab-z4-shop",
+      "name": "마지막 상점",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150,
+      "capture": "all"
+    },
+    {
+      "id": "Lab-z4-leave",
+      "name": "시험판 입구 복귀",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-reset-record",
+      "name": "새 판으로 저장 복귀 검사 준비",
+      "do": "PlayableProbe.PressLab(\"Reset\"); PlayableProbe.PressLab(\"Confirm\"); PlayableProbe.PrepareLabCaptureSeed();",
+      "wait": "PlayableProbe.LabCanDepart",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-choice",
+      "name": "새 판 구역 1 선택",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-clear",
+      "name": "구역 1 전투",
+      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-lena",
+      "name": "레나 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-shop",
+      "name": "첫 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-map",
+      "name": "구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-zone2",
+      "name": "구역 2 선택 전 저장",
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
     },
     {
       "id": "Lab-reopen",
@@ -403,7 +646,7 @@
       "name": "출발 전 밀린 선택 초상화",
       "do": "PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
-      "capture": true
+      "capture": "all"
     }
   ]
 }

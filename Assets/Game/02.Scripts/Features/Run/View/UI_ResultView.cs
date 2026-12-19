@@ -21,6 +21,21 @@ public class UI_ResultView : MonoBehaviour
     public string ClearedZonesText => wavesText.text;
     public Button ToLobbyButton => toLobbyButton;
 
+    public void ShowLabRecord(LabCatalog lab, int downed, string skills)
+    {
+        var box = (RectTransform)outcomeText.transform.parent;
+        box.GetComponent<Image>().color = new Color(.07f, .09f, .13f, 1f);
+        box.GetComponent<Image>().sprite = null;
+        outcomeText.color = Color.white;
+        killsText.text += "   " + lab.Text("recordDown", downed);
+        levels.gameObject.SetActive(true);
+        levels.text = lab.Text("recordSkills", skills);
+        levels.rectTransform.sizeDelta = new Vector2(285, 56);
+        levels.rectTransform.anchoredPosition = new Vector2(0, -82);
+        var buttonRect = (RectTransform)toLobbyButton.transform;
+        buttonRect.anchoredPosition = new Vector2(0, -139);
+    }
+
     public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds, int soulGain, int expGain, string leveled, SaveResult result, LabCatalog lab = null)
     {
         stones.text = $"영혼석 +{soulGain}";

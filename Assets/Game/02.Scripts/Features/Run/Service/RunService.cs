@@ -76,6 +76,7 @@ public partial class RunService
         _gapSteps = 0;
         _settledStones = 0;
         _clearedLabZones.Clear();
+        _chosenSkillNames.Clear();
         _partyService.CreateParty(_progress.Lab == null ? _progress.LastSquadIds : null);
         _travel.ResetForStage();
         _command.ResetForRun(LabProfile.Active == LabMode.Auto ? _progress.Lab.Rules : null);

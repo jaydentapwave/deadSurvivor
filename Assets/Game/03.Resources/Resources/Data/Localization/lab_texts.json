@@ -487,6 +487,18 @@
     {
       "key": "rankChange",
       "ko": "{0} → {1}"
+    },
+    {
+      "key": "recordSkills",
+      "ko": "고른 스킬  {0}"
+    },
+    {
+      "key": "recordDown",
+      "ko": "쓰러진 대원 {0}명"
+    },
+    {
+      "key": "noneChosen",
+      "ko": "없음"
     }
   ]
 }

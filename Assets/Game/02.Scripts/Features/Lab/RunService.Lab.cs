@@ -13,6 +13,10 @@ public partial class RunService
     private float _departScale;
     private SaveData _pendingLab;
     private bool _labStarting;
+    private string _pendingSkillId;
+    private readonly List<string> _chosenSkillNames = new();
+    internal string ChosenSkillNames => _chosenSkillNames.Count == 0 ? Lab.Text("noneChosen") : string.Join(" · ", _chosenSkillNames);
+    internal int DownedMembers => _party.MemberList.Count(member => !member.IsAlive);
     private bool _pendingCard, _returnAfterRecovery;
     public bool LabWriteFailed => _pendingLab != null;
     public int LabScreenVersion { get; private set; }
@@ -41,8 +45,8 @@ public partial class RunService
         _labNext = !cleared ? LabNext.Defeat : Zone.kind == "boss" ? LabNext.Boss : LabNext.MapShop;
         next.soulStones += stones;
         var rules = _progress.Lab.Rules;
-        _runModel.LastSoulGain = stones;
-        _runModel.LastExpGain = cleared ? rules.zoneExp : 0;
+        _runModel.LastSoulGain += stones;
+        _runModel.LastExpGain += cleared ? rules.zoneExp : 0;
         _runModel.LeveledHeroes.Clear();
         if (cleared)
             foreach (var hero in next.heroes)
@@ -67,6 +71,7 @@ public partial class RunService
         if (entry == null) hero.passives.Add(new PassiveRank { id = id, rank = 1 });
         else ++entry.rank;
         _pendingLab = next;
+        _pendingSkillId = id;
         _pendingCard = true;
         RetryLab();
     }
@@ -105,6 +110,8 @@ public partial class RunService
                     _combatService.ApplyLabLevel(i, _progress.SetLabHero(_party.MemberList[i].CharacterId).level);
             }
         }
+        else if (_labNext != LabNext.Depart)
+            _chosenSkillNames.Add(Lab.Text(_pendingSkillId + ".name"));
         _pendingCard = false;
         ContinueLab();
     }

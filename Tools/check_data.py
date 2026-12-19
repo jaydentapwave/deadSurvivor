@@ -202,6 +202,9 @@ def check_lab(root, problems):
     rules = load_single(root / "Lab/lab_rules.json", problems) or {}
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
+    for key in ("recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
+        if not texts.get(key):
+            problems.append(f"Lab/localization: 결과 화면 키 누락 {key}")
     weapons = dict(load_kind(root, "Lab/Item", problems))
     existing = {key for key, data in load_kind(root, "Item", problems) if data.get("mode") != "passive"}
     rows = (load_single(root / "Lab/weapon_basics.json", problems) or {}).get("rows", [])
@@ -1108,7 +1111,7 @@ def self_test(root, art_root):
              ("캐릭터 수 4 아님", break_character_count, "Character: 3개"),
              ("구역 겹침", change_stage(lambda s: s["zones"][1].update(x=23)), "구역 겹침"),
              ("없는 link", change_stage(lambda s: s["zones"][0].update(links=["missing"])), "links"),
-             ("보스 없음", change_stage(lambda s: s["zones"][-1].update(kind="main")), "보스 수"),
+             ("보스 없음", change_stage(lambda s: next(z for z in s["zones"] if z["kind"] == "boss").update(kind="main")), "보스 수"),
              ("길 밖 자리", change_stage(lambda s: s["partySpots"][0].update(z=20)), "길 밖 자리"),
              ("자리 세 개", change_stage(lambda s: s["partySpots"].pop()), "partySpots"),
              ("없는 지역", change_stage(lambda s: s.update(region="missing")), "region"),
@@ -1168,7 +1171,8 @@ def self_test(root, art_root):
         # 6개 구역 중 본길 5곳에서 뒤쪽을 잇는다. 보스에서 나가는 선은 없다.
         from copy import deepcopy
         zones = stage["zones"]
-        for i in range(4, 6):
+        zones[:] = [z for z in zones if z["kind"] != "deadend"]
+        for i in range(len(zones), 6):
             zone = deepcopy(zones[0])
             zone.update(id=f"extra{i}", order=i + 1, mapCol=i, x=80 + (i - 4) * 10, length=10)
             zones.append(zone)
