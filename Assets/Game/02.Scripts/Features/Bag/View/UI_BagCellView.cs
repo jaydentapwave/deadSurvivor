@@ -97,7 +97,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
                 var rect = _ghost.rectTransform;
                 rect.anchorMin = rect.anchorMax = parent.pivot;
                 rect.pivot = new Vector2((_pressed.Offset.x + .5f) / size.x, 1 - (_pressed.Offset.y + .5f) / size.y);
-                rect.sizeDelta = Vector2.Scale(background.rectTransform.rect.size, size)
+                rect.sizeDelta = Vector2.Scale(((RectTransform)transform).rect.size, size)
                     * (transform.lossyScale.x / parent.lossyScale.x);
                 _ghost.UpdateUI(_pressed.Icon, _pressed.Rotation, new Rect(0, 0, 1, 1), Color.white);
             }
