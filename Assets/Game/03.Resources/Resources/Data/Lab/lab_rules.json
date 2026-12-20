@@ -25,7 +25,7 @@
   "maxRank": 3,
   "autoDecisionSeconds": 0.5,
   "autoHealRatio": 0.9,
-  "autoCombatHalfWidthMeters": 4.5,
+  "autoCombatHalfWidthMeters": 6,
   "autoClusterMeters": 1.2,
   "shopWeaponSlots": 2,
   "shopSupportSlots": 4
