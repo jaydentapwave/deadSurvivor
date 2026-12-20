@@ -1,5 +1,7 @@
 {
   "entries": [
+    {"key": "bagOutside", "ko": "배낭 밖입니다"},
+    {"key": "bagOverlap", "ko": "다른 아이템과 겹칩니다"},
     {
       "key": "ironWall.name",
       "ko": "철벽"

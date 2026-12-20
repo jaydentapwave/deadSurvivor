@@ -25,7 +25,9 @@ public enum ShopResult
     SaveFailed,
     Locked,
     ReloadedExisting,
-    WeaponOwner
+    WeaponOwner,
+    OutOfBag,
+    Overlap
 }
 
 public sealed class ShopModel : IDisposable

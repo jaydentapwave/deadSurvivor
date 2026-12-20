@@ -50,31 +50,38 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             _view.Tabs[i].OnClickAsObservable().Subscribe(_ => _service.SelectMember(member)).AddTo(_subscriptions);
         }
 
-        _view.Bag.Pressed.Where(uid => uid > 0).Subscribe(_service.SelectItem).AddTo(_subscriptions);
-        _view.Bag.Dropped.Subscribe(target =>
+        for (int member = 0; member < _view.Bags.Count; member++)
         {
-            if (!target.HasValue || _shop.SelectedUid < 0)
+            var bag = _view.Bags[member];
+            bag.Initialize(member, 4);
+            bag.Pressed.Where(uid => uid > 0).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+            bag.Dragged.Subscribe(target =>
             {
-                return;
-            }
-
-            var place = target.Value;
-            if (place.Member != _shop.Member)
+                _preview = target;
+                RenderBags();
+            }).AddTo(_subscriptions);
+            bag.Dropped.Subscribe(target =>
             {
-                _service.TryMoveToMember(_shop.SelectedUid, place.Member);
-            }
-            else
-            {
+                _preview = null;
                 var item = _bags.FindItem(_shop.SelectedUid, out _);
+                if (item == null) return;
+                if (!target.HasValue)
+                {
+                    _service.DropOutside();
+                    return;
+                }
+                var place = target.Value;
                 _service.TryDrop(item.Uid, place.Member, place.X, place.Y, item.Rotation);
-            }
-        }).AddTo(_subscriptions);
+            }).AddTo(_subscriptions);
+        }
         _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
         _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
     }
+
+    private BagTarget? _preview;
 
     private Sprite Icon(ItemData item) => string.IsNullOrEmpty(item.Icon) ? null : _sprites.Get(item.Icon);
     private Color GradeColor(int index)
@@ -100,28 +107,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             };
         }).ToArray();
         var tabs = _party.MemberList.Select(m => (lab?.Text("hero", _characters.Get(m.CharacterId).Name, _progress.Hero(m.CharacterId).level) ?? $"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
-        var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, 16).ToList();
-        var occupied = new List<Vector2Int>();
-        foreach (var item in _bags.GetBag(_shop.Member))
-        {
-            var definition = _items.Get(item.ItemId);
-            var icon = Icon(definition);
-            BagRules.GetItemCells(item, _items, occupied);
-            var size = icon == null ? Vector2Int.one : ItemIconUtils.GetSize(icon, item.Rotation);
-            foreach (var pos in occupied)
-            {
-                cells[pos.y * 4 + pos.x] = new BagCellDisplay
-                {
-                    Uid = item.Uid,
-                    GradeColor = GradeColor(item.Grade),
-                    IsPicked = item.Uid == _shop.SelectedUid,
-                    Icon = icon,
-                    Rotation = item.Rotation,
-                    IconUv = ItemIconUtils.GetCellUv(pos - new Vector2Int(item.X, item.Y), size),
-                    Label = pos == occupied[0] ? definition.Name : ""
-                };
-            }
-        }
+        RenderBags();
 
         string description = "";
         bool buying = _shop.SelectedSlot >= 0;
@@ -162,6 +148,8 @@ public sealed class ShopPresenter : IInitializable, IDisposable
 
         string message = _shop.LastResult switch
         {
+            ShopResult.OutOfBag => _service.BagText("bagOutside"),
+            ShopResult.Overlap => _service.BagText("bagOverlap"),
             ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
             ShopResult.WeaponOwner => lab.Text("weaponOwner"),
             ShopResult.Locked => _service.LockedText,
@@ -170,8 +158,55 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             ShopResult.SaveFailed => lab?.Text("saveError") ?? "저장하지 못했습니다",
             _ => ""
         };
-        _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, cells, description, message, buying, selling);
+        _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, description, message, buying, selling);
         if (lab != null) _view.SetLabLabels(lab, _progress.SoulStones.CurrentValue, _run.Outcome.CurrentValue == RunOutcome.Win);
+    }
+
+    private void RenderBags()
+    {
+        for (int member = 0; member < _view.Bags.Count; member++)
+        {
+            var bag = _view.Bags[member];
+            bag.gameObject.SetActive(member < _bags.MemberCount);
+            if (member >= _bags.MemberCount) continue;
+            var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, 16).ToList();
+            var occupied = new List<Vector2Int>();
+            foreach (var item in _bags.GetBag(member))
+            {
+                var definition = _items.Get(item.ItemId);
+                var icon = Icon(definition);
+                BagRules.GetItemCells(item, _items, occupied);
+                var size = icon == null ? Vector2Int.one : ItemIconUtils.GetSize(icon, item.Rotation);
+                foreach (var pos in occupied)
+                {
+                    cells[pos.y * 4 + pos.x] = new BagCellDisplay
+                    {
+                        Uid = item.Uid,
+                        GradeColor = GradeColor(item.Grade),
+                        IsPicked = item.Uid == _shop.SelectedUid,
+                        Icon = icon,
+                        Rotation = item.Rotation,
+                        Offset = pos - new Vector2Int(item.X, item.Y),
+                        IconUv = ItemIconUtils.GetCellUv(pos - new Vector2Int(item.X, item.Y), size),
+                        Label = pos == occupied[0] ? definition.Name : ""
+                    };
+                }
+            }
+            if (_preview is BagTarget target && target.Member == member && _shop.SelectedUid > 0)
+            {
+                var picked = _bags.FindItem(_shop.SelectedUid, out _);
+                BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
+                var mark = _service.CanPlace(picked.Uid, target, picked.Rotation) ? BagCellMark.Valid : BagCellMark.Invalid;
+                foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
+                {
+                    int index = pos.y * 4 + pos.x;
+                    var cell = cells[index];
+                    cell.Mark = mark;
+                    cells[index] = cell;
+                }
+            }
+            bag.UpdateUI(cells, false);
+        }
     }
 
     public void OnToMapClicked() => _flow.OpenStageMap();

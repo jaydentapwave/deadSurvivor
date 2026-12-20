@@ -113,6 +113,39 @@
       }
     },
     {
+      "id": "Auto-support",
+      "name": "보조품 구매",
+      "do": "PlayableProbe.BuyDragSupport();",
+      "wait": "PlayableProbe.IsShopSlotSold(PlayableProbe.LastBuySlot)"
+    },
+    {
+      "id": "Auto-green",
+      "name": "다른 대원의 빈칸",
+      "do": "PlayableProbe.BeginBagMouse(false);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-drop",
+      "name": "다른 대원의 배낭에 저장",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()"
+    },
+    {
+      "id": "Auto-red",
+      "name": "무기 소유 제한",
+      "do": "PlayableProbe.BeginBagMouse(true);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-reject",
+      "name": "무기 이동 거절",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()",
+      "capture": true
+    },
+    {
       "id": "Auto-map",
       "name": "자동 전투 구역 맵",
       "do": "PlayableProbe.PressShopToMap();",
@@ -123,6 +156,32 @@
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
         "expect": "PlayableProbe.IsMapInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
       }
+    },
+    {
+      "id": "Auto-open-prep",
+      "name": "정비 열기",
+      "do": "PlayableProbe.PressMapPrep();",
+      "wait": "PlayableProbe.Screen == \"Prep\""
+    },
+    {
+      "id": "Auto-prep-drag",
+      "name": "정비 보조품 이동",
+      "do": "PlayableProbe.BeginBagMouse(false);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-prep",
+      "name": "정비 배낭 저장",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()",
+      "capture": "all"
+    },
+    {
+      "id": "Auto-prep-back",
+      "name": "구역 맵 복귀",
+      "do": "PlayableProbe.PressPrepToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\""
     },
     {
       "id": "Auto-zone2-early",

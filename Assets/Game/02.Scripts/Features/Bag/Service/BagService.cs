@@ -64,9 +64,6 @@ public class BagService
             return false;
         }
 
-        if (_runModel.Phase.CurrentValue == RunPhase.Prep)
-            return Commit(TryDrop(_bagModel, uid, member, x, y, rotation, out reason));
-
         using var copy = _bagModel.CreateCopy();
         if (!TryDrop(copy, uid, member, x, y, rotation, out reason)) return false;
         if (_progressService.Commit(WriteBack(copy)) != SaveResult.Saved)
@@ -145,7 +142,7 @@ public class BagService
         owner == member || _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive);
 
     // 상점에서는 쓰러진 대원도 장비를 바꿀 수 있다
-    internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && (LabProfile.Active == LabMode.Main || _runModel.Outcome.CurrentValue == RunOutcome.Win)) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);
+    internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && LabProfile.Active == LabMode.Main) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);
 
     private bool CanEdit(out BagFailReason reason)
     {

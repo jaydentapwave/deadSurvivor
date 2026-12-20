@@ -621,7 +621,7 @@ public static class MainSceneHudUiMigration
         Art(backing, "U7_bar_fill");
         backing.color = new Color32(80, 87, 83, 255);
         backing.raycastTarget = false;
-        Ref(view, "bag", bag);
+        LayoutBags(view, prep);
         var description = root.Find("Description")?.GetComponent<UI_ItemInfoView>() ?? Object.Instantiate(prep.ItemInfoView, root, false);
         description.name = "Description";
         Stretch((RectTransform)description.transform, new Vector2(.027f, .025f), new Vector2(.511f, .234f));
@@ -634,6 +634,33 @@ public static class MainSceneHudUiMigration
             Ref(view, action.Item1, button);
         }
         root.gameObject.SetActive(false);
+    }
+
+    public static void LayoutBags(UI_ShopView view, UI_PrepView prep)
+    {
+        var root = view.transform;
+        var group = (RectTransform)view.Tabs[0].transform.parent;
+        Stretch(group, Vector2.zero, Vector2.one);
+        var bags = new UI_BagView[4];
+        var source = root.Find("Bag").GetComponent<UI_BagView>();
+        for (int i = 0; i < bags.Length; i++)
+        {
+            float x = .635f + i % 2 * .232f;
+            float top = .99f - i / 2 * .402f;
+            var tab = (RectTransform)view.Tabs[i].transform;
+            Stretch(tab, new Vector2(x - .104f, top - .115f), new Vector2(x + .104f, top));
+            bags[i] = i == 0 ? source : root.Find("Bag" + i)?.GetComponent<UI_BagView>() ?? Object.Instantiate(source, root, false);
+            if (i > 0) bags[i].name = "Bag" + i;
+            var rect = (RectTransform)bags[i].transform;
+            rect.pivot = new Vector2(.5f, 1f);
+            rect.anchorMin = rect.anchorMax = new Vector2(x, top - .12f);
+            rect.anchoredPosition = Vector2.zero;
+        }
+        Refs(view, "bags", bags);
+
+        var prepInfo = (RectTransform)prep.ItemInfoView.transform;
+        Stretch(prepInfo, new Vector2(.025f, .24f), new Vector2(.49f, .72f));
+        Place((RectTransform)prep.CancelButton.transform, new Vector2(.25f, .13f), Vector2.zero, new Vector2(104, 44));
     }
 
     private static void ApplyStage(Transform canvas)

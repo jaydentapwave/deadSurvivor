@@ -30,6 +30,9 @@ public sealed partial class ProgressService
     internal HeroSaveData SetLabHero(string id) => _model.Hero(id);
     public LabCatalog Lab { get; private set; }
 
+    private LabCatalog _bagCatalog;
+    public string BagText(string key) => (Lab ?? (_bagCatalog ??= new LabCatalog(new ResourceService()))).Text(key);
+
     private ItemRepository _previewItems;
 
     public SaveData LabSnapshot(SaveData stored, LabCatalog catalog)

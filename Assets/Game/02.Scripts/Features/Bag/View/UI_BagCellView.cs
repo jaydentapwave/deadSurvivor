@@ -20,6 +20,12 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     private int _uid = -1;
     private UI_ItemIconView _iconView;
 
+    private BagCellDisplay _display;
+    private BagCellDisplay _pressed;
+    private UI_ItemIconView _ghost;
+    private bool _canDrag;
+
+    public BagCellMark Mark => _display.Mark;
     public Graphic Background => background;
 
     public BagTarget Target { get; private set; }
@@ -38,6 +44,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
             _iconView = ItemIconUtils.Create(transform);
         }
 
+        _display = display;
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
         background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
@@ -51,15 +58,54 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     }
 
     // 빈 칸이면 −1(Presenter가 이번 누름의 뜻을 새로 정한다)
-    public void OnPointerDown(PointerEventData eventData) => _owner.ReportPressed(_uid);
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        _pressed = _display;
+        _owner.ReportPressed(_uid);
+        _canDrag = _uid >= 0 && _display.IsPicked;
+    }
 
-    public void OnDrag(PointerEventData eventData) => _owner.ReportDragged(BagPointerUtils.FindTarget(eventData));
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!_canDrag) return;
+        if (_pressed.Icon != null)
+        {
+            var canvas = background.canvas.rootCanvas;
+            var parent = (RectTransform)canvas.transform;
+            if (_ghost == null)
+            {
+                _ghost = ItemIconUtils.Create(parent);
+                var size = ItemIconUtils.GetSize(_pressed.Icon, _pressed.Rotation);
+                var rect = _ghost.rectTransform;
+                rect.anchorMin = rect.anchorMax = parent.pivot;
+                rect.pivot = new Vector2((_pressed.Offset.x + .5f) / size.x, 1 - (_pressed.Offset.y + .5f) / size.y);
+                rect.sizeDelta = Vector2.Scale(background.rectTransform.rect.size, size)
+                    * (transform.lossyScale.x / parent.lossyScale.x);
+                _ghost.UpdateUI(_pressed.Icon, _pressed.Rotation, new Rect(0, 0, 1, 1), Color.white);
+            }
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, eventData.position, eventData.pressEventCamera, out var point);
+            _ghost.rectTransform.anchoredPosition = point;
+        }
+        _owner.ReportDragged(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
+    }
+
+    private void OnDisable() => EndDrag();
+
+    private void EndDrag()
+    {
+        _canDrag = false;
+        if (_ghost == null) return;
+        _ghost.gameObject.SetActive(false);
+        Destroy(_ghost.gameObject);
+        _ghost = null;
+    }
 
     public void OnPointerUp(PointerEventData eventData)
     {
         if (eventData.dragging)
         {
-            _owner.ReportDropped(BagPointerUtils.FindTarget(eventData));
+            if (_canDrag) _owner.ReportDropped(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
+            EndDrag();
             return;
         }
 
@@ -80,6 +126,7 @@ public enum BagCellMark
 public struct BagCellDisplay
 {
     public int Uid;
+    public Vector2Int Offset;
     public string Label;
     public Color GradeColor;
     public BagCellMark Mark;

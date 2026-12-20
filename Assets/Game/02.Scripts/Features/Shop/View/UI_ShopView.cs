@@ -15,8 +15,8 @@ public sealed class UI_ShopView : MonoBehaviour
     private Text[] slotLabels;
     [SerializeField]
     private Button[] tabs;
-    [SerializeField]
-    private UI_BagView bag;
+    [SerializeField] private UI_BagView[] bags;
+    public IReadOnlyList<UI_BagView> Bags => bags;
     [SerializeField]
     private UI_ItemInfoView info;
     [SerializeField]
@@ -26,9 +26,10 @@ public sealed class UI_ShopView : MonoBehaviour
     public Button Buy => buy;
     public Button Sell => sell;
     public Button Leave => leave;
-    public UI_BagView Bag => bag;
+    public UI_BagView Bag => bags[_member];
+    private int _member;
     public string WalletText => wallet.text;
-    public IEnumerable<RectTransform> VisibleElements => slots.Concat(tabs).Concat(new[] { buy, sell, leave }).Where(b => b.gameObject.activeSelf).Select(b => (RectTransform)b.transform).Concat(new[] { wallet.rectTransform, (RectTransform)bag.transform, (RectTransform)info.transform });
+    public IEnumerable<RectTransform> VisibleElements => slots.Concat(tabs).Concat(new[] { buy, sell, leave }).Where(b => b.gameObject.activeSelf).Select(b => (RectTransform)b.transform).Concat(new[] { wallet.rectTransform, (RectTransform)info.transform }).Concat(bags.Where(b => b.gameObject.activeSelf).Select(b => (RectTransform)b.transform));
 
     public void SetLabLabels(LabCatalog lab, int stones, bool last)
     {
@@ -41,7 +42,7 @@ public sealed class UI_ShopView : MonoBehaviour
         leave.GetComponentInChildren<Text>(true).text = lab.Text(last ? "lab" : "map");
     }
 
-    public void UpdateUI(int stones, IReadOnlyList<ShopSlotDisplay> offers, string[] heroes, int member, List<BagCellDisplay> cells, string description, string message, bool buying, bool selling)
+    public void UpdateUI(int stones, IReadOnlyList<ShopSlotDisplay> offers, string[] heroes, int member, string description, string message, bool buying, bool selling)
     {
         wallet.text = $"영혼석 {stones}";
         for (int i = 0; i < slots.Length; i++)
@@ -72,8 +73,7 @@ public sealed class UI_ShopView : MonoBehaviour
             tabs[i].image.color = i == member ? new Color(1f, .86f, .60f) : Color.white;
         }
 
-        bag.Initialize(member, 4);
-        bag.UpdateUI(cells, false);
+        _member = member;
         if (LabProfile.Active == LabMode.Main)
             info.UpdateUI(description, message, false, false);
         else

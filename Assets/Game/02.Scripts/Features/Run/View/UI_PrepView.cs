@@ -31,25 +31,20 @@ public class UI_PrepView : MonoBehaviour
             return;
         }
         _layoutSize = size;
-        // A landscape notch reduces usable height. Wide headers can share the
-        // next-wave and member rows horizontally while retaining 44px hit areas.
-        bool compact = size.y < 360 && size.x >= 580;
-        var header = (RectTransform)titleText.transform.parent;
-        header.sizeDelta = new Vector2(0, compact ? 64 : 90);
-        var anchor = new Vector2(compact ? 0 : 0.5f, 1);
-        for (var i = 0; i < memberTexts.Length; i++)
+        for (int i = 0; i < memberTexts.Length; i++)
         {
-            var x = (compact ? 65 : -168) + i * 112;
-            var bag = (RectTransform)bagViews[i].transform;
-            bag.anchorMin = bag.anchorMax = anchor;
-            bag.anchoredPosition = new Vector2(x, compact ? -70 : -96);
-            var member = memberTexts[i].rectTransform;
-            member.anchorMin = member.anchorMax = anchor;
-            member.anchoredPosition = new Vector2(x - 22, compact ? -42 : -58);
-            var bar = (RectTransform)memberHpFills[i].parent;
-            bar.anchorMin = bar.anchorMax = anchor;
-            bar.anchoredPosition = new Vector2(x - 22, compact ? -60 : -79);
+            float x = .635f + i % 2 * .232f;
+            float y = size.y * (.17f + i / 2 * .41f);
+            PlaceAtTop((RectTransform)bagViews[i].transform, x, y + 23);
+            PlaceAtTop(memberTexts[i].rectTransform, x, y);
+            PlaceAtTop((RectTransform)memberHpFills[i].parent, x, y + 17);
         }
+    }
+
+    private static void PlaceAtTop(RectTransform rect, float x, float distance)
+    {
+        rect.anchorMin = rect.anchorMax = new Vector2(x, 1);
+        rect.anchoredPosition = new Vector2(0, -distance);
     }
 
     private static void UpdateButtonLabel(Button button)

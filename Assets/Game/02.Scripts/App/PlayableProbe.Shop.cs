@@ -102,6 +102,76 @@ public static partial class PlayableProbe
         Click(ShopView.Buy);
     }
 
+    private static PlayableCommandDevice _bagMouse;
+    private static int _dragUid, _sourceMember, _targetMember;
+    private static Vector2Int _sourceCell, _targetCell;
+    private static bool _weaponDrag;
+
+    public static void BuyDragSupport()
+    {
+        int slot = Enumerable.Range(0, ShopSlotCount).First(i =>
+            Resolve<ItemRepository>().Get(Shop.Slots[i].ItemId).Mode == ItemMode.Passive &&
+            Shop.Slots[i].Price <= SoulStones && !HasItem(Shop.Slots[i].ItemId));
+        TapShopTab(Enumerable.Range(0, Resolve<PartyModel>().MemberList.Count).First(i => Resolve<PartyModel>().MemberList[i].IsAlive));
+        TapShopSlot(slot);
+        PressShopBuy();
+    }
+
+    public static void BeginBagMouse(bool weapon)
+    {
+        _weaponDrag = weapon;
+        var bags = Resolve<BagModel>();
+        var party = Resolve<PartyModel>().MemberList;
+        var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+        var items = Resolve<ItemRepository>();
+        var item = Enumerable.Range(0, bags.MemberCount).Where(i => party[i].IsAlive)
+            .SelectMany(i => bags.GetBag(i)).First(v => weapon ? items.Get(v.ItemId).Mode != ItemMode.Passive : v.ItemId == LastBoughtItemId);
+        bags.FindItem(item.Uid, out _sourceMember);
+        _dragUid = item.Uid;
+        _sourceCell = new Vector2Int(item.X, item.Y);
+        _targetMember = Enumerable.Range(0, bags.MemberCount).First(i => i != _sourceMember && party[i].IsAlive);
+        var empty = Enumerable.Range(0, 16).First(i => BagRules.Fits(bags.GetBag(_targetMember), item.Uid,
+            items.Get(item.ItemId).Shape, item.Rotation, i % 4, i / 4, items, 4, 4, out _));
+        _targetCell = new Vector2Int(empty % 4, empty / 4);
+        var cells = new System.Collections.Generic.List<Vector2Int>();
+        BagRules.GetCells(items.Get(item.ItemId).Shape, item.Rotation, cells);
+        var offset = cells.Last();
+        Vector2 Point(int member, Vector2Int cell) => ScreenRect(views[member].GetCellGraphic(cell.y * 4 + cell.x).rectTransform).center;
+        _bagMouse = new GameObject("Bag mouse").AddComponent<PlayableCommandDevice>();
+        _bagMouse.HoldBeforeRelease = true;
+        _bagMouse.Begin("mouse", () => Point(_sourceMember, _sourceCell + offset),
+            () => Point(_targetMember, _targetCell + offset), null);
+    }
+
+    public static bool BagPreviewVisible
+    {
+        get
+        {
+            var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+            var mark = _weaponDrag ? BagCellMark.Invalid : BagCellMark.Valid;
+            return views[_targetMember].GetComponentsInChildren<UI_BagCellView>().Any(c => c.Mark == mark);
+        }
+    }
+
+    public static void ReleaseBagMouse() => _bagMouse.HoldBeforeRelease = false;
+    public static bool BagMouseResult()
+    {
+        if (!IsDeviceDragDone) return false;
+        var bags = Resolve<BagModel>();
+        var item = bags.FindItem(_dragUid, out int owner);
+        int expected = _weaponDrag ? _sourceMember : _targetMember;
+        var cell = _weaponDrag ? _sourceCell : _targetCell;
+        if (item == null || owner != expected || item.X != cell.x || item.Y != cell.y) return false;
+        if (_weaponDrag) return Shop.LastResult == ShopResult.WeaponOwner;
+        var root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+        var save = Resolve<SaveService>();
+        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active)) return false;
+        string id = Resolve<PartyModel>().MemberList[owner].CharacterId;
+        var heroes = save.Load().heroes;
+        return heroes.SelectMany(h => h.items).Count(v => v.uid == _dragUid) == 1 &&
+            heroes.Single(h => h.characterId == id).items.Any(v => v.uid == _dragUid && v.x == cell.x && v.y == cell.y);
+    }
+
     public static int SellTargetMember { get; private set; }
     public static int SellTargetUid { get; private set; }
     public static string SellTargetItemId { get; private set; }

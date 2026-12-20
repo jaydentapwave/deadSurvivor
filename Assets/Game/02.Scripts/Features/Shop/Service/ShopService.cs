@@ -90,11 +90,12 @@ public sealed class ShopService
 
     public void SelectItem(int uid)
     {
-        if (_bags.FindItem(uid, out int owner) == null || owner != _shop.Member)
+        if (_bags.FindItem(uid, out int owner) == null)
         {
             return;
         }
 
+        _shop.Member = owner;
         _shop.SelectedUid = uid;
         _shop.SelectedSlot = -1;
         _shop.LastResult = null;
@@ -119,6 +120,11 @@ public sealed class ShopService
 
         return BenchedHeroes().SelectMany(hero => hero.items).FirstOrDefault(item => item.itemId == id)?.ToBagItem();
     }
+
+    public void DropOutside() => Finish(ShopResult.OutOfBag);
+    public bool CanPlace(int uid, BagTarget target, int rotation) =>
+        _bagService.CanPlace(_bags, uid, target.Member, target.X, target.Y, rotation);
+    public string BagText(string key) => _progressService.BagText(key);
 
     public string LockedText => _progressService.Lab.Text("locked");
 
@@ -267,7 +273,7 @@ public sealed class ShopService
 
         if (!_bagService.TryDrop(copy, uid, target, x, y, rotation, out var reason))
         {
-            return Finish(reason switch { BagFailReason.Locked => ShopResult.Locked, BagFailReason.WeaponOwner => ShopResult.WeaponOwner, _ => ShopResult.NoSpace });
+            return Finish(reason switch { BagFailReason.OutOfBag => ShopResult.OutOfBag, BagFailReason.Overlap => ShopResult.Overlap, BagFailReason.Locked => ShopResult.Locked, BagFailReason.WeaponOwner => ShopResult.WeaponOwner, _ => ShopResult.NoSpace });
         }
 
         return Commit(copy, 0, ShopResult.Moved);

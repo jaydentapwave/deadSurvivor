@@ -903,8 +903,7 @@ namespace F15
                 rect.sizeDelta = new Vector2(width, height);
                 view.gameObject.SetActive(true);
                 var cards = Enumerable.Range(0, 8).Select(i => new ShopSlotDisplay { Label = $"진열 {i}", Color = Color.white }).ToArray();
-                var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1 }, 16).ToList();
-                view.UpdateUI(120, cards, new[] { "브루노 Lv 2 ▲", "레나 Lv 2 ▲", "미라 Lv 2 ▲", "볼트 Lv 2 ▲" }, 0, cells, "장검", "새 아이템", true, false);
+                view.UpdateUI(120, cards, new[] { "브루노 Lv 2 ▲", "레나 Lv 2 ▲", "미라 Lv 2 ▲", "볼트 Lv 2 ▲" }, 0, "장검", "새 아이템", true, false);
                 Assert.AreEqual(8, view.Slots.Count(b => b.gameObject.activeSelf));
                 var elements = view.VisibleElements.ToArray();
                 var bounds = elements.Select(t =>

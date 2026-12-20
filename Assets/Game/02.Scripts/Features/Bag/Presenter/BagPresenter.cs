@@ -191,7 +191,9 @@ public class BagPresenter : IInitializable, IDisposable
 
         if (!target.HasValue)
         {
-            OnCancelClicked();
+            ClearPick();
+            _resultLine = GetReasonText(BagFailReason.OutOfBag);
+            Render();
             return;
         }
 
@@ -401,6 +403,7 @@ public class BagPresenter : IInitializable, IDisposable
                 Uid = item.Uid,
                 Label = i == 0 ? GetShortName(itemData) : "",
                 Icon = icon,
+                Offset = cell - new Vector2Int(item.X, item.Y),
                 IconUv = ItemIconUtils.GetCellUv(new Vector2Int(cell.x - item.X, cell.y - item.Y), size),
                 Rotation = item.Rotation,
                 GradeColor = GetGradeColor(item.Grade),
@@ -538,6 +541,8 @@ public class BagPresenter : IInitializable, IDisposable
     {
         switch (reason)
         {
+            case BagFailReason.SaveFailed:
+                return _progress.BagText("saveError");
             case BagFailReason.WeaponOwner:
                 return _progress.Lab.Text("weaponOwner");
             case BagFailReason.Locked:

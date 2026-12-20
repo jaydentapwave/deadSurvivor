@@ -1394,6 +1394,7 @@ public sealed class PlayableCommandDevice : MonoBehaviour
     private Vector2 _from, _to;
     private float _deadline;
     private float? _resumeScale;
+    public bool HoldBeforeRelease { get; set; }
     public static string LastPreview { get; private set; }
     public static bool Finished { get; private set; }
     private int _frame;
@@ -1448,6 +1449,7 @@ public sealed class PlayableCommandDevice : MonoBehaviour
                 Time.timeScale = 0;
             }
         }
+        if (_frame == 5 && HoldBeforeRelease) return;
         if (_frame == 5 && _preview != null)
             LastPreview = $"{_deviceName} 명령 기대 {_expected}, 놓을 때 미리보기 {_preview(_from, _to)}";
         var pos = Vector2.Lerp(_from, _to, Mathf.Min(_frame, 4) / 4f);
