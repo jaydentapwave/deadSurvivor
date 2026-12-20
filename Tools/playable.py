@@ -537,7 +537,8 @@ def cs_string(text):
 def run_step(ed, step, route, out_dir, index):
     """(통과 여부, 이유, 캡처 경로들)"""
     shots = []
-    if "PlayableProbe.StartDeviceDrag(" in step.get("do", "") and not ed.routed_to_game:
+    if not ed.routed_to_game and any(call in step.get("do", "") for call in (
+            "PlayableProbe.StartDeviceDrag(", "PlayableProbe.BeginBagMouse(")):
         rc, out = ed.eval(ROUTE_TO_GAME)
         if rc:
             return False, "가상 드래그 입력 준비 실패:\n" + tail(out), shots

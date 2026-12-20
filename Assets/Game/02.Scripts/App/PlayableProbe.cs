@@ -1395,6 +1395,7 @@ public sealed class PlayableCommandDevice : MonoBehaviour
     private float _deadline;
     private float? _resumeScale;
     public bool HoldBeforeRelease { get; set; }
+    private int _readyFrames;
     public static string LastPreview { get; private set; }
     public static bool Finished { get; private set; }
     private int _frame;
@@ -1427,6 +1428,11 @@ public sealed class PlayableCommandDevice : MonoBehaviour
             AddedCount++;
             if (_device is Mouse)
                 InputSystem.QueueStateEvent(_device, new MouseState { position = _origin() });
+            return;
+        }
+        if (HoldBeforeRelease && _frame == 0 && _readyFrames++ < 3)
+        {
+            InputSystem.QueueStateEvent(_device, new MouseState { position = _origin() });
             return;
         }
         // Let the EventSystem consume pointer-up before removing the device.

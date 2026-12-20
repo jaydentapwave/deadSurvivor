@@ -23,6 +23,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     private BagCellDisplay _display;
     private BagCellDisplay _pressed;
     private UI_ItemIconView _ghost;
+    private Sprite _gradeBorder;
     private bool _canDrag;
 
     public BagCellMark Mark => _display.Mark;
@@ -42,21 +43,24 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
         if (_iconView == null)
         {
             _iconView = ItemIconUtils.Create(transform);
+            _gradeBorder = border.sprite;
         }
 
         if (_canDrag && !display.IsPicked) EndDrag();
         _display = display;
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
-        background.sprite = display.Mark == BagCellMark.None ? cellArt[(int)BagCellArt.Resolve(display)] : null;
-        background.color = display.Mark switch
+        var preview = display.Mark != BagCellMark.None;
+        background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
+        background.color = isDown ? downTint : Color.white;
+        border.gameObject.SetActive(hasItem || preview);
+        border.sprite = preview ? null : _gradeBorder;
+        border.color = display.Mark switch
         {
             BagCellMark.Valid => validColor,
             BagCellMark.Invalid => invalidColor,
-            _ => isDown ? downTint : Color.white
+            _ => isDown ? display.GradeColor * downTint : display.GradeColor
         };
-        border.gameObject.SetActive(hasItem);
-        border.color = isDown ? display.GradeColor * downTint : display.GradeColor;
         labelText.text = display.Label;
         labelText.enabled = display.Icon == null;
         _iconView.UpdateUI(display.Icon, display.Rotation, display.IconUv,
