@@ -127,6 +127,19 @@ public static partial class PlayableProbe
         PressShopBuy();
     }
 
+    public static void TapPrepWeapon()
+    {
+        var view = Resolve<UI_PrepView>().BagViews[0];
+        var weapon = Resolve<ShopService>().EquippedWeapon(0);
+        var cells = new System.Collections.Generic.List<Vector2Int>();
+        BagRules.GetItemCells(weapon, Resolve<ItemRepository>(), cells);
+        var cell = view.GetCellGraphic(cells[0].y * 4 + cells[0].x).GetComponentInParent<UI_BagCellView>();
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        cell.OnPointerDown(pointer);
+        cell.OnPointerUp(pointer);
+        if (Resolve<BagPresenter>().PickedUid != weapon.Uid) throw new InvalidOperationException("정비 무기 선택 실패");
+    }
+
     public static void BeginBagMouse(bool weapon)
     {
         _weaponDrag = weapon;
@@ -146,7 +159,14 @@ public static partial class PlayableProbe
         var cells = new System.Collections.Generic.List<Vector2Int>();
         BagRules.GetCells(items.Get(item.ItemId).Shape, item.Rotation, cells);
         var offset = cells.Last();
-        Vector2 Point(int member, Vector2Int cell) => ScreenRect(views[member].GetCellGraphic(cell.y * 4 + cell.x).rectTransform).center;
+        // 칸 중앙의 그림 바깥, 오른쪽 경계 한 단위 안쪽에서 집고 놓는다.
+        Vector2 Point(int member, Vector2Int cell)
+        {
+            var graphic = views[member].GetCellGraphic(cell.y * 4 + cell.x);
+            var rect = (RectTransform)graphic.GetComponentInParent<UI_BagCellView>().transform;
+            var bounds = ScreenRect(rect);
+            return new Vector2(bounds.xMax - bounds.width / rect.rect.width, bounds.center.y);
+        }
         _bagMouse = new GameObject("Bag mouse").AddComponent<PlayableCommandDevice>();
         _bagMouse.HoldBeforeRelease = true;
         _bagMouse.Begin("mouse", () => Point(_sourceMember, _sourceCell + offset),

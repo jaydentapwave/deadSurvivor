@@ -559,6 +559,11 @@ namespace F15
             c.RunService.StartRun(12, 1);
             c.RunModel.AddReward(7, 0);
             files.FailRead = false;
+            c.RunModel.SetPhase(RunPhase.Prep);
+            Assert.False(c.BagService.Drop(c.BagModel.GetBag(0)[0].Uid, 1, 0, 1, 0, out var reason));
+            Assert.AreEqual(BagFailReason.SaveFailed, reason);
+            Assert.False(c.Save.CanSave);
+            c.RunModel.SetPhase(RunPhase.Battle);
             ShopTestSetup.Abandon(c);
             Assert.AreEqual(SaveResult.ReloadedExisting, c.RunModel.SettlementResult);
             Assert.AreEqual(0, c.RunModel.LastSoulGain);

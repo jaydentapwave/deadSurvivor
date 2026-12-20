@@ -168,7 +168,7 @@
     {
       "id": "Auto-prep-drag",
       "name": "정비 보조품 이동",
-      "do": "PlayableProbe.BeginBagMouse(false);",
+      "do": "PlayableProbe.TapPrepWeapon(); PlayableProbe.BeginBagMouse(false);",
       "wait": "PlayableProbe.BagPreviewVisible",
       "capture": true
     },

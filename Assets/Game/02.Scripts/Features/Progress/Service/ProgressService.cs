@@ -28,6 +28,7 @@ public sealed partial class ProgressService
 
     internal SaveData SetLabSnapshot() => _model.Snapshot();
     internal HeroSaveData SetLabHero(string id) => _model.Hero(id);
+    internal bool CanSave => _save.CanSave;
     public LabCatalog Lab { get; private set; }
 
     private LabCatalog _bagCatalog;

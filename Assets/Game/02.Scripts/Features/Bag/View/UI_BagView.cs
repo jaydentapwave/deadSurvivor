@@ -7,6 +7,10 @@ public class UI_BagView : MonoBehaviour
 {
     [SerializeField] private UI_BagCellView[] cellViews;
 
+    private readonly Subject<int> _dragStarted = new();
+    public Observable<int> DragStarted => _dragStarted;
+    public void ReportDragStarted(int uid) => _dragStarted.OnNext(uid);
+
     private readonly Subject<int> _pressed = new();
     private readonly Subject<BagTarget> _tapped = new();
     private readonly Subject<BagTarget?> _dragged = new();
@@ -33,6 +37,7 @@ public class UI_BagView : MonoBehaviour
 
     private void OnDestroy()
     {
+        _dragStarted.Dispose();
         _pressed.Dispose();
         _tapped.Dispose();
         _dragged.Dispose();

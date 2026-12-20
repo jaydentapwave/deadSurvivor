@@ -77,11 +77,17 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
-        _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
-        _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => Render()).AddTo(_subscriptions);
+        _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
+        _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
     }
 
     private BagTarget? _preview;
+
+    private void RenderSelection()
+    {
+        _preview = null;
+        Render();
+    }
 
     private Sprite Icon(ItemData item) => string.IsNullOrEmpty(item.Icon) ? null : _sprites.Get(item.Icon);
     private Color GradeColor(int index)
@@ -155,7 +161,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => lab?.Text("full") ?? "빈칸이 없습니다",
-            ShopResult.SaveFailed => lab?.Text("saveError") ?? "저장하지 못했습니다",
+            ShopResult.SaveFailed or ShopResult.ReloadedExisting => lab?.Text("saveError") ?? "저장하지 못했습니다",
             _ => ""
         };
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, description, message, buying, selling);

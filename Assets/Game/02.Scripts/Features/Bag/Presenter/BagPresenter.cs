@@ -103,6 +103,11 @@ public class BagPresenter : IInitializable, IDisposable
             }
 
             bagView.Initialize(member, _bagRules.BagWidth);
+            bagView.DragStarted.Subscribe(uid =>
+            {
+                if (_pickedUid != uid) OnItemPressed(uid);
+                _isDragPress = _pickedUid == uid;
+            }).AddTo(_disposables);
             SubscribeInput(bagView.Pressed, bagView.Tapped, bagView.Dragged, bagView.Dropped);
         }
 
@@ -546,11 +551,11 @@ public class BagPresenter : IInitializable, IDisposable
             case BagFailReason.WeaponOwner:
                 return _progress.Lab.Text("weaponOwner");
             case BagFailReason.Locked:
-                return "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
+                return _progress?.BagText("locked") ?? "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
             case BagFailReason.OutOfBag:
-                return "가방 밖";
+                return _progress?.BagText("bagOutside") ?? "가방 밖";
             case BagFailReason.Overlap:
-                return "다른 아이템과 겹침";
+                return _progress?.BagText("bagOverlap") ?? "다른 아이템과 겹침";
             case BagFailReason.NotPrep:
                 return "정비 화면이 아니다";
             case BagFailReason.NotFound:

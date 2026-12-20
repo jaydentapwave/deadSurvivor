@@ -2,7 +2,7 @@ using System.Linq;
 
 // 가방 조작(기획서 A5·A6)과 장착 목록 맞추기(A2). BagModel을 쓰는 유일한 곳.
 // Try*는 주어진 모델(원본 또는 미리보기·계획용 복사본)에 규칙만 적용한다: 모든 확인을 먼저 하고 성공일 때만 쓴다.
-// 상점에서는 복사본을 저장한 뒤 가방과 장착 목록을 반영한다.
+// 정비와 상점에서는 복사본을 저장한 뒤 가방과 장착 목록을 반영한다.
 public class BagService
 {
     private readonly ProgressModel _progress;
@@ -66,7 +66,8 @@ public class BagService
 
         using var copy = _bagModel.CreateCopy();
         if (!TryDrop(copy, uid, member, x, y, rotation, out reason)) return false;
-        if (_progressService.Commit(WriteBack(copy)) != SaveResult.Saved)
+        if ((_runModel.Phase.CurrentValue == RunPhase.Prep && !_progressService.CanSave) ||
+            _progressService.Commit(WriteBack(copy)) != SaveResult.Saved)
         {
             reason = BagFailReason.SaveFailed;
             return false;
@@ -141,8 +142,8 @@ public class BagService
         CanChange(owner) && CanChange(member) && (LabProfile.Active == LabMode.Main ||
         owner == member || _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive);
 
-    // 상점에서는 쓰러진 대원도 장비를 바꿀 수 있다
-    internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && LabProfile.Active == LabMode.Main) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);
+    // 본 게임 상점과 시험판 승리 뒤 마지막 상점에서는 모두 복귀한다.
+    internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && (LabProfile.Active == LabMode.Main || _runModel.Outcome.CurrentValue == RunOutcome.Win)) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);
 
     private bool CanEdit(out BagFailReason reason)
     {

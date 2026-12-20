@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // 가방 칸 하나(기획서 C절 V3). 그리기와 입력 사실 보고만 한다: 누름(칸의 Uid, 빈 칸 −1), 드래그 없이 떼면 탭, 드래그 중·드래그 놓기는 손가락 밑 대상
-public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IPointerUpHandler
 {
     [SerializeField] private Sprite[] cellArt;
     [SerializeField] private Image background;
@@ -34,6 +34,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     public void Bind(UI_BagView owner, int member, int x, int y)
     {
         _owner = owner;
+        background.raycastPadding = Vector4.one * -2f;
         Target = BagTarget.Cell(member, x, y);
     }
 
@@ -73,6 +74,13 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
         _pressed = _display;
         _owner.ReportPressed(_uid);
         _canDrag = _uid >= 0 && _display.IsPicked;
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (_pressed.Uid < 0 || _pressed.Uid != _uid) return;
+        _owner.ReportDragStarted(_uid);
+        _canDrag = _display.IsPicked;
     }
 
     public void OnDrag(PointerEventData eventData)

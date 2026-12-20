@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// 정비 화면 입력의 대상 찾기(기획서 C절): 이벤트 레이캐스트가 맞힌 오브젝트에서 가방 칸 또는 상점의 대원 탭을 찾는다
+// 포인터가 가리키는 배낭 칸에서 잡은 칸의 차이를 빼 놓기 원점을 구한다.
 public static class BagPointerUtils
 {
     public static BagTarget Origin(BagTarget cell, Vector2Int offset) =>

@@ -175,6 +175,96 @@ public class LabProgressTests
         Assert.AreEqual(2,_c.Progress.Hero("bruno").level);
     }
 
+    private BagItem BuySupport()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        int slot = _c.Shop.Slots.FindIndex(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive);
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(slot));
+        return _c.BagModel.GetBag(0).Single(i => i.ItemId == _c.Shop.Slots[slot].ItemId);
+    }
+
+    [Test]
+    public void VictoryShopAllowsFallenMemberToMoveAndBuy()
+    {
+        var item = BuySupport();
+        _c.PartyModel.MemberList[1].Hp = 0;
+        _c.ShopService.SelectItem(item.Uid);
+        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TryDrop(item.Uid, 1, item.X, item.Y, item.Rotation));
+        _c.RunModel.SetOutcome(RunOutcome.Win);
+        Assert.True(BagRules.FindFirstPlace(_c.BagModel.GetBag(1), item.Uid, _c.ItemRepository.Get(item.ItemId).Shape,
+            _c.ItemRepository, _c.BagRulesRepository.Rules, out var place));
+        Assert.AreEqual(ShopResult.Moved, _c.ShopService.TryDrop(item.Uid, 1, place.x, place.y, place.rotation));
+        _c.ShopService.SelectMember(1);
+        var slot = _c.Shop.Slots[4];
+        slot.ItemId = item.ItemId;
+        slot.Price = 1;
+        slot.Sold = false;
+        Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.TryBuy(4));
+    }
+
+    [Test]
+    public void RejectedDropPreservesBagsAndFileAndShowsReason(
+        [Values(false, true)] bool prep, [Values("bagOutside", "bagOverlap", "weaponOwner", "locked", "saveError")] string key)
+    {
+        var support = BuySupport();
+        var item = key == "weaponOwner" ? _c.ShopService.EquippedWeapon(0) : support;
+        var target = key switch
+        {
+            "bagOverlap" => BagTarget.Cell(0, 0, 0),
+            "weaponOwner" or "locked" => BagTarget.Cell(1, 0, 1),
+            "bagOutside" => BagTarget.Cell(0, -1, -1),
+            _ => BagTarget.Cell(0, item.X, item.Y)
+        };
+        if (key == "locked") _c.PartyModel.MemberList[1].Hp = 0;
+        if (key == "saveError")
+        {
+            _files.FailReplace = true;
+            F15.ShopTestSetup.ExpectWriteFailure();
+        }
+        string Bags() => JsonUtility.ToJson(_c.BagService.WriteBack(_c.BagModel));
+        string before = Bags();
+        string path = Path.Combine(LabProfile.Directory("test", LabProfile.Active), "progress.json");
+        string disk = _files.Read(path);
+        string expected = _c.ProgressService.Lab.Text(key);
+        var sprites = new SpriteAtlasService(_c.ResourceService);
+        if (prep)
+        {
+            var view = ZoneMapPresenterTests.SceneView<UI_PrepView>();
+            view.gameObject.SetActive(true);
+            _c.RunModel.SetPhase(RunPhase.Prep);
+            var preview = new BagPreviewService(_c.BagModel, _c.BagService, _c.PartyModel, _c.ItemRepository,
+                _c.CharacterRepository, _c.CombatRulesRepository, _c.GradeRepository, _c.BagRulesRepository);
+            using var presenter = new BagPresenter(_c.BagModel, _c.BagService, preview, _c.RunModel, _c.PartyModel,
+                _c.ItemRepository, _c.GradeRepository, _c.CharacterRepository, _c.CombatRulesRepository,
+                _c.EquipmentStatService, _c.BagRulesRepository, view, sprites, _c.ProgressService);
+            presenter.Initialize();
+            presenter.OnItemPressed(item.Uid);
+            presenter.OnItemDropped(target);
+            Assert.True(view.ItemInfoView.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains(expected)));
+        }
+        else
+        {
+            var view = ZoneMapPresenterTests.SceneView<UI_ShopView>();
+            view.gameObject.SetActive(true);
+            using var presenter = new ShopPresenter(_c.Shop, _c.ShopService, _c.RunModel, _c.RunService, _c.Progress,
+                _c.PartyModel, _c.BagModel, _c.CharacterRepository, _c.ItemRepository, _c.GradeRepository, sprites, view);
+            presenter.Initialize();
+            view.Bags[0].ReportPressed(item.Uid);
+            view.Bags[0].ReportDropped(target);
+            Assert.True(view.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains(expected)));
+            if (key == "bagOutside")
+            {
+                view.Bags[0].ReportDropped(null);
+                Assert.AreEqual(ShopResult.OutOfBag, _c.Shop.LastResult);
+                Assert.True(view.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains(expected)));
+            }
+        }
+        Assert.AreEqual(before, Bags());
+        Assert.AreEqual(disk, _files.Read(path));
+    }
+
     [Test]
     public void LabWeaponReplacementCommitsRefundAndPreservesInventoryOnFailure()
     {
