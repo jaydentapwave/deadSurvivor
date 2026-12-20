@@ -116,7 +116,8 @@
       "id": "Auto-support",
       "name": "보조품 구매",
       "do": "PlayableProbe.BuyDragSupport();",
-      "wait": "PlayableProbe.IsShopSlotSold(PlayableProbe.LastBuySlot)"
+      "wait": "PlayableProbe.IsShopSlotSold(PlayableProbe.LastBuySlot)",
+      "capture": true
     },
     {
       "id": "Auto-green",
@@ -161,7 +162,8 @@
       "id": "Auto-open-prep",
       "name": "정비 열기",
       "do": "PlayableProbe.PressMapPrep();",
-      "wait": "PlayableProbe.Screen == \"Prep\""
+      "wait": "PlayableProbe.Screen == \"Prep\"",
+      "capture": true
     },
     {
       "id": "Auto-prep-drag",
@@ -175,7 +177,11 @@
       "name": "정비 배낭 저장",
       "do": "PlayableProbe.ReleaseBagMouse();",
       "wait": "PlayableProbe.BagMouseResult()",
-      "capture": "all"
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsPrepInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
     },
     {
       "id": "Auto-prep-back",

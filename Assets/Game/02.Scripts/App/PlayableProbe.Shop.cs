@@ -66,6 +66,16 @@ public static partial class PlayableProbe
     public static bool ShopHasEveryPartyRole => Resolve<PartyModel>().MemberList.All(m => Shop.Slots.Any(s => Resolve<ItemRepository>().Get(s.ItemId).Role == Resolve<CharacterRepository>().Get(m.CharacterId).Role));
     public static int ShopBonusSlotGrade => Shop.Slots.Last(s => s.Bonus).Grade;
     public static string ShopSoulText => ShopView.WalletText;
+    public static bool IsPrepInsideSafeArea
+    {
+        get
+        {
+            var prep = Resolve<UI_PrepView>();
+            return InsideSafeArea(prep.BagViews.Select(v => (RectTransform)v.transform)
+                .Concat(new[] { (RectTransform)prep.ItemInfoView.transform, (RectTransform)prep.CancelButton.transform,
+                    (RectTransform)prep.BackToMapButton.transform }));
+        }
+    }
     public static bool IsShopInsideSafeArea => InsideSafeArea(ShopView.VisibleElements);
 
     public static bool ShopElementsOverlap

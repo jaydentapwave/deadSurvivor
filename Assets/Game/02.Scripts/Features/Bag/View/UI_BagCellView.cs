@@ -44,11 +44,17 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
             _iconView = ItemIconUtils.Create(transform);
         }
 
+        if (_canDrag && !display.IsPicked) EndDrag();
         _display = display;
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
-        background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
-        background.color = isDown ? downTint : Color.white;
+        background.sprite = display.Mark == BagCellMark.None ? cellArt[(int)BagCellArt.Resolve(display)] : null;
+        background.color = display.Mark switch
+        {
+            BagCellMark.Valid => validColor,
+            BagCellMark.Invalid => invalidColor,
+            _ => isDown ? downTint : Color.white
+        };
         border.gameObject.SetActive(hasItem);
         border.color = isDown ? display.GradeColor * downTint : display.GradeColor;
         labelText.text = display.Label;
