@@ -1,5 +1,7 @@
 # F14 등장과 스테이지 진행 기획서
 
+> **2026-12-17 개정안 · 구현 전** 구역을 돌파하면 공용 보조품 상점을 거친다. 보스는 승리 정산 뒤 한 번만 연다. 다음 구역에서도 직업과 무기, 배낭과 체력 상태를 이어 간다. [전직과 스킬](../class-advancement/notes.md)과 [구역 상점](../f15-shop/zone-shop.md)이 기준이다. 아래 이전 설계의 데이터·코드·검증 이력은 구판 기준이다.
+
 - 상태: 초안 r1 (2026-11-30, 승인 대기 — 디렉터가 게임 단위 진행 규칙으로 대신). r1: 구현 전 설계 검토 `f14-design-r001`(FAIL, 필수 D01~D10, 후속 S01·S02)을 반영 — 끝의 "설계 검토 반영 (r1)" 절
 - 서버 필요: 아니오
 - 관련 문서: [게임 기획서](../../game/gdd.md) v3 F14(S3 등장, S4, S7, S19 맵 끝 구역 보스, S20, C1·C3·C8 우두머리, V4, V7), 기둥 P1·P3, 0.1절 E1·E5·E6·E12, 3절 R2, 6절 V2·V3·V4·V7, 9절 M1~M3, 가정 A11·A13·A25~A28·A30·A31·A33. 판정 단계 G2(조건 한 줄)·G3·G4·G5(승리 부분까지 — "판정 경로" 절). 앞 기능 [F11](../f11-sideview/plan.md)(스테이지·구역 데이터, `ZoneTravelService`, F14로 넘긴 것), [F12](../f12-command/plan.md)(명령), [F13](../f13-combat/plan.md)(기본 공격·스킬·어그로 — 이 기획서는 F13 기획서대로 코드가 생긴다고 보고 쓴다). 참고 분석 `docs/research/battleheart-분석-2026-11-29.md`(읽기 전용, 비교 참고만)
@@ -29,21 +31,21 @@ v1의 대량 생성·시간 웨이브·버닝 타임·재배치·웨이브 끝 �
 
 ### A. 판의 단계와 넘어가는 길 (S4, S20)
 
-`RunPhase`: `Lobby`, `Battle`, **`Map`(새로)**, `Prep`(V3 정비 — 이제 맵에서만 연다), `Result`. `PlayableProbe.Screen`은 이 이름 그대로다(`"Map"`).
+`RunPhase`: `Lobby`, `Battle`, `Shop`, **`Map`(새로)**, `Prep`(V3 정비 — 이제 맵에서만 연다), `Result`. `PlayableProbe.Screen`은 이 이름 그대로다(`"Map"`).
 
 | 지금 단계 | 일 | 다음 단계 | 하는 곳 |
 |---|---|---|---|
 | Lobby | 출전(`StartRun`) | Battle — 시작 구역 웨이브 1 | `RunService.StartRun` |
 | Battle | 생존 0(⑥) | Result(패배) | `RunService.Step` |
 | Battle | 웨이브 클리어, 구역에 다음 웨이브가 있다 | Battle — 쉼 `waveGapSeconds` 뒤 다음 웨이브 | `Step` ⑦⑧ |
-| Battle | 구역의 마지막 웨이브 클리어, 구역 `kind` ≠ `boss` | Map | `Step` ⑦ |
+| Battle | 구역의 마지막 웨이브 클리어, 구역 `kind` ≠ `boss` | Shop | `Step` ⑦ |
 | Battle | 보스 구역의 마지막 웨이브 클리어 | Result(승리) | `Step` ⑦ |
 | Battle(일시정지 중) | 포기(일시정지 때만 보이는 "포기" 버튼) | Result(패배, 포기) | `RunService.Abandon` |
 | Map | "배낭 정비" | Prep | `RunService.OpenPrep` |
 | Prep | "맵으로"(지금 "다음 웨이브" 버튼 자리) | Map | `RunService.ReturnToMap` |
 | Map | "출발"(고른 구역이 열림) | Battle — 이동 또는 바로 놓기 → 도착하면 웨이브 1 | `RunService.Depart(zoneId)` |
 | Map | "포기" | Result(패배, 포기) | `RunService.Abandon` |
-| Result | "상점으로" | Lobby (**F14 임시**: F15가 상점 V5로 바꾼다) | `RunService.ReturnToLobby` |
+| Result | 승리 시 마지막 상점, 패배·포기 시 지도로 | Shop 또는 StageMap | 승리 시에만 마지막 상점 개방 |
 
 - 다른 단계에서 부르면 경고 로그를 남기고 상태를 바꾸지 않는다(지금 `NextWave`·`ReturnToLobby`와 같은 방식).
 - 포기 = 패배와 같은 보상(A28·A16). F14에는 보상이 없으므로 결과 `Outcome = Lose`에 `IsAbandoned = true`만 남긴다(F15가 절반 보상에 쓴다).
@@ -236,7 +238,7 @@ v1의 대량 생성·시간 웨이브·버닝 타임·재배치·웨이브 끝 �
 |---|---|---|
 | G1 | 그대로 | F16 |
 | G2 | `wait` 끝에 `&& PlayableProbe.WaveCount == 2 && PlayableProbe.HudEnemiesText == "남은 적 " + PlayableProbe.EnemiesRemaining && PlayableProbe.EnemiesRemaining == 3`(1-1 z1 웨이브 1) | F16: 지도에서 1-1 고르기 |
-| G3-cmd-*·G3-skill-*·G3-aggro(F12·F13) | 그대로 — 몬스터가 양옆에서 오므로 대기 조건은 그대로 성립한다(`timeout`만 등장 간격 0.6초를 넣어 필요하면 늘린다). 이 하위 단계들이 끝나기 전에 구역 1이 끝나 Map이 되면 그 단계들이 몬스터를 못 찾아 실패한다 — 구현 단계는 `--until G3`로 확인하고, 그러면 z1 `hpScale`만 올린다(데이터 값, 규칙 그대로) | — |
+| G3-cmd-*·G3-skill-*·G3-aggro(F12·F13) | 그대로 — 몬스터가 양옆에서 오므로 대기 조건은 그대로 성립한다(`timeout`만 등장 간격 0.6초를 넣어 필요하면 늘린다). 이 하위 단계들이 끝나기 전에 구역 1이 끝나 Shop이 되면 그 단계들이 몬스터를 못 찾아 실패한다 — 구현 단계는 `--until G3`로 확인하고, 그러면 z1 `hpScale`만 올린다(데이터 값, 규칙 그대로) | — |
 | G3-bot(F12·F13) | `wait`을 `PlayableProbe.Screen == "Map"`으로(봇으로 구역 1 웨이브 2개를 다 잡음), `timeout` 240. 앞 조건(`BotAcceptedCommandCount > 0`, `BotSkillUseCount > 0`)은 `expect`로 옮긴다. 봇(`BotMode.Command`)은 맵에서 아무것도 누르지 않는다(맵 처리는 `BotMode.Map`) | — |
 | G3-map | `expect: PlayableProbe.ZoneState("z1") == "Cleared" && PlayableProbe.ZoneState("z2") == "Open" && PlayableProbe.ZoneState("z3") == "Locked" && PlayableProbe.Kills > 0 && PlayableProbe.MapVisibleCellCount == 4 && PlayableProbe.IsMapCellChecked("z1") && PlayableProbe.SelectedMapZone == "z2" && PlayableProbe.CanPressMapDepart && PlayableProbe.MapMemberHpLineCount == 4` → `capture: "all"` → `per_size: {"do": "PlayableProbe.RefreshLayout();", "expect": "PlayableProbe.IsMapInsideSafeArea && !PlayableProbe.MapElementsOverlap"}` | — |
 | G3-prep | `do: PlayableProbe.PressMapPrep();` → `wait: PlayableProbe.Screen == "Prep"` | F15: 이 단계 뒤에 아이템 하나를 다른 대원 배낭으로 옮기는 하위 단계 |
@@ -322,7 +324,7 @@ v1의 대량 생성·시간 웨이브·버닝 타임·재배치·웨이브 끝 �
 | `PlaceholderCombatTests.SameSeedSameResultAcrossFrameSplits` | 같은 시드 프레임 나눔에서 `RemainingSeconds`·v1 웨이브 생성이 같다 | `TotalBattleSeconds`·구역 웨이브 생성이 같다 | B·C절 |
 | `PlaceholderCombatTests.NoEnemiesWhenEnemyCountScaleIsZero` | v1 웨이브에서 적 0 | 구역 웨이브에서 적 0이고 Battle 유지 | B절 빈 웨이브 |
 | `CombatWaveTests.NewRunStartsWithZeroCooldownsCountsAndFullHp` | 결과 → 로비 → 새 판에서 `ReviveCount` 0·`LastRevivedMember` −1 포함 초기화 | 부활 두 줄 지움, 나머지 그대로. 결과로 가는 준비가 v1 웨이브 시간이면 생존 0으로 | A30, B절 |
-| `CombatWaveTests.ProjectilesClearedWhenWaveEnds` | 웨이브 끝에 Prep, 투사체 0 | 구역 끝에 Map, 투사체·폭발 0 | A절(맵 들어갈 때 비움) |
+| `CombatWaveTests.ProjectilesClearedWhenWaveEnds` | 웨이브 끝에 Prep, 투사체 0 | 일반 구역 끝에 Shop, 투사체·폭발 0 | A절(맵 들어갈 때 비움) |
 | `CommandServiceTests.LastStepDeathThenReviveDoesNotRestoreCommand`(이름을 `LastStepDeathIsNotRestoredAfterMapAndDepart`로) | 마지막 걸음 사망 → Prep → 부활 → `NextWave` → 명령 None·`MemberDown`, 사제 `AllyDown` | 시점마다 따로 본다(종료 이유는 뒤 초기화가 덮어쓴다 — `CommandService.cs:46,64,78`, `RunService.cs:135`): ① **사망 직후는 `ClearDowned()` 단위 시험으로**(새 `CommandServiceTests.ClearDownedMarksMemberAndAllyDown`): 대원 1 HP 0 → `ClearDowned()` → 대원 1 None·`MemberDown`, 그를 향한 사제 `Heal`은 None·`AllyDown`, 고르기 −1 ② 통합 시험: 구역 마지막 몬스터를 잡는 걸음에 대원 1 사망 → Map 진입 뒤(`ResetForRun`) 모든 대원 None·`Reset`, 고르기 −1 ③ `Depart`로 맞닿은 구역 출발 → 첫 이동 걸음 뒤: 살아 있는 대원 None·`Travel`, 쓰러진 대원 1은 None·`MemberDown`(이동 시작의 `ClearAll(Travel)` 뒤 같은 `Step`의 `ClearDowned()`가 덮는다) ④ 도착 뒤 다음 걸음: 대원 1 HP 0·None, 사제 명령이 대원 1을 향한 `Heal`로 돌아오지 않음(None). 부활 단계 지움 | A30, A절 |
 | `CommandServiceTests.TravelHasSolePositionOwnership` | Battle에서 `TryBeginTravel(links[0])` 받아들임 | 구역 1 클리어(또는 `ZoneMapService.MarkCleared`) 뒤 Map → `Depart`로 이동 시작. 좌표 주인 기대 그대로 | E절 |
 | `ZoneTravelServiceTests.OnlyLinkedZonesCanBeEnteredOnceDuringBattle` | Battle 중 `links` 순서대로 매 구역 `TryBeginTravel` 받아들임, 링크 없는 곳 거절 | 이름 `OnlyOpenZonesCanBeEntered`로: Locked 구역 거절, 구역을 `MarkCleared`한 뒤 열린 구역만 받아들임, 이동 중 두 번째 거절, Cleared·지금 구역 거절. 도착 걸음 기대 그대로 | E절 |

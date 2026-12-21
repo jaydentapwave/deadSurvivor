@@ -1,0 +1,27 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "maple-1220",
+  "mode": "study",
+  "retrieved": "2026-12-20",
+  "request": "이전보다는 나은데 file:///Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/knights-1219/index.html 이거처럼은 안되는 느낌, 메이플 스토리 한번 래퍼로 해봐",
+  "items": [
+    {
+      "id": "MS-S001",
+      "source": "https://lwi.nexon.com/maplestory/2022/1027/event_1027_79888POWKLDKN.jpg",
+      "source_page": "https://maplestory.nexon.com/News/CashShop/463/328",
+      "file": "output/reference/maple-1220/ms3.jpg",
+      "sha256": "e7408ad2e4400d2f8c912bfbdc56b73242eb4a412ea7017e098c97c4b52f6233",
+      "width": 876,
+      "height": 3915
+    },
+    {
+      "id": "MS-S002",
+      "source": "https://lwi.nexon.com/maplestory/2025/0116_board/11F9DC0F94255EEF.jpg",
+      "source_page": "https://m.maplestory.nexon.com/News/CashShop/524",
+      "file": "output/reference/maple-1220/ms1.jpg",
+      "sha256": "13cb325b9e528163101b59138b1bd9ac9387179dbb4d30dfe30bea306382fcfd",
+      "width": 876,
+      "height": 6317
+    }
+  ]
+}

@@ -38,7 +38,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         Target = BagTarget.Cell(member, x, y);
     }
 
-    public void UpdateUI(BagCellDisplay display, bool isDown)
+    public void UpdateUI(BagCellDisplay display, bool isDown, bool caravan = false)
     {
         // 비활성 정비 화면도 Presenter가 먼저 갱신하므로 Awake에 기대지 않는다.
         if (_iconView == null)
@@ -52,13 +52,22 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
         var preview = display.Mark != BagCellMark.None;
-        background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
-        background.color = isDown ? downTint : Color.white;
+        if (caravan)
+        {
+            Color fill = display.IsPicked ? CaravanUi.Teal : hasItem ? CaravanUi.Tile : CaravanUi.Slate;
+            CaravanUi.Panel(background, isDown ? fill * downTint : fill);
+        }
+        else
+        {
+            background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
+            background.color = isDown ? downTint : Color.white;
+        }
         border.gameObject.SetActive(hasItem || preview);
         border.sprite = preview ? null : _gradeBorder;
         border.color = display.Mark switch
         {
-            BagCellMark.Valid => validColor,
+            BagCellMark.Valid => caravan ? CaravanUi.Mint : validColor,
+            BagCellMark.ConditionMissing => Color.yellow,
             BagCellMark.Invalid => invalidColor,
             _ => isDown ? display.GradeColor * downTint : display.GradeColor
         };
@@ -138,6 +147,7 @@ public enum BagCellMark
     Valid,
     // 미리보기 불가(빨강)
     Invalid,
+    ConditionMissing,
 }
 
 // 칸 하나의 표시 값. IconUv는 회전한 전체 그림에서 이 칸의 영역, Label은 그림이 없을 때 첫 칸만.

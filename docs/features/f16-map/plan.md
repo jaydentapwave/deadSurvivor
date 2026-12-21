@@ -1,5 +1,7 @@
 # F16 스테이지 지도·야영지 기획서
 
+> **2026-12-17 개정안 · 구현 전** 로비에서 대원의 직업과 주력 능력치를 확인한다. 중간 상점 뒤에는 현재 원정을 유지한다. 마지막 상점을 닫은 뒤에만 원정을 끝낸다. [전직과 스킬](../class-advancement/notes.md)과 [구역 상점](../f15-shop/zone-shop.md)이 기준이다. 아래 이전 설계의 데이터·코드·검증 이력은 구판 기준이다.
+
 - 상태: 초안 r2 (2026-11-30, 디렉터 실행 20261130-f16-map 1단계 시도 3 — 설계 검토 f16-design-r001·수정 확인 f16-design-fix-r001 반영, 끝 절)
 - 서버 필요: 아니오
 - 관련 문서: 게임 기획서 `docs/game/gdd.md` v3 — F16(S8·S14, V1·V6, C7), 판정 단계 G1·G2·G4(패배 뒤 길)·G6·G7, 가정 A3·A13·A15·A20·A30·A33. 앞 기능 `docs/features/f15-shop/plan.md`(승인 — `ProgressModel.ClearedStageIdList` 자리, 상점 `지도로` 버튼 자리), `f14-stage/plan.md`(승인 — `RunPhase.Map`·`PlayableStageOverride`·시험판), `f11-sideview/plan.md`(C1·C7 형식). 참고 분석 없음(배틀하트식 한 줄 지도는 gdd E7에 사용자 답으로 옮겨져 있다)
@@ -38,9 +40,10 @@ F14·F15: `Lobby`, `Battle`, `Map`(구역 맵 V7), `Prep`, `Result`, `Shop`. F16
 | StageMap | `출전`/`다시 하기`(고른 칸이 출전 가능할 때만 눌림) | 같은 스테이지: Battle(시작 구역 웨이브 1) / 다른 스테이지: 장면 다시 열기 → 열자마자 Battle | `StageMapService.Depart` |
 | Result 승리 | `상점으로` | Shop | F15 그대로 |
 | Result 패배·포기, F15 `ReloadedExisting` | `지도로`(F15 `로비로`를 바꿈) | StageMap | `RunService.OpenStageMap` |
-| Shop | `지도로`(F15 임시 로비를 바꿈) | StageMap | `RunService.OpenStageMap` |
+| 중간 Shop | 다음 구역 | Map | 전투 진행과 배낭 유지 |
+| 마지막 Shop | 지도로 | StageMap | 지역 보상 도입 시 지역 보스만 보상 화면으로 |
 
-- `OpenStageMap`은 Lobby·Result·Shop에서 받는다. Result에서는 F15 정산이 저장되기 전(미결 정산이 남음)이면 경고 로그 뒤 바꾸지 않는다(F15 버튼 잠금과 같은 조건). Result·Shop에서 떠날 때는 지금 `ReturnToLobby`가 하는 판 정리(`BagService.Clear`, 명령·선택 비우기 등 — F15 그대로)를 같은 함수(`LeaveRun`, private)로 한다.
+- `OpenStageMap`은 Lobby·Result·마지막 Shop에서 받는다. Result에서는 F15 정산이 저장되기 전(미결 정산이 남음)이면 경고 로그 뒤 바꾸지 않는다(F15 버튼 잠금과 같은 조건). Result·마지막 Shop에서 떠날 때는 지금 `ReturnToLobby`가 하는 판 정리(`BagService.Clear`, 명령·선택 비우기 등 — F15 그대로)를 같은 함수(`LeaveRun`, private)로 한다.
 - `ReturnToLobby`는 지금처럼 Result·Shop에서도 받고(기존 테스트가 쓰는 길 — 기존 테스트 절), StageMap에서도 받는다(판 정리 없음 — 판이 없다).
 - `StartRun(seed, scale)`은 Lobby(기존 테스트 42곳이 쓰는 길)와 StageMap에서 받는다. 사람 화면에는 Lobby에서 바로 출전하는 버튼이 더는 없다.
 - 다른 단계에서 부르면 경고 로그를 남기고 상태를 바꾸지 않는다(F14 방식).
@@ -199,7 +202,7 @@ F14·F15: `Lobby`, `Battle`, `Map`(구역 맵 V7), `Prep`, `Result`, `Shop`. F16
 | AC3 | 패배 뒤 흐름: 패배 결과 버튼 글자가 `지도로`이고 누르면 지도에서 1-1이 깨지 않은 열림 칸으로 다시 골라져 있다 | 플레이 | 같은 실행의 G4·G4-map pass |
 | AC4 | 판정 경로 G6까지 통과: 시험판으로 이긴 뒤 상점의 `지도로` 버튼만으로(장면 다시 열기 없음) 지도에 오면 1-1은 깸(✓)·고름·버튼 `다시 하기`, 1-2는 열림(같은 칸 버튼의 자물쇠가 G2와 달리 사라지고 `준비 중` 글자가 보임)이지만 준비 중(1-2를 고르면 상태 글자 `준비 중`, `출전` 꺼짐), 1-3은 잠김(자물쇠가 계속 보임)이고, 진행 모델의 깬 목록에 `stage_1_1`이 있다 | 플레이 | 같은 실행의 G6·G6-next pass |
 | AC5 | 판정 경로 G7까지 통과(경로 전체): 지도에서 `야영지로` 버튼만으로(장면 다시 열기 없음) 야영지에 오면 카드 글자가 진행 모델 기대값과 같고, 장면을 다시 열어도 지갑·산 아이템·영웅 레벨·카드 글자(F15)와 깬 목록이 남고, 지도에서 1-1을 `다시 하기`로 출전하면 구역 1 웨이브 1·처치 0·생존 4·다시 하기 판이고 실제 판 안 가방이 출전 직전 진행 모델과 대원별 순서·`uid`·`itemId`·`grade`·`exp`·`rotation`·`x`·`y`까지 같다(아이템 1개 이상). 판정은 사람 저장 폴더를 읽거나 쓰지 않는다 | 플레이 | `python3 -B ./tools/playable.py`(옵션 없이) **종료 코드 0**, G7-lobby·G7-reload·G7-map·G7 pass, 실행 전후 `persistentDataPath/save/` 파일 목록·수정 시각이 같음과 실행 뒤 `SessionState.GetString("Playable.SaveDir", "") == ""`를 보고에 적는다 |
-| AC6 | 지도 칸 상태: 깬 목록 [] → 1-1만 열림·나머지 잠김. [1-1] → 1-1 깸, 1-2 열림. [1-1 … 1-10] → 2-1 열림, 2-2 잠김. [1-1, 1-3](앞이 빈 저장) → 1-1·1-3 깸, 1-2 열림, 1-4 열림. 지역에 없는 id `stage_9_9`가 섞여도 칸 상태가 같다(목록에서 지우지 않음) | 자동 테스트 | `StageMapMathTests`(케이스 5개) |
+| AC6 | 지도 칸 상태: 깬 목록 [] → 1-1만 열림·나머지 잠김. [1-1] → 1-1 깸, 1-2 열림. [1-1 … 1-10] → 2-1 열림, 2-2 잠김. `[1-1, 1-3]` (앞이 빈 저장) → 1-1·1-3 깸, 1-2 열림, 1-4 열림. 지역에 없는 id `stage_9_9`가 섞여도 칸 상태가 같다(목록에서 지우지 않음) | 자동 테스트 | `StageMapMathTests`(케이스 5개) |
 | AC7 | 준비됨과 기본 고른 칸: 데이터 파일이 있는 칸만 `IsReady`. 기본 고른 칸 = 잠기지 않고 준비된 칸 중 가장 뒤 — [] → 1-1, [1-1]이고 1-2 파일 없음 → 1-1, [1-1]이고 1-2 파일 있음(가짜 저장소) → 1-2. 잠긴 칸·준비 중 칸을 고르면 `CanDepart` 거짓, `Depart()`는 경고 로그 뒤 아무것도 하지 않는다 | 자동 테스트 | `StageMapServiceTests`(가짜 `StageRepository.Has`) |
 | AC8 | 출전 갈림: 고른 칸 == 지금 장면의 `MapStageId`이면 `StartRun`(Battle, 다시 열기 호출 0회). 다르면 `StageSelection` = (그 id, 열자마자 출전)이고 가짜 `ISceneReloader` 호출 1회, `StartRun` 0회. 시험판 장면(`trialOf` = 1-1)에서 1-1을 고르면 장면 안. 새 장면에서 `StageDepartStarter.Start`는 출전 표시가 참일 때만 `StartRun`을 한 번 부르고 표시를 지운다(두 번째 `Start`는 출전하지 않음). 장면 등록은 `StageSelection.StageId`가 있으면 그 스테이지, 없으면 `run_rules.stageId` | 자동 테스트 | `StageDepartPlannerTests`, `StageMapServiceTests.DepartBranches`, `StageDepartStarterTests`, `StageSelectionTests`(비우기 포함). `StageSelection`을 건드리는 픽스처는 모두 `[SetUp]`·`[TearDown]`에서 `StageSelection.Clear()`를 불러 기본 스테이지 사례가 실행 순서와 상관없이 같다(S01) |
 | AC9 | 단계 전이: Lobby → `OpenStageMap` → StageMap, StageMap → `ReturnToLobby` → Lobby, StageMap → `StartRun` → Battle, 패배·포기 Result → `OpenStageMap` → StageMap(가방 정리 — `BagModel` 비움), Shop → `OpenStageMap` → StageMap, 승리 Result에서 미결 정산이 남았으면 `OpenStageMap`이 거절(경고, 단계 그대로). Battle·Map·Prep에서 `OpenStageMap`은 경고·그대로. StageMap에서 다시 출전하면 첫 구역 웨이브 1·처치 0·이번 판 영혼석 0이고 가방은 진행 모델 그대로 | 자동 테스트 | `StageMapFlowTests` |

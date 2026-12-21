@@ -228,6 +228,101 @@ public class MemberViewSpriteTests
         Assert.AreSame(_bar, _body.sprite);
     }
 
+    [Test]
+    public void LayeredPreviewUsesRealIdleAndKeepsSwappedSpriteAcrossLoop()
+    {
+        const string folder = "Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "BrunoMotionPreview.prefab");
+        var preview = Object.Instantiate(prefab, _root.transform).GetComponent<MemberMotionPreview>();
+        var clip = preview.Motions.Idle;
+        Assert.IsTrue(clip.IsReady);
+        Assert.AreEqual(12, clip.Frames.Length);
+        Assert.AreSame(clip.Frames[0], clip.Loop(.24f));
+        Assert.AreSame(clip.Frames[1], clip.Loop(.25f));
+        Assert.AreSame(clip.Frames[0], clip.Loop(2f));
+        var axe = AssetDatabase.LoadAssetAtPath<Sprite>(folder + "bruno_layer_axe.png");
+        Assert.IsNotNull(axe);
+        Assert.That(axe.pivot.x, Is.EqualTo(190).Within(.01f));
+        Assert.That(axe.pivot.y, Is.EqualTo(179).Within(.01f));
+        var weapon = preview.Layers.Weapon;
+        Assert.AreSame(preview.Motions.DefaultWeapon, weapon.sprite);
+        weapon.sprite = axe;
+        foreach (var pose in clip.Frames)
+        {
+            preview.Layers.Show(pose, false);
+            Assert.AreSame(axe, weapon.sprite);
+            Assert.AreEqual(pose.GripPixels / 220, (Vector2)weapon.transform.parent.localPosition);
+        }
+    }
+
+    [Test]
+    public void SameWeaponSurvivesWalkHitFlashAndReturnUntilMemberRebind()
+    {
+        var set = ScriptableObject.CreateInstance<MemberMotionSet>();
+        try
+        {
+            set.DefaultWeapon = _bar;
+            var idle = new MemberMotionSet.Pose { Body = _front };
+            var walk = new MemberMotionSet.Pose { Body = _back, GripPixels = new Vector2(12, 3), Angle = -30 };
+            var hit = new MemberMotionSet.Pose { Body = _front, InFront = true, Foreground = _bar };
+            var end = new MemberMotionSet.Pose { Body = _back, HideWeapon = true };
+            set.Idle.Frames = new[] { idle };
+            set.Walk.Frames = new[] { idle, walk };
+            Assert.IsFalse(set.IsReady);
+            set.Attack.Frames = new[] { walk, hit, end };
+            set.ImpactIndex = 1;
+            _view.Initialize(_front, _back, _downed, _bar, _bar, true);
+            _view.InitializeLayers(set);
+            var weapon = _view.WeaponRenderer;
+            var pivot = _body.transform.Find("WeaponPivot");
+            Assert.AreSame(pivot.Find("Weapon"), weapon.transform);
+            weapon.sprite = _downed;
+            var attack = new MemberAttackMotion();
+            var facing = new SpriteFacing(FacingDirection.Right, true);
+            _view.ApplyMotion(facing, Vector2Int.zero, false);
+            _view.ApplyAnimation(true, .05f, attack);
+            Assert.AreSame(_back, _body.sprite);
+            Assert.AreEqual(new Vector2(-12, 3) / _back.pixelsPerUnit, (Vector2)pivot.localPosition);
+            Assert.That(pivot.localEulerAngles.z, Is.EqualTo(30).Within(.001f));
+            Assert.AreEqual(-1, pivot.localScale.x);
+            Assert.Less(weapon.sortingOrder, _body.sortingOrder);
+            _view.ApplyMotion(facing, Vector2Int.zero, true);
+            _view.ApplyAnimation(false, 0, attack);
+            Assert.AreSame(_back, _flash.sprite);
+            Assert.AreSame(_back, _body.sprite);
+            _view.ApplyMotion(facing, Vector2Int.zero, false);
+            var data = JsonUtility.FromJson<MemberMotionData>("{\"fps\":10,\"attackFrames\":6,\"hitFront\":2}");
+            attack.Start(data, facing, .3f);
+            _view.ApplyAnimation(true, 0, attack);
+            Assert.AreSame(_back, _body.sprite);
+            Assert.IsTrue(attack.Advance(attack.HitSeconds));
+            _view.ApplyAnimation(true, 0, attack);
+            Assert.AreSame(_front, _body.sprite);
+            Assert.Greater(weapon.sortingOrder, _body.sortingOrder);
+            Assert.AreSame(_bar, _body.transform.Find("Foreground").GetComponent<SpriteRenderer>().sprite);
+            attack.Advance(.15f);
+            _view.ApplyAnimation(false, 0, attack);
+            Assert.IsFalse(weapon.enabled);
+            _view.ApplyDQHit(new DQHitRecord(1, 1, facing));
+            Assert.IsTrue(weapon.enabled);
+            Assert.AreSame(_front, _body.sprite);
+            attack.Stop();
+            _view.ApplyAnimation(false, 0, attack);
+            Assert.AreSame(weapon, _view.WeaponRenderer);
+            Assert.AreSame(_downed, weapon.sprite);
+            _view.Initialize(_front, _back, _downed, _bar, _bar, true);
+            Assert.IsFalse(weapon.enabled);
+            Assert.IsFalse(_view.HasLayers);
+            _view.InitializeLayers(set);
+            Assert.AreSame(weapon, _view.WeaponRenderer);
+            Assert.AreSame(_bar, weapon.sprite);
+        }
+        finally
+        {
+            Object.DestroyImmediate(set);
+        }
+    }
+
     private static SpriteRenderer CreateChild(string name, Transform parent)
     {
         var child = new GameObject(name).AddComponent<SpriteRenderer>();

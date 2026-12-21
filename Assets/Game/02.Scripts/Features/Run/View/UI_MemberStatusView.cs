@@ -27,13 +27,53 @@ public class UI_MemberStatusView : MonoBehaviour
     public IReadOnlyList<UI_BattleItemView> BattleItemViews => battleItemViews;
     public UI_HpLossView HpLossView => hpLossView;
 
-    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false)
+    private Image _card;
+    private Image _rim;
+
+    public void InitializeCaravan()
+    {
+        _card = CaravanUi.Layer(transform, "Card", CaravanUi.Slate);
+        _rim = CaravanUi.Layer(portraitFrame.transform.parent, "PortraitRim", CaravanUi.Tile);
+        var rim = _rim.rectTransform;
+        var face = portraitFrame.rectTransform;
+        rim.anchorMin = face.anchorMin;
+        rim.anchorMax = face.anchorMax;
+        rim.pivot = face.pivot;
+        rim.offsetMin = face.offsetMin - Vector2.one;
+        rim.offsetMax = face.offsetMax + Vector2.one;
+        rim.SetSiblingIndex(face.GetSiblingIndex() - 1);
+        aliveNameColor = CaravanUi.Cream;
+        nameText.font = UiTypography.Strong;
+        hpText.font = UiTypography.Strong;
+        hpText.color = CaravanUi.Mint;
+        hpFill.GetComponent<Image>().color = CaravanUi.Mint;
+        foreach (var skill in skillButtonViews) skill.InitializeCaravan();
+        if (LabProfile.Active == LabMode.Auto && skillButtonViews.Length > 0)
+        {
+            _card.rectTransform.offsetMax = new Vector2(0, 50);
+            foreach (var row in new[] { nameText.rectTransform, hpText.rectTransform, (RectTransform)hpFill.parent })
+                row.offsetMax = new Vector2(-7, row.offsetMax.y);
+        }
+    }
+
+    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false, bool fullPortrait = false)
     {
         DisplayedPortrait = portraitSprite;
         CardButton.interactable = isAlive;
+        if (_card != null)
+        {
+            _card.color = !isAlive ? CaravanUi.Ink : isSelected ? CaravanUi.Teal : CaravanUi.Slate;
+            _rim.color = isSelected ? CaravanUi.Mint : CaravanUi.Tile;
+        }
         portraitFrame.color = isSelected ? new Color32(255, 211, 105, 255) : Color.white;
-        portraitFrame.sprite = isAlive ? alivePortraitFrame : downedPortraitFrame;
-        var hasPortrait = portraitSprite != null;
+        // H1 초상화에는 테두리가 이미 들어 있다. 기존 마름모 마스크와 겹치지 않게 한다.
+        portraitFrame.sprite = fullPortrait ? portraitSprite : isAlive ? alivePortraitFrame : downedPortraitFrame;
+        if (fullPortrait)
+        {
+            portraitFrame.color = isAlive ? Color.white : Color.gray;
+            portraitFrame.rectTransform.localScale = Vector3.one * (isSelected ? 1.15f : 1);
+        }
+        var hasPortrait = !fullPortrait && portraitSprite != null;
         portraitWindow.gameObject.SetActive(hasPortrait);
         if (hasPortrait)
         {
@@ -50,7 +90,7 @@ public class UI_MemberStatusView : MonoBehaviour
         }
 
         nameText.text = characterName;
-        nameText.color = isAlive ? aliveNameColor : downedNameColor;
+        nameText.color = !isAlive ? downedNameColor : fullPortrait && isSelected ? CaravanUi.Mint : aliveNameColor;
         hpText.text = $"{Mathf.CeilToInt(hp)}/{Mathf.CeilToInt(maxHp)}";
         hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp / maxHp), 1f);
     }

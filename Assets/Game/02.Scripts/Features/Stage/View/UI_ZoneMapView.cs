@@ -21,6 +21,21 @@ public sealed class UI_ZoneMapView : MonoBehaviour
     public void UpdateUI(StageData stage, ZoneMapModel map, string current, bool canDepart,
         string previewText, int previewWaves, string[] members, float[] hp)
     {
+        if (LabProfile.Active != LabMode.Main)
+        {
+            var backdrop = transform.Find("Backdrop").GetComponent<Image>();
+            backdrop.sprite = null;
+            backdrop.color = new Color32(19, 26, 44, 105);
+            var panel = transform.Find("PreviewPanel");
+            panel.Find("Surface").gameObject.SetActive(false);
+            CaravanUi.Panel(panel.GetComponent<Image>(), CaravanUi.Slate);
+            preview.color = CaravanUi.Cream;
+            CaravanUi.Action(depart, canDepart ? CaravanUi.Gold : CaravanUi.Tile, canDepart ? CaravanUi.Ink : CaravanUi.Muted);
+            CaravanUi.Action(prep, CaravanUi.Tile, CaravanUi.Cream);
+            CaravanUi.Action(abandon, CaravanUi.Slate, CaravanUi.Coral);
+            foreach (var bar in hpBars) bar.color = CaravanUi.Mint;
+            foreach (var link in links) link.GetComponent<Image>().color = CaravanUi.Muted;
+        }
         int columns = 1;
         foreach (var zone in stage.zones)
         {

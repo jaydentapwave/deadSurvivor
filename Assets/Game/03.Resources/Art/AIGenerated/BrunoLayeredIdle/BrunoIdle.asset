@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b3dbe1aa92214448861f67284e47741, type: 3}
+  m_Name: BrunoIdle
+  m_EditorClassIdentifier: Game::MemberMotionSet
+  DefaultWeapon: {fileID: 21300000, guid: b8ad588688b594850ae96ce5fca82328, type: 3}
+  Idle:
+    Fps: 20
+    Frames:
+    - Body: {fileID: 21300000, guid: 43f76bc6de8f24d1499174356ae19e62, type: 3}
+      Ticks: 5
+      GripPixels: {x: -104, y: 160}
+      Angle: -65.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: d74f2c46144174af9a58892ed23634c3, type: 3}
+      Ticks: 4
+      GripPixels: {x: -104, y: 165}
+      Angle: -66.05
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 4112bbe8892a74bf4b91c222ad82d65f, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 171}
+      Angle: -66.4
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 36a6a988518cf4a7694a5a6303210250, type: 3}
+      Ticks: 3
+      GripPixels: {x: -106, y: 172}
+      Angle: -66.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 5363e3ca1c45d4590b6cb7bb3a3ddd9c, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 176}
+      Angle: -67.05
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: e7dbdbc3d073a46d88dfd6b4e2831d9a, type: 3}
+      Ticks: 3
+      GripPixels: {x: -105, y: 177}
+      Angle: -67.35
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: d38671c21e91d4be0803e93db82843c4, type: 3}
+      Ticks: 2
+      GripPixels: {x: -105, y: 178}
+      Angle: -67.4
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 95bc847b95f3c42898fd6f16f4d55651, type: 3}
+      Ticks: 3
+      GripPixels: {x: -105, y: 178}
+      Angle: -67.35
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 37ac250a6197647f6a99bd580c085c13, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 172}
+      Angle: -67.1
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 5b5d5d4642d1a4671a3fc2562b430435, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 170}
+      Angle: -66.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: e3f4fef408ff247acb4f118b5590c20e, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 169}
+      Angle: -66.25
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 1add8da90b0954f2abd2443aeb1730c2, type: 3}
+      Ticks: 5
+      GripPixels: {x: -104, y: 167}
+      Angle: -65.98
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+  Walk:
+    Fps: 20
+    Frames: []
+  Attack:
+    Fps: 20
+    Frames: []
+  ImpactIndex: 0

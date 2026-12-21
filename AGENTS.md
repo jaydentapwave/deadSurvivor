@@ -93,6 +93,8 @@ Codex·Claude 등 어느 에이전트를 쓰든 이 절이 원본이다. 에이�
 
 ## 검사 누락 방지
 
+**2D 작업의 확인 횟수와 범위는 [2D 확인 범위](docs/workflows/2D-확인-범위.md)가 우선한다**(2026-12-20 사용자 결정). 화면·수치 수정은 컴파일·관련 테스트·바뀐 화면 캡처 1장, 새 기능은 리뷰 1번을 더하고, 전체 테스트와 처음부터 하는 플레이는 여러 기능을 묶은 뒤 한 번만 한다. 커밋했다는 이유로 다시 돌리지 않는다.
+
 **2D 작업(`Assets/Game/`)**: 2026-11-15 사용자 결정 "2D에선 끄기 (추천)"으로 Git pre-commit 연결(`core.hooksPath`)을 끊었다. 2D 변경은 이 gate 대신 컴파일·EditMode 테스트·`tools/playable.py`로 확인한다. 아래는 예전 3D 작업(`Assets/DeadSurvivor`)에만 적용한다.
 
 [프로젝트 검증 gate](docs/workflows/verification-gates.md)를 적용한다. 변경 작업 최종 확인은 `/usr/bin/python3 Tools/Verify/gate.py check`로 수행한다. Git pre-commit과 Codex Stop 정의가 같은 gate를 사용하며, Codex 자동 실행에는 hook 신뢰가 필요하다. 실패를 피하려고 hook/기준을 비활성화하거나 baseline을 자동 갱신하지 않는다. gate의 문서/준비 자료 PASS를 실제 Unity·맵 검증 PASS로 해석하지 않는다. Claude 효율 hook(이유 없는 전체 Play·같은 주제 3번째 검토 차단, 긴 대화 알림)은 [핵심 규칙](docs/workflows/core-rules.md)을 따른다.

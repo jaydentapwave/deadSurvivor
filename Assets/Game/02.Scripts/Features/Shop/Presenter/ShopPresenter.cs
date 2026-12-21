@@ -5,7 +5,7 @@ using R3;
 using UnityEngine;
 using VContainer.Unity;
 
-public sealed class ShopPresenter : IInitializable, IDisposable
+public sealed partial class ShopPresenter : IInitializable, IDisposable
 {
     private readonly ShopModel _shop;
     private readonly ShopService _service;
@@ -20,7 +20,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
     private readonly SpriteAtlasService _sprites;
     private readonly UI_ShopView _view;
     private readonly CompositeDisposable _subscriptions = new();
-    public ShopPresenter(ShopModel shop, ShopService service, RunModel run, RunService flow, ProgressModel progress, PartyModel party, BagModel bags, CharacterRepository characters, ItemRepository items, GradeRepository grades, SpriteAtlasService sprites, UI_ShopView view)
+    public ShopPresenter(ShopModel shop, ShopService service, RunModel run, RunService flow, ProgressModel progress, PartyModel party, BagModel bags, CharacterRepository characters, ItemRepository items, GradeRepository grades, SpriteAtlasService sprites, UI_ShopView view, CombatRulesRepository combatRules)
     {
         _shop = shop;
         _service = service;
@@ -34,6 +34,7 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         _grades = grades;
         _sprites = sprites;
         _view = view;
+        _combatRules = combatRules;
     }
 
     public void Initialize()
@@ -54,7 +55,12 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         {
             var bag = _view.Bags[member];
             bag.Initialize(member, 4);
-            bag.Pressed.Where(uid => uid > 0).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+            bag.Pressed.Where(uid => uid > 0 && (_flow.Lab == null || _shop.SelectedSlot < 0)).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+            bag.Pressed.Where(uid => uid < 0 && _flow.Lab != null && _shop.SelectedSlot < 0)
+                .Subscribe(_ => _service.ClearInspection()).AddTo(_subscriptions);
+            bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+            bag.Tapped.Where(_ => _flow.Lab != null && _shop.SelectedSlot >= 0)
+                .Subscribe(_service.ChoosePlacement).AddTo(_subscriptions);
             bag.Dragged.Subscribe(target =>
             {
                 _preview = target;
@@ -103,16 +109,26 @@ public sealed class ShopPresenter : IInitializable, IDisposable
         {
             var data = _items.Get(s.ItemId);
             string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
-            if (lab != null) suffix = s.Sold ? lab.Text("sold") : lab.Text("price", s.Price);
+            if (lab != null)
+            {
+                suffix = s.Sold ? lab.Text("sold") : lab.Text("price", s.Price);
+            }
             return new ShopSlotDisplay
             {
-                Label = lab != null ? lab.Text("offer", (i == _shop.SelectedSlot ? "✓ " : "") + data.Name, s.Bonus ? lab.Text("bonus") : "", suffix) : $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
+                PriceLabel = suffix,
+                Selected = i == _shop.SelectedSlot,
+                Label = lab != null ? (s.Bonus ? "★ " : "") + data.Name : $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
                 Color = GradeColor(s.Grade),
                 Icon = Icon(data),
                 Sold = s.Sold
             };
         }).ToArray();
-        var tabs = _party.MemberList.Select(m => (lab?.Text("hero", _characters.Get(m.CharacterId).Name, _progress.Hero(m.CharacterId).level) ?? $"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
+        var tabs = _party.MemberList.Select(m => ($"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
+        if (lab != null)
+        {
+            RenderInspection(lab, offers, tabs);
+            return;
+        }
         RenderBags();
 
         string description = "";
@@ -130,17 +146,8 @@ public sealed class ShopPresenter : IInitializable, IDisposable
                 var after = owned.Clone();
                 ItemLevelMath.AddDuplicate(after, slot.Grade, _grades.GradeDataList);
                 prediction = after.Grade == owned.Grade ? $"경험치 {owned.Exp}/{_grades.Get(owned.Grade).ExpToNext} → {after.Exp}/{_grades.Get(after.Grade).ExpToNext}" : $"레벨 업 {_grades.Get(owned.Grade).Name} → {_grades.Get(after.Grade).Name}";
-                if (lab != null) prediction = lab.Text("gradeUp", lab.Text("itemExp", owned.Exp, _grades.Get(owned.Grade).ExpToNext), lab.Text("itemExp", after.Exp, _grades.Get(after.Grade).ExpToNext));
             }
 
-            if (lab != null && owner >= 0 && owned == null)
-            {
-                var previous = _service.EquippedWeapon(owner);
-                var old = _items.Get(previous.ItemId);
-                var next = _items.Get(slot.ItemId);
-                prediction = lab.Text("swapPreview", old.Name, old.Skill.Name, next.Name, next.Skill.Name,
-                    _service.SalePrice(previous.Grade));
-            }
             description = $"{_items.Get(slot.ItemId).Name} · {_grades.Get(slot.Grade).Name}\n{prediction}";
         }
 
@@ -149,7 +156,6 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             var item = _bags.FindItem(_shop.SelectedUid, out _);
             selling = _service.CanSell(item);
             description = $"{_items.Get(item.ItemId).Name} · {_grades.Get(item.Grade).Name}\n경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext} · 판매 {_service.SalePrice(item.Grade)}";
-            if (lab != null) description = _items.Get(item.ItemId).Name + " · " + _grades.Get(item.Grade).Name + "\n" + lab.Text("itemExp", item.Exp, _grades.Get(item.Grade).ExpToNext) + " · " + lab.Text("sale", _service.SalePrice(item.Grade));
         }
 
         string message = _shop.LastResult switch
@@ -165,7 +171,6 @@ public sealed class ShopPresenter : IInitializable, IDisposable
             _ => ""
         };
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, description, message, buying, selling);
-        if (lab != null) _view.SetLabLabels(lab, _progress.SoulStones.CurrentValue, _run.Outcome.CurrentValue == RunOutcome.Win);
     }
 
     private void RenderBags()
@@ -211,7 +216,31 @@ public sealed class ShopPresenter : IInitializable, IDisposable
                     cells[index] = cell;
                 }
             }
-            bag.UpdateUI(cells, false);
+            if (_purchaseMark != null && member == _purchaseMember && _flow.Lab != null)
+            {
+                BagRules.GetItemCells(_purchaseMark, _items, occupied);
+                var previewIcon = _purchaseValid ? Icon(_items.Get(_purchaseMark.ItemId)) : null;
+                var previewSize = previewIcon == null ? Vector2Int.one : ItemIconUtils.GetSize(previewIcon, _purchaseMark.Rotation);
+                foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
+                {
+                    int index = pos.y * 4 + pos.x;
+                    var cell = cells[index];
+                    if (cell.Uid < 0)
+                    {
+                        cell.Label = !_purchaseValid ? "불가" : _purchaseBonus ? "배치" : "미발동";
+                        if (previewIcon != null && _purchaseBonus)
+                        {
+                            var offset = pos - new Vector2Int(_purchaseMark.X, _purchaseMark.Y);
+                            cell.Icon = previewIcon;
+                            cell.IconUv = ItemIconUtils.GetCellUv(offset, previewSize);
+                            cell.Rotation = _purchaseMark.Rotation;
+                        }
+                    }
+                    cell.Mark = !_purchaseValid ? BagCellMark.Invalid : _purchaseBonus ? BagCellMark.Valid : BagCellMark.ConditionMissing;
+                    cells[index] = cell;
+                }
+            }
+            bag.UpdateUI(cells, false, _flow.Lab != null);
         }
     }
 

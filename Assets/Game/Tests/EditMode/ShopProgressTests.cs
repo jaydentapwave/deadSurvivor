@@ -867,7 +867,7 @@ namespace F15
             progress.heroes.Single(hero => hero.characterId == "bruno").level = 2;
             Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(progress));
             c.RunModel.LeveledHeroes.Add("bruno");
-            using var presenter = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel, c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService), view);
+            using var presenter = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel, c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService), view, c.CombatRulesRepository);
             presenter.Initialize();
             var label = view.Slots[0].GetComponentInChildren<UnityEngine.UI.Text>();
             Assert.AreEqual("영혼석 30", view.WalletText);

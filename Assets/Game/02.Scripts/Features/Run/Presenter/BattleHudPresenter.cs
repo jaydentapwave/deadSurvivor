@@ -7,6 +7,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 {
     private readonly CommandModel _commands;
     private int _selected;
+    private bool _h1Initialized;
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
@@ -50,6 +51,11 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             return;
         }
 
+        if (!_h1Initialized && _spriteAtlasService.H1 != null)
+        {
+            _battleHudView.InitializeH1();
+            _h1Initialized = true;
+        }
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
             _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
@@ -77,9 +83,10 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
             var member = memberList[i];
             var data = _characterRepository.Get(member.CharacterId);
-            var portraitSprite = string.IsNullOrEmpty(data.Sprite) ? null
+            var face = _spriteAtlasService.H1?.Get(member.CharacterId)?.Portrait;
+            var portraitSprite = face != null ? face : string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
-            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i);
+            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i, face != null);
             statusViews[i].ShowPassiveStatus(member.SkillShield > 0 ? _runService.Lab?.Text("shieldAmount", UnityEngine.Mathf.CeilToInt(member.SkillShield)) : null, member.PassiveNotice);
         }
     }

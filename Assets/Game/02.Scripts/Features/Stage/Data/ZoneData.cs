@@ -7,6 +7,8 @@ public class ZoneData
     public int mapCol, mapRow;
     public int order;
     public float x, length, anchorX;
+    // 생략한 구역은 런·생성 규칙의 기본 간격을 사용한다.
+    public float waveGapSeconds, entryInterval;
     public string[] links;
     public ZoneReward reward;
     public ZoneWave[] waves;
@@ -31,5 +33,5 @@ public class ZoneEnemy
 {
     public string monster, side;
     public int count;
-    public float hpScale, damageScale;
+    public float hpScale, damageScale, commandHpScale;
 }

@@ -11,6 +11,7 @@
 | 폴더 | 무엇 |
 |---|---|
 | `AIGenerated/` | AI가 만들거나 편집·분할한 그림. 그림 옆에 `source.txt` |
+| `AIGenerated/EclipseWind/` | 1-1 분리 전장 시안. 세 PNG는 메시의 UV로 읽는 일반 2D 텍스처다. 비정방 크기 유지, Bilinear, Clamp, 무압축, 풍차에만 밉맵 사용. [레이어와 검수 순서](../../../../docs/art/reference/eclipse-wind-20261217/README.md) |
 | (프로젝트가 채움) | 디자이너 원화 폴더 |
 
 ## 프로젝트 정책
@@ -32,6 +33,9 @@
 
 | 경로 | 항목 | 값 | 이유 |
 |---|---|---|---|
+
+| `Resources/Art/Companions/*/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 레나·미라·볼트 분리 동작. Full Rect, PPU 88. 몸·쓰러짐 256×176 발 (100, 20), 손 192×144 발 (68, 8), 무기 128×192 손잡이 (64, 58). 같은 폴더의 source.txt 참고 |
+| `Resources/Art/H1/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 시안. H1SpriteLibrary에서 Full Rect로 분할. 대원 272×176, PPU 88, 발 (110, 12.5), 슬라임 PPU 210. 개별 그림의 출처는 같은 폴더 source.txt |
 
 | `Art/HD2D/UI/**` | 필터·PPU·border | Bilinear, PPU 100, border = slices.json | 기준서 3.13 E, 숫자로 그린 고해상 UI |
 

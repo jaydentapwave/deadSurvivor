@@ -23,6 +23,48 @@ public class UI_BattleHudView : MonoBehaviour
     public Button PauseButton => pauseButton;
     public IReadOnlyList<UI_MemberStatusView> MemberStatusViews => memberStatusViews;
 
+    public void InitializeH1()
+    {
+        var top = waveText.transform.parent;
+        foreach (var bar in new[] { top, bottomPanel })
+        {
+            bar.GetComponent<Image>().color = Color.clear;
+            var band = bar.GetComponentInChildren<UI_SafeAreaBleed>(true);
+            if (band != null) band.GetComponent<Image>().enabled = false;
+        }
+
+        var counters = CaravanUi.Layer(top, "WavePanel", CaravanUi.Slate).rectTransform;
+        counters.anchorMin = counters.anchorMax = Vector2.up;
+        counters.sizeDelta = new Vector2(151, 32);
+        counters.anchoredPosition = new Vector2(82, -24);
+        waveText.rectTransform.anchoredPosition = new Vector2(48, -23);
+        killsText.rectTransform.anchoredPosition = new Vector2(122, -23);
+        waveText.alignment = killsText.alignment = TextAnchor.MiddleCenter;
+        waveText.fontSize = killsText.fontSize = 11;
+        waveText.font = killsText.font = UiTypography.Strong;
+        speedText.font = UiTypography.Strong;
+        waveText.color = CaravanUi.Cream;
+        killsText.color = CaravanUi.Mint;
+
+        var stage = CaravanUi.Layer(top, "StagePanel", CaravanUi.Slate).rectTransform;
+        stage.anchorMin = stage.anchorMax = new Vector2(.5f, 1);
+        stage.sizeDelta = new Vector2(118, 47);
+        stage.anchoredPosition = new Vector2(0, -26);
+        top.GetComponent<UI_ZoneHudView>().InitializeH1();
+        remainingText.color = CaravanUi.Gold;
+        remainingText.font = UiTypography.Display;
+        remainingText.fontSize = 16;
+        CaravanUi.Panel(speedButton.GetComponent<Image>(), CaravanUi.Slate);
+        CaravanUi.Panel(pauseButton.GetComponent<Image>(), CaravanUi.Slate);
+        CaravanUi.Action(abandonButton, CaravanUi.Tile, CaravanUi.Coral);
+        speedText.color = CaravanUi.Gold;
+        pauseIcon.color = CaravanUi.Cream;
+        foreach (var card in memberStatusViews)
+        {
+            card.InitializeCaravan();
+        }
+    }
+
     private void LateUpdate()
     {
         var maxItems = 0;

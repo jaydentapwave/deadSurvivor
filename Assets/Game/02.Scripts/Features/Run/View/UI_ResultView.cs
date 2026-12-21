@@ -26,9 +26,14 @@ public class UI_ResultView : MonoBehaviour
         transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
         box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 390);
-        box.GetComponent<Image>().color = new Color(.07f, .09f, .13f, 1f);
-        box.GetComponent<Image>().sprite = null;
-        outcomeText.color = Color.white;
+        box.Find("Backdrop").gameObject.SetActive(false);
+        CaravanUi.Panel(box.GetComponent<Image>(), CaravanUi.Slate);
+        CaravanUi.Action(toLobbyButton, CaravanUi.Gold, CaravanUi.Ink);
+        CaravanUi.Action(retry, CaravanUi.Tile, CaravanUi.Cream);
+        outcomeText.font = UiTypography.Display;
+        stones.color = CaravanUi.Gold;
+        experience.color = CaravanUi.Mint;
+        levels.color = CaravanUi.Cream;
         killsText.text += "   " + lab.Text("recordDown", downed);
         levels.gameObject.SetActive(true);
         levels.text = lab.Text("recordSkills", skills);

@@ -1,0 +1,194 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "shop-theme-1220",
+  "mode": "study",
+  "retrieved": "2026-12-20",
+  "request": "UI도 좀 개선을 했으면 하는데, 배경이랑 우선 UI 테마를 좀 개선한다면 어떻게 하면 좋을까 우리 캐릭터랑 좀 비슷한 느낌으로 가면 좋을것 같은데 래퍼런스를 좀 차자볼래",
+  "direction": "우리 대원 그림 기준으로 추천",
+  "items": [
+    {
+      "id": "TI-S001",
+      "title": "동방야작식당",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/TI-S001.jpg",
+      "local": "TI-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1584090/ss_17951bdeec7bd57a66c75a537ee8fab1988c1800.1920x1080.jpg?t=1788596587",
+      "source_page": "https://store.steampowered.com/app/1584090/",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d7e8953d07835dd4a5c003871185537c0478d61d40e5329a0c90d8684c1b3578",
+      "sample_rect": [
+        578,
+        205,
+        725,
+        244
+      ],
+      "mode_color": "#585F7C",
+      "sv": [
+        29,
+        49
+      ]
+    },
+    {
+      "id": "SC-S001",
+      "title": "소드 오브 콘발라리아",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/SC-S001.jpg",
+      "local": "SC-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2526380/ss_4fce1eec92dafb574cf4c6561d82c8c0986eebe2.1920x1080.jpg?t=1794817433",
+      "source_page": "https://store.steampowered.com/app/2526380/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "7afafb59afc442a6583eac80f5d573fe562be23eb024fcf73458c6798b82f331",
+      "sample_rect": [
+        166,
+        247,
+        422,
+        461
+      ],
+      "mode_color": "#5D4952",
+      "sv": [
+        22,
+        36
+      ]
+    },
+    {
+      "id": "LW-S001",
+      "title": "숲속의 작은 마녀",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/LW-S001.jpg",
+      "local": "LW-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1594940/ss_5aa86bf6d26b3ca095332e59e34c1193787cbfe3.1920x1080.jpg?t=1789450035",
+      "source_page": "https://store.steampowered.com/app/1594940/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "e34ac7b14226f3db1199393382a2ba832c8b607105fd00994f510a5f5bcb522f",
+      "sample_rect": [
+        1360,
+        311,
+        1622,
+        468
+      ],
+      "mode_color": "#E8B887",
+      "sv": [
+        42,
+        91
+      ]
+    },
+    {
+      "id": "CU-S001",
+      "title": "쿠지니어",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/CU-S001.jpg",
+      "local": "CU-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1963570/ss_62f5dac03ab1361f8b9eb27d779bbee67d913599.1920x1080.jpg?t=1762794644",
+      "source_page": "https://store.steampowered.com/app/1963570/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "14ce2196573986a39e6a7cf9ba097eb4ae03934769a73507f7a7c895c7a23a5f",
+      "sample_rect": [
+        262,
+        231,
+        605,
+        292
+      ],
+      "mode_color": "#DDD2B4",
+      "sv": [
+        19,
+        87
+      ]
+    },
+    {
+      "id": "PP-S001",
+      "title": "포션 퍼밋",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/PP-S001.jpg",
+      "local": "PP-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1337760/ss_7cc566c991e9fd65aa8c57e3f2c61a90c2e50e71.1920x1080.jpg?t=1792077050",
+      "source_page": "https://store.steampowered.com/app/1337760/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "a33d160f0e2360c2ce31752d433bd82de49d542af064f5542492d0d8df1ea61d",
+      "sample_rect": [
+        589,
+        795,
+        662,
+        878
+      ],
+      "mode_color": "#584F3E",
+      "sv": [
+        30,
+        35
+      ]
+    },
+    {
+      "id": "SC-S002",
+      "title": "소드 오브 콘발라리아",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/SC-S002.jpg",
+      "local": "SC-S002.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2526380/ss_fac6051c8733c6f1ae0e3034fda7c8638f05de37.1920x1080.jpg?t=1794817433",
+      "source_page": "https://store.steampowered.com/app/2526380/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "57a459e597a6c4329a16e72b26f4c60303106939cf3e4bd902e48a98b939fe53",
+      "sample_rect": [
+        320,
+        433,
+        621,
+        628
+      ],
+      "mode_color": "#383C45",
+      "sv": [
+        19,
+        27
+      ]
+    },
+    {
+      "id": "TI-S002",
+      "title": "동방야작식당",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/TI-S002.jpg",
+      "local": "TI-S002.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1584090/ss_5ca22b3dae9ba9ce1d11ab8fba5b25a73ee0d270.1920x1080.jpg?t=1788596587",
+      "source_page": "https://store.steampowered.com/app/1584090/",
+      "width": 1280,
+      "height": 720,
+      "sha256": "36218222ad6c01113849cf811041da118b34101b2648412ba83a1197641df12d",
+      "sample_rect": [
+        627,
+        75,
+        796,
+        105
+      ],
+      "mode_color": "#342019",
+      "sv": [
+        52,
+        20
+      ]
+    },
+    {
+      "id": "BB-S001",
+      "title": "백팩 배틀즈",
+      "kind": "store",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/shop-theme-1220/BB-S001.jpg",
+      "local": "BB-S001.jpg",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2427700/ss_2e3b924ccf1d2aeed2e56f7a7d066d30accc0ad6.1920x1080.jpg?t=1793194385",
+      "source_page": "https://store.steampowered.com/app/2427700/",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "a9eb53cabf442ff5f94430193ff281c97292b19fb46cf6333fb8faeed058fe31",
+      "sample_rect": [
+        867,
+        583,
+        1085,
+        676
+      ],
+      "mode_color": "#B69069",
+      "sv": [
+        42,
+        71
+      ]
+    }
+  ]
+}

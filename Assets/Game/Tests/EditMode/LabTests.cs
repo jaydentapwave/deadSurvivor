@@ -100,7 +100,8 @@ public class LabProgressTests
     public void BothStagePaths(bool detour)
     {
         var route = detour ? new[]{"z1","z2","d1","z3","z4"} : new[]{"z1","z2","z3","z4"};
-        var balances = detour ? new[]{46,38,44,56,84} : new[]{46,38,50,78};
+        // 30개로 시작, 매번 30개 구매. 본길 46·32·33마리, 보스방 일반 27 + 보스 1, 갈림길 24 + 보물 30.
+        var balances = detour ? new[]{122,156,204,240,284} : new[]{122,156,192,236};
         _c.PartyModel.MemberList[1].Hp = 0;
         for (int i=0;i<route.Length;i++)
         {
@@ -153,8 +154,8 @@ public class LabProgressTests
         foreach (var member in _c.PartyModel.MemberList) member.Hp=0;
         _c.RunService.Step(_c.RunRules.SimStep);
         Assert.AreEqual(RunPhase.Result,_c.RunModel.Phase.CurrentValue);
-        Assert.AreEqual(49,Load().Progress.SoulStones.CurrentValue);
-        Assert.AreEqual(19, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(125,Load().Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(95, _c.RunModel.LastSoulGain);
         Assert.AreEqual(30, _c.RunModel.LastExpGain);
         Assert.AreEqual(2,Load().Progress.Hero("bruno").level);
     }
@@ -169,9 +170,9 @@ public class LabProgressTests
         _files.FailReplace=false;
         _c.RunService.RetryLab();
         _c.RunService.RetryLab();
-        Assert.AreEqual(16, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(92, _c.RunModel.LastSoulGain);
         Assert.AreEqual(30, _c.RunModel.LastExpGain);
-        Assert.AreEqual(46,_c.Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(122,_c.Progress.SoulStones.CurrentValue);
         Assert.AreEqual(2,_c.Progress.Hero("bruno").level);
     }
 
@@ -183,6 +184,119 @@ public class LabProgressTests
         int slot = _c.Shop.Slots.FindIndex(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive);
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(slot));
         return _c.BagModel.GetBag(0).Single(i => i.ItemId == _c.Shop.Slots[slot].ItemId);
+    }
+
+    [Test]
+    public void InspectingExactCellLeavesInventoryIntactUntilPurchase()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        var slot = _c.Shop.Slots[0];
+        slot.ItemId = "ring";
+        slot.Price = 1;
+        _c.ShopService.SelectSlot(0);
+        var wallet = _c.Progress.SoulStones.CurrentValue;
+        var before = JsonUtility.ToJson(_c.BagService.WriteBack(_c.BagModel));
+        var writes = _files.Writes;
+        var weapon = _c.ShopService.EquippedWeapon(0);
+        _c.ShopService.ChoosePlacement(BagTarget.Cell(0, weapon.X, weapon.Y));
+        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryBuy(0));
+        _c.ShopService.ChoosePlacement(BagTarget.Cell(0, 3, 3));
+        using var preview = _c.BagModel.CreateCopy();
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.PrepareLab(preview, slot, 0,
+            _c.ShopService.Placement, out _, out var expected, out _));
+        Assert.AreEqual(before, JsonUtility.ToJson(_c.BagService.WriteBack(_c.BagModel)));
+        Assert.AreEqual(wallet, _c.Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(writes, _files.Writes);
+        Assert.IsFalse(slot.Sold);
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        var actual = _c.ShopService.Owned("ring");
+        Assert.AreEqual((3, 3, expected.Rotation, expected.Uid), (actual.X, actual.Y, actual.Rotation, actual.Uid));
+        Assert.AreEqual(wallet - 1, _c.Progress.SoulStones.CurrentValue);
+    }
+
+    [Test]
+    public void DuplicatePreviewAndPurchaseFollowOwnerAcrossMemberTabs()
+    {
+        var existing = BuySupport();
+        var slot = _c.Shop.Slots[0];
+        slot.ItemId = existing.ItemId;
+        slot.Grade = 0;
+        slot.Price = 1;
+        slot.Sold = false;
+        _c.ShopService.SelectSlot(0);
+        _c.ShopService.SelectMember(2);
+        Assert.AreEqual(0, _c.Shop.SelectedSlot);
+        int wallet = _c.Progress.SoulStones.CurrentValue;
+        var original = (existing.Grade, existing.Exp);
+        using var copy = _c.BagModel.CreateCopy();
+        Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.PrepareLab(copy, slot, 2, null,
+            out int owner, out var preview, out int refund));
+        Assert.AreEqual(0, owner);
+        Assert.AreEqual(0, refund);
+        Assert.AreEqual(original, (existing.Grade, existing.Exp));
+        Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.TryBuy(0));
+        var actual = _c.BagModel.FindItem(existing.Uid, out int recipient);
+        Assert.AreEqual(owner, recipient);
+        Assert.AreEqual((preview.Grade, preview.Exp), (actual.Grade, actual.Exp));
+        Assert.AreEqual(wallet - 1, _c.Progress.SoulStones.CurrentValue);
+    }
+
+    [Test]
+    public void RepeaterPreviewShowsActualProjectileCountsAndMetricRanges()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        _c.Shop.Slots[0].ItemId = "repeater";
+        var view = ZoneMapPresenterTests.SceneView<UI_ShopView>();
+        view.gameObject.SetActive(true);
+        using var presenter = new ShopPresenter(_c.Shop, _c.ShopService, _c.RunModel, _c.RunService,
+            _c.Progress, _c.PartyModel, _c.BagModel, _c.CharacterRepository, _c.ItemRepository,
+            _c.GradeRepository, new SpriteAtlasService(_c.ResourceService), view, _c.CombatRulesRepository);
+        presenter.Initialize();
+        _c.ShopService.SelectSlot(0);
+        string sheet = view.GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.name == "MemberStats").text;
+        sheet = System.Text.RegularExpressions.Regex.Replace(sheet, "<[^>]+>", "");
+        StringAssert.Contains("스킬 발사체(발)  3 → 6", sheet);
+        StringAssert.Contains("기본 사거리(m)", sheet);
+        StringAssert.Contains("스킬 사거리(m)", sheet);
+    }
+
+    [Test]
+    public void InspectMemberClearsOwnedItemAndRetappingMemberClearsOffer()
+    {
+        var item = BuySupport();
+        _c.ShopService.SelectItem(item.Uid);
+        _c.ShopService.SelectMember(1);
+        Assert.AreEqual(-1, _c.Shop.SelectedUid);
+        Assert.AreEqual(1, _c.Shop.Member);
+        int offer = _c.Shop.Slots.FindIndex(slot => !slot.Sold);
+        _c.ShopService.SelectSlot(offer);
+        _c.ShopService.SelectMember(_c.Shop.Member);
+        Assert.AreEqual(-1, _c.Shop.SelectedSlot);
+    }
+
+    [Test]
+    public void DefaultConditionalPlacementBuysAtPreviewedWeaponEdge()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        var slot = _c.Shop.Slots[0];
+        slot.ItemId = "quiver";
+        slot.Price = 1;
+        int owner = _c.ShopService.WeaponOwner("shortbow");
+        _c.ShopService.SelectSlot(0);
+        _c.ShopService.SelectMember(owner);
+        using var copy = _c.BagModel.CreateCopy();
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.PrepareLab(copy, slot, owner, null,
+            out _, out var item, out _));
+        Assert.True(BagRules.IsAdjacent(item, _c.ShopService.EquippedWeapon(owner), _c.ItemRepository));
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        var bought = _c.ShopService.Owned("quiver");
+        Assert.AreEqual((item.X, item.Y, item.Rotation), (bought.X, bought.Y, bought.Rotation));
     }
 
     [Test]
@@ -249,7 +363,7 @@ public class LabProgressTests
             var view = ZoneMapPresenterTests.SceneView<UI_ShopView>();
             view.gameObject.SetActive(true);
             using var presenter = new ShopPresenter(_c.Shop, _c.ShopService, _c.RunModel, _c.RunService, _c.Progress,
-                _c.PartyModel, _c.BagModel, _c.CharacterRepository, _c.ItemRepository, _c.GradeRepository, sprites, view);
+                _c.PartyModel, _c.BagModel, _c.CharacterRepository, _c.ItemRepository, _c.GradeRepository, sprites, view, _c.CombatRulesRepository);
             presenter.Initialize();
             view.Bags[0].ReportPressed(item.Uid);
             view.Bags[0].ReportDropped(target);

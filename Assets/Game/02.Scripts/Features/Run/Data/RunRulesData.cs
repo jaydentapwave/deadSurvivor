@@ -25,6 +25,7 @@ public class RunRulesData
     public float ZoneTravelSpeed => zoneTravelSpeed;
 
     public float SimStep => simStep;
+    public int IntervalSteps(float seconds) => Mathf.Max(1, Mathf.RoundToInt(seconds * Mathf.Round(1 / simStep)));
     public float WaveGapSeconds => waveGapSeconds;
     public IReadOnlyList<float> SpeedOptions => speedOptions;
     public int DefaultSeed => defaultSeed;

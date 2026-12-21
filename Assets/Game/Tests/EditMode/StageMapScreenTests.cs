@@ -250,7 +250,7 @@ namespace F16
             using var resultPresenter = new ResultPresenter(c.RunModel, c.RunService, c.Stage, result, c.CharacterRepository);
             using var shop = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel,
                 c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService),
-                canvas.GetComponentInChildren<UI_ShopView>(true));
+                canvas.GetComponentInChildren<UI_ShopView>(true), c.CombatRulesRepository);
             using var map = new StageMapPresenter(null, null, c.RunModel, c.RunService, c.MonsterRepository,
                 canvas.GetComponentInChildren<UI_StageMapView>(true), null);
             foreach (var source in PlayableNavigationPlan.ToLobby(RunPhase.Result, outcome, false))

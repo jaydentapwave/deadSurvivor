@@ -1,5 +1,7 @@
 # F19 원정대 편성 기획서
 
+> **2026-12-17 개정안 · 구현 전** 출전 전 해금한 직업과 해당 계열 무기를 고른다. 무료 전직 시 레벨과 개인 배낭을 보존하고 현재 레벨로 주력 능력치와 스킬을 갱신한다. 출전 후에는 이번 원정의 직업과 무기를 고정한다. [전직과 스킬](../class-advancement/notes.md)과 [구역 상점](../f15-shop/zone-shop.md)이 기준이다. 아래 이전 설계의 데이터·코드·검증 이력은 구판 기준이다.
+
 - 상태: 초안 r3 (2026-11-30, 설계 검토 r001의 D01~D07·S01~S03, 수정 확인 fix-r001의 D03-R1·D05-R1·S04 반영 — 디렉터 재승인 대기)
 - 코드 기준: F18 구현 커밋 `b9ddfb4e`(지도 지역 표시) 뒤의 코드. F18·F17이 같은 시기에 바뀌므로 구현 시작 때 "기존 테스트" 절의 grep과 아래 "F18과 겹치는 파일"을 지금 코드로 다시 본다(S03)
 - 서버 필요: 아니오
@@ -8,10 +10,10 @@
 - 작업 규모: **L2** — 세이브 형식에 칸을 더하고(`lastSquadIdList`), 원정대(`PartyModel`)가 "언제나 4명 전원"에서 "편성한 2~4명"으로 바뀐다(상태 소유권 변경). `.ai/rules/work-levels.md` 표 L2 "세이브 형식 변경". 구현 전 `design-reviewer` 1회. 마감 리뷰에 `algorithm-tester` 포함(편성 인원 경계·저장 복구 규칙 = 상태 전이·경계값).
 
 ## 목표
-지도에서 스테이지를 고른 뒤 바로 싸우지 않고, 나오는 적을 보고 대원 2~4명을 골라 배낭을 정비한 뒤 출전한다(P3 "상대할 적을 보고 2~4명을 고르고"). 출전하지 않은 대원은 배낭·레벨이 그대로 남는다.
+지도에서 스테이지를 고른 뒤 바로 싸우지 않고, 나오는 적을 보고 대원 2~4명을 골라 직업·무기·주력 능력치와 스킬을 확인하고 배낭을 정비한 뒤 출전한다(P3 "상대할 적을 보고 2~4명을 고르고"). 출전하지 않은 대원은 배낭·레벨이 그대로 남는다.
 
 ## 참고 분석 요약
-참고 분석 문서 없음. 근거는 게임 기획서 v4(사용자 컨셉 PPT 11-30판을 옮긴 것)뿐이다.
+편성 인원은 11월 판을 유지한다. 직업과 무기 선택은 [게임 기획서 v6](../../game/gdd.md) S21~S23을 따른다.
 
 ## 적용안
 
@@ -92,7 +94,7 @@
 |---|---|---|
 | 배낭·아이템 레벨 | 저장에 그대로 남는다. 판 안에서 옮기거나 팔 수 없다. 상점에서 그 대원이 가진 종류를 사면 그 아이템의 레벨이 오른다(아래) | S11, S17, R1 |
 | 영웅 레벨·경험치 | 받지 않는다(그대로) | `SettleRun`은 원정대만 돈다(지금 코드). P3 "고른 대원이 싸운다" |
-| 상점 대원 탭 | 출전한 대원만 보인다(탭 2~4개). 진열의 "직업마다 최소 1칸"도 출전한 대원의 직업만 | S16 "출전한 대원의 직업마다 최소 1칸", 지금 `ShopService`·`ShopPresenter`가 `PartyModel`을 읽음 |
+| 상점 대원 탭 | 출전한 대원만 보인다. 탭은 2~4개이며 직업별 상품 할당은 없다. | S16, 공용 보조품만 진열 |
 | 전투 HUD 하단 대원 카드 | 원정대 수만큼만 보인다, 나머지 칸은 숨김 | 지금 `BattleHudPresenter`의 `hasMember` |
 | 구역 사이 정비 V3 | 원정대 배낭만 보인다(대원끼리 옮기기는 원정대 안에서만) | 지금 `BagPresenter.RenderBags`의 `hasBag`, A14 |
 | 야영지 V1 대원 카드 | 그대로 4장(레벨 표시) | V1 |
@@ -190,7 +192,7 @@
 | AC6 | 편성 화면 배낭 정비는 V3와 같은 규칙이다(같은 배낭 다른 칸, 빠진 대원 포함 다른 대원 빈칸, 겹침은 같은 실패 이유로 거절). 옮기는 동안 저장 쓰기는 0회이고, 떠날 때 배낭·편성이 한 번에 저장된다 | 자동 테스트 | `SquadServiceTests.BagMoveIsMemoryOnlyUntilLeave`(가짜 `ISaveFileSystem`의 쓰기 수: 첫 이동 뒤 0, `지도로` 뒤 1, 다시 불러온 저장에 옮긴 자리와 편성), `SquadServiceTests.OverlapRejectedLikePrep` |
 | AC6b | 편성 화면에서 Presenter 입력으로 빠진 대원(미라)의 아이템을 집으면 예외 없이 집히고 설명(추가 효과 상태 포함)이 보이며, 브루노 배낭 빈칸을 탭하면 미리보기 칸·능력치 줄이 편성 배낭 기준으로 나오고, 같은 칸을 다시 탭하면 아이템이 `SquadModel.Bags`의 브루노 배낭으로 옮겨진다. 그동안 공유 `BagModel`·`PartyModel`은 바뀌지 않고 저장 쓰기는 0회다. V3에서 같은 입력의 결과·글은 지금과 같다 | 자동 테스트 | `SquadPresenterTests.BenchedItemPickPreviewApplyWithoutWrite`(장면 `UI_SquadView`·실제 `BagPresenter` 입력 `OnItemPressed` → `OnTargetTapped` ×2, 가짜 `ISaveFileSystem` 쓰기 수 0, `LogAssert.NoUnexpectedReceived`), 기존 `BagPreviewTests`·`BagServiceTests` 통과 |
 | AC7 | 2명(브루노·볼트) 편성으로 출전하면 원정대·배낭이 2개, 각 배낭은 그 대원의 저장 배낭, 생존 수 2, 전투 HUD 대원 카드는 2장만 보이고, 구역 사이 정비(V3)도 배낭 2개만 보인다 | 자동 테스트 | `SquadRunTests.TwoHeroRunBuildsTwoMembersAndBags`(`StartRun` 뒤 `PartyModel`·`BagModel`·`AliveCount`, `BattleHudPresenter`·`BagPresenter`로 보이는 칸 수) |
-| AC8 | 2명 편성으로 이긴 정산: 출전한 두 명만 경험치를 받고 빠진 두 명의 레벨·경험치는 그대로다. 상점 대원 탭은 2개이고 진열의 직업 최소 칸은 전사·사제만 따진다. 빠진 대원(미라)이 가진 종류를 사면 진열에 그대로 나왔던 그 칸이 `LevelUp`으로 처리되어, 저장 → 다시 불러오기 뒤 그 종류가 네 배낭 통틀어 하나이고 미라 배낭 안에서 레벨이 올라 있다. 빠진 대원이 전설로 가진 종류는 진열에 나오지 않는다 | 자동 테스트 | `SquadRunTests.BenchedHeroesKeepLevelAfterWin`, `SquadRunTests.ShopTabsAndRolesFollowSquad`, `SquadRunTests.BuyKindOwnedByBenchedHeroLevelsItUpAfterReload`(`SaveService.Load` 실제 읽기 경로), `SquadRunTests.BenchedLegendaryExcludedFromShelf` |
+| AC8 | 2명 편성으로 이긴 정산: 출전한 두 명만 경험치를 받고 빠진 두 명의 레벨·경험치는 그대로다. 상점 대원 탭은 2개이고 진열에는 공용 보조품만 나온다. 빠진 대원(미라)이 가진 종류를 사면 진열에 그대로 나왔던 그 칸이 `LevelUp`으로 처리되어, 저장 → 다시 불러오기 뒤 그 종류가 네 배낭 통틀어 하나이고 미라 배낭 안에서 레벨이 올라 있다. 빠진 대원이 전설로 가진 종류는 진열에 나오지 않는다 | 자동 테스트 | `SquadRunTests.BenchedHeroesKeepLevelAfterWin`, `SquadRunTests.ShopTabsAndRolesFollowSquad`, `SquadRunTests.BuyKindOwnedByBenchedHeroLevelsItUpAfterReload`(`SaveService.Load` 실제 읽기 경로), `SquadRunTests.BenchedLegendaryExcludedFromShelf` |
 | AC9 | 원정대 수가 바뀌어도 프레임 처리에서 예외가 없다: (a) 편성 화면(`Squad`) 프레임, (b) 2명 판 → 지도 → 편성 → 4명 판의 첫 프레임들, (c) 4명 판 → 2명 판의 첫 프레임들에서 `WorldPresenter.LateTick`이 예외 없이 돌고, 원정대 수 밖의 대원 뷰는 숨겨진다. 2명 편성으로 모두 쓰러지면 패배다 | 자동 테스트 | `SquadRunTests.WorldFramesSurviveSquadSizeChanges`(장면의 `WorldPresenter`로 각 경우 `LateTick` 여러 번, `LogAssert.NoUnexpectedReceived`, 보이는 대원 뷰 수), `SquadRunTests.TwoHeroWipeIsDefeat` |
 | AC10 | 편성 저장 결과별 동작: `Saved`면 진행, `SaveFailed`면 편성 화면에 남고 편성 배낭·고름이 그대로, `ReloadedExisting`이면 편성 화면에 남고 편성 배낭·고름을 복원된 진행에서 다시 만들어, 다음 저장이 복원된 배낭(옛 편성 배낭이 아님)을 쓴다. 다른 스테이지로 출전할 때는 장면 다시 열기 전에 저장이 끝나 있고 다시 연 장면의 첫 판이 저장된 편성으로 시작한다 | 자동 테스트 | `SquadServiceTests.SaveResultBranches`(가짜 파일 시스템으로 세 결과, 복구 뒤 다시 누른 저장의 내용이 디스크 원본 배낭과 같음), `SquadServiceTests.DepartToOtherStageSavesSquadBeforeReload` + 새 `TestRunContext`로 `StartRun` → 원정대 = 저장 편성 |
 | AC11 | 저장 복구: 알 수 없는 id·중복은 빠지고 데이터 순서로 정렬된다. 남은 수가 2 미만이거나 4 초과면 기본값(전원)으로, 경고 `편성 복구` 한 줄. 칸 없는 옛 파일과 `"lastSquadIdList":[]` 파일은 둘 다 기본값이고 경고가 없다 | 자동 테스트 | `SaveRepairTests.SquadRepair`(케이스: `[x, bruno]` → 기본값+경고, `[bolt, bolt, lena]` → `[lena, bolt]`+경고, `[bolt, bruno]` → `[bruno, bolt]` 경고 없음), `SaveRepairTests.MissingAndEmptySquadFieldLoadAsDefault`(두 파일을 `SaveService.Load` 실제 읽기 경로로 각각) |

@@ -69,7 +69,8 @@
     {
       "id": "Auto-mid",
       "name": "구역 1 중반",
-      "wait": "PlayableProbe.Kills >= 2",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == 3 && PlayableProbe.Kills >= 2",
       "timeout": 150,
       "burst": {
         "count": 2,
@@ -79,7 +80,8 @@
     {
       "id": "Auto-late",
       "name": "구역 1 후반",
-      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
       "timeout": 150,
       "burst": {
         "count": 2,
@@ -198,23 +200,24 @@
         "count": 2,
         "time_scale": 0.25
       },
-      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart(); new UnityEngine.GameObject(\"Wave 2 engagement\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == 2 && PlayableProbe.IsMemberEngaged(0);"
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart(); new UnityEngine.GameObject(\"Wave 4 engagement\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == 4 && PlayableProbe.IsMemberEngaged(0);"
     },
     {
       "id": "Auto-zone2-mid",
       "name": "구역 2 중반",
-      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.IsMemberEngaged(0)",
+      "wait": "PlayableProbe.Wave == 4 && PlayableProbe.IsMemberEngaged(0)",
       "timeout": 150,
       "burst": {
         "count": 2,
         "time_scale": 0.25
       },
-      "do": "new UnityEngine.GameObject(\"Wave 2 last enemies\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == 2 && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\";"
+      "do": "UnityEngine.Time.timeScale = 4f; new UnityEngine.GameObject(\"Final wave last enemies\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\";"
     },
     {
       "id": "Auto-zone2-late",
       "name": "구역 2 후반",
-      "wait": "PlayableProbe.Wave == 2 && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
       "timeout": 150,
       "burst": {
         "count": 2,
@@ -373,10 +376,10 @@
     {
       "id": "Lab-choice",
       "name": "구역 1 완료와 브루노의 스킬 선택",
-      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "do": "UnityEngine.Time.timeScale = 4f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
-      "expect": "PlayableProbe.SoulStones == 46 && PlayableProbe.LabFieldHidden",
+      "expect": "PlayableProbe.SoulStones == 122 && PlayableProbe.LabFieldHidden",
       "capture": "all",
       "per_size": {
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
@@ -415,7 +418,7 @@
     {
       "id": "Lab-longest",
       "name": "미라 마력 방벽 카드",
-      "do": "PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "do": "UnityEngine.Time.timeScale = 4f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 150,
       "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",

@@ -50,6 +50,15 @@ public static class LabProfile
 #endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void OnPlayStarted()
+    {
+        Clear();
+#if UNITY_EDITOR
+        // 사람이 에디터에서 Play를 누르면 시험판 화면부터 연다. 판정 경로와 Play 테스트는 야영지에서 시작한다.
+        if (UnityEditor.SessionState.GetString("Playable.SaveDir", "").Length == 0) Returning = LabMode.Auto;
+#endif
+    }
+
     private static void Clear()
     {
         Active = Returning = LabMode.Main;

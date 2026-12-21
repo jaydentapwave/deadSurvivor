@@ -18,6 +18,15 @@ public sealed class UI_ZoneMapCellView : MonoBehaviour
         var kind = boss ? "☠ 보스" : zone.kind == "deadend" ? "막다른 구역\n정예 + 보물" : "구역";
         var status = Checked ? "✓ 클리어" : open ? "열림" : "잠김";
         label.text = $"{kind}\n{status}" + (here ? " · 지금" : "");
+        if (LabProfile.Active != LabMode.Main)
+        {
+            CaravanUi.Panel(button.image, selected ? CaravanUi.Teal : Checked ? CaravanUi.Slate :
+                boss ? new Color32(111, 49, 66, 255) : open ? CaravanUi.Tile : CaravanUi.Ink);
+            label.color = open || selected ? CaravanUi.Cream : CaravanUi.Muted;
+            frame.effectColor = selected ? CaravanUi.Mint : open ? CaravanUi.Gold : CaravanUi.Tile;
+            frame.effectDistance = selected ? new Vector2(2, -2) : new Vector2(1, -1);
+            return;
+        }
         button.image.color = boss ? new Color32(111, 39, 47, 255) :
             Checked ? new Color32(40, 83, 58, 255) :
             open ? new Color32(250, 239, 207, 255) : new Color32(205, 209, 204, 255);

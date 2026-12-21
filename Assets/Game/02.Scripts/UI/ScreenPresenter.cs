@@ -23,6 +23,8 @@ public class ScreenPresenter : IInitializable, IDisposable
 
     public void Initialize()
     {
+        foreach (var screen in ScreenRoots.Values) UiTypography.Apply(screen);
+        FontNoticeUi.Attach(ScreenRoots[RunPhase.Lobby].transform);
         _runModel.Phase.Subscribe(OnPhaseChanged).AddTo(_disposables);
     }
 

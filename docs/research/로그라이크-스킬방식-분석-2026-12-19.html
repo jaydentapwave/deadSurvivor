@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로그라이크 스킬 방식 분석</title>
+<meta name="claude:search" content="탕탕특공대와 소울 나이트의 판 안 스킬 선택 방식을 비교하고 백팩 스쿼드에 옮길 때의 안을 정리한 분석 문서. 카드 3장 중 하나를 고르는 체험판이 들어 있다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15130d);--ink:light-dark(#1b1a17,#f5f0e2);--sub:light-dark(#57534a,#bdb5a1);--line:light-dark(#d9d4c6,#3b372c);--sun:light-dark(#ffd02e,#4a3900);--teal:light-dark(#0d4a52,#0a3238);--red:light-dark(#d3301b,#ff8168);--card:light-dark(#fff,#221f16);--soft:light-dark(#fff5cf,#262110)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(27px,3.4vw,38px)}h3{font-size:22px}
+p{margin:0;max-width:68ch}a{color:inherit}
+.band{padding:clamp(34px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto;display:grid;gap:26px}
+.sun{background:var(--sun)}.teal{background:var(--teal);color:#f2f7f4}.soft{background:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 40px;align-items:start}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center}
+.hero .txt{display:grid;gap:18px}.hero p{font-size:17px}
+nav{background:var(--ink);color:var(--bg);padding:0 max(5vw,16px);display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
+nav a{flex:none;padding:12px 0;text-decoration:none;font-size:15px}nav a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.game{background:#23201a;color:#fff;border-radius:18px;padding:16px;display:grid;gap:13px}
+.tabs,.foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tabs button,.foot button{border:2px solid #6c6656;background:none;border-radius:10px;padding:6px 14px;font-size:15px}
+.tabs button[aria-pressed=true]{background:#ffd02e;color:#1b1a17;border-color:#ffd02e;font-weight:700}
+#say{font-size:15px;min-height:3.2em;color:#f4ecd6}
+#pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#pick button{background:#fffaf0;color:#1b1a17;border:0;border-bottom:6px solid var(--k);border-radius:13px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-height:214px}
+#pick button:hover{transform:translateY(-4px)}#pick b{font-size:16px;line-height:1.25}#pick small{font-size:13px;line-height:1.4}#pick .st{color:#b3570a;font-size:15px}
+svg.i{width:64px;height:64px;background:var(--k);border-radius:14px;padding:9px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.slots{display:grid;gap:7px;font-size:13px}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.row>span:first-child{width:52px}
+.slot{display:flex;align-items:center;gap:5px;border:1.5px dashed #6c6656;border-radius:9px;min-height:40px;padding:3px 9px 3px 4px;min-width:74px}.slot.on{border-style:solid;background:#39342a}.slot.evo{background:#c7361f;border-color:#ff9c7f}
+.slot svg{width:30px;height:30px;padding:4px;border-radius:7px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-top:1px solid var(--line)}thead th{border-top:3px solid currentColor;font-size:16px}tbody th{font-weight:700;width:17%}
+.teal th,.teal td{border-color:#3e7278}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.steps li{border-top:3px solid currentColor;padding-top:10px}.steps b{display:block;font-size:17px;margin-bottom:3px}
+.bars{display:grid;gap:15px}.bar{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) 92px;gap:14px;align-items:center}.bar i{display:block;height:30px;background:var(--ink);border-radius:0 6px 6px 0}.bar.x i{background:var(--red)}.bar strong{font:400 25px "Do Hyeon",sans-serif}.bar small{display:block;color:var(--sub);font-size:13.5px}
+.evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:0 28px;font-size:15px}.evo div{border-top:1px solid #a68100;padding:8px 0}
+.evo b{display:block}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}.pair div{border-top:1px solid var(--line);padding:11px 0}.pair b{display:block;font-size:17px}.pair span{color:var(--sub);font-size:14.5px}
+ul{margin:0;padding-left:1.15em;display:grid;gap:9px;max-width:72ch}
+.note{font-size:14.5px;color:var(--sub)}.teal .note{color:#bcd5d3}.sun .note{color:var(--ink)}
+.col{display:grid;gap:10px}.q{counter-reset:q;list-style:none;padding:0;margin:0;display:grid;gap:18px;max-width:none}.q li{border-top:2px solid var(--ink);padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 30px}.q b{font-size:18px;line-height:1.4}
+details{border-top:1px solid currentColor;padding-top:10px}summary{cursor:pointer;min-height:44px;font-weight:700}
+@media(max-width:820px){.hero,.two,.pair,.q li{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,1fr) 76px}.bar>div:first-child{grid-column:1/-1}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack th,.stack td{border:0;width:auto;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;opacity:.75}#pick button{min-height:232px;padding-inline:5px}#pick b{font-size:14.5px}svg.i{width:50px;height:50px}}
+@media(prefers-reduced-motion:reduce){#pick button:hover{transform:none}}
+</style></head><body>
+
+<header class="band sun"><div class="in hero"><div class="txt">
+<h1>소울 나이트처럼 가끔 고르고, 탕탕특공대처럼 짝을 맞춘다</h1>
+<p>두 게임 모두 무작위로 나온 세 가지 중 하나를 고릅니다. 탕탕특공대는 자주 골라 무기를 키우고 짝을 완성합니다. 소울 나이트는 몇 번만 고르고, 그때그때 주운 무기에 맞춰 싸웁니다.</p>
+<p><b>제안:</b> 대원의 기본 스킬은 고정하고, 구역을 깰 때마다 스킬 카드 3장 중 하나를 고릅니다. 이미 기획한 보완·활용 스킬 여덟 쌍은 ‘짝을 맞추면 강해지는 카드’로 다시 쓸 수 있습니다.</p>
+<p class="note">함께 있는 카드판은 규칙을 줄여 만든 체험판입니다. 실제 게임의 등장 확률은 공개 자료에서 찾지 못해 똑같은 확률로 뽑습니다.</p></div>
+<div class="game" aria-label="스킬 선택 체험판"><div class="tabs"><div class="row"><button id="mT" aria-pressed="true">탕탕특공대</button><button id="mS" aria-pressed="false">소울 나이트</button></div><span id="cnt"></span></div>
+<div id="say" aria-live="polite"></div><div id="pick"></div><div class="slots" id="slots"></div>
+<div class="foot"><span id="hint" style="font-size:13px;color:#cfc6b0"></span><button id="again">새 판</button></div></div></div></header>
+
+<nav aria-label="목차"><a href="#compare">한눈에 비교</a><a href="#tang">탕탕특공대</a><a href="#soul">소울 나이트</a><a href="#luck">운을 다루는 법</a><a href="#ours">우리 게임에 옮기면</a><a href="#decide">정할 것</a><a href="#src">출처</a></nav>
+
+<section class="band" id="compare"><div class="in"><h2>같은 ‘셋 중 하나’인데 하는 일이 다르다</h2>
+<table class="stack"><thead><tr><th></th><th>탕탕특공대</th><th>소울 나이트</th></tr></thead><tbody>
+<tr><th>판 전에 정하는 것</th><td>장비한 무기. 그 무기의 스킬을 갖고 시작하고 선택지에도 추가된다</td><td>캐릭터. 캐릭터마다 고유 스킬이 있다</td></tr>
+<tr><th>판마다 달라지는 것</th><td>무기 스킬과 지원품</td><td>주운 무기, 버프, 석상, 던전 구조</td></tr>
+<tr><th>고르는 때</th><td>레벨이 오를 때마다, 전투를 멈추고</td><td>정해진 층을 깨고 포탈로 넘어갈 때</td></tr>
+<tr><th>같은 것이 또 나오면</th><td>별이 올라 강해진다</td><td>버프는 한 번 고르면 다시 나오지 않는다</td></tr>
+<tr><th>조합의 모양</th><td>정해진 짝. 무기 + 지원품 = 돌파</td><td>느슨한 궁합. 산탄총을 주웠다면 산탄총 버프가 좋다</td></tr>
+<tr><th>운이 나쁜 판</th><td>원하는 짝을 포기하고 나온 무기로 방향을 바꾼다</td><td>버프가 아쉬워도 무기, 상점, 석상에서 만회한다</td></tr>
+<tr><th>재미의 중심</th><td>약하게 시작해 화면을 쓸어버리는 성장</td><td>낯선 무기로 어떻게든 버티는 적응</td></tr>
+</tbody></table><p class="note">마지막 두 줄은 규칙에서 끌어낸 해석입니다.</p></div></section>
+
+<section class="band sun" id="tang"><div class="in"><h2>탕탕특공대: 지원품 하나가 돌파의 열쇠다</h2>
+<ol class="steps"><li><b>레벨업</b>무작위 3개가 나오고 하나를 고른다.</li><li><b>칸 채우기</b>무기 6칸, 지원품 6칸까지만 가질 수 있다.</li><li><b>별 올리기</b>같은 무기를 다시 골라 별 5개까지 키운다.</li><li><b>돌파</b>짝이 되는 지원품이 별 1개만 있어도 무기가 최종 형태로 바뀐다.</li></ol>
+<div class="two"><div class="col"><h3>배울 점</h3><ul>
+<li><b>지원품은 두 번 일한다.</b> 에너지 큐브는 모든 무기의 재사용 시간을 단계마다 8%p 줄이면서, 번개 발사기의 돌파도 연다. 짝을 못 맞춰도 헛되지 않다.</li>
+<li><b>열쇠는 한 단계면 충분하다.</b> 지원품을 끝까지 키울 필요가 없어, 운이 조금 나빠도 돌파에 닿는다.</li>
+<li><b>칸이 선택을 무겁게 한다.</b> 짝 때문에 잡은 지원품이 다른 무기의 자리를 막는다.</li>
+<li><b>지원품 하나에 짝이 여럿이다.</b> 고성능 연료는 로켓과 두리안을 모두 돌파시킨다. 먼저 잡아도 길이 둘이다.</li></ul></div>
+<div class="col"><h3>보스는 몰아서 준다</h3><p>중간 보스를 잡으면 룰렛(행운열차)이 돌고 스킬을 1개, 3개 또는 5개 받습니다. 공략에 따르면 별 5개 무기와 짝이 준비돼 있을 때 돌파가 먼저 나옵니다.</p><p>그래서 돌파 직전까지 준비해 두고 보스를 기다리는 계획이 생깁니다. 얼마나 받을지는 운이지만, 잘 받을 준비는 실력입니다.</p><p class="note">돌파가 나오는 곳은 자료마다 다릅니다. 레벨업 선택지로 나온다는 글과 보스 상자에서 나온다는 글이 모두 있습니다.</p></div></div>
+<details><summary>무기와 지원품 짝 21개 보기</summary><div class="evo" id="evo"></div><p class="note">2022년 영문 공략 두 곳의 표를 합쳤습니다. 이후 추가된 무기는 빠져 있을 수 있습니다. 한글 이름은 국내 공략에서 확인한 것만 적었습니다.</p></details></div></section>
+
+<section class="band teal" id="soul"><div class="in"><h2>소울 나이트: 스킬은 그대로, 주변이 바뀐다</h2>
+<table class="stack"><thead><tr><th>층</th><th>무엇이 무작위인가</th><th>플레이어가 하는 판단</th></tr></thead><tbody>
+<tr><th>캐릭터 스킬</th><td>바뀌지 않는다</td><td>언제 쓸까. 판마다 손에 익은 기준이 된다</td></tr>
+<tr><th>무기</th><td>상자와 상점에서 나온다. 전체 400종이 넘고, 특정 무기끼리 합칠 수 있다</td><td>지금 무기를 버리고 바꿀까. 쏠 때 쓰는 에너지를 감당할까</td></tr>
+<tr><th>버프</th><td>무작위 3개 중 1개. 나무위키 기준 1-1, 1-3, 1-5, 2-3, 2-5 등을 지날 때 고른다</td><td>지금 무기에 맞출까, 어떤 무기에도 좋은 생존을 고를까</td></tr>
+<tr><th>석상</th><td>가끔 방에 나타난다. 코인 15개부터, 깊을수록 비싸다</td><td>코인을 무기에 쓸까, 스킬에 덧붙일 효과에 쓸까</td></tr>
+</tbody></table>
+<div class="two"><div class="col"><h3>석상은 스킬을 새로 주지 않는다</h3><p>캐릭터 스킬을 쓸 때 효과 하나가 덧붙습니다. 버튼은 늘지 않는데 같은 스킬이 판마다 다르게 느껴집니다.</p><ul><li>기사 석상: 함께 싸울 기사를 부른다</li><li>사제 석상: 에너지를 채우는 구역을 만든다</li><li>성기사 석상: 공격을 막는 보호막을 편다</li><li>암살자 석상: 관통하는 단검 3개를 던진다</li></ul></div>
+<div class="col"><h3>버프는 숫자보다 규칙을 바꾼다</h3><ul><li>산탄총이 탄을 더 많이 쏜다</li><li>충전 무기의 충전이 빨라진다</li><li>실드가 0이 되는 순간 폭발을 일으킨다</li><li>실드가 깨질 때 넘친 피해를 받지 않는다</li><li>상점 가격이 40% 내려간다</li><li>적을 처치하면 체력을 회복할 때가 있다</li></ul><p class="note">버프를 고르는 횟수는 판본에 따라 다릅니다. 2017년 글은 5번, 2025년 글은 최대 7칸이라고 적었습니다.</p></div></div></div></section>
+
+<section class="band" id="luck"><div class="in"><h2>운이 재미있으려면 손쓸 여지가 있어야 한다</h2>
+<p>두 게임은 결과를 무작위로 두되, 플레이어가 운을 다룰 방법을 함께 줍니다.</p>
+<table class="stack"><thead><tr><th>장치</th><th>탕탕특공대</th><th>소울 나이트</th><th>우리 게임에 쓴다면</th></tr></thead><tbody>
+<tr><th>셋 중 하나</th><td>나쁜 패에서도 고른다</td><td>같음</td><td>그대로 쓴다</td></tr>
+<tr><th>후보 줄이기</th><td>칸이 차면 가진 것 위주로 나온다 (추정)</td><td>고른 버프는 빠진다</td><td>고른 카드는 빼고, 출전한 대원의 카드만 섞는다</td></tr>
+<tr><th>예고</th><td>카드에 돌파 짝이 표시된다</td><td>버프가 무엇에 좋은지 이름에 드러난다</td><td>카드에 짝 스킬의 그림을 함께 보인다</td></tr>
+<tr><th>다시 뽑기</th><td>있다. 횟수와 비용은 확인 못함</td><td>일부 방법으로 얻은 버프 칸만 다시 뽑는다</td><td>구역마다 1회 또는 영혼석으로</td></tr>
+<tr><th>다른 만회 수단</th><td>보스 룰렛</td><td>무기, 상점, 석상</td><td>상점과 배낭이 이미 있다</td></tr>
+</tbody></table></div></section>
+
+<section class="band soft" id="ours"><div class="in"><h2>우리 게임은 고를 기회가 적다</h2>
+<p>현재 들판 스테이지 10개의 데이터로 세면 한 스테이지는 막다른 곳을 포함해 구역이 5~8개입니다. 보스를 깬 뒤의 선택은 그 판에서 쓸 수 없으니, 구역마다 한 번 고르면 실제로 쓸 수 있는 선택은 3~7번입니다.</p>
+<div class="bars">
+<div class="bar"><div>탕탕특공대<small>모든 칸을 끝까지 채울 때 필요한 횟수</small></div><i style="width:100%"></i><strong>65번</strong></div>
+<div class="bar"><div>소울 나이트<small>한 판에 고르는 버프</small></div><i style="width:10.8%"></i><strong>5~7번</strong></div>
+<div class="bar x"><div>우리: 구역마다<small>막다른 곳을 건너뛰면 적어진다</small></div><i style="width:10.8%"></i><strong>3~7번</strong></div>
+<div class="bar x"><div>우리: 웨이브마다<small>전투가 자주 끊긴다</small></div><i style="width:21.5%"></i><strong>최대 14번</strong></div></div>
+<p class="note">막대는 최댓값입니다. 65번은 무기 6개를 6단계, 지원품 6개를 5단계까지 올리고 시작 무기 1단계를 뺀 계산입니다. 실제 한 판에서 다 채우지는 않습니다.</p>
+<p>별을 다섯 개씩 쌓는 방식은 맞지 않습니다. 카드 한 장이 바로 싸움을 바꾸고, <b>두 장이면 짝이 완성되는</b> 규모가 알맞습니다.</p>
+
+<h3>전직용으로 만든 스킬 여덟 쌍이 그대로 카드가 된다</h3>
+<p>2차 전직에 묶여 있던 스킬을 풀어 카드 16장으로 씁니다. 활용 스킬은 버튼을 바꾸고, 보완 스킬은 자동으로 돕습니다. 둘을 모두 얻으면 강화됩니다. 강화 효과는 새로 정해야 합니다.</p>
+<div class="pair" id="pair"></div>
+
+<h3>순수한 운에 맡기면 짝이 안 맞는 판이 나온다</h3>
+<p>카드 16장에서 3장씩 공개하고 짝이 보이면 무조건 고른다고 놓고, 조건마다 20만 판씩 계산했습니다. 대원 4명이 출전했을 때 짝을 하나라도 완성한 비율입니다.</p>
+<div class="bars"><div class="bar x"><div>3번 고른 판</div><i style="width:51.5%"></i><strong>52%</strong></div><div class="bar"><div>5번 고른 판</div><i style="width:94.9%"></i><strong>95%</strong></div><div class="bar"><div>7번 고른 판</div><i style="width:100%"></i><strong>100%</strong></div></div>
+<p>막다른 곳을 들르지 않은 짧은 판에서는 절반이 짝을 못 봅니다. <b>가진 스킬의 짝을 3장 중 1장에 항상 넣으면</b> 3번만 골라도 모두 하나를 완성합니다. 다만 매번 보장하면 선택이 뻔해지니 두 번 연속 안 나왔을 때 넣는 정도부터 시험하는 편이 낫습니다.</p>
+
+<div class="two"><div class="col"><h3>추천하는 한 판의 흐름</h3><ul><li>대원을 고르고 출전한다. 각자 기본 공격과 무기 스킬 하나는 늘 같다.</li><li>구역을 깨면 카드 3장 중 1장을 고르고, 상점에서 보조품을 산다.</li><li>막다른 곳에는 석상을 둔다. 영혼석을 내면 대원 한 명의 스킬에 효과가 덧붙는다.</li><li>보스 앞에서는 완성된 짝으로 싸운다.</li><li>판이 끝나면 스킬 카드는 사라지고, 대원 레벨은 남는다.</li></ul></div>
+<div class="col"><h3>조심할 점</h3><ul><li><b>무작위가 두 겹이다.</b> 상점 6칸과 카드 3장을 연달아 고르면 정비가 길어진다. 카드는 스킬, 상점은 능력치로 역할을 나눈다.</li><li><b>버튼이 늘면 지휘가 묻힌다.</b> 네 명에게 선을 긋는 게임이라 대원당 버튼은 지금처럼 최대 2개로 둔다.</li><li><b>회복이 운에 걸리면 안 된다.</b> 볼트의 기본 치유는 카드와 상관없이 쓸 수 있어야 한다.</li><li><b>한 대원에게 몰릴 수 있다.</b> 카드에 대원 얼굴을 크게 보이고, 세 장이 모두 같은 대원이 되지 않게 한다.</li></ul></div></div></div></section>
+
+<section class="band" id="decide"><div class="in"><h2>전직을 빼기 전에 정할 네 가지</h2><ol class="q">
+<li><b>한 판은 어디까지인가?</b><p>스테이지 하나를 추천합니다. 7분 안팎에 새 조합을 만나고 실패해도 부담이 적습니다. 지역 전체(스테이지 10개)를 한 판으로 잡으면 조합은 깊어지지만 중간 저장과 패배 처리가 무거워집니다.</p></li>
+<li><b>배낭의 보조품도 판마다 사라지는가?</b><p>지금은 지역을 깰 때까지 남습니다. 우선 유지하고 스킬만 판마다 바꾸는 안을 추천합니다. 둘 다 사라지면 매판 새롭지만, 쌓아 가는 재미를 다시 설계해야 합니다.</p></li>
+<li><b>무기 계열과 무기 뽑기는 어떻게 하는가?</b><p>현재 안은 2차 전직이 무기 계열을 엽니다. 전직을 빼면 이 연결이 끊깁니다. 처음에는 대원별 시작 무기 하나로 고정하고, 카드가 재미있는지 확인한 뒤 무기를 정하는 편이 안전합니다.</p></li>
+<li><b>판 밖에서는 무엇이 자라는가?</b><p>직업별로 다르던 레벨 성장치는 대원별 하나로 합칩니다. 전직 해금이 맡던 장기 목표는 ‘새 스킬 카드 해금’으로 바꿀 수 있습니다. 강해지기보다 나올 수 있는 것이 늘어나는 방식입니다.</p></li></ol></div></section>
+
+<section class="band teal" id="src"><div class="in"><h2>출처와 확실한 정도</h2><div class="two"><div class="col"><h3>탕탕특공대</h3><ul>
+<li><a href="https://onechilledgamer.com/survivor-io-skill-guide">One Chilled Gamer</a> (2023): 칸 수, 단계, 지원품 수치, 상자 1·3·5개</li><li><a href="https://mturbogamer.com/2022/10/survivor-io-what-is-evo-weapon-evolutions/">mTurbo Gamer</a>, <a href="https://www.pocketgamer.com/survivor-io/best-powers/">Pocket Gamer</a> (2022): 돌파 조건과 짝</li><li><a href="https://www.bluestacks.com/blog/game-guides/survivor-io/sio-skills-evolution-guide-en.html">BlueStacks</a> (2025): 다시 뽑기, 보스 상자 돌파</li><li><a href="https://tali.kr/2040">tali.kr</a>, <a href="https://www.koreamobilegame.com/blog/IMIRALUEwhrB.html">코리아모바일게임</a>: 행운열차, 한글 이름 (검색 발췌로만 확인)</li></ul></div>
+<div class="col"><h3>소울 나이트</h3><ul><li><a href="https://www.talkandroid.com/25946-soul-knight-guide-tips-codes/">Talk Android</a> (2025): 버프 3개 중 1개, 7칸, 무기</li><li><a href="https://www.mejoress.com/soul-knight-statues-guide/">Mejoress</a> (2022): 석상 비용과 효과</li><li><a href="https://www.chaptercheats.com/qna/android/377151/soul-knight-answers/166530">Chapter Cheats</a>, <a href="https://spuf.org/2017/08/02/soul-knight/">SPUF</a> (2017): 버프 예시, 상자와 상점</li><li><a href="https://soul-knight.fandom.com/wiki/Buffs">팬 위키</a>, <a href="https://en.namu.wiki/w/%EC%86%8C%EC%9A%B8%20%EB%82%98%EC%9D%B4%ED%8A%B8/%ED%9A%A8%EA%B3%BC">나무위키</a>: 고르는 층, 버프 칸 (검색 발췌로만 확인)</li></ul></div></div>
+<p class="note">두 게임을 직접 플레이해 확인한 문서가 아닙니다. 공략 글은 게임 버전이 섞여 있어 수치는 현재와 다를 수 있습니다. 스킬별 실제 등장 확률은 찾지 못했습니다. 팬 위키 본문은 자동 열람이 막혀 읽지 못했습니다.</p>
+<p class="note">우리 게임의 기준은 12월 17일 기획서 v6과 현재 스테이지 데이터입니다. 이 문서는 제안이며 기획서는 아직 바꾸지 않았습니다.</p></div></section>
+
+<script>{
+const $=i=>document.getElementById(i),P={
+kunai:'<path d="M38 8 24 18l4 4zM26 20 12 34"/><circle cx="10" cy="37" r="3"/>',rocket:'<path d="M14 26C16 14 26 8 38 8c0 12-6 22-18 24zM15 24 8 27l5 2M21 31l-2 7-3-6"/><circle cx="28" cy="18" r="3"/>',bolt:'<path d="M27 5 11 26h11l-4 16 17-23H24z"/>',guard:'<circle cx="23" cy="23" r="6"/><path d="M23 5v8M23 33v8M5 23h8M33 23h8M10 10l6 6M30 30l6 6M36 10l-6 6M16 30l-6 6"/>',
+scroll:'<path d="M12 9h22v26H12zM8 9h30M8 35h30M18 17h10M18 23h10"/>',fuel:'<path d="M10 14h26v26H10zM16 14V7h12v7M16 21l14 13M30 21 16 34"/>',cube:'<path d="M23 6 38 14v17L23 40 8 31V14zM8 14l15 8 15-8M23 22v18"/>',arm:'<path d="M11 8h14v14l10 8v10H19L11 28zM11 16h14M19 31h15"/>',
+heart:'<path d="M23 39C2 24 9 8 17 9q5 1 6 7 1-6 6-7c8-1 15 15-6 30z"/>',shield:'<path d="M23 6 37 11v12c0 9-7 14-14 18C16 37 9 32 9 23V11z"/>',gun:'<path d="M5 15h34v7H22l-3 5h-7l-3 10H4l4-15H5zM41 11l3-3M42 18h3M41 25l3 3"/>',charge:'<path d="M10 7c26 8 26 24 0 32M10 7v32M6 23h33M33 17l6 6-6 6"/>',tag:'<path d="M8 8h15l17 17-15 15L8 23zM19 29l8-8"/><circle cx="15" cy="15" r="2"/>',fire:'<path d="M23 5c2 10 12 13 12 24a12 12 0 0 1-24 0c0-6 4-8 5-13 4 2 5 5 5 8 4-5 4-11 2-19z"/>',drain:'<path d="M23 7C15 18 12 23 12 29a11 11 0 0 0 22 0c0-6-3-11-11-22zM23 23v12M17 29h12"/>',crit:'<circle cx="23" cy="23" r="13"/><path d="M23 4v11M23 31v11M4 23h11M31 23h11"/>'},
+svg=(p,k)=>`<svg class="i" style="--k:${k}" viewBox="0 0 46 46" aria-hidden="true">${P[p]}</svg>`,
+W={kunai:['쿠나이','가까운 적에게 날아간다','scroll','유령 수리검'],rocket:['로켓 발사기','맞은 자리에서 폭발한다','fuel','상어부리포'],bolt:['번개 발사기','무작위 적에게 떨어진다','cube','천둥 배터리'],guard:['수호자','주위를 돌며 막는다','arm','수비수']},
+S={scroll:['닌자 스크롤','경험치 +8%','kunai'],fuel:['고성능 연료','무기 범위 +10%','rocket'],cube:['에너지 큐브','재사용 시간 -8%','bolt'],arm:['외골격 갑옷','지속 시간 +10%','guard']},
+B={heart:['최대 체력','최대 체력 +4',''],shield:['실드 폭발','실드가 0이 되면 폭발한다',''],gun:['산탄총 강화','산탄총의 탄 수가 늘어난다','산탄총'],charge:['충전 강화','활과 충전 무기의 충전이 빨라진다','활'],tag:['상점 할인','던전 상인 가격 40% 할인',''],fire:['화염','불에 면역, 주는 화염 피해 증가','화염 지팡이'],drain:['처치 회복','처치하면 가끔 체력을 회복한다',''],crit:['치명타','치명타 확률이 오른다','단검']},
+R=n=>Math.floor(Math.random()*n),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},
+star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+let mode='T',g;
+const CAP=3,canEvo=()=>Object.keys(g.w).filter(k=>g.w[k]===3&&g.s[W[k][2]]),
+options=()=>{const o=[],nw=Object.keys(g.w).length,ns=Object.keys(g.s).length;for(const k in W)if(g.w[k]?g.w[k]<3:nw<CAP)o.push(['w',k]);for(const k in S)if(g.s[k]?g.s[k]<3:ns<CAP)o.push(['s',k]);return o},
+draw=()=>{if(mode==='T'){const e=canEvo().map(k=>['e',k]);g.c=[...e,...mix(options())].slice(0,3)}else g.c=g.n<5?mix(Object.keys(B).filter(k=>!g.b.includes(k))).slice(0,3).map(k=>['b',k]):[]},
+take=(t,k)=>{if(t==='w'||t==='s')g[t][k]=(g[t][k]||0)+1;if(t==='e')g.w[k]=4;if(t==='b')g.b.push(k)},
+name=(t,k)=>t==='e'?W[k][3]:(t==='w'?W:t==='s'?S:B)[k][0],
+start=()=>{const guns=['산탄총','활','화염 지팡이','단검'];g=mode==='T'?{n:3,w:{kunai:2},s:{cube:1},b:[]}:{n:0,w:{},s:{},b:[],gun:guns[R(4)]};g.msg=mode==='T'?'쿠나이를 두 번 골랐고 에너지 큐브가 있는 상황입니다. 닌자 스크롤이 나오면 잡을까요, 번개 발사기를 기다릴까요?':`던전에서 ${g.gun}을(를) 주웠습니다. 지금 무기에 맞출지, 어떤 무기에도 좋은 버프를 고를지 정해 보세요.`;draw();show()},
+pick=i=>{const [t,k]=g.c[i];take(t,k);g.n++;
+ if(mode==='T'){g.msg=t==='e'?`돌파! ${W[k][0]}이(가) ${W[k][3]}(으)로 바뀌었습니다.`:canEvo().length?`돌파 준비가 끝났습니다. ${W[canEvo()[0]][3]} 카드가 나타납니다.`:`${name(t,k)}을(를) 골랐습니다.`;
+  if(g.n%5===0){const r=Math.random(),n=r<.6?1:r<.9?3:5,got=[];for(let j=0;j<n;j++){const e=canEvo()[0],o=e?[['e',e]]:mix(options());if(!o.length)break;take(...o[0]);got.push(name(...o[0]))}if(got.length)g.msg=`보스 처치! 룰렛에서 ${got.length}개를 받았습니다: ${got.join(', ')}`}}
+ else{const good=B[k][2]===g.gun;g.msg=(good?`${g.gun}에 딱 맞는 버프입니다. `:B[k][2]?`지금 무기에는 효과가 없지만, 맞는 무기를 주우면 살아납니다. `:'어떤 무기를 들어도 도움이 되는 버프입니다. ');
+  if(g.n<5&&Math.random()<.5){const n=mix(['산탄총','활','화염 지팡이','단검'].filter(x=>x!==g.gun))[0];g.gun=n;g.msg+=`상자에서 ${n}을(를) 얻어 바꿔 들었습니다.`}}
+ draw();if(!g.c.length)g.msg+=' 이번 판의 선택이 끝났습니다. 새 판에서는 다른 조합이 나옵니다.';show()},
+col={w:'#d3301b',s:'#217a43',e:'#8a1f7a',b:'#0d6470'},
+show=()=>{$('mT').setAttribute('aria-pressed',mode==='T');$('mS').setAttribute('aria-pressed',mode==='S');
+ $('cnt').textContent=mode==='T'?`선택 ${g.n}번`:`버프 ${g.n}/5`;$('say').textContent=g.msg;
+ $('pick').innerHTML=g.c.map(([t,k],i)=>{const lv=t==='e'?'돌파':t==='b'?(B[k][2]?'무기 궁합':'언제나'):star((g[t][k]||0)+1),
+  d=t==='e'?`${W[k][0]}의 최종 형태`:(t==='w'?W:t==='s'?S:B)[k][1],m=t==='w'?`짝: ${S[W[k][2]][0]}`:t==='s'?`짝: ${W[S[k][2]][0]}`:t==='b'&&B[k][2]?`맞는 무기: ${B[k][2]}`:'';
+  return `<button data-i="${i}" style="--k:${col[t]}">${svg(k,col[t])}<b>${name(t,k)}</b><span class="st">${lv}</span><small>${d}</small><small>${m}</small></button>`}).join('');
+ const line=(l,t,o)=>{const ks=Object.keys(o);return `<div class="row"><span>${l}</span>`+[0,1,2].map(i=>{const k=ks[i];return k?`<span class="slot on ${o[k]===4?'evo':''}">${svg(k,col[o[k]===4?'e':t])}${o[k]===4?W[k][3]:'★'.repeat(o[k])}</span>`:'<span class="slot">빈칸</span>'}).join('')+'</div>'};
+ $('slots').innerHTML=mode==='T'?line('무기','w',g.w)+line('지원품','s',g.s):`<div class="row"><span>고정</span><span class="slot on">기사 스킬: 무기를 두 개로 쏘기</span></div><div class="row"><span>무기</span><span class="slot on">${g.gun}</span></div><div class="row"><span>버프</span>${g.b.map(k=>`<span class="slot on">${svg(k,col.b)}${B[k][0]}</span>`).join('')||'<span class="slot">아직 없음</span>'}</div>`;
+ $('hint').textContent=mode==='T'?'축소판: 3칸씩, 별 3개에서 돌파, 5번마다 보스':'축소판: 버프 5번, 무기 교체는 무작위'};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(+b.dataset.i);$('pick').querySelector('button')?.focus()}});
+$('mT').onclick=()=>{mode='T';start()};$('mS').onclick=()=>{mode='S';start()};$('again').onclick=start;start();
+
+$('evo').innerHTML=[['쿠나이 + 닌자 스크롤','유령 수리검 (Spirit Shuriken)'],['로켓 발사기 + 고성능 연료','상어부리포 (Sharkmaw Gun)'],['번개 발사기 + 에너지 큐브','천둥 배터리 (Thunderbolt Power Cell)'],['수호자 + 외골격 갑옷','수비수 (Defender)'],['A형 드론 + B형 드론','파괴자 (Destroyer)'],['Forcefield + Energy Drink','Pressure Forcefield'],['Molotov + Oil Bonds','Fuel Barrel'],['Boomerang + Hi-Power Magnet','Magnetic Dart'],['Katana + Ronin Oyoroi','Demon Blade'],['Lightchaser + Ronin Oyoroi','Eternal Light'],['Drill Shot + Ammo Thruster','Whistling Arrow'],['Football + Sneakers','Quantum Ball'],['Brick + Fitness Guide','Dumbbell'],['Bat + Fitness Guide','Lucile'],['Shotgun + Hi-Powered Bullet','Gatling Gun'],['Revolver + Hi-Powered Bullet','Reaper'],['Laser Launcher + Energy Cube','Death Ray'],['Durian + HE Fuel','Caltrops'],['Void Power + Exo-Bracer','Gloom Nova'],['Modular Mine + Lightning','Thunderbolt Bomb'],['Modular Mine + Molotov','Inferno Bomb']].map(r=>`<div><b>${r[1]}</b>${r[0]}</div>`).join('');
+$('pair').innerHTML=[['브루노','철벽','수호의 방벽','맞으면 방어력이 오르고, 그만큼 보호막이 강해진다'],['브루노','승부욕','심판의 일격','체력이 절반 이하인 적을 노리면 공격력이 오른다'],['레나','정조준','집중 사격','같은 적을 계속 맞혀 치명타 확률을 올린다'],['레나','가벼운 발걸음','화살 폭풍','이동을 마친 직후 화살이 더 많이 나간다'],['미라','정신 집중','원소 폭발','한자리에 머물며 폭발을 키운다'],['미라','전류 확산','연쇄 번개','적이 모인 곳에서 번개가 더 멀리 번진다'],['볼트','응급 처치','집중 치유','위험한 동료가 있을 때 치유가 강해진다'],['볼트','생명의 축복','예언의 보호막','배낭으로 올린 체력이 보호막이 된다']].map(r=>`<div><b>${r[1]} + ${r[2]}</b><span>${r[0]}. ${r[3]}</span></div>`).join('');
+for(const t of document.querySelectorAll('.stack'))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>{if(i)c.dataset.l=t.rows[0].cells[i].textContent});
+}</script></body></html>

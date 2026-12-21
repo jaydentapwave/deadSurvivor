@@ -333,7 +333,8 @@ public partial class RunService
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave();
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
-        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, LabProfile.Active == LabMode.Auto ? Zone : null);
+        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale,
+            LabProfile.Active == LabMode.Auto ? Zone : null, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
     }
@@ -343,7 +344,7 @@ public partial class RunService
         _waveOpen = false;
         if (_runModel.Wave.CurrentValue < Zone.waves.Length)
         {
-            _gapSteps = Mathf.Max(1, Mathf.RoundToInt(_runRules.WaveGapSeconds * Mathf.Round(1 / _runRules.SimStep)));
+            _gapSteps = _runRules.IntervalSteps(Zone.waveGapSeconds > 0 ? Zone.waveGapSeconds : _runRules.WaveGapSeconds);
             _runModel.SetIsWaveGap(true);
             return;
         }

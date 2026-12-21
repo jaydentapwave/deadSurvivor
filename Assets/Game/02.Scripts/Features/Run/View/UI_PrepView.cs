@@ -15,6 +15,7 @@ public class UI_PrepView : MonoBehaviour
     [SerializeField] private Button cancelButton;
 
     private Vector2 _layoutSize;
+    private RectTransform[] _bagPanels;
 
     public Button BackToMapButton => backToMapButton;
     // 대원 자리 순서
@@ -35,6 +36,11 @@ public class UI_PrepView : MonoBehaviour
         {
             float x = .635f + i % 2 * .232f;
             float y = size.y * (.17f + i / 2 * .41f);
+            if (_bagPanels != null)
+            {
+                y += 6;
+                PlaceAtTop(_bagPanels[i], x, y - 16);
+            }
             PlaceAtTop((RectTransform)bagViews[i].transform, x, y + 23);
             PlaceAtTop(memberTexts[i].rectTransform, x, y);
             PlaceAtTop((RectTransform)memberHpFills[i].parent, x, y + 17);
@@ -57,6 +63,28 @@ public class UI_PrepView : MonoBehaviour
     public void UpdateUI(IReadOnlyList<string> memberLineList, IReadOnlyList<float> memberHpRatioList)
     {
         titleText.text = "정비";
+        if (_bagPanels == null && LabProfile.Active != LabMode.Main)
+        {
+            _bagPanels = new RectTransform[bagViews.Length];
+            _layoutSize = Vector2.zero;
+            var box = titleText.transform.parent;
+            box.Find("Backdrop").gameObject.SetActive(false);
+            box.GetComponent<Image>().color = Color.clear;
+            for (int i = 0; i < bagViews.Length; i++)
+            {
+                var body = CaravanUi.Layer(box, "BagBody", CaravanUi.Slate).rectTransform;
+                _bagPanels[i] = body;
+                body.pivot = new Vector2(.5f, 1);
+                body.sizeDelta = new Vector2(108, 131);
+            }
+            CaravanUi.Action(backToMapButton, CaravanUi.Gold, CaravanUi.Ink);
+            CaravanUi.Action(cancelButton, CaravanUi.Tile, CaravanUi.Cream);
+            titleText.color = CaravanUi.Gold;
+            titleText.rectTransform.anchoredPosition = new Vector2(0, -24);
+            titleText.font = UiTypography.Display;
+            titleText.fontSize = 17;
+            foreach (var fill in memberHpFills) fill.GetComponent<Image>().color = CaravanUi.Mint;
+        }
         for (var i = 0; i < memberTexts.Length; i++)
         {
             var hasMember = i < memberLineList.Count;

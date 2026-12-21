@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class ResourceService
 {
+    public T LoadOptional<T>(string path) where T : Object => Resources.Load<T>(path);
+
     public T Load<T>(string path) where T : Object
     {
         var asset = Resources.Load<T>(path);

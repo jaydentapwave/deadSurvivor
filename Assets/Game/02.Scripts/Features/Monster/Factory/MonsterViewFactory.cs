@@ -76,9 +76,14 @@ public class MonsterViewFactory
         if (dq != null)
         {
             view.InitializeDQ(dq);
+            if (data.Sprite == "slime" && _spriteAtlasService.H1 is H1SpriteLibrary h1)
+            {
+                view.InitializeH1(h1.Slime, h1.Material);
+            }
             view.ApplyDQAnimation(0, false);
         }
-        view.InitializeShadow(_spriteAtlasService.Get("shadow"), _spriteAtlasService.GetVisibleWidth(body.sprite));
+        view.InitializeShadow(_spriteAtlasService.Get("shadow"),
+            view.BodyRenderer.sprite == _spriteAtlasService.H1?.Slime ? 195 : _spriteAtlasService.GetVisibleWidth(body.sprite));
         _monsterViewRegistry.Register(monster.Id, view);
         return view;
     }

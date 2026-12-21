@@ -54,6 +54,7 @@ public sealed class ShopService
                 _progressService.Lab.Rules.shopWeaponSlots));
         }
         else _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
+        _placement = null;
         _shop.Member = 0;
         _shop.SelectedSlot = _shop.SelectedUid = -1;
         _shop.LastResult = null;
@@ -67,6 +68,11 @@ public sealed class ShopService
             return;
         }
 
+        if (LabProfile.Active != LabMode.Main && _shop.Member == member)
+        {
+            _shop.SelectedSlot = -1;
+        }
+        _placement = null;
         _shop.Member = member;
         _shop.SelectedUid = -1;
         _shop.LastResult = null;
@@ -82,7 +88,8 @@ public sealed class ShopService
 
         int owner = WeaponOwner(_shop.Slots[slot].ItemId);
         if (owner >= 0) _shop.Member = owner;
-        _shop.SelectedSlot = slot;
+        _placement = null;
+        _shop.SelectedSlot = LabProfile.Active != LabMode.Main && _shop.SelectedSlot == slot ? -1 : slot;
         _shop.SelectedUid = -1;
         _shop.LastResult = null;
         _shop.Changed();
@@ -95,6 +102,7 @@ public sealed class ShopService
             return;
         }
 
+        _placement = null;
         _shop.Member = owner;
         _shop.SelectedUid = uid;
         _shop.SelectedSlot = -1;
@@ -153,6 +161,113 @@ public sealed class ShopService
     public BagItem EquippedWeapon(int owner) =>
         _bags.GetBag(owner).First(item => _items.Get(item.ItemId).Mode != ItemMode.Passive);
 
+    private BagTarget? _placement;
+
+    public void ClearInspection()
+    {
+        if (_shop.SelectedUid < 0 && _shop.SelectedSlot < 0) return;
+        _shop.SelectedUid = _shop.SelectedSlot = -1;
+        _placement = null;
+        _shop.LastResult = null;
+        _shop.Changed();
+    }
+
+    public void ChoosePlacement(BagTarget target)
+    {
+        if (LabProfile.Active == LabMode.Main || _shop.SelectedSlot < 0 ||
+            target.Member < 0 || target.Member >= _bags.MemberCount) return;
+        _shop.Member = target.Member;
+        _placement = target;
+        _shop.LastResult = null;
+        _shop.Changed();
+    }
+
+    // Both inspection and checkout apply this operation to a disposable copy.
+    internal ShopResult PrepareLab(BagModel copy, ShopSlot slot, int member, BagTarget? target,
+        out int recipient, out BagItem item, out int refund)
+    {
+        refund = 0;
+        recipient = member;
+        var definition = _items.Get(slot.ItemId);
+        var owned = Owned(slot.ItemId);
+        item = null;
+        if (owned != null)
+        {
+            item = copy.FindItem(owned.Uid, out recipient);
+            if (item == null || !_bagService.CanChange(recipient)) return ShopResult.Locked;
+            ItemLevelMath.AddDuplicate(item, slot.Grade, _grades.GradeDataList);
+            return ShopResult.LevelUp;
+        }
+        if (definition.Mode != ItemMode.Passive && WeaponOwner(slot.ItemId) != member)
+            return ShopResult.WeaponOwner;
+        if (!_bagService.CanChange(member)) return ShopResult.Locked;
+        if (definition.Mode != ItemMode.Passive)
+        {
+            var old = copy.FindItem(EquippedWeapon(member).Uid, out _);
+            refund = SalePrice(old.Grade);
+            copy.RemoveItem(old);
+        }
+        var bag = copy.GetBag(member);
+        bool fits = BagRules.FindFirstPlace(bag, 0, definition.Shape, _items, _size, out var place);
+        if (fits && definition.BonusNeedsAdjacent && definition.Mode == ItemMode.Passive)
+        {
+            var weapon = EquippedWeapon(member);
+            var candidate = new BagItem(copy.NextUid, slot.ItemId, slot.Grade, 0, 0, 0);
+            int left = target?.X ?? 0;
+            int top = target?.Y ?? 0;
+            int right = target.HasValue ? left + 1 : _size.BagWidth;
+            int bottom = target.HasValue ? top + 1 : _size.BagHeight;
+            bool found = false;
+            for (int rotation = 0; rotation < 4 && !found; rotation++)
+            {
+                candidate.Rotation = rotation;
+                for (int y = top; y < bottom && !found; y++)
+                {
+                    candidate.Y = y;
+                    for (int x = left; x < right; x++)
+                    {
+                        candidate.X = x;
+                        if (BagRules.IsAdjacent(candidate, weapon, _items) &&
+                            BagRules.Fits(bag, 0, definition.Shape, rotation, x, y, _items, _size.BagWidth, _size.BagHeight, out _))
+                        {
+                            place = (rotation, x, y);
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if (target is BagTarget cell)
+        {
+            place.x = cell.X;
+            place.y = cell.Y;
+            fits = BagRules.Fits(bag, 0, definition.Shape, place.rotation, cell.X, cell.Y, _items,
+                _size.BagWidth, _size.BagHeight, out var reason);
+            for (int step = 1; !fits && step < 4; step++)
+            {
+                int rotation = (place.rotation + step) % 4;
+                if (BagRules.Fits(bag, 0, definition.Shape, rotation, cell.X, cell.Y, _items,
+                    _size.BagWidth, _size.BagHeight, out _))
+                {
+                    place.rotation = rotation;
+                    fits = true;
+                }
+            }
+            if (!fits)
+            {
+                item = new BagItem(copy.NextUid, slot.ItemId, slot.Grade, place.rotation, cell.X, cell.Y);
+                return reason == BagFailReason.Overlap ? ShopResult.Overlap : ShopResult.OutOfBag;
+            }
+        }
+        if (!fits) return ShopResult.NoSpace;
+        item = new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y);
+        copy.AddToBag(member, item);
+        return ShopResult.NewItem;
+    }
+
+    internal BagTarget? Placement => _placement;
+
     public int SalePrice(int grade) => (int)Math.Floor(_rules.buyPrices[grade] * (double)_rules.sellRatio);
     public ShopResult TryBuy(int index)
     {
@@ -175,6 +290,24 @@ public sealed class ShopService
         if (_progress.SoulStones.CurrentValue < slot.Price)
         {
             return Finish(ShopResult.NotEnoughSoulStones);
+        }
+
+        if (LabProfile.Active != LabMode.Main)
+        {
+            using var proposed = _bags.CreateCopy();
+            bool selected = _shop.SelectedSlot == index;
+            int target = selected ? _shop.Member : WeaponOwner(slot.ItemId);
+            var result = PrepareLab(proposed, slot, target < 0 ? _shop.Member : target,
+                selected ? _placement : null, out _, out var purchased, out int returned);
+            if (result != ShopResult.NewItem && result != ShopResult.LevelUp) return Finish(result);
+            if (result == ShopResult.LevelUp)
+            {
+                var previous = Owned(slot.ItemId);
+                string change = purchased.Grade > previous.Grade ? "등급 상승" :
+                    purchased.Exp > previous.Exp ? "경험치 증가" : "변화 없음";
+                _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} · {change}";
+            }
+            return Commit(proposed, returned - slot.Price, result, slot);
         }
 
         var owned = Owned(slot.ItemId);

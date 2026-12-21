@@ -9,6 +9,15 @@ public sealed class LabRules
     public int zoneExp, expPerLevel, startSoulStones, choiceCount, maxRank, shopWeaponSlots, shopSupportSlots;
     public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
     public StartExperience[] startExp;
+    public ZoneBattle[] battles;
+
+    [Serializable]
+    public sealed class ZoneBattle
+    {
+        public string id;
+        public float waveGapSeconds, entryInterval;
+        public ZoneWave[] waves;
+    }
 
     [Serializable]
     public sealed class StartExperience { public string characterId; public int exp; }

@@ -49,6 +49,18 @@ public class MonsterView : MonoBehaviour
     public string DQActorId => _dq?.Data.actorId;
     public bool DQFallFinished => _dqDead && _dqFinalShownFrame >= 0 && Time.frameCount > _dqFinalShownFrame;
 
+    private Sprite _h1Slime;
+    private Material _originalMaterial;
+    private Vector3 _restScale;
+
+    public void InitializeH1(Sprite slime, Material material)
+    {
+        _h1Slime = slime;
+        _originalMaterial = bodyRenderer.sharedMaterial;
+        _restScale = bodyRenderer.transform.localScale;
+        bodyRenderer.sharedMaterial = material;
+    }
+
     public void InitializeDQ(DQActorClips actor)
     {
         _dq = actor;
@@ -162,6 +174,20 @@ public class MonsterView : MonoBehaviour
         DQAction = _dqDead ? "fall" : shot != null ? _dqShotAction
             : _dqPhase == MonsterPhase.Approach || _dqPhase == MonsterPhase.Swarm
                 ? isMoving ? _dq.PhaseAction(_dqPhase) : "static" : _dq.PhaseAction(_dqPhase);
+        if (_h1Slime != null)
+        {
+            var clip = DQAction == "static" ? null : _dq.Clip(DQAction, Facing.Direction);
+            float fall = _dqDead ? Mathf.Clamp01(_dqPhaseClock / clip.Seconds) : 0;
+            float bounce = isMoving ? Mathf.Abs(Mathf.Sin(_dqMoveClock * 9f)) : 0;
+            float squash = shot == null ? 0 : Mathf.Clamp01(1 - _dqShotClock / shot.Seconds);
+            bodyRenderer.sprite = _h1Slime;
+            bodyRenderer.transform.localScale = Vector3.Scale(_restScale,
+                new Vector3(1 + .12f * squash, (1 - .2f * squash) * (1 - fall), 1));
+            bodyRenderer.transform.localPosition = Vector3.up * (.12f * bounce * (1 - fall));
+            bodyRenderer.flipX = !Facing.IsFlipped;
+            DQFrame = clip == null ? 0 : DQClipMath.FrameAt(clip, _dqDead ? _dqPhaseClock : shot != null ? _dqShotClock : _dqMoveClock);
+            return;
+        }
         if (DQAction == "static")
         {
             DQSpriteLighting.Apply(bodyRenderer, _dq.Static(Facing.Direction), ref _dqLightingProperties);
@@ -197,6 +223,12 @@ public class MonsterView : MonoBehaviour
             _appearanceElapsed += delta;
         }
         _appearanceJustStarted = false;
+        if (_h1Slime != null)
+        {
+            var color = bodyRenderer.color;
+            color.a = Appearance;
+            bodyRenderer.color = color;
+        }
         _appearanceBlock ??= new MaterialPropertyBlock();
         bodyRenderer.GetPropertyBlock(_appearanceBlock);
         _appearanceBlock.SetFloat("_Appearance", Appearance);
@@ -299,6 +331,13 @@ public class MonsterView : MonoBehaviour
     public void Initialize(Sprite bodySprite, Sprite warningSprite, bool hasArt, Sprite lineSprite, Sprite areaSprite, float dashLength,
         float blastRadius, float unitScale)
     {
+        if (_h1Slime != null)
+        {
+            bodyRenderer.sharedMaterial = _originalMaterial;
+            bodyRenderer.color = Color.white;
+            bodyRenderer.transform.localScale = _restScale;
+            _h1Slime = null;
+        }
         _dq = null;
         BeginAppearance(false);
         AdvanceAppearance(0);

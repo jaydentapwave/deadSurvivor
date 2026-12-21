@@ -11,7 +11,7 @@ public class MonsterSpawnService
 
     private readonly Queue<(ZoneEnemy enemy, string side)> _entries = new();
     private int _stepsUntilEntry;
-    private readonly int _entrySteps;
+    private int _entrySteps;
     private System.Random _positionRandom = new(0);
 
     private int _nextMonsterId;
@@ -24,7 +24,6 @@ public class MonsterSpawnService
         _partyModel = partyModel;
         _monsterRepository = monsterRepository;
         _runRules = runRules;
-        _entrySteps = Mathf.Max(1, Mathf.RoundToInt(monsterRepository.SpawnRules.EntryInterval * Mathf.Round(1 / runRules.SimStep)));
         _lane = StageLaneMath.FloorBounds(stage, runRules.UnitScale, monsterRepository.SpawnRules.FieldEdgeMargin);
     }
 
@@ -34,9 +33,10 @@ public class MonsterSpawnService
         _positionRandom = new System.Random(seedRandom.Next());
     }
 
-    public void BeginWave(ZoneWave wave, float enemyCountScale, ZoneData autoZone = null)
+    public void BeginWave(ZoneWave wave, float enemyCountScale, ZoneData autoZone = null, float entryInterval = 0)
     {
         _autoZone = autoZone;
+        _entrySteps = _runRules.IntervalSteps(entryInterval > 0 ? entryInterval : _monsterRepository.SpawnRules.EntryInterval);
         _entries.Clear();
         foreach (var enemy in wave.enemies)
         {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잿빛 일식  ·  첫 들판</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#181619;color:#fae9d6;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+body{margin:auto;width:min(96vw, calc((100svh - 154px) * 1.775));min-width:min(96vw,760px);padding:15px 0}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(18px,1.7vw,28px);letter-spacing:-.03em}
+span{font-size:12px;font-weight:600;color:#e5a072;letter-spacing:.09em;margin-right:10px}
+a{color:#ebc19f;text-decoration:none;font-size:13px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+h2{font-size:15px;font-weight:600;line-height:32px}
+p,small{font-size:12px;color:#c6b8af;line-height:1.55;word-break:keep-all}
+em{color:#f5ab83;font-size:12px;font-style:normal;margin-left:8px}
+figure{position:relative;margin:0}
+button{display:block;background:none;padding:0;border:none;cursor:zoom-in;width:100%;color:inherit}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+button:hover,button:focus-visible{outline:1px solid #f3c198;outline-offset:2px}
+article{display:grid;gap:7px}
+figcaption{pointer-events:none;position:absolute;left:9px;bottom:9px;font-size:11px;background:#16141aca;color:#eedfd2;letter-spacing:.03em;padding:4px 8px;border-radius:3px}
+footer{margin-top:11px}
+dialog{width:min(97vw,162svh);padding:0;border:0;background:#171519;max-width:98vw}
+dialog::backdrop{background:#090709ee}
+dialog button{cursor:zoom-out}dialog section{padding:10px 15px}
+@media (max-width:760px){body{width:94vw}main{grid-template-columns:1fr}article{gap:5px}header{margin-bottom:8px}footer{gap:6px}header a{display:none}}
+</style>
+<header><h1><span>잿빛 일식　/　1-1</span>첫 들판</h1><a href="preview.html">네 대원 동작 보기 ↗</a></header>
+<main>
+<div><h2><span>A</span>바람이 남은 풍차</h2>
+<article>
+<figure><button><img src="Field.png" alt="A · 바람이 남은 풍차 원화"></button><figcaption>배경 원화</figcaption></figure>
+<figure><button><img src="FieldParty.png" alt="A · 바람이 남은 풍차에 배치한 네 대원"></button><figcaption>대원 배치</figcaption></figure>
+</article></div>
+<div><h2><span>B</span>잿빛 수도원<em>추천</em></h2>
+<article>
+<figure><button><img src="Abbey.png" alt="B · 잿빛 수도원 원화"></button><figcaption>배경 원화</figcaption></figure>
+<figure><button><img src="AbbeyParty.png" alt="B · 잿빛 수도원에 배치한 네 대원"></button><figcaption>대원 배치</figcaption></figure>
+</article></div>
+</main>
+<footer><p>아래는 기존 전투 화면의 대원 크기와 위치를 참고한 합성 시안입니다.</p><small>클릭해 확대　·　← → 비교　·　Esc 닫기</small></footer>
+<dialog aria-label="그림 확대"><button aria-label="확대 닫기"><img alt=""></button><section><p></p><a>원본 열기 ↗</a></section></dialog>
+<script>
+const all=[...document.querySelectorAll('main img')], popup=document.querySelector('dialog')
+let index=0
+function show(n){
+ index=(n+4)%4
+ const picture=all[index], target=popup.querySelector('img')
+ target.src=picture.src
+ target.alt=picture.alt
+ popup.querySelector('p').textContent=picture.alt
+ popup.querySelector('a').href=picture.src
+ if(!popup.open)popup.showModal()
+}
+all.forEach((img,n)=>img.parentNode.onclick=()=>show(n))
+popup.querySelector('button').onclick=()=>popup.close()
+popup.onclick=e=>{if(e.target===popup)popup.close()}
+document.onkeydown=e=>{
+ if(!popup.open)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(index+2)
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show(index^1)}
+}
+</script>
+</html>

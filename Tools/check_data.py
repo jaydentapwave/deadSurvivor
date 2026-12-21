@@ -192,14 +192,24 @@ def check(root, art_root=None):
     check_bag(root, items, characters, problems, notes)
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
-    check_lab(root, problems)
+    check_lab(root, problems, monsters)
     return problems, notes
 
 
-def check_lab(root, problems):
+def check_lab(root, problems, monsters):
     catalog = load_single(root / "Lab/passives.json", problems) or {}
     table = load_single(root / "Localization/lab_texts.json", problems) or {}
     rules = load_single(root / "Lab/lab_rules.json", problems) or {}
+    stage = load_single(root / "Stage/stage_1_1.json", problems) or {}
+    kinds = {z["id"]: z["kind"] for z in stage.get("zones", []) if isinstance(z, dict) and is_text(z.get("id")) and "kind" in z}
+    battles = rules.get("battles")
+    if (not isinstance(battles, list) or len(battles) != len(kinds)
+            or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
+        problems.append("Lab/lab_rules: 구역별 전투 구성 누락 또는 중복")
+    else:
+        for battle in battles:
+            zone = battle["id"]
+            check_zone_waves(f"Lab/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
     for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
@@ -584,12 +594,18 @@ def check_zone_graph(label, zones, start, problems):
         problems.append(f"{label}: 시작점에서 갈 수 없는 구역 {sorted(by_id.keys() - visited)}")
 
 
-def check_zone_waves(label, zone, trial, monsters, problems):
+def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
     kind = zone.get("kind")
     lo, hi = (1, 3) if trial else (1, 2) if kind == "deadend" else (2, 3)
+    if lab:
+        lo = hi = {"z1": 6, "z2": 7, "z3": 8, "z4": 9, "d1": 8}.get(zone["id"], 0)
+    for key in ("waveGapSeconds", "entryInterval"):
+        if (lab or key in zone) and (not is_num(zone.get(key)) or not 0 < zone[key] < float("inf")):
+            problems.append(f"{label}: {key}는 양수여야 한다")
     waves = zone.get("waves")
     if not isinstance(waves, list) or not lo <= len(waves) <= hi:
-        problems.append(f"{label}: 웨이브 수는 {lo}~{hi}개여야 한다")
+        expected = str(lo) if lo == hi else f"{lo}~{hi}"
+        problems.append(f"{label}: 웨이브 수는 {expected}개여야 한다")
         return
     for number, wave in enumerate(waves, 1):
         enemies = wave.get("enemies") if isinstance(wave, dict) else None
@@ -600,7 +616,8 @@ def check_zone_waves(label, zone, trial, monsters, problems):
         for enemy in enemies:
             if (not isinstance(enemy, dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
                     or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left", "right", "both")
-                    or any(not is_num(enemy.get(k)) or enemy[k] <= 0 for k in ("hpScale", "damageScale"))):
+                    or any(not is_num(enemy.get(k)) or not 0 < enemy[k] < float("inf")
+                           for k in (("hpScale", "damageScale", "commandHpScale") if lab else ("hpScale", "damageScale")))):
                 problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
                 continue
             count += enemy["count"]
@@ -610,6 +627,8 @@ def check_zone_waves(label, zone, trial, monsters, problems):
             problems.append(f"{label} 웨이브 {number}: 적 수 {count} — 3~12여야 한다")
         if kind != "boss" and has_boss:
             problems.append(f"{label}: 일반 구역에 보스 몬스터가 있다")
+        if kind == "boss" and number < len(waves) and has_boss:
+            problems.append(f"{label}: 마지막 웨이브 전에 보스가 있다")
         if kind == "boss" and number == len(waves) and not has_boss:
             problems.append(f"{label}: 보스 구역 마지막 웨이브에 보스가 없다")
 
@@ -1164,7 +1183,7 @@ def self_test(root, art_root):
         ("스킬 단계 수치 누락", change_file("Lab/passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
         ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
         ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
-        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d["entries"].pop(0)), "효과 키 누락"),
+        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "ironWall.name"])), "효과 키 누락"),
     ])
 
     def thirteen_edges(stage):
@@ -1201,6 +1220,9 @@ def self_test(root, art_root):
         ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),
         ("버닝 칸 남음", change_file("Run/run_rules.json", lambda d: d.update(burningSeconds=10)), "지운 칸 burningSeconds"),
         ("배포 본길 웨이브 1개", change_stage(lambda s: s["zones"][0]["waves"].pop()), "웨이브 수는 2~3"),
+        ("시험판 구역 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
+        ("등장 간격 0", change_file("Lab/lab_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
+        ("명령 전투 체력 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("commandHpScale")), "waves enemy"),
         ("무방향 선 13개", change_stage(thirteen_edges), "무방향 선 13개"),
         ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
         ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),

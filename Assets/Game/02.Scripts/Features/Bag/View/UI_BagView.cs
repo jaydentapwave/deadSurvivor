@@ -53,11 +53,11 @@ public class UI_BagView : MonoBehaviour
     public void ReportDropped(BagTarget? target) => _dropped.OnNext(target);
 
     // cellList는 칸 순서. isDown = 쓰러진 대원(어둡게)
-    public void UpdateUI(IReadOnlyList<BagCellDisplay> cellList, bool isDown)
+    public void UpdateUI(IReadOnlyList<BagCellDisplay> cellList, bool isDown, bool caravan = false)
     {
         for (var i = 0; i < cellViews.Length && i < cellList.Count; i++)
         {
-            cellViews[i].UpdateUI(cellList[i], isDown);
+            cellViews[i].UpdateUI(cellList[i], isDown, caravan);
         }
     }
 }
