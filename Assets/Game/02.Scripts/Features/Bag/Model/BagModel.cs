@@ -13,6 +13,11 @@ public class BagModel : IDisposable
     public IReadOnlyList<BagItem> Waiting => _waiting;
     internal void AddWaiting(BagItem item) => _waiting.Add(item);
     internal void RemoveWaiting(BagItem item) => _waiting.Remove(item);
+    internal void ClearWaiting()
+    {
+        _waiting.Clear();
+        IncrementVersion();
+    }
     public BagItem WaitingAt(int index) => _waiting.Find(w => w.X == index);
     private readonly List<List<BagItem>> _bagList = new();
     private readonly ReactiveProperty<int> _version = new(0);

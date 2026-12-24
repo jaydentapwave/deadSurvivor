@@ -27,9 +27,13 @@ public class UI_BagView : MonoBehaviour
     public int CellCount => cellViews.Length;
     public UnityEngine.UI.Graphic GetCellGraphic(int index) => cellViews[index].Background;
 
+    internal event System.Action<UI_InventoryClearView> ClearRequested;
+    private UI_InventoryClearView _clear;
+
     public UI_BagView CreateInventory(RectTransform parent, int columns)
     {
         var row = parent.gameObject.AddComponent<UI_BagView>();
+        row._clear = new UI_InventoryClearView(parent, dialog => ClearRequested?.Invoke(dialog));
         int count = BagModel.WaitingCapacity;
         row.cellViews = new UI_BagCellView[count];
         for (int i = 0; i < count; i++)
@@ -75,9 +79,12 @@ public class UI_BagView : MonoBehaviour
     // cellList는 칸 순서. isDown = 쓰러진 대원(어둡게)
     public void UpdateUI(IReadOnlyList<BagCellDisplay> cellList, bool isDown, bool caravan = false)
     {
+        bool occupied = false;
         for (var i = 0; i < cellViews.Length && i < cellList.Count; i++)
         {
             cellViews[i].UpdateUI(cellList[i], isDown, caravan);
+            occupied |= cellList[i].Uid > 0;
         }
+        _clear?.SetAvailable(occupied);
     }
 }
