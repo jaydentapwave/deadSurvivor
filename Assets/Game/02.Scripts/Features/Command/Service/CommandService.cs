@@ -98,7 +98,8 @@ public sealed class CommandService
                     _travel.CurrentZone.CurrentValue.Anchor / _scale, _autoRules.autoCombatHalfWidthMeters / _scale);
                 for (int i = 0; i < _party.MemberList.Count; i++)
                 {
-                    var choice = AutoBattleRule.Choose(i, _commands[i], _party, candidates, _autoRules, _scale);
+                    var choice = AutoBattleRule.Choose(i, _commands[i], _party, _monsters.MonsterList,
+                        candidates, _autoRules, _scale);
                     if (choice.Kind != CommandKind.None) Assign(i, choice);
                     else if (_commands[i].Kind != CommandKind.None) Clear(i, CommandEndReason.TargetGone);
                 }

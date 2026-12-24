@@ -28,7 +28,7 @@ public sealed class DQTelegraphTiles : ScriptableObject
             : elapsed < (float)(windupSeconds * (700d / 800d)) ? 2 : 3;
     }
 
-    public EffectRaster Raster(double lengthMetres, double radiusMetres, double floorAngle, int stage)
+    public EffectRaster Raster(double lengthMetres, double radiusMetres, double floorAngle, int stage, bool fillPath = false)
     {
         if (!(lengthMetres > 0 && radiusMetres > 0) || double.IsInfinity(lengthMetres) || double.IsInfinity(radiusMetres)
             || double.IsNaN(floorAngle) || double.IsInfinity(floorAngle)
@@ -51,6 +51,7 @@ public sealed class DQTelegraphTiles : ScriptableObject
         var originY = marginY - Math.Min(0, endY);
         var image = new EffectRaster(width, height, new Vector2((float)(originX / width), (float)(originY / height)));
         var pixels = frames[stage].pixels;
+        var fill = new Color32(209, 15, 31, (byte)(142 + stage * 19));
         for (var y = 0; y < height; y++)
         {
             for (var x = 0; x < width; x++)
@@ -64,6 +65,19 @@ public sealed class DQTelegraphTiles : ScriptableObject
                 {
                     continue;
                 }
+                var index = (height - 1 - y) * width + x;
+                if (fillPath)
+                {
+                    // 판정 안에서만 채운다. 진행축에 맞춰 화살표 세 개를 같은 간격으로 놓는다.
+                    var across = Math.Abs(perpendicular) / radius;
+                    var arrow = (along + across * radius * .75) / length * 3;
+                    if (across < .65 && arrow > 0 && arrow < 3 && Math.Abs(arrow % 1 - .68) < .055)
+                    {
+                        image.Pixels[index] = new Color32(255, 239, 174, 255);
+                        continue;
+                    }
+                    image.Pixels[index] = fill;
+                }
                 var sourceX = (int)Math.Floor(17 + perpendicular / radius * 15);
                 var sourceY = (int)Math.Floor(along < 0 ? 192 - along / radius * 15
                     : along > length ? 17 - (along - length) / radius * 15 : 192 - along / length * 175);
@@ -75,7 +89,7 @@ public sealed class DQTelegraphTiles : ScriptableObject
                 if (color.a >= 128)
                 {
                     color.a = 255;
-                    image.Pixels[(height - 1 - y) * width + x] = color;
+                    image.Pixels[index] = color;
                 }
             }
         }

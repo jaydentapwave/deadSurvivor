@@ -404,14 +404,22 @@ public class CombatService
         }
     }
 
+    public SkillRejectReason SkillInputBlock
+    {
+        get
+        {
+            if (_run.Phase.CurrentValue != RunPhase.Battle) return SkillRejectReason.NotBattle;
+            if (_travel.IsTraveling) return SkillRejectReason.Traveling;
+            if (_run.IsPaused.CurrentValue) return SkillRejectReason.Paused;
+            return SkillRejectReason.None;
+        }
+    }
+
     public bool TryUseSkill(int member, int k, out SkillRejectReason reason)
     {
-        reason = SkillRejectReason.None;
-        if (_run.Phase.CurrentValue != RunPhase.Battle) reason = SkillRejectReason.NotBattle;
-        else if (_travel.IsTraveling) reason = SkillRejectReason.Traveling;
-        else if (_run.IsPaused.CurrentValue) reason = SkillRejectReason.Paused;
-        else if (!_partyModel.MemberList[member].IsAlive) reason = SkillRejectReason.MemberDown;
+        reason = SkillInputBlock;
         if (reason != SkillRejectReason.None) return false;
+        if (!_partyModel.MemberList[member].IsAlive) { reason = SkillRejectReason.MemberDown; return false; }
         var slots = _combatModel.MemberStateList[member].SkillSlotList;
         if (k < 0 || k >= slots.Count) { reason = SkillRejectReason.NoSlot; return false; }
         var slot = slots[k];

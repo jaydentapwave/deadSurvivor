@@ -28,15 +28,27 @@ public static class AutoBattleRule
     }
 
     public static MemberCommand Choose(int index, MemberCommand current, PartyModel party,
-        IReadOnlyList<Monster> monsters, LabRules rules, float unitScale)
+        IReadOnlyList<Monster> monsters, IReadOnlyList<Monster> candidates, LabRules rules, float unitScale)
     {
         var member = party.MemberList[index];
-        var enemies = monsters.Where(m => m.CanBeTargeted);
-        if (!member.IsAlive || !enemies.Any()) return default;
+        if (!member.IsAlive)
+        {
+            return default;
+        }
+        // 탐지 경계는 새 표적을 고를 때만 적용한다. 추적 중인 적은 전체 목록에서 확인한다.
+        if (current.Kind == CommandKind.Attack && current.FindTarget(monsters) != null)
+        {
+            return current;
+        }
+        var enemies = candidates.Where(m => m.CanBeTargeted);
+        if (!enemies.Any())
+        {
+            return default;
+        }
         if (member.CharacterId == "bolt")
+        {
             return ChooseAlly(index, party.MemberList, rules.autoHealRatio);
-        if (member.CharacterId != "bruno" && current.Kind == CommandKind.Attack &&
-            current.FindTarget(monsters) != null) return current;
+        }
 
         float radius = rules.autoClusterMeters / unitScale;
         var ranked = member.CharacterId switch

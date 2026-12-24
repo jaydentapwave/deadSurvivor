@@ -1,10 +1,81 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class SkillButtonPresenterTests
 {
+    private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
+
+    [Test]
+    public void AutoPortraitTracksTheEquippedSkillAndBlocksUnavailableInput()
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        LabProfile.Switch(LabMode.Auto, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel);
+            presenter.Initialize();
+            hud.InitializeH1();
+            presenter.LateTick();
+            foreach (var card in hud.MemberStatusViews)
+            {
+                var skill = card.SkillButtonViews[0];
+                Assert.IsTrue(skill.gameObject.activeSelf);
+                Assert.AreEqual(((RectTransform)card.transform).rect.size, ((RectTransform)skill.transform).rect.size);
+                Assert.IsFalse(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
+            }
+
+            var view = hud.MemberStatusViews[1].SkillButtonViews[0];
+            var rim = view.transform.Find("Icon").GetComponent<Image>();
+            var slot = c.CombatModel.MemberStateList[1].SkillSlotList[0];
+            void CheckReady(bool ready)
+            {
+                presenter.LateTick();
+                Assert.AreEqual(ready, view.Button.interactable);
+                Assert.AreEqual(ready, rim.enabled);
+            }
+
+            CheckReady(true);
+            view.Button.onClick.Invoke();
+            Assert.IsTrue(slot.IsSkillQueued);
+            CheckReady(false);
+            slot.IsSkillQueued = false;
+            slot.LastPeriod = 5;
+            slot.SkillCooldown = 3.5f;
+            CheckReady(false);
+            Assert.AreEqual("4", view.GetComponentInChildren<Text>(true).text);
+            Assert.AreEqual(.7f, view.Fill, .001f);
+            slot.SkillCooldown = 0;
+            CheckReady(true);
+            Assert.IsEmpty(view.GetComponentInChildren<Text>(true).text);
+            c.RunModel.SetPaused(true);
+            CheckReady(false);
+            c.RunModel.SetPaused(false);
+            c.TravelModel.Begin(c.Stage.zones[1]);
+            CheckReady(false);
+            c.TravelModel.Enter(c.Stage.zones[1]);
+            CheckReady(true);
+            c.PartyModel.MemberList[1].Hp = 0;
+            CheckReady(false);
+            c.CombatModel.MemberStateList[1].SkillSlotList.Clear();
+            presenter.LateTick();
+            Assert.IsFalse(view.gameObject.activeSelf);
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
     [TestCase(-1)]
     [TestCase(0)]
     [TestCase(2)]

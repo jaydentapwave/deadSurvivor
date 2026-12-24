@@ -8,51 +8,94 @@ public sealed class UI_SkillButtonView : MonoBehaviour
     [SerializeField] private Image cooldown;
     [SerializeField] private Text label;
     public Button Button => button;
-    public float Fill => cooldown.fillAmount;
+    public float Fill { get; private set; }
+    public bool IsCooling => _portrait && gameObject.activeSelf && cooldown.enabled;
 
     private bool _caravan;
+    private bool _portrait;
 
     public void InitializeCaravan()
     {
         _caravan = true;
         CaravanUi.Panel(button.image, CaravanUi.Teal);
-        if (LabProfile.Active != LabMode.Auto) return;
-        label.font = UiTypography.Display;
-        cooldown.rectTransform.anchorMin = cooldown.rectTransform.anchorMax = new Vector2(0, .5f);
-        cooldown.rectTransform.anchoredPosition = new Vector2(20, 0);
-        cooldown.rectTransform.sizeDelta = new Vector2(30, 30);
-        label.color = CaravanUi.Cream;
-        label.resizeTextMaxSize = 16;
-        var badge = CaravanUi.Layer(transform, "WeaponTile", CaravanUi.Ink).rectTransform;
-        badge.anchorMin = badge.anchorMax = new Vector2(0, .5f);
-        badge.sizeDelta = new Vector2(34, 34);
-        badge.anchoredPosition = new Vector2(20, 0);
     }
 
-    public void UseAutoLayout()
+    public void InitializePortrait(bool primary, RectTransform face)
     {
         var rect = (RectTransform)transform;
-        rect.anchorMin = new Vector2(.025f, 1);
-        rect.anchorMax = new Vector2(.975f, 1);
-        rect.pivot = new Vector2(.5f, 0);
-        rect.anchoredPosition = new Vector2(0, 3);
-        rect.sizeDelta = new Vector2(0, 44);
         rect.localScale = Vector3.one;
-        icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0, .5f);
-        icon.rectTransform.anchoredPosition = new Vector2(20, 0);
-        label.rectTransform.anchorMin = Vector2.zero;
-        label.rectTransform.anchorMax = Vector2.one;
-        label.rectTransform.offsetMin = new Vector2(38, 1);
-        label.rectTransform.offsetMax = new Vector2(-3, -1);
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 10;
-        label.resizeTextMaxSize = 16;
+        if (!primary)
+        {
+            // 두 번째 무기 슬롯이 있는 경우에만 보조 버튼을 띄운다.
+            InitializeCaravan();
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1);
+            rect.pivot = new Vector2(.5f, 0);
+            rect.anchoredPosition = new Vector2(0, 14);
+            return;
+        }
+
+        _portrait = true;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        button.transition = Selectable.Transition.None;
+        button.image.sprite = null;
+        button.image.color = Color.clear;
+        button.image.raycastTarget = true;
+
+        // 아이콘 자리에는 준비 테두리를 그린다. 빛이 퍼지는 부분까지 터치 영역을 키우지 않는다.
+        icon.sprite = CaravanUi.ReadyRim();
+        icon.type = Image.Type.Sliced;
+        icon.pixelsPerUnitMultiplier = 1;
+        icon.preserveAspect = false;
+        icon.raycastTarget = false;
+        icon.rectTransform.anchorMin = Vector2.zero;
+        icon.rectTransform.anchorMax = Vector2.one;
+        icon.rectTransform.offsetMin = Vector2.one * -4;
+        icon.rectTransform.offsetMax = Vector2.one * 4;
+
+        label.raycastTarget = false;
+        label.font = UiTypography.Display;
+        label.resizeTextForBestFit = false;
+        label.fontSize = 16;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.color = Color.white;
+        label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = face.pivot;
+        label.rectTransform.anchoredPosition = face.anchoredPosition;
+        label.rectTransform.sizeDelta = face.sizeDelta;
+        label.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.8f, -.8f);
+
+        cooldown.raycastTarget = false;
+        cooldown.color = new Color32(170, 211, 246, 255);
+        cooldown.type = Image.Type.Filled;
+        cooldown.fillMethod = Image.FillMethod.Horizontal;
+        cooldown.fillOrigin = (int)Image.OriginHorizontal.Left;
+        cooldown.rectTransform.anchorMin = cooldown.rectTransform.anchorMax = new Vector2(.5f, 0);
+        cooldown.rectTransform.anchoredPosition = new Vector2(0, 1);
+        cooldown.rectTransform.sizeDelta = new Vector2(44, 1.3f);
     }
 
-    public void UpdateUI(Sprite sprite, string skillName, bool queued, bool alive, float remaining, float fill, bool visible)
+    public void UpdateUI(Sprite sprite, string skillName, bool queued, bool alive, float remaining, float fill, bool visible, bool inputOpen)
     {
         gameObject.SetActive(visible);
         if (!visible) return;
+        Fill = Mathf.Clamp01(fill);
+        if (_portrait)
+        {
+            bool ready = inputOpen && alive && !queued && remaining <= 0;
+            button.interactable = ready;
+            icon.enabled = ready;
+            if (ready)
+            {
+                float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * (2 * Mathf.PI / 3.4f));
+                icon.color = Color.Lerp(new Color(1, .81f, .57f, .8f), Color.white, pulse);
+            }
+            bool cooling = alive && remaining > 0;
+            label.text = cooling ? Mathf.CeilToInt(remaining).ToString() : "";
+            cooldown.enabled = cooling;
+            cooldown.fillAmount = 1 - Fill;
+            return;
+        }
         button.interactable = alive;
         if (_caravan)
         {
@@ -66,9 +109,7 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         }
         icon.enabled = sprite != null;
         icon.sprite = sprite;
-        cooldown.fillAmount = Mathf.Clamp01(fill);
-        if (LabProfile.Active == LabMode.Auto)
-            label.text = remaining > 0 ? skillName + "\n" + Mathf.CeilToInt(remaining) : skillName;
-        else label.text = remaining > 0 ? Mathf.CeilToInt(remaining).ToString() : sprite == null ? skillName : "";
+        cooldown.fillAmount = Fill;
+        label.text = remaining > 0 ? Mathf.CeilToInt(remaining).ToString() : sprite == null ? skillName : "";
     }
 }

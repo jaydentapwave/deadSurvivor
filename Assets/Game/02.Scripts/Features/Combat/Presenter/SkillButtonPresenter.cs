@@ -30,7 +30,6 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             for (int slot = 0; slot < views.Count; slot++)
             {
                 int member = i, k = slot;
-                if (LabProfile.Active == LabMode.Auto && slot == 0) views[k].UseAutoLayout();
                 views[k].Button.onClick.AddListener(() => OnSkillClicked(member, k));
             }
         }
@@ -41,6 +40,7 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     public void LateTick()
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle) return;
+        bool inputOpen = _service.SkillInputBlock == SkillRejectReason.None;
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
         {
             var views = _hud.MemberStatusViews[i].SkillButtonViews;
@@ -51,7 +51,7 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
                 var icon = slot?.Item.Icon;
                 views[k].UpdateUI(string.IsNullOrEmpty(icon) ? null : _atlas.Get(icon), slot?.Item.Skill.Name,
                     slot?.IsSkillQueued == true, slot != null && _party.MemberList[i].IsAlive, slot?.SkillCooldown ?? 0,
-                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null);
+                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null, inputOpen);
             }
         }
     }

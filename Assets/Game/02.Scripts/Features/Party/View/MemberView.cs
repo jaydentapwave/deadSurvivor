@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 원정대원 그림(그림 넣기 기획서 E절) + 머리 위 HP 막대. 그림이 없으면 F1 임시 도형(원).
+// 원정대원 그림. 대원 체력은 전투 HUD에서만 표시한다.
 // 쓰러지면 쓰러진 그림(좌우 반전은 쓰러질 때 방향)으로 바꾸고 downedDimSeconds 동안 downedColor까지 어두워진다(아트 기준서 3.10). 부활하면 방향 그림으로 돌아온다.
 // 몸 그림은 자식(Body)이라 대기·피격 오프셋은 몸 자식만 옮기고 HP 막대는 따라가지 않는다. 번쩍임은 몸 자식의 자식(같은 스프라이트·flipX, 흰 재질).
 public class MemberView : MonoBehaviour
@@ -256,6 +256,7 @@ public class MemberView : MonoBehaviour
         var barX = -hpBarPixels.x * 0.5f / Const.PixelsPerUnit;
         UiBarUtils.Initialize(hpBackRenderer, hpFillRenderer, hpBarSprite, hpFillSprite,
             (Vector2)hpBarPixels / Const.PixelsPerUnit, new Vector2(barX, barY), HpBackColor, HpFillColor);
+        HideHealthBar();
         ApplyMotion(SpriteFacing.Front, Vector2Int.zero, false);
         shadowCaster.Initialize(bodyRenderer, shadowCasterMaterial, HD2DBackgroundRig.BackgroundLayer);
     }
@@ -264,9 +265,6 @@ public class MemberView : MonoBehaviour
     public void UpdateView(Vector3 worldPosition, float hpRatio, bool isAlive, float downedSeconds)
     {
         transform.localPosition = worldPosition;
-        hpFillRenderer.transform.localScale = new Vector3(Mathf.Clamp01(hpRatio), 1f, 1f);
-        hpBackRenderer.enabled = isAlive;
-        hpFillRenderer.enabled = isAlive;
         bodyRenderer.color = isAlive ? Color.white : Color.Lerp(Color.white, downedColor, downedSeconds / downedDimSeconds);
         if (IsDowned == isAlive)
         {
@@ -286,8 +284,9 @@ public class MemberView : MonoBehaviour
 
     public void HideHealthBar()
     {
-        hpBackRenderer.enabled = false;
-        hpFillRenderer.enabled = false;
+        // HpBack의 자식인 피격 잔상도 함께 숨긴다.
+        hpBackRenderer.gameObject.SetActive(false);
+        hpFillRenderer.gameObject.SetActive(false);
     }
 
     // 방향(앞·뒤 스프라이트, 좌우 반전)·몸 오프셋(정수 픽셀)·흰 번쩍임을 한 번에 적용

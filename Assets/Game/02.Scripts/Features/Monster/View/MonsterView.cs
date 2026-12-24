@@ -8,12 +8,15 @@ public class MonsterView : MonoBehaviour
 {
     private float _dqDashRadius;
     private float _dqWindupSeconds;
+    private Material _meadowDashMaterial;
     public bool HasDQDash => _dqDashRadius > 0 && _effectSpriteCache.HasDQTelegraph;
 
-    public void InitializeDash(float hitRadius, float windupSeconds)
+    public void InitializeDash(float hitRadius, float windupSeconds, Material meadowMaterial)
     {
         _dqDashRadius = hitRadius;
         _dqWindupSeconds = windupSeconds;
+        // 1-1의 배경 그림과 같은 투명 패스에서 그려야 바닥 예고가 배경에 덮이지 않는다.
+        _meadowDashMaterial = meadowMaterial;
     }
 
     private void OnDisable()
@@ -356,6 +359,7 @@ public class MonsterView : MonoBehaviour
         blastAreaRenderer.sprite = areaSprite;
         _dashLength = dashLength;
         _dqDashRadius = 0;
+        _meadowDashMaterial = null;
         _unitScale = unitScale;
 
         _blastRadius = blastRadius;
@@ -415,7 +419,7 @@ public class MonsterView : MonoBehaviour
         }
     }
 
-    private void UpdateDecal(ref ConformedDecal decal, SpriteRenderer source, bool isVisible)
+    private void UpdateDecal(ref ConformedDecal decal, SpriteRenderer source, bool isVisible, Material material)
     {
         source.enabled = false;
         if (!isVisible)
@@ -432,7 +436,7 @@ public class MonsterView : MonoBehaviour
             child.transform.SetParent(transform, false);
             decal = child.AddComponent<ConformedDecal>();
         }
-        decal.UpdateView(_terrain, transform.position, source.sprite, terrainWarningMaterial, new Vector2(1, 2));
+        decal.UpdateView(_terrain, transform.position, source.sprite, material, new Vector2(1, 2));
     }
 
     public void InitializeDirections(Sprite[] bodySprites, Sprite[] warningSprites)
@@ -548,13 +552,15 @@ public class MonsterView : MonoBehaviour
         {
             var angle = Mathf.Atan2(_dashDirection.y, _dashDirection.x) * Mathf.Rad2Deg;
             dashLineRenderer.sprite = HasDQDash
-                ? _effectSpriteCache.DQDash(_dashLength * _unitScale, _dqDashRadius * _unitScale, angle, DQTelegraphTiles.StageAt(elapsed, _dqWindupSeconds), GetInstanceID())
+                ? _effectSpriteCache.DQDash(_dashLength * _unitScale, _dqDashRadius * _unitScale, angle,
+                    DQTelegraphTiles.StageAt(elapsed, _dqWindupSeconds), GetInstanceID(), _meadowDashMaterial != null)
                 : _effectSpriteCache.Dash(_dashLength * _unitScale, angle, EffectFrameMath.FrameAt(elapsed, 3, 12, true));
         }
         if (!_terrain.IsFlat)
         {
-            UpdateDecal(ref _dashDecal, dashLineRenderer, isWindup);
-            UpdateDecal(ref _blastDecal, blastAreaRenderer, phase == MonsterPhase.Fuse);
+            UpdateDecal(ref _dashDecal, dashLineRenderer, isWindup,
+                _meadowDashMaterial != null ? _meadowDashMaterial : terrainWarningMaterial);
+            UpdateDecal(ref _blastDecal, blastAreaRenderer, phase == MonsterPhase.Fuse, terrainWarningMaterial);
         }
         if (wasWindup && !isWindup)
         {

@@ -33,10 +33,10 @@
     ],
     "lingerSeconds": 1,
     "maxActive": 40,
-    "widthPx": 16,
-    "heightPx": 2,
+    "widthPx": 32,
+    "heightPx": 8,
     "offsetPx": 2,
-    "fillColor": "#f0b43c",
+    "fillColor": "#bf1420",
     "backColor": "#2a1f1f"
   }
 }

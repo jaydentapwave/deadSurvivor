@@ -8,7 +8,8 @@ public sealed class AutoBattleRuleTests
     private readonly Reload reload = new();
     private TestRunContext c;
     private MemberCommand Pick(int index, MemberCommand previous = default) =>
-        AutoBattleRule.Choose(index, previous, c.PartyModel, c.MonsterModel.MonsterList, c.ProgressService.Lab.Rules, c.RunRules.UnitScale);
+        AutoBattleRule.Choose(index, previous, c.PartyModel, c.MonsterModel.MonsterList,
+            c.MonsterModel.MonsterList, c.ProgressService.Lab.Rules, c.RunRules.UnitScale);
 
     [SetUp]
     public void Begin()
@@ -42,16 +43,22 @@ public sealed class AutoBattleRuleTests
         var lone = c.AddMonster(1, origin + Vector2.right * (10 / c.RunRules.UnitScale), 1);
         a.AggroMember = b.AggroMember = 0;
         lone.AggroMember = 2;
-        Assert.AreEqual(lone.Id, Pick(0).TargetMonsterId);
+        var bruno = Pick(0);
+        Assert.AreEqual(lone.Id, bruno.TargetMonsterId);
         var lena = Pick(1);
         var mira = Pick(2);
         Assert.AreEqual(lone.Id, lena.TargetMonsterId);
         Assert.AreEqual(b.Id, mira.TargetMonsterId);
         a.Hp = .1f;
         b.Hp = .05f;
+        lone.AggroMember = 0;
+        a.AggroMember = 2;
+        Assert.AreEqual(a.Id, Pick(0).TargetMonsterId);
+        Assert.AreEqual(lone.Id, Pick(0, bruno).TargetMonsterId);
         Assert.AreEqual(lone.Id, Pick(1, lena).TargetMonsterId);
         Assert.AreEqual(b.Id, Pick(2, mira).TargetMonsterId);
         lone.Hp = b.Hp = 0;
+        Assert.AreEqual(a.Id, Pick(0, bruno).TargetMonsterId);
         Assert.AreEqual(a.Id, Pick(1, lena).TargetMonsterId);
         Assert.AreEqual(a.Id, Pick(2, mira).TargetMonsterId);
     }
@@ -75,7 +82,7 @@ public sealed class AutoBattleRuleTests
     }
 
     [Test]
-    public void WholeBodyMustCrossTheBoundaryBeforeAnyonePursues()
+    public void WholeBodyMustEnterToAcquireButLeavingDoesNotBreakLock()
     {
         c.MonsterModel.Clear();
         var zone = c.Command.FloorBounds;
@@ -88,12 +95,27 @@ public sealed class AutoBattleRuleTests
         CollectionAssert.AreEqual(positions, c.PartyModel.MemberList.Select(m => m.Position));
         Assert.True(Enumerable.Range(0, positions.Length).All(i => c.Commands[i].Kind == CommandKind.None));
         slime.Position -= Vector2.right * slime.Data.Radius;
-        c.AddMonster(91, outside, 1);
+        var other = c.AddMonster(91, outside, 1);
         c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
         Assert.AreEqual(slime.Id, c.Commands[1].TargetMonsterId);
         slime.Position = outside;
         c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
-        Assert.AreEqual(CommandKind.None, c.Commands[1].Kind);
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.AreEqual(slime.Id, c.Commands[i].TargetMonsterId);
+        }
+        other.Position = zone.center;
+        c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.AreEqual(slime.Id, c.Commands[i].TargetMonsterId);
+        }
+        slime.Hp = 0;
+        c.Command.Step(c.ProgressService.Lab.Rules.autoDecisionSeconds);
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.AreEqual(other.Id, c.Commands[i].TargetMonsterId);
+        }
     }
 
     [Test]

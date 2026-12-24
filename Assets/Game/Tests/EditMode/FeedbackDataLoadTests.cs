@@ -22,8 +22,9 @@ public class FeedbackDataLoadTests
         Assert.IsTrue(rules.Haptic.Enabled);
         Assert.AreEqual(0.3f, rules.Haptic.MinInterval, 1e-5f);
         Assert.AreEqual(40, rules.MonsterHp.MaxActive);
-        Assert.AreEqual(16, rules.MonsterHp.WidthPx);
-        Assert.AreEqual(2, rules.MonsterHp.HeightPx);
+        Assert.AreEqual(32, rules.MonsterHp.WidthPx);
+        Assert.AreEqual(8, rules.MonsterHp.HeightPx);
+        Assert.AreEqual("#bf1420", rules.MonsterHp.FillColor);
         CollectionAssert.AreEqual(new[] { "contact", "projectile", "charge", "armored", "bomb" }, rules.MonsterHp.AlwaysShowBehaviors);
     }
 }

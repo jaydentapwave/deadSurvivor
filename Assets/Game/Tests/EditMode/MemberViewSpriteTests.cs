@@ -10,6 +10,7 @@ public class MemberViewSpriteTests
     private SpriteRenderer _body;
     private SpriteRenderer _flash;
     private SpriteRenderer _hpBack;
+    private SpriteRenderer _hpFill;
     private Sprite _front;
     private Sprite _back;
     private Sprite _downed;
@@ -22,13 +23,13 @@ public class MemberViewSpriteTests
         _body = CreateChild("Body", _root.transform);
         _flash = CreateChild("Flash", _body.transform);
         _hpBack = CreateChild("HpBack", _root.transform);
-        var hpFill = CreateChild("HpFill", _root.transform);
+        _hpFill = CreateChild("HpFill", _root.transform);
         _view = _root.AddComponent<MemberView>();
         var serialized = new SerializedObject(_view);
         serialized.FindProperty("bodyRenderer").objectReferenceValue = _body;
         serialized.FindProperty("flashRenderer").objectReferenceValue = _flash;
         serialized.FindProperty("hpBackRenderer").objectReferenceValue = _hpBack;
-        serialized.FindProperty("hpFillRenderer").objectReferenceValue = hpFill;
+        serialized.FindProperty("hpFillRenderer").objectReferenceValue = _hpFill;
         serialized.FindProperty("shadowCaster").objectReferenceValue = _body.gameObject.AddComponent<UprightShadowCaster>();
         serialized.FindProperty("shadowCasterMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/03.Resources/Materials/HD2D/HD2D_ShadowOnly.mat");
         serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -113,6 +114,8 @@ public class MemberViewSpriteTests
         _view.ApplyMotion(facing, Vector2Int.zero, false);
         _view.UpdateView(Vector2.zero, 1f, true, 0f);
         Assert.AreEqual(Color.white, _body.color);
+        Assert.IsFalse(_hpBack.gameObject.activeInHierarchy);
+        Assert.IsFalse(_hpFill.gameObject.activeInHierarchy);
 
         _view.UpdateView(Vector2.zero, 0f, false, 0f);
         _view.ApplyMotion(_view.Facing, Vector2Int.zero, false);
@@ -121,7 +124,7 @@ public class MemberViewSpriteTests
         Assert.AreSame(_downed, _flash.sprite);
         Assert.AreEqual(isFlipped, _body.flipX);
         Assert.AreEqual(Color.white, _body.color);
-        Assert.IsFalse(_hpBack.enabled);
+        Assert.IsFalse(_hpBack.gameObject.activeInHierarchy);
 
         _view.UpdateView(Vector2.zero, 0f, false, 0.15f);
         var halfDim = _body.color.r;
@@ -141,7 +144,8 @@ public class MemberViewSpriteTests
         Assert.AreSame(isBack ? _back : _front, _body.sprite);
         Assert.AreEqual(isFlipped, _body.flipX);
         Assert.AreEqual(Color.white, _body.color);
-        Assert.IsTrue(_hpBack.enabled);
+        Assert.IsFalse(_hpBack.gameObject.activeInHierarchy);
+        Assert.IsFalse(_hpFill.gameObject.activeInHierarchy);
     }
 
     [Test]

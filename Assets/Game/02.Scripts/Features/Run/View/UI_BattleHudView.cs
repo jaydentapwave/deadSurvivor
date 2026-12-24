@@ -18,6 +18,8 @@ public class UI_BattleHudView : MonoBehaviour
     [SerializeField] private Text pauseText;
     [SerializeField] private UI_MemberStatusView[] memberStatusViews;
 
+    private bool _compact;
+
     public Font EncounterCueFont => waveText.font;
     public Button SpeedButton => speedButton;
     public Button PauseButton => pauseButton;
@@ -59,14 +61,27 @@ public class UI_BattleHudView : MonoBehaviour
         CaravanUi.Action(abandonButton, CaravanUi.Tile, CaravanUi.Coral);
         speedText.color = CaravanUi.Gold;
         pauseIcon.color = CaravanUi.Cream;
+        _compact = LabProfile.Active == LabMode.Auto;
+        if (_compact)
+        {
+            var layout = bottomPanel.GetComponent<HorizontalLayoutGroup>();
+            layout.childControlWidth = layout.childControlHeight = false;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            layout.childAlignment = TextAnchor.LowerCenter;
+            layout.padding = new RectOffset(0, 0, 0, 9);
+            layout.spacing = 6;
+            bottomPanel.sizeDelta = new Vector2(0, 69);
+            bottomPanel.GetComponent<Image>().raycastTarget = false;
+        }
         foreach (var card in memberStatusViews)
         {
-            card.InitializeCaravan();
+            card.InitializeCaravan(_compact);
         }
     }
 
     private void LateUpdate()
     {
+        if (_compact) return;
         var maxItems = 0;
         foreach (var member in memberStatusViews)
         {

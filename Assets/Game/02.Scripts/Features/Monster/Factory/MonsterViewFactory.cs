@@ -58,7 +58,7 @@ public class MonsterViewFactory
         view.InitializeEffects(_effectSpriteCache);
         if (data.Behavior == MonsterBehavior.Charge)
         {
-            view.InitializeDash(data.Charge.DashHitRadius, data.Charge.WindupSeconds);
+            view.InitializeDash(data.Charge.DashHitRadius, data.Charge.WindupSeconds, _spriteAtlasService.H1?.Material);
         }
         if (body.hasArt)
         {

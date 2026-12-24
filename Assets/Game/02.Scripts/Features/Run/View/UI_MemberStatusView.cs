@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 전투 하단 캐릭터별 칸(V2): 이름, HP 막대, 아이템 칸(4열 최대 16칸, F3 BattleItemListPresenter가 그린다).
+// 자동 전투에서는 초상화가 주 스킬 버튼을 겸한다. 명령 전투에서는 대원 선택과 장비 칸을 유지한다.
 public class UI_MemberStatusView : MonoBehaviour
 {
     [SerializeField] private Image portraitFrame;
@@ -29,10 +29,23 @@ public class UI_MemberStatusView : MonoBehaviour
 
     private Image _card;
     private Image _rim;
+    private bool _compact;
 
-    public void InitializeCaravan()
+    public void InitializeCaravan(bool compact)
     {
         _card = CaravanUi.Layer(transform, "Card", CaravanUi.Slate);
+        aliveNameColor = CaravanUi.Cream;
+        nameText.font = UiTypography.Strong;
+        hpText.font = UiTypography.Strong;
+        hpText.color = CaravanUi.Mint;
+        hpFill.GetComponent<Image>().color = CaravanUi.Mint;
+        _compact = compact;
+        if (_compact)
+        {
+            InitializePortraitCard();
+            return;
+        }
+        foreach (var skill in skillButtonViews) skill.InitializeCaravan();
         _rim = CaravanUi.Layer(portraitFrame.transform.parent, "PortraitRim", CaravanUi.Tile);
         var rim = _rim.rectTransform;
         var face = portraitFrame.rectTransform;
@@ -42,25 +55,50 @@ public class UI_MemberStatusView : MonoBehaviour
         rim.offsetMin = face.offsetMin - Vector2.one;
         rim.offsetMax = face.offsetMax + Vector2.one;
         rim.SetSiblingIndex(face.GetSiblingIndex() - 1);
-        aliveNameColor = CaravanUi.Cream;
-        nameText.font = UiTypography.Strong;
-        hpText.font = UiTypography.Strong;
-        hpText.color = CaravanUi.Mint;
-        hpFill.GetComponent<Image>().color = CaravanUi.Mint;
-        foreach (var skill in skillButtonViews) skill.InitializeCaravan();
-        if (LabProfile.Active == LabMode.Auto && skillButtonViews.Length > 0)
-        {
-            _card.rectTransform.offsetMax = new Vector2(0, 50);
-            foreach (var row in new[] { nameText.rectTransform, hpText.rectTransform, (RectTransform)hpFill.parent })
-                row.offsetMax = new Vector2(-7, row.offsetMax.y);
-        }
+    }
+
+    private void InitializePortraitCard()
+    {
+        ((RectTransform)transform).sizeDelta = new Vector2(56, 60);
+        _card.color = CaravanUi.Ink;
+        CaravanUi.Layer(transform, "IdleRim", new Color32(117, 143, 172, 255), -1.5f);
+        if (battleItemViews.Length > 0) battleItemViews[0].transform.parent.gameObject.SetActive(false);
+        var face = portraitFrame.rectTransform;
+        face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, 1);
+        face.anchoredPosition = new Vector2(0, -2);
+        face.sizeDelta = new Vector2(40, 40);
+        portraitFrame.preserveAspect = true;
+
+        PlaceRow(hpText.rectTransform, 5, 12);
+        hpText.alignment = TextAnchor.MiddleCenter;
+        hpText.color = Color.white;
+        hpText.resizeTextForBestFit = true;
+        hpText.resizeTextMinSize = 6;
+        hpText.resizeTextMaxSize = hpText.fontSize = 9;
+        PlaceRow((RectTransform)hpFill.parent, 3, 3);
+
+        // 이름 자리는 패시브가 발동한 동안만 카드 위에 표시한다.
+        PlaceRow(nameText.rectTransform, 61, 13);
+        nameText.alignment = TextAnchor.MiddleCenter;
+        nameText.enabled = false;
+        nameText.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.6f, -.6f);
+        for (int i = 0; i < skillButtonViews.Length; i++)
+            skillButtonViews[i].InitializePortrait(i == 0, face);
+    }
+
+    private static void PlaceRow(RectTransform row, float y, float height)
+    {
+        row.anchorMin = row.anchorMax = row.pivot = new Vector2(.5f, 0);
+        row.anchoredPosition = new Vector2(0, y);
+        row.sizeDelta = new Vector2(46, height);
     }
 
     public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false, bool fullPortrait = false)
     {
         DisplayedPortrait = portraitSprite;
-        CardButton.interactable = isAlive;
-        if (_card != null)
+        CardButton.interactable = !_compact && isAlive;
+        if (_compact) isSelected = false;
+        if (_rim != null)
         {
             _card.color = !isAlive ? CaravanUi.Ink : isSelected ? CaravanUi.Teal : CaravanUi.Slate;
             _rim.color = isSelected ? CaravanUi.Mint : CaravanUi.Tile;
@@ -70,7 +108,8 @@ public class UI_MemberStatusView : MonoBehaviour
         portraitFrame.sprite = fullPortrait ? portraitSprite : isAlive ? alivePortraitFrame : downedPortraitFrame;
         if (fullPortrait)
         {
-            portraitFrame.color = isAlive ? Color.white : Color.gray;
+            bool cooling = _compact && skillButtonViews.Length > 0 && skillButtonViews[0].IsCooling;
+            portraitFrame.color = !isAlive ? Color.gray : cooling ? new Color(.6f, .6f, .65f) : Color.white;
             portraitFrame.rectTransform.localScale = Vector3.one * (isSelected ? 1.15f : 1);
         }
         var hasPortrait = !fullPortrait && portraitSprite != null;
@@ -89,7 +128,7 @@ public class UI_MemberStatusView : MonoBehaviour
             portraitImage.rectTransform.anchoredPosition = (spriteSize * 0.5f - areaCenter) * scale;
         }
 
-        nameText.text = characterName;
+        if (!_compact) nameText.text = characterName;
         nameText.color = !isAlive ? downedNameColor : fullPortrait && isSelected ? CaravanUi.Mint : aliveNameColor;
         hpText.text = $"{Mathf.CeilToInt(hp)}/{Mathf.CeilToInt(maxHp)}";
         hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp / maxHp), 1f);
@@ -97,6 +136,7 @@ public class UI_MemberStatusView : MonoBehaviour
 
     public void ShowPassiveStatus(string shield, string activeSkill)
     {
+        if (_compact) nameText.enabled = !string.IsNullOrEmpty(activeSkill);
         if (activeSkill != null) nameText.text = activeSkill;
         if (shield != null) hpText.text += " " + shield;
     }

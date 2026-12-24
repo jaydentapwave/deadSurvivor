@@ -46,6 +46,39 @@ internal static class CaravanUi
         return _surface;
     }
 
+    private static Sprite _readyRim;
+
+    // 안쪽 1단위의 선과 양쪽으로 번지는 빛을 한 장에 굽는다. 모서리 반경은 Surface와 같다.
+    public static Sprite ReadyRim()
+    {
+        if (_readyRim != null) return _readyRim;
+        const int size = 64, radius = 18, margin = 12;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "PortraitReadyRim", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int dx = Mathf.Max(0, margin + radius - Mathf.Min(x, size - 1 - x));
+                int dy = Mathf.Max(0, margin + radius - Mathf.Min(y, size - 1 - y));
+                float distance = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - radius + 1);
+                float line = Mathf.Clamp01(2 - distance);
+                var color = Color.Lerp(Gold, Cream, line * .76f);
+                color.a = Mathf.Max(line, .65f * Mathf.Exp(-distance * distance / 42));
+                pixels[y * size + x] = color;
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        _readyRim = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f, 300, 0,
+            SpriteMeshType.FullRect, Vector4.one * 30);
+        _readyRim.name = texture.name;
+        return _readyRim;
+    }
+
     public static void Panel(Image image, Color fill)
     {
         image.sprite = Surface();
