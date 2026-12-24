@@ -11,6 +11,7 @@ public class DamageNumberView : MonoBehaviour
     private SpriteRenderer[] _digits;
     private Color _color;
     private bool _emphasized;
+    private Vector2 _printedSize;
 
     public void Initialize(int value, Color color, float fontSizePx, Sprite[] sprites, Sprite plus = null, bool emphasized = false)
     {
@@ -36,6 +37,7 @@ public class DamageNumberView : MonoBehaviour
         var scale = fontSizePx / 9f;
         float width = 0;
         foreach (var digit in digits) width += DigitAdvance(digit);
+        _printedSize = new Vector2(width * scale, fontSizePx) / Const.PixelsPerUnit;
         float cursor = -width * .5f;
         _color = color;
         for (var i = 0; i < _digits.Length; i++)
@@ -54,6 +56,13 @@ public class DamageNumberView : MonoBehaviour
             renderer.transform.localPosition = Vector3.right * ((cursor + advance * .5f) * scale / Const.PixelsPerUnit);
             cursor += advance;
         }
+    }
+
+    public Rect ScreenBounds(PerspectiveFrame frame)
+    {
+        var bottomLeft = frame.Project(upright.TransformPoint(new Vector3(-_printedSize.x * .5f, 0f)));
+        var topRight = frame.Project(upright.TransformPoint(new Vector3(_printedSize.x * .5f, _printedSize.y)));
+        return Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
     }
 
     // 7×9 숫자 중 1만 양옆에 투명한 한 칸이 있다. 외곽선 사이에는 한 칸만 남긴다.

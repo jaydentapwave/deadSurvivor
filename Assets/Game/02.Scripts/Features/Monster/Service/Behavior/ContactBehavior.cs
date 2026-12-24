@@ -29,9 +29,10 @@ public class ContactBehavior : IMonsterBehavior
         var distance = toTarget.magnitude;
         if (!InReach(monster, distance))
         {
+            monster.CancelAttackWindup();
             monster.Position += toTarget / distance * Mathf.Min(data.Speed * deltaSeconds, distance - contactDistance);
         }
-        else if (monster.AttackClock <= 0f)
+        else if (monster.CanReleaseAttack(target, deltaSeconds))
         {
             _partyService.ApplyDamage(target, monster.Damage, monster, IncomingHit.Contact);
             monster.AttackClock = data.Contact.Interval;

@@ -17,6 +17,7 @@ public class CombatFeedbackModel
     public void ClearHeals() => _healList.Clear();
 
     public event Action<MonsterHitRecord> MonsterHit;
+    public event Action<MemberHitRecord> MemberHpLost;
 
     public IReadOnlyList<MemberHitRecord> MemberHitList => _memberHitList;
     public IReadOnlyList<MonsterHitRecord> MonsterHitList => _monsterHitList;
@@ -31,7 +32,13 @@ public class CombatFeedbackModel
     // taken = 방어를 뺀 받음(보호막 흡수 전)
     public void AddMemberHit(int memberIndex, float taken, float hpBefore, float hpAfter)
     {
-        _memberHitList.Add(new MemberHitRecord(memberIndex, taken, hpBefore, hpAfter));
+        var hit = new MemberHitRecord(memberIndex, taken, hpBefore, hpAfter);
+        _memberHitList.Add(hit);
+        if (hpAfter < hpBefore)
+        {
+            MemberHpLost?.Invoke(hit);
+        }
+
         if (taken > 0f)
         {
             HasPendingHitReaction = true;

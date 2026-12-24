@@ -202,14 +202,16 @@ def check_lab(root, problems, monsters):
     rules = load_single(root / "Lab/lab_rules.json", problems) or {}
     stage = load_single(root / "Stage/stage_1_1.json", problems) or {}
     kinds = {z["id"]: z["kind"] for z in stage.get("zones", []) if isinstance(z, dict) and is_text(z.get("id")) and "kind" in z}
-    battles = rules.get("battles")
-    if (not isinstance(battles, list) or len(battles) != len(kinds)
-            or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
-        problems.append("Lab/lab_rules: 구역별 전투 구성 누락 또는 중복")
-    else:
+    free = load_single(root / "Lab/classless_rules.json", problems) or {}
+    for name, config in (("lab_rules", rules), ("classless_rules", free)):
+        battles = config.get("battles")
+        if (not isinstance(battles, list) or len(battles) != len(kinds)
+                or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
+            problems.append(f"Lab/{name}: 구역별 전투 구성 누락 또는 중복")
+            continue
         for battle in battles:
             zone = battle["id"]
-            check_zone_waves(f"Lab/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
+            check_zone_waves(f"Lab/{name}/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
     for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
@@ -621,6 +623,10 @@ def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
                            for k in (("hpScale", "damageScale", "commandHpScale") if lab else ("hpScale", "damageScale")))):
                 problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
                 continue
+            if lab and "commandDamageScale" in enemy:
+                scale = enemy["commandDamageScale"]
+                if not is_num(scale) or not 0 < scale < float("inf"):
+                    problems.append(f"{label} 웨이브 {number}: commandDamageScale은 양수여야 한다")
             count += enemy["count"]
             if "boss" in monsters[enemy["monster"]]:
                 has_boss = True
@@ -1233,6 +1239,8 @@ def self_test(root, art_root):
         ("시험판 구역 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
         ("등장 간격 0", change_file("Lab/lab_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
         ("명령 전투 체력 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("commandHpScale")), "waves enemy"),
+        ("자유 편성 반자동 피해 0", change_file("Lab/classless_rules.json",
+                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(commandDamageScale=0)), "commandDamageScale"),
         ("무방향 선 13개", change_stage(thirteen_edges), "무방향 선 13개"),
         ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
         ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),

@@ -4,6 +4,41 @@ using UnityEngine;
 [Category("DQScreen")]
 public class MonsterSpawnTests
 {
+    private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
+
+    [TestCase(LabMode.Command, 3f, 3f)]
+    [TestCase(LabMode.Command, 0f, 2f)]
+    [TestCase(LabMode.Command, -1f, 2f)]
+    [TestCase(LabMode.Auto, 3f, 2f)]
+    [TestCase(LabMode.Main, 3f, 2f)]
+    public void WaveUsesPositiveCommandDamageOverrideOnlyInCommandMode(LabMode mode, float commandScale, float expected)
+    {
+        var reload = new Reload();
+        if (mode != LabMode.Main) LabProfile.Switch(mode, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            var enemy = new ZoneEnemy { monster = "slime", side = "left", count = 1, hpScale = 1f,
+                damageScale = 2f, commandDamageScale = commandScale };
+            c.MonsterSpawnService.BeginWave(new ZoneWave { enemies = new[] { enemy } }, 1f);
+            c.MonsterSpawnService.Tick(c.RunRules.SimStep);
+            var data = c.MonsterRepository.Get(enemy.monster);
+            Assert.AreEqual(data.Damage * expected, c.MonsterModel.MonsterList[0].Damage);
+
+            c.MonsterSpawnService.SpawnNow(data, "right", 1f, .5f);
+            Assert.AreEqual(data.Damage * .5f, c.MonsterModel.MonsterList[1].Damage);
+        }
+        finally
+        {
+            if (mode != LabMode.Main)
+            {
+                LabProfile.Switch(LabMode.Main, null, reload);
+                LabProfile.Returning = LabMode.Main;
+                StageSelection.Clear();
+            }
+        }
+    }
+
     [TestCase(89f, true)]
     [TestCase(40f, false)]
     public void B1B2SpawnClipsBoundaryFixtureButPreservesCentralDistance(float centerX, bool isClipped)

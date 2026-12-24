@@ -47,6 +47,7 @@ public class MonsterBehaviorService
             var monster = monsterList[i];
             if (!monster.IsAlive || monster.IsWaitingForEncounter)
             {
+                monster.CancelAttackWindup();
                 continue;
             }
 
@@ -75,6 +76,7 @@ public class MonsterBehaviorService
             var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {
+                monster.CancelAttackWindup();
                 continue;
             }
 

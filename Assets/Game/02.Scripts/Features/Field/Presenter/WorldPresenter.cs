@@ -775,7 +775,17 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 if (_monsterHitDict.Remove(monster.Id, out var hitDirection))
                 {
                     var hitFacing = SideFacingMath.Facing(view.Facing, hitDirection.x, .001f);
-                    view.BeginDQAttack(hitFacing);
+                    view.BeginDQAttack(hitFacing, monster.AttackWindupSeconds > 0f);
+                }
+                else if (monster.WindingUpAt != null)
+                {
+                    float dx = monster.WindingUpAt.Position.x - monster.Position.x;
+                    view.SetDQAttackWindup(SideFacingMath.Facing(view.Facing, dx, .001f),
+                        monster.AttackWindupElapsed / monster.AttackWindupSeconds);
+                }
+                else
+                {
+                    view.SetDQAttackWindup(view.Facing, -1f);
                 }
                 view.ApplyDQAnimation(animationSeconds,
                     _movingMonsterIdSet.Contains(monster.Id),

@@ -1,0 +1,729 @@
+{
+  "stageId": "stage_1_1",
+  "zoneExp": 30,
+  "expPerLevel": 60,
+  "startSoulStones": 30,
+  "startExp": [
+    {
+      "characterId": "bruno",
+      "exp": 0
+    },
+    {
+      "characterId": "lena",
+      "exp": 0
+    },
+    {
+      "characterId": "mira",
+      "exp": 0
+    },
+    {
+      "characterId": "bolt",
+      "exp": 0
+    }
+  ],
+  "choiceCount": 3,
+  "maxRank": 3,
+  "autoDecisionSeconds": 0.5,
+  "autoHealRatio": 0.9,
+  "autoCombatHalfWidthMeters": 9,
+  "commandDetectionMultiplier": 1.5,
+  "autoClusterMeters": 1.2,
+  "weaponGradeStep": 0.8,
+  "shopWeaponSlots": 2,
+  "shopSupportSlots": 4,
+  "battles": [
+    {
+      "id": "z1",
+      "waveGapSeconds": 2,
+      "entryInterval": 0.6,
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 8.7,
+              "commandHpScale": 7.0,
+              "damageScale": 0.8,
+              "commandDamageScale": 0.94,
+              "side": "threeSides"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.7,
+              "commandHpScale": 7.0,
+              "damageScale": 0.8,
+              "commandDamageScale": 0.94,
+              "side": "threeSides"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 5,
+              "hpScale": 8.7,
+              "commandHpScale": 7.0,
+              "damageScale": 0.8,
+              "commandDamageScale": 0.94,
+              "side": "threeSides"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 6,
+              "hpScale": 8.7,
+              "commandHpScale": 7.0,
+              "damageScale": 0.8,
+              "commandDamageScale": 0.94,
+              "side": "threeSides"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z2",
+      "waveGapSeconds": 1.5,
+      "entryInterval": 0.5,
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 8.9,
+              "commandHpScale": 10.5,
+              "damageScale": 0.86,
+              "commandDamageScale": 0.99,
+              "side": "left"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z3",
+      "waveGapSeconds": 1.2,
+      "entryInterval": 0.4,
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 4,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 9.4,
+              "commandHpScale": 11.9,
+              "damageScale": 0.95,
+              "commandDamageScale": 1.16,
+              "side": "left"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z4",
+      "waveGapSeconds": 0.8,
+      "entryInterval": 0.3,
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            },
+            {
+              "monster": "boar",
+              "count": 1,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            },
+            {
+              "monster": "mushroom",
+              "count": 1,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.7,
+              "commandHpScale": 12.4,
+              "damageScale": 1.12,
+              "commandDamageScale": 1.48,
+              "side": "both"
+            },
+            {
+              "monster": "boar_chief",
+              "count": 1,
+              "hpScale": 0.45,
+              "commandHpScale": 0.93,
+              "damageScale": 1.7,
+              "side": "right"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "waveGapSeconds": 1.3,
+      "entryInterval": 0.45,
+      "waves": [
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "left"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "right"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 3,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "both"
+            }
+          ]
+        },
+        {
+          "enemies": [
+            {
+              "monster": "slime",
+              "count": 2,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "both"
+            },
+            {
+              "monster": "rock",
+              "count": 1,
+              "hpScale": 9.3,
+              "commandHpScale": 11.4,
+              "damageScale": 0.91,
+              "commandDamageScale": 1.08,
+              "side": "right"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "choiceClears": [
+    1,
+    3
+  ],
+  "heroOrder": [
+    "bruno",
+    "lena",
+    "mira",
+    "bolt"
+  ],
+  "baseStats": {
+    "hp": 190,
+    "atk": 1,
+    "defense": 0.05
+  },
+  "growth": {
+    "hp": 19,
+    "atk": 0.05,
+    "defense": 0.005
+  }
+}

@@ -105,6 +105,32 @@ public static class DamageNumberMotion
         return entry.StartPosition;
     }
 
+    // 대원의 회복·피격 숫자 전체를 한 열로 옮긴다. 같은 높이의 적 숫자가 이어지면 그 바깥까지 이동한다.
+    public static float GetMemberColumnOffset(Rect column, IReadOnlyList<Rect> monsterBounds, float screenWidth, float gap)
+    {
+        bool moveRight = column.center.x < screenWidth * .5f;
+        float shift = 0f;
+        for (int pass = 0; pass < monsterBounds.Count; pass++)
+        {
+            float before = shift;
+            for (int i = 0; i < monsterBounds.Count; i++)
+            {
+                var enemy = monsterBounds[i];
+                if (column.yMin >= enemy.yMax || column.yMax <= enemy.yMin ||
+                    column.xMin + shift >= enemy.xMax + gap || column.xMax + shift <= enemy.xMin - gap)
+                {
+                    continue;
+                }
+                shift = moveRight ? enemy.xMax + gap - column.xMin : enemy.xMin - gap - column.xMax;
+            }
+            if (shift == before)
+            {
+                break;
+            }
+        }
+        return shift;
+    }
+
     // 새 숫자 하나를 내기 전 거둘 가장 오래된 숫자 수
     public static int GetEvictCount(int activeCount, int maxActive) => activeCount >= maxActive ? activeCount - maxActive + 1 : 0;
 }

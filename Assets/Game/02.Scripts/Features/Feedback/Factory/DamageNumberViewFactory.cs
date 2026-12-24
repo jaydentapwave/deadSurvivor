@@ -35,11 +35,17 @@ public class DamageNumberViewFactory
     }
 
     public void Create(int value, Vector3 startPosition, Vector3 anchorPosition, int monsterId, float headHeight,
-        string characterId = null, bool heal = false)
+        string characterId = null, DamageNumberKind kind = DamageNumberKind.MonsterHit)
     {
         var view = _poolManager.Get(PoolKey, _prefab, _parent);
-        Color color = heal ? new Color32(112, 255, 161, 255) : DamageNumberMotion.SkillColor(characterId, _textColor);
-        bool emphasized = characterId != null || heal;
+        bool heal = kind == DamageNumberKind.Heal;
+        Color color = kind switch
+        {
+            DamageNumberKind.MemberHit => new Color32(255, 86, 90, 255),
+            DamageNumberKind.Heal => new Color32(112, 255, 161, 255),
+            _ => DamageNumberMotion.SkillColor(characterId, _textColor)
+        };
+        bool emphasized = characterId != null || kind != DamageNumberKind.MonsterHit;
         view.Initialize(value, color, _fontSize, _digits, heal ? _plus : null, emphasized);
         view.UpdateView(startPosition, 1f);
         _damageNumberViewRegistry.Register(new DamageNumberEntry(view, startPosition, anchorPosition, monsterId, headHeight, emphasized));
@@ -53,3 +59,5 @@ public class DamageNumberViewFactory
         _poolManager.Release(PoolKey, view);
     }
 }
+
+public enum DamageNumberKind { MonsterHit, Heal, MemberHit }

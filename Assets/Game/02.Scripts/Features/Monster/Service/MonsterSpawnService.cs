@@ -60,7 +60,10 @@ public class MonsterSpawnService
         }
 
         var entry = _entries.Dequeue();
-        SpawnNow(_monsterRepository.Get(entry.enemy.monster), entry.side, entry.enemy.hpScale, entry.enemy.damageScale);
+        var enemy = entry.enemy;
+        float damageScale = LabProfile.Active == LabMode.Command && enemy.commandDamageScale > 0f
+            ? enemy.commandDamageScale : enemy.damageScale;
+        SpawnNow(_monsterRepository.Get(enemy.monster), entry.side, enemy.hpScale, damageScale);
         _stepsUntilEntry = _entrySteps;
     }
 

@@ -33,5 +33,5 @@ public class ZoneEnemy
 {
     public string monster, side;
     public int count;
-    public float hpScale, damageScale, commandHpScale;
+    public float hpScale, damageScale, commandHpScale, commandDamageScale;
 }

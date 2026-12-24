@@ -37,6 +37,30 @@ public class MonsterViewStateTests
         _effects.Dispose();
     }
 
+    [TestCase("slime", "contact")]
+    [TestCase("mushroom", "shoot")]
+    public void PreparedAttackUsesFramesBeforeImpactAndDropsCancelledPose(string id, string action)
+    {
+        using var atlas = new SpriteAtlasService(new ResourceService());
+        var actor = atlas.DQ.Get(id);
+        _view.InitializeDQ(actor);
+        var facing = new SpriteFacing(FacingDirection.Right, false);
+        var clip = actor.Clip(action, facing.Direction);
+        _view.SetDQAttackWindup(facing, 0f);
+        _view.ApplyDQAnimation(.5f, false);
+        Assert.AreEqual(action, _view.DQAction);
+        Assert.AreEqual(0, _view.DQFrame);
+        _view.SetDQAttackWindup(facing, 1f);
+        _view.ApplyDQAnimation(.5f, false);
+        Assert.AreEqual(clip.eventFrame - 1, _view.DQFrame);
+        _view.SetDQAttackWindup(facing, -1f);
+        _view.ApplyDQAnimation(0, false);
+        Assert.AreEqual("static", _view.DQAction);
+        _view.BeginDQAttack(facing, true);
+        _view.ApplyDQAnimation(0, false);
+        Assert.AreEqual(clip.eventFrame, _view.DQFrame);
+    }
+
     [Test]
     public void StartsWithBothOff()
     {

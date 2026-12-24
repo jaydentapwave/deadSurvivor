@@ -113,6 +113,10 @@ public class MonsterView : MonoBehaviour
     private string _dqShotAction;
     private float _dqShotClock;
     private bool _dqJustHit;
+    private bool _dqWindingUp;
+    private bool _dqTimedAttack;
+    private SpriteFacing _dqAttackFacing;
+    private float _dqEventSeconds;
     private bool _dqDead;
     private int _dqLastFrame = -1;
     private int _dqFinalShownFrame = -1;
@@ -144,6 +148,8 @@ public class MonsterView : MonoBehaviour
         _dqShotAction = null;
         _dqShotClock = 0;
         _dqJustHit = false;
+        _dqWindingUp = false;
+        _dqTimedAttack = false;
         _dqDead = false;
         _dqLastFrame = -1;
         _dqFinalShownFrame = -1;
@@ -156,13 +162,28 @@ public class MonsterView : MonoBehaviour
         FacingFallbackCount = 0;
     }
 
-    public void BeginDQAttack(SpriteFacing facing)
+    public void SetDQAttackWindup(SpriteFacing facing, float progress)
     {
-        if (_dq == null || _dqDead)
+        if (progress < 0f)
         {
+            if (_dqWindingUp) _dqShotAction = null;
+            _dqWindingUp = false;
             return;
         }
+        if (!_dqWindingUp) BeginDQAttack(facing, true);
+        _dqAttackFacing = facing;
+        _dqWindingUp = true;
+        // 시뮬레이션이 타격을 확정하기 전에는 마지막 준비 프레임에 머문다.
+        _dqShotClock = Mathf.Min(progress, .9999f) * _dqEventSeconds;
+    }
+
+    public void BeginDQAttack(SpriteFacing facing, bool timedAttack = false)
+    {
+        if (_dq == null || _dqDead) return;
         Facing = facing;
+        _dqAttackFacing = facing;
+        _dqWindingUp = false;
+        _dqTimedAttack = timedAttack;
         _dqShotAction = _dq.Data.actorId == "mushroom" ? "shoot" : "contact";
         var clip = _dq.Clip(_dqShotAction, facing.Direction);
         if (clip == null)
@@ -170,11 +191,10 @@ public class MonsterView : MonoBehaviour
             _dqShotAction = null;
             return;
         }
-        _dqShotClock = 0;
-        for (var i = 0; i < clip.eventFrame; i++)
-        {
-            _dqShotClock += clip.durationsMs[i] / 1000f;
-        }
+        int eventMs = 0;
+        for (var i = 0; i < clip.eventFrame; i++) eventMs += clip.durationsMs[i];
+        _dqEventSeconds = eventMs / 1000f;
+        _dqShotClock = _dqEventSeconds;
         _dqJustHit = true;
     }
 
@@ -233,12 +253,13 @@ public class MonsterView : MonoBehaviour
             {
                 _dqMoveClock = 0;
             }
-            if (!_dqJustHit)
+            if (!_dqJustHit && !_dqWindingUp)
             {
                 _dqShotClock += delta;
             }
         }
         _dqJustHit = false;
+        if (_dqTimedAttack && _dqShotAction != null) Facing = _dqAttackFacing;
         var shot = _dqShotAction == null ? null : _dq.Clip(_dqShotAction, Facing.Direction);
         if (shot != null && _dqShotClock >= shot.Seconds)
         {
@@ -254,10 +275,19 @@ public class MonsterView : MonoBehaviour
             float fall = _dqDead ? Mathf.Clamp01(_dqPhaseClock / clip.Seconds) : 0;
             float bounce = isMoving ? Mathf.Abs(Mathf.Sin(_dqMoveClock * 9f)) : 0;
             float squash = shot == null ? 0 : Mathf.Clamp01(1 - _dqShotClock / shot.Seconds);
+            float lunge = 0f;
+            if (shot != null && _dqTimedAttack)
+            {
+                // H1은 한 장짜리 그림. 발을 기준으로 눌렀다가 타격 때 표적 쪽으로 뻗고 복귀한다.
+                float prepare = Mathf.Clamp01(_dqShotClock / _dqEventSeconds);
+                float release = 1f - Mathf.InverseLerp(_dqEventSeconds, shot.Seconds, _dqShotClock);
+                squash = _dqWindingUp ? prepare : -release;
+                lunge = (_dqWindingUp ? -.09f * prepare : .24f * release) * (Facing.IsFlipped ? -1 : 1);
+            }
             bodyRenderer.sprite = _h1Slime;
             bodyRenderer.transform.localScale = Vector3.Scale(_restScale,
                 new Vector3(1 + .12f * squash, (1 - .2f * squash) * (1 - fall), 1));
-            bodyRenderer.transform.localPosition = Vector3.up * (.12f * bounce * (1 - fall));
+            bodyRenderer.transform.localPosition = new Vector3(lunge, .12f * bounce * (1 - fall), 0f);
             bodyRenderer.flipX = !Facing.IsFlipped;
             DQFrame = clip == null ? 0 : DQClipMath.FrameAt(clip, _dqDead ? _dqPhaseClock : shot != null ? _dqShotClock : _dqMoveClock);
             return;

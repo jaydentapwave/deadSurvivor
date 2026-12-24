@@ -172,6 +172,114 @@ public class DamageNumberMotionTests
         Assert.AreEqual(Vector2.zero, DamageNumberMotion.GetStackOffsetPx(entryList, 0, Rules.FontSizePx));
     }
 
+    [TestCase(80, 62, 8, 75, -31)]
+    [TestCase(10, 29, 9, 15, 31)]
+    public void MemberColumnClearsAdjacentMonsterLabelsTowardScreenCenter(
+        float memberX, float farX, float farWidth, float nearX, float expectedShift)
+    {
+        var member = new Rect(memberX, 10, 10, 25);
+        var monsters = new[] { new Rect(farX, 12, farWidth, 10), new Rect(nearX, 17, 10, 8) };
+        float shift = DamageNumberMotion.GetMemberColumnOffset(member, monsters, 100, 3);
+        Assert.AreEqual(expectedShift, shift);
+
+        member.y = 50;
+        Assert.AreEqual(0f, DamageNumberMotion.GetMemberColumnOffset(member, monsters, 100, 3));
+    }
+
+    [Test]
+    public void MemberLossMergesAfterAbsorptionStacksWithHealAndResetsOnPoolReuse()
+    {
+        var context = new TestRunContext();
+        context.PartyService.CreateParty();
+        var member = context.PartyModel.MemberList[0];
+        var atlas = new SpriteAtlasService(context.ResourceService);
+        var parent = new GameObject("Member numbers");
+        var registry = new DamageNumberViewRegistry();
+        var rules = new FeedbackRulesRepository(context.ResourceService);
+        var factory = new DamageNumberViewFactory(new PoolManager(), new PlaceholderSpriteFactory(), atlas, rules, registry,
+            context.ResourceService.Load<DamageNumberView>("Prefab/DamageNumberView"), parent.transform);
+        using var presenter = new DamageNumberPresenter(context.RunModel, context.CombatFeedbackModel, rules,
+            context.RunRules, factory, registry, null, context.ViewRules, TerrainHeightGrid.Flat,
+            context.PartyModel, new StageData { id = "stage_1_1" });
+        presenter.Initialize();
+        context.RunModel.SetPhase(RunPhase.Battle);
+        context.RunModel.SetPaused(true);
+        Sprite plus = null;
+        try
+        {
+            member.Defense = 0f;
+            member.Shield = 10f;
+            context.PartyService.ApplyDamage(member, 8f);
+            presenter.LateTick();
+            Assert.AreEqual(0, registry.Count);
+
+            context.PartyService.ApplyDamage(member, 5f);
+            context.PartyService.ApplyDamage(member, 4f);
+            context.PartyService.Heal(member, 1f);
+            context.CombatFeedbackModel.ClearMemberHits(); // HP 막대가 먼저 읽은 경우
+            Assert.IsTrue(context.CombatFeedbackModel.ConsumeHitReaction());
+            presenter.LateTick();
+
+            Assert.AreEqual(2, registry.Count);
+            var heal = registry.EntryList[0];
+            var loss = registry.EntryList[1];
+            var healDigits = heal.View.GetComponentsInChildren<SpriteRenderer>();
+            var lossDigits = loss.View.GetComponentsInChildren<SpriteRenderer>();
+            plus = healDigits[0].sprite;
+            Assert.AreEqual(new Color32(112, 255, 161, 255), (Color32)healDigits[0].color);
+            Assert.AreSame(atlas.Get("digit_1"), healDigits[1].sprite);
+            Assert.AreEqual(new Color32(255, 86, 90, 255), (Color32)lossDigits[0].color);
+            Assert.AreSame(atlas.Get("digit_7"), lossDigits[0].sprite);
+            Assert.IsFalse(lossDigits[1].enabled);
+            Assert.IsTrue(loss.Emphasized);
+            Assert.AreEqual(heal.MonsterId, loss.MonsterId);
+            Assert.Greater(heal.View.transform.position.y, loss.View.transform.position.y);
+            Assert.Greater(loss.View.transform.position.y, loss.AnchorPosition.y);
+
+            var frame = new PerspectiveFrame(loss.AnchorPosition + Vector3.back * 10f + Vector3.left,
+                Quaternion.identity, 35f, 16f / 9f, 1080);
+            context.ViewRules.SetProjection(frame, context.RunRules.UnitScale, TerrainHeightGrid.Flat);
+            presenter.LateTick();
+            float healX = frame.Project(heal.View.transform.position).x;
+            float lossX = frame.Project(loss.View.transform.position).x;
+            factory.Create(11, loss.StartPosition, loss.AnchorPosition, 10, loss.HeadHeight, "mira");
+            presenter.LateTick();
+            var enemyBounds = registry.EntryList[2].View.ScreenBounds(frame);
+            Assert.Less(loss.View.ScreenBounds(frame).xMax, enemyBounds.xMin - 8f);
+            Assert.AreEqual(frame.Project(heal.View.transform.position).x - healX,
+                frame.Project(loss.View.transform.position).x - lossX, .1f);
+
+            // 가장 최근 피해 숫자를 돌려주고 다른 표시로 다시 사용한다.
+            factory.Release(1);
+            context.PartyService.Heal(member, 1f);
+            presenter.LateTick();
+            Assert.AreSame(loss.View, registry.EntryList[2].View);
+            Assert.AreSame(plus, lossDigits[0].sprite);
+            Assert.IsTrue(lossDigits[1].enabled);
+            Assert.AreEqual((Color32)healDigits[0].color, (Color32)lossDigits[0].color);
+
+            context.PartyService.ApplyDamage(member, 3f);
+            context.RunModel.SetPhase(RunPhase.Lobby);
+            Assert.AreEqual(0, registry.Count);
+            context.RunModel.SetPhase(RunPhase.Battle);
+            presenter.LateTick();
+            Assert.AreEqual(0, registry.Count);
+        }
+        finally
+        {
+            Object.DestroyImmediate(parent);
+            if (plus != null)
+            {
+                Object.DestroyImmediate(plus.texture);
+                Object.DestroyImmediate(plus);
+            }
+            for (int digit = 0; digit <= 9; digit++)
+            {
+                Object.DestroyImmediate(atlas.Get($"digit_{digit}"));
+            }
+        }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void N1N2NonzeroDepthAndTerrainSurviveRiseAndPoolReuse(bool hasTerrain)
@@ -197,7 +305,7 @@ public class DamageNumberMotionTests
         }
         var terrain = hasTerrain ? TerrainHeightGrid.FromMillimetres(1, -36, -36, 73, 73, heights) : TerrainHeightGrid.Flat;
         using var presenter = new DamageNumberPresenter(context.RunModel, context.CombatFeedbackModel, rules,
-            context.RunRules, factory, registry, monsters, context.ViewRules, terrain);
+            context.RunRules, factory, registry, monsters, context.ViewRules, terrain, context.PartyModel, context.Stage);
         context.RunModel.SetPhase(RunPhase.Battle);
         context.RunModel.SetPaused(true);
         DamageNumberView previous = null;
