@@ -52,6 +52,17 @@ public class MonsterSpawnService
         _monsterModel.SpawnTarget = _entries.Count;
     }
 
+#if UNITY_EDITOR
+    internal void CheatSpawnRemaining()
+    {
+        while (_entries.Count > 0)
+        {
+            _stepsUntilEntry = 0;
+            Tick(0f);
+        }
+    }
+#endif
+
     public void Tick(float dt)
     {
         if (_entries.Count == 0 || --_stepsUntilEntry > 0)

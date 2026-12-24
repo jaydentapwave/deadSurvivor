@@ -5,6 +5,7 @@ using System.Linq;
 
 public static class TestCheatMath
 {
+    public const int SoulStonePack = 1000;
     public const int SoulStoneCheatCap = 99999;
 
     public static List<string> ReachableClearedStages(IEnumerable<RegionData> regions, Func<string, bool> hasStage)

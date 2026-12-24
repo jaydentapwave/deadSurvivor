@@ -66,6 +66,17 @@ public class MonsterService
     // 몬스터·적 투사체를 비운다. 이번 웨이브 셈은 남긴다(웨이브 끝 기록이 읽는다)
     public void ClearMonsters() => _monsterModel.Clear();
 
+#if UNITY_EDITOR
+    internal void CheatDefeatWave()
+    {
+        _monsterSpawnService.CheatSpawnRemaining();
+        foreach (var monster in _monsterModel.MonsterList)
+        {
+            monster.Hp = 0;
+        }
+    }
+#endif
+
     public int EnemiesRemaining => _monsterModel.SpawnTarget - _monsterModel.SpawnedCount + AliveCount;
     public bool WaveCleared => _monsterModel.SpawnTarget > 0 && EnemiesRemaining == 0;
     public void TickSpawn(float dt) => _monsterSpawnService.Tick(dt);

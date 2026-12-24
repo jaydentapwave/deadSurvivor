@@ -7,6 +7,13 @@ public sealed class UI_TestCheatView : MonoBehaviour
 {
     public Button Toggle { get; private set; }
     public Button Close { get; private set; }
+    public Button ClearZone { get; private set; }
+    public Button BattleGrant { get; private set; }
+    public Button ShopGrant { get; private set; }
+    private GameObject _pausePanel;
+    private Text _balance;
+    private Text _shopBalance;
+    private RectTransform _wallet, _grantPanel;
     public RectTransform Panel { get; private set; }
     public readonly Dictionary<string, Button> Actions = new();
     private Font _font;
@@ -29,6 +36,94 @@ public sealed class UI_TestCheatView : MonoBehaviour
         view.Close = view.MakeButton("Close", "닫기", view.Panel, 6, 148, 124);
         view._result = view.Label(Box("Result", view.Panel, 6, 172, 124, 20), "");
         return view;
+    }
+
+    public void CreateRunControls(UI_BattleHudView hud, UI_ShopView shop)
+    {
+        var panel = CaravanUi.Layer(hud.transform, "PauseCheats", CaravanUi.Slate);
+        panel.transform.SetAsLastSibling();
+        Place(panel.rectTransform, .245f, .385f, .755f, .70f);
+        _pausePanel = panel.gameObject;
+        _balance = Caption(panel.transform, "", CaravanUi.Cream, 14);
+        Place(_balance.rectTransform, .035f, .565f, .965f, .97f);
+        ClearZone = Action(panel.transform, "CheatClearZone", "현재 구역 클리어", CaravanUi.Teal, CaravanUi.Cream);
+        Place((RectTransform)ClearZone.transform, .036f, .115f, .485f, .54f);
+        BattleGrant = Action(panel.transform, "CheatBattleGrant", $"영혼석 +{TestCheatMath.SoulStonePack:N0}",
+            CaravanUi.Gold, CaravanUi.Ink);
+        Place((RectTransform)BattleGrant.transform, .515f, .115f, .964f, .54f);
+
+        // 원래 잔액 표시 영역 안에만 에디터용 버튼을 둔다.
+        // Wallet은 다른 표기의 복제 원본이므로 자식과 활성 상태를 바꾸지 않는다.
+        _wallet = (RectTransform)shop.transform.Find("Wallet");
+        _grantPanel = CaravanUi.Layer(shop.transform, "CheatWallet", CaravanUi.Slate).rectTransform;
+        _grantPanel.SetSiblingIndex(_wallet.GetSiblingIndex());
+        _shopBalance = Caption(_grantPanel, "", CaravanUi.Gold, 14);
+        Place(_shopBalance.rectTransform, .01f, .02f, .59f, .98f);
+        ShopGrant = Action(_grantPanel, "CheatShopGrant", $"+{TestCheatMath.SoulStonePack:N0}",
+            CaravanUi.Teal, CaravanUi.Mint);
+        Place((RectTransform)ShopGrant.transform, .6f, .145f, .98f, .855f);
+    }
+
+    public void ShowPauseTools(bool paused, int balance)
+    {
+        _pausePanel.SetActive(paused);
+        _balance.text = $"테스트 도구   ·   영혼석 {balance:N0}";
+    }
+
+    public void AlignShopGrant()
+    {
+        _grantPanel.anchorMin = _wallet.anchorMin;
+        _grantPanel.anchorMax = _wallet.anchorMax;
+        _grantPanel.offsetMin = _wallet.offsetMin;
+        _grantPanel.offsetMax = _wallet.offsetMax;
+    }
+
+    public void ShowShopBalance(int balance)
+    {
+        _shopBalance.text = $"영혼석 {balance:N0}";
+    }
+
+    public void ShowShopGrant(int balance, string message)
+    {
+        _shopBalance.text = $"영혼석 {balance:N0}\n{message}";
+    }
+
+    public void ShowBattleGrant(int balance, string message)
+    {
+        _balance.text = $"{message}   ·   보유 {balance:N0}개";
+    }
+
+    private static void Place(RectTransform rect, float left, float bottom, float right, float top)
+    {
+        rect.anchorMin = new Vector2(left, bottom);
+        rect.anchorMax = new Vector2(right, top);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private static Text Caption(Transform parent, string content, Color color, int size)
+    {
+        var text = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+        text.transform.SetParent(parent, false);
+        text.font = UiTypography.Strong;
+        text.color = color;
+        text.text = content;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 8;
+        text.resizeTextMaxSize = text.fontSize = size;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button Action(Transform parent, string name, string content, Color color, Color ink)
+    {
+        var image = CaravanUi.Layer(parent, name, color);
+        image.raycastTarget = true;
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        var label = Caption(image.transform, content, ink, 13);
+        Place(label.rectTransform, .04f, .02f, .96f, .98f);
+        return button;
     }
 
     private static RectTransform Box(string name, Transform parent, float right, float top, float width, float height)
@@ -73,7 +168,7 @@ public sealed class UI_TestCheatView : MonoBehaviour
     public void UpdateUI(int grant, string resultText, bool isOpen)
     {
         Panel.gameObject.SetActive(isOpen);
-        _stones.text = $"영혼석 +{grant}";
+        _stones.text = $"영혼석 +{grant:N0}";
         _result.text = resultText;
     }
 
