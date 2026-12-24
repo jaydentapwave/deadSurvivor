@@ -6,6 +6,13 @@ using VContainer.Unity;
 public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 {
     private readonly CommandModel _commands;
+    private readonly BagModel _bags;
+    private readonly ItemRepository _items;
+    private readonly GradeRepository _grades;
+    private readonly BagRulesData _bagRules;
+    private UI_PortraitInventoryView _inventory;
+    private int _inspectedMember = -1;
+    private int _displayedVersion = -1;
     private int _selected;
     private bool _h1Initialized;
     private UI_SkillCutIn _cutIn;
@@ -22,8 +29,13 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules,
         PartyModel partyModel, CharacterRepository characterRepository,
-        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands, CombatModel combatModel)
+        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands, CombatModel combatModel,
+        BagModel bags, ItemRepository items, GradeRepository grades, BagRulesRepository bagRules)
     {
+        _bags = bags;
+        _items = items;
+        _grades = grades;
+        _bagRules = bagRules.Rules;
         _combatModel = combatModel;
         _commands = commands;
         _runModel = runModel;
@@ -43,6 +55,14 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             GameLogger.LogError($"[BattleHudPresenter] characters {_characterRepository.CharacterDataList.Count} > status views {_battleHudView.MemberStatusViews.Count}");
         }
 
+        for (int i = 0; i < _battleHudView.MemberStatusViews.Count; i++)
+        {
+            int member = i;
+            _battleHudView.MemberStatusViews[i].CardButton.OnClickAsObservable()
+                .Subscribe(_ => ToggleInventory(member)).AddTo(_disposables);
+        }
+        _runModel.Phase.Where(phase => phase != RunPhase.Battle)
+            .Subscribe(_ => CloseInventory()).AddTo(_disposables);
         _battleHudView.AbandonButton.OnClickAsObservable().Subscribe(_ => _runService.Abandon()).AddTo(_disposables);
         _battleHudView.SpeedButton.OnClickAsObservable().Subscribe(_ => OnSpeedClicked()).AddTo(_disposables);
         _battleHudView.PauseButton.OnClickAsObservable().Subscribe(_ => OnPauseClicked()).AddTo(_disposables);
@@ -72,6 +92,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             _runModel.EnemiesRemaining.CurrentValue,
             _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, _runModel.FloatingWeapons);
         UpdateMemberStatusViews();
+        if (_inspectedMember >= 0) RefreshInventory();
         var cutIn = _runModel.SkillCutIn;
         if (cutIn.Cast == null)
         {
@@ -96,6 +117,48 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
                 _cutIn.Show(cutIn.Elapsed);
             }
         }
+    }
+
+    private void ToggleInventory(int member)
+    {
+        if (_runModel.Phase.CurrentValue != RunPhase.Battle) return;
+        if (member == _inspectedMember || member >= _bags.MemberCount || member >= _partyModel.MemberList.Count)
+        {
+            CloseInventory();
+            return;
+        }
+
+        if (_inventory == null)
+        {
+            _inventory = new UI_PortraitInventoryView(_battleHudView, _bagRules);
+            _inventory.Close.OnClickAsObservable().Subscribe(_ => CloseInventory()).AddTo(_disposables);
+        }
+        _inspectedMember = member;
+        _displayedVersion = -1;
+        RefreshInventory();
+    }
+
+    private void RefreshInventory()
+    {
+        if (_inspectedMember >= _bags.MemberCount || _inspectedMember >= _partyModel.MemberList.Count)
+        {
+            CloseInventory();
+            return;
+        }
+
+        _inventory.Position();
+        if (_displayedVersion == _bags.Version.CurrentValue) return;
+        var character = _partyModel.MemberList[_inspectedMember].CharacterId;
+        var title = _runService.Lab.Text("portraitInventory.title", _characterRepository.Get(character).Name);
+        _inventory.Show(title, _bags.GetBag(_inspectedMember),
+            _items, _grades, _spriteAtlasService);
+        _displayedVersion = _bags.Version.CurrentValue;
+    }
+
+    private void CloseInventory()
+    {
+        _inspectedMember = -1;
+        _inventory?.Hide();
     }
 
     public void Dispose() => _disposables.Dispose();

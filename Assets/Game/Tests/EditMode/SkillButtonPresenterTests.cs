@@ -24,7 +24,8 @@ public class SkillButtonPresenterTests
             using var atlas = new SpriteAtlasService(c.ResourceService);
             atlas.LoadH1();
             using var presenter = new BattleHudPresenter(c.RunModel, c.RunService, c.RunRules, c.PartyModel,
-                c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel);
+                c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel, c.BagModel,
+                c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
             presenter.Initialize();
             presenter.LateTick();
             var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
@@ -39,6 +40,80 @@ public class SkillButtonPresenterTests
                 Assert.AreEqual(.43f, weapon.AttackCooldown);
                 Assert.IsEmpty(c.CombatModel.MemberStateList[0].SkillSlotList);
             }
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
+    [TestCase(LabMode.Auto)]
+    [TestCase(LabMode.Command)]
+    public void PortraitInspectsLiveEquipmentWithoutPausing(LabMode mode)
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
+        LabProfile.Switch(mode, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            atlas.LoadH1();
+            using var presenter = new BattleHudPresenter(c.RunModel, c.RunService, c.RunRules, c.PartyModel,
+                c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel, c.BagModel,
+                c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
+            var commands = new CommandInputPresenter(c.Command, c.Commands,
+                c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+            commands.Initialize();
+            presenter.Initialize();
+            hud.gameObject.SetActive(true);
+            presenter.LateTick();
+
+            c.BagModel.Reset(c.PartyModel.MemberList.Count);
+            var sword = new BagItem(c.BagModel.TakeUid(), "sword", 2, 1, 1, 1);
+            c.BagModel.AddToBag(0, sword);
+            c.BagModel.IncrementVersion();
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            void Click(int member) => ExecuteEvents.ExecuteHierarchy(hud.MemberStatusViews[member].CardButton.targetGraphic.gameObject,
+                pointer, ExecuteEvents.pointerClickHandler);
+            Click(0);
+            var panel = hud.transform.Find("PortraitInventory");
+            Assert.IsTrue(panel.gameObject.activeSelf);
+            Assert.IsTrue(panel.GetComponent<Image>().raycastTarget);
+            Assert.AreEqual(16, panel.Find("Grid").childCount);
+            Assert.AreEqual(3, panel.GetComponentsInChildren<UI_ItemIconView>().Count(icon => icon.enabled));
+            ColorUtility.TryParseHtmlString(c.GradeRepository.Get(2).Color, out var grade);
+            foreach (int cell in new[] { 5, 9, 13 })
+            {
+                Assert.AreEqual(grade, panel.Find($"Grid/Cell{cell}").GetComponent<Image>().color);
+            }
+            Assert.AreEqual(mode == LabMode.Auto ? -1 : 0, c.Commands.SelectedMember.CurrentValue);
+            Assert.IsFalse(c.RunModel.IsPaused.CurrentValue);
+            c.BagModel.RemoveItem(sword);
+            c.BagModel.IncrementVersion();
+            presenter.LateTick();
+            Assert.IsFalse(panel.GetComponentsInChildren<UI_ItemIconView>().Any(icon => icon.enabled));
+
+            c.PartyModel.MemberList[1].Hp = 0;
+            presenter.LateTick();
+            Click(1);
+            var name = c.CharacterRepository.Get(c.PartyModel.MemberList[1].CharacterId).Name;
+            Assert.AreEqual(c.RunService.Lab.Text("portraitInventory.title", name), panel.Find("Title").GetComponent<Text>().text);
+            Assert.AreEqual(mode == LabMode.Auto ? -1 : 0, c.Commands.SelectedMember.CurrentValue);
+            Click(1);
+            Assert.IsFalse(panel.gameObject.activeSelf);
+            Click(0);
+            panel.Find("Close").GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(panel.gameObject.activeSelf);
+            Click(0);
+            c.RunModel.SetPhase(RunPhase.Prep);
+            Assert.IsFalse(panel.gameObject.activeSelf);
         }
         finally
         {

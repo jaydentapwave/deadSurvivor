@@ -176,7 +176,6 @@ public class UI_MemberStatusView : MonoBehaviour
         float healFrom = 0, float healTo = 0, float healAlpha = 0)
     {
         DisplayedPortrait = portraitSprite;
-        CardButton.interactable = isAlive && (!_compact || _selectionFrame != null);
         if (_compact)
         {
             isSelected = isAlive && isSelected && _selectionFrame != null;
