@@ -129,6 +129,8 @@ public sealed partial class ShopPresenter
 
     private string Reason(ShopResult? result, LabCatalog lab) => result switch
     {
+        ShopResult.Rerolled => "상품을 새로 뽑았습니다.",
+        ShopResult.NoNewOffers => "새로 뽑을 상품이 없습니다.",
         ShopResult.LastAttack => lab.Text("free.noAttack"),
         ShopResult.WaitingFull => "공용 인벤토리가 가득 찼습니다. 배낭에 직접 끌어 놓으세요.",
         ShopResult.Merged => _shop.LevelUpText,

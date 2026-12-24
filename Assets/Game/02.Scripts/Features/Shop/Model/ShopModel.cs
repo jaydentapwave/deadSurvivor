@@ -31,12 +31,15 @@ public enum ShopResult
     WeaponOwner,
     LastAttack,
     OutOfBag,
-    Overlap
+    Overlap,
+    Rerolled,
+    NoNewOffers
 }
 
 public sealed class ShopModel : IDisposable
 {
     public List<ShopSlot> Slots { get; internal set; } = new();
+    public int RerollCount { get; internal set; }
     public int Member { get; internal set; }
     public int SelectedSlot { get; internal set; } = -1;
     public int SelectedUid { get; internal set; } = -1;

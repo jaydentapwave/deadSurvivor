@@ -57,6 +57,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             bag.Initialize(member, 4);
             BindBag(bag);
         }
+        _view.RerollClicked += OnRerollClicked;
         _view.Dismiss += _service.ClearInspection;
         _view.OfferDragged += PreviewOffer;
         _view.OfferDropped += DropOffer;
@@ -106,6 +107,14 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     private BagTarget? _preview;
     private int _dragSlot = -1;
+
+    private void OnRerollClicked()
+    {
+        if (_service.TryReroll() == ShopResult.Rerolled)
+        {
+            _view.ClearArrival();
+        }
+    }
 
     private void Buy(int index, BagTarget? destination)
     {
@@ -263,6 +272,8 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
         string message = _shop.LastResult switch
         {
+            ShopResult.Rerolled => "상품을 새로 뽑았습니다.",
+            ShopResult.NoNewOffers => "새로 뽑을 상품이 없습니다.",
             ShopResult.OutOfBag => _service.BagText("bagOutside"),
             ShopResult.Overlap => _service.BagText("bagOverlap"),
             ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
@@ -349,6 +360,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     public void Dispose()
     {
+        _view.RerollClicked -= OnRerollClicked;
         _view.Dismiss -= _service.ClearInspection;
         _view.OfferDragged -= PreviewOffer;
         _view.OfferDropped -= DropOffer;

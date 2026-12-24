@@ -32,22 +32,43 @@ public sealed class ShopService
         _grades = grades;
     }
 
-    internal string[] DisplayedWeapons() => _shop.Slots.Where(s => _items.Get(s.ItemId).Mode != ItemMode.Passive).Select(s => s.ItemId).ToArray();
+    private ZoneData _zone;
+
+    internal string[] DisplayedWeapons() => DisplayedWeapons(_shop.Slots);
+    private string[] DisplayedWeapons(IEnumerable<ShopSlot> slots) => slots.Where(s => _items.Get(s.ItemId).Mode != ItemMode.Passive).Select(s => s.ItemId).ToArray();
     internal void OpenLab(ZoneData zone) => Open(zone);
     internal void Open() => Open(null);
     private void Open(ZoneData zone)
     {
+        _zone = zone;
+        _shop.RerollCount = 0;
+        _shop.Slots = RollStock(0);
+        _shop.Member = 0;
+        _shop.SelectedSlot = _shop.SelectedUid = -1;
+        _shop.LastResult = null;
+        _shop.Changed();
+    }
+
+    private List<ShopSlot> RollStock(int roll)
+    {
+        var zone = _zone;
+        int seedBase = _run.RunSeed.CurrentValue;
+        if (zone != null)
+        {
+            seedBase = unchecked(seedBase * 16777619 ^ zone.order);
+        }
+        int stockSeed = unchecked(seedBase + roll * 1000003);
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
         legendary.UnionWith(_bags.Waiting.Where(w => w.Grade == _grades.LastGrade).Select(w => w.ItemId));
         legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
             .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
         if (zone != null)
         {
-            _shop.Slots = ShopRollMath.Roll(unchecked(_run.RunSeed.CurrentValue * 16777619 ^ zone.order),
+            var slots = ShopRollMath.Roll(stockSeed,
                 _rules, zone.reward.shopBonusSlots, Array.Empty<string>(),
                 _items.ItemDataList.Where(item => item.Mode == ItemMode.Passive), legendary,
                 _progressService.Lab.Rules.shopSupportSlots);
-            int seed = unchecked((_run.RunSeed.CurrentValue * 16777619 ^ zone.order) + 104729);
+            int seed = unchecked(stockSeed + 104729);
             var random = new Random(seed);
             var roles = _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role)
                 .OrderBy(_ => random.Next()).ToArray();
@@ -56,8 +77,7 @@ public sealed class ShopService
                 _progressService.Lab.Rules.shopWeaponSlots);
             if (LabProfile.Free && offers.Count >= 2)
             {
-                var choice = _progress.Snapshot().choice;
-                var reservation = choice.reservations.FirstOrDefault();
+                var reservation = roll == 0 ? _progress.Snapshot().choice.reservations.FirstOrDefault() : null;
                 if (reservation != null)
                 {
                     offers[0].ItemId = reservation.itemId;
@@ -73,7 +93,7 @@ public sealed class ShopService
                 offers[1].Grade = 0;
                 offers[1].Price = _rules.buyPrices[0];
             }
-            else if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count >= 2)
+            else if (roll == 0 && _run.ClearedZoneCount.CurrentValue == 1 && offers.Count >= 2)
             {
                 // 첫 상점은 가급적 같은 등급의 재료와 새 무기를 서로 다른 직업에 하나씩 준다.
                 var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i))
@@ -92,13 +112,48 @@ public sealed class ShopService
                     offers[1].ItemId = pair.fresh;
                 }
             }
-            _shop.Slots.AddRange(offers);
+            slots.AddRange(offers);
+            return slots;
         }
-        else _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
-        _shop.Member = 0;
-        _shop.SelectedSlot = _shop.SelectedUid = -1;
-        _shop.LastResult = null;
-        _shop.Changed();
+        return ShopRollMath.Roll(stockSeed, _rules, _run.ShopBonusSlots.CurrentValue,
+            _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
+    }
+
+    public ShopResult TryReroll()
+    {
+        if (_run.Phase.CurrentValue != RunPhase.Shop)
+        {
+            return Finish(ShopResult.NotShop);
+        }
+
+        // 같은 상품의 순서만 바뀌면 다시 뽑는다. 판매된 칸이 채워지는 것도 새 진열이다.
+        const int attempts = 4;
+        for (int i = 1; i <= attempts; i++)
+        {
+            var slots = RollStock(unchecked(_shop.RerollCount * attempts + i));
+            if (slots.Count == 0 || (slots.Count == _shop.Slots.Count &&
+                slots.All(s => _shop.Slots.Any(old => !old.Sold && old.ItemId == s.ItemId && old.Grade == s.Grade))))
+            {
+                continue;
+            }
+
+            if (LabProfile.Free)
+            {
+                var next = _progress.Snapshot();
+                next.choice.displayedWeapons = DisplayedWeapons(slots);
+                var saved = _progressService.Commit(next);
+                if (saved != SaveResult.Saved)
+                {
+                    return Finish(saved == SaveResult.ReloadedExisting ? ShopResult.ReloadedExisting : ShopResult.SaveFailed);
+                }
+            }
+
+            _shop.Slots = slots;
+            _shop.RerollCount++;
+            _shop.SelectedSlot = _shop.SelectedUid = -1;
+            return Finish(ShopResult.Rerolled);
+        }
+        return Finish(ShopResult.NoNewOffers);
     }
 
     public void SelectMember(int member)

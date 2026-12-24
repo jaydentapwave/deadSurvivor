@@ -42,6 +42,10 @@ public sealed class UI_ShopView : MonoBehaviour
                 foreach (var slot in slots)
                     if (slot.gameObject.activeSelf) yield return (RectTransform)slot.transform;
             }
+            if (_reroll != null)
+            {
+                yield return (RectTransform)_reroll.transform;
+            }
             foreach (var tab in tabs)
                 if (tab.gameObject.activeSelf) yield return (RectTransform)tab.transform;
             foreach (var bag in bags)
@@ -313,7 +317,7 @@ public sealed class UI_ShopView : MonoBehaviour
     public void ShowTooltip(bool visible, bool fromInventory, string message)
     {
         HideTooltip();
-        ShowHint(string.IsNullOrEmpty(message) ? "상품을 누르면 상세 정보 · 배낭으로 끌면 바로 구매" : message,
+        ShowHint(string.IsNullOrEmpty(message) ? "상품을 누르면 상세 정보 · 끌면 바로 구매\n같은 등급의 같은 무기를 겹치면 합성" : message,
             string.IsNullOrEmpty(message) ? CaravanUi.Muted : CaravanUi.Gold);
         if (!visible) return;
         float left = fromInventory ? .018f : .296f;
@@ -332,22 +336,41 @@ public sealed class UI_ShopView : MonoBehaviour
     }
 
     private bool _saleMode;
-    private Text _inspectionHelp;
+    private Button _reroll;
+    public event System.Action RerollClicked;
+
+    private void CreateRerollButton(bool lab)
+    {
+        var face = CaravanUi.Layer(transform, "ShopReroll", CaravanUi.Teal);
+        face.raycastTarget = true;
+        _reroll = face.gameObject.AddComponent<Button>();
+        _reroll.targetGraphic = face;
+        var label = Caption(face.transform, "Label", "새로고침   무료", CaravanUi.Mint, 13);
+        Place(label.rectTransform, .025f, .02f, .975f, .98f);
+        if (lab)
+        {
+            Place(face.rectTransform, .026f, .034f, .282f, .12f);
+        }
+        else
+        {
+            Place(wallet.rectTransform, .026f, .845f, .275f, .976f);
+            Place(face.rectTransform, .282f, .855f, .519f, .965f);
+        }
+        _reroll.onClick.AddListener(() =>
+        {
+            if (_ghost == null)
+            {
+                RerollClicked?.Invoke();
+            }
+        });
+    }
+
     private Text[] _priceLabels;
 
     private void LayoutInspection(IReadOnlyList<ShopSlotDisplay> offers, string purchase, bool canBuy, string sale, bool canSell)
     {
-        if (_inspectionHelp == null)
+        if (_priceLabels == null)
         {
-            _inspectionHelp = Instantiate(wallet, transform, false);
-            _inspectionHelp.name = "InspectionHelp";
-            _inspectionHelp.text = "같은 무기와 등급을 겹쳐 합성";
-            _inspectionHelp.fontSize = 11;
-            _inspectionHelp.resizeTextForBestFit = false;
-            _inspectionHelp.color = CaravanUi.Muted;
-            _inspectionHelp.font = UiTypography.Body;
-            _inspectionHelp.raycastTarget = false;
-            Place(_inspectionHelp.rectTransform, .026f, .025f, .279f, .117f);
             var board = CaravanUi.Layer(transform, "StockBoard", CaravanUi.Slate);
             Place(board.rectTransform, .018f, .022f, .29f, .98f);
 
@@ -422,6 +445,10 @@ public sealed class UI_ShopView : MonoBehaviour
 
     public void UpdateUI(int stones, IReadOnlyList<ShopSlotDisplay> offers, string[] heroes, int member, string description, string message, bool buying, bool selling, LabCatalog lab = null, string purchase = null, string sale = null, bool last = false, string stats = null)
     {
+        if (_reroll == null)
+        {
+            CreateRerollButton(lab != null);
+        }
         wallet.text = $"영혼석 {stones}";
         for (int i = 0; i < slots.Length; i++)
         {
