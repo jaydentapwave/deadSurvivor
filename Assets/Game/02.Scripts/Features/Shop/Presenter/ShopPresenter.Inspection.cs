@@ -47,16 +47,7 @@ public sealed partial class ShopPresenter
             }
             if (_purchaseValid && data.Mode != ItemMode.Passive && previous == null)
             {
-                var old = _items.Get(_service.EquippedWeapon(member).ItemId);
-                text.AppendLine($"{old.Name} 교체  ·  {refund} 환급\n{old.Skill.Name} → {data.Skill.Name}");
-                foreach (var equipped in _bags.GetBag(member))
-                {
-                    var remaining = copy.FindItem(equipped.Uid, out _);
-                    if (remaining != null && Active(_bags, member, equipped) && !Active(copy, member, remaining))
-                    {
-                        text.AppendLine($"<color=#FF9B8F>추가 효과 해제 · {_items.Get(equipped.ItemId).Name}</color>");
-                    }
-                }
+                text.AppendLine(lab.Text("weaponAdd", Hero(member)));
             }
             if (data.Mode == ItemMode.Passive && previous == null)
             {
@@ -97,7 +88,7 @@ public sealed partial class ShopPresenter
             BonusState(text, _bags, owner, item);
             text.AppendLine($"{Hero(owner)} 보유 · 경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext}");
             canSell = owner == member && _service.CanSell(item);
-            if (data.Mode == ItemMode.Passive)
+            if (data.Mode == ItemMode.Passive || canSell)
             {
                 sale = $"{Hero(owner)} · {_service.SalePrice(item.Grade)} 판매";
                 copy.RemoveItem(copy.FindItem(item.Uid, out _));
@@ -109,6 +100,8 @@ public sealed partial class ShopPresenter
             }
             else
             {
+                text.AppendLine(lab.Text(_bags.GetBag(member).Count(w => _items.Get(w.ItemId).Mode != ItemMode.Passive) == 1
+                    ? "weaponKeep" : "locked"));
                 Sheet(stats, member, null);
             }
         }
@@ -161,27 +154,36 @@ public sealed partial class ShopPresenter
                 continue;
             }
 
-            var weapon = _items.Get(_service.EquippedWeapon(i).ItemId);
             var ids = copy.GetBag(i).Select(entry => entry.ItemId).ToArray();
-            int index = Array.IndexOf(ids, weapon.Id);
             var character = _characters.Get(_party.MemberList[i].CharacterId);
             int level = _progress.Hero(character.Id).level;
             var beforeIds = _bags.GetBag(i).Select(entry => entry.ItemId).ToArray();
-            var before = Calculator(_bags).Calculate(i, character, beforeIds, Array.IndexOf(beforeIds, weapon.Id), level);
-            var after = Calculator(copy).Calculate(i, character, ids, index, level);
-            // 기본 가속만으로 상한에 닿으면 인접 추가 가속의 이득은 없다.
-            if (data.BaseEffect == ItemEffectKind.Haste)
+            var calculator = Calculator(copy);
+            var names = new List<string>();
+            int source = Array.IndexOf(ids, item.ItemId);
+            for (int k = 0; k < beforeIds.Length; k++)
             {
-                before.Haste = Mathf.Min(_combatRules.Rules.HasteCap,
-                    before.Haste + data.BaseValue * _grades.Get(item.Grade).Mult);
+                if (_items.Get(ids[k]).Mode == ItemMode.Passive || !calculator.IsBonusApplied(i, ids, source, k))
+                {
+                    continue;
+                }
+                var before = Calculator(_bags).Calculate(i, character, beforeIds, k, level);
+                var after = calculator.Calculate(i, character, ids, k, level);
+                if (data.BaseEffect == ItemEffectKind.Haste)
+                {
+                    before.Haste = Mathf.Min(_combatRules.Rules.HasteCap,
+                        before.Haste + data.BaseValue * _grades.Get(item.Grade).Mult);
+                }
+                if (GainsBonus(data.BonusEffect, before, after))
+                {
+                    names.Add(_items.Get(ids[k]).Name);
+                }
             }
-            if (!GainsBonus(data.BonusEffect, before, after))
+            if (names.Count > 0)
             {
-                continue;
+                tabs[i] += "  <color=#8CFFCB>추천</color>";
+                candidates.Add($"{Hero(i)} · {string.Join(", ", names)} ({item.X + 1}, {item.Y + 1})");
             }
-
-            tabs[i] += "  <color=#8CFFCB>추천</color>";
-            candidates.Add($"{Hero(i)} · {weapon.Name} ({item.X + 1}, {item.Y + 1})");
         }
         text.AppendLine(candidates.Count == 0 ? "추천 없음 · 조건 또는 실효 수치 확인" :
             "추천 후보 · 무기 조건 충족\n" + string.Join("\n", candidates));
@@ -225,7 +227,14 @@ public sealed partial class ShopPresenter
         if (item.Mode != ItemMode.Passive)
         {
             int owner = _service.WeaponOwner(item.Id);
-            text.AppendLine((owner >= 0 ? Hero(owner) : "출전 대상 없음") + " 전용 · " + (item.Mode == ItemMode.Projectile ? $"투사체 {1 + item.Skill.ExtraShots}발" : ItemEffectText.GetModeText(item.Mode)));
+            if (owner >= 0)
+            {
+                var hero = _characters.Get(_party.MemberList[owner].CharacterId);
+                var basic = _items.BasicAttack(hero, item);
+                float power = BasicAttackMath.Power(basic, hero, default, _progress.Hero(hero.Id).level);
+                text.AppendLine(_flow.Lab.Text(basic.Mode == "heal" ? "weaponHeal" : "weaponAttack",
+                    Hero(owner), _flow.Lab.Text("weaponExclusive"), power * (1 + grade * _items.WeaponGradeStep), basic.Interval, basic.Range));
+            }
         }
         if (item.BaseEffect != ItemEffectKind.None)
         {
@@ -249,105 +258,58 @@ public sealed partial class ShopPresenter
         }
     }
 
-    private static string Skill(ItemData item)
-    {
-        var skill = item.Skill;
-        var traits = new List<string> { ItemEffectText.GetModeText(item.Mode) };
-        if (skill.Taunt)
-        {
-            traits.Add("도발");
-        }
-        if (skill.Pierce > 0)
-        {
-            traits.Add($"관통 {skill.Pierce}");
-        }
-        if (skill.ExtraShots > 0)
-        {
-            traits.Add($"{1 + skill.ExtraShots}발");
-        }
-        if (skill.Chain > 0)
-        {
-            traits.Add($"추가 연쇄 {skill.Chain}");
-        }
-        return $"{skill.Name} ({string.Join(" · ", traits)})";
-    }
-
     private void Sheet(StringBuilder text, int member, BagModel after, string heading = "")
     {
         var character = _characters.Get(_party.MemberList[member].CharacterId);
         int level = _progress.Hero(character.Id).level;
         text.AppendLine($"<b><color=#79F5DA>{character.Name} Lv {level}   {heading}</color></b>");
         var details = new StringBuilder();
-        var before = Values(_bags);
-        var next = after == null ? before : Values(after);
-        if (after == null)
+        var model = after ?? _bags;
+        var calc = Calculator(model);
+        var ids = model.GetBag(member).Select(i => i.ItemId).ToArray();
+        var beforeIds = _bags.GetBag(member).Select(i => i.ItemId).ToArray();
+        var before = Calculator(_bags).Calculate(member, character, beforeIds, -1, level);
+        var next = calc.Calculate(member, character, ids, -1, level);
+        text.AppendLine(_flow.Lab.Text(character.BasicAttack.Mode == "heal" ? "healingStats" : "weaponStats"));
+        for (int index = 0; index < ids.Length; index++)
         {
-            text.AppendLine(next.weapon);
+            var weapon = _items.Get(ids[index]);
+            if (weapon.Mode == ItemMode.Passive)
+            {
+                continue;
+            }
+            string Row(EquipmentStatService service, string[] equipped, int slot)
+            {
+                var basic = _items.BasicAttack(character, weapon);
+                var stats = service.Calculate(member, character, equipped, slot, level);
+                float power = BasicAttackMath.Power(basic, character, stats, level) * service.GetGradeMultiplier(member, slot);
+                string row = _flow.Lab.Text("weaponRow", weapon.Name, power, BasicAttackMath.Period(basic, stats),
+                    BasicAttackMath.Range(basic, stats, 1f));
+                if (stats.ExtraShots > 0 || stats.Pierce > 0)
+                {
+                    row += _flow.Lab.Text("weaponShots", 1 + stats.ExtraShots, stats.Pierce);
+                }
+                return row;
+            }
+            string line = Row(calc, ids, index);
+            int oldIndex = Array.IndexOf(beforeIds, ids[index]);
+            var previous = oldIndex < 0 ? null : Row(Calculator(_bags), beforeIds, oldIndex);
+            if (previous != null && previous != line)
+            {
+                text.AppendLine($"<color=#CAD6EA>{previous}</color>");
+            }
+            text.AppendLine(previous == line ? line : $"<color=#82F1B1>{(previous == null ? "+" : "→")} {line}</color>");
         }
-        else if (before.weapon == next.weapon)
+        Line("최대 체력", before.MaxHp, next.MaxHp);
+        Line("방어(%)", before.Defense * 100, next.Defense * 100);
+        Line("보호막", before.Shield, next.Shield);
+        Line("자기 회복", before.Heal, next.Heal);
+        if (before.Heal + next.Heal > 0)
         {
-            details.AppendLine(next.weapon);
-        }
-        if (before.shots + next.shots > 0)
-        {
-            Line("스킬 발사체(발)", before.shots, next.shots);
-        }
-        Line(next.heal ? "기본 치유" : "기본 공격", before.power, next.power);
-        Line("간격(초)", before.period, next.period, true);
-        Line("기본 사거리(m)", before.range, next.range);
-
-        Line("자기 회복", before.stats.Heal, next.stats.Heal);
-        if (before.stats.Heal + next.stats.Heal > 0)
-        {
-            Line("회복 주기(초)", _combatRules.Rules.HealPeriod / (1 + before.stats.Haste),
-                _combatRules.Rules.HealPeriod / (1 + next.stats.Haste), true);
-        }
-        Line("최대 체력", before.stats.MaxHp, next.stats.MaxHp);
-        Line("방어(%)", before.stats.Defense * 100, next.stats.Defense * 100);
-        Line("보호막", before.stats.Shield, next.stats.Shield);
-
-        Line("스킬 위력", before.skillPower, next.skillPower);
-        Line("재사용(초)", before.cooldown, next.cooldown, true);
-        Line("스킬 사거리(m)", before.skillRange, next.skillRange);
-        if (before.pierce + next.pierce > 0)
-        {
-            Line("관통", before.pierce, next.pierce);
-        }
-        if (before.chain + next.chain > 0)
-        {
-            Line("최대 연쇄 대상", before.chain, next.chain);
-        }
-
-        if (before.radius + next.radius > 0)
-        {
-            Line("폭발 반경(m)", before.radius, next.radius);
-        }
-
-        if (after != null)
-        {
-            text.AppendLine("<color=#79F5DA>그 외 능력치</color>");
+            Line("회복 주기(초)", _combatRules.Rules.HealPeriod / (1 + before.Haste),
+                _combatRules.Rules.HealPeriod / (1 + next.Haste), true);
         }
         text.Append(details);
-
-        (string weapon, bool heal, float power, float period, float range, CombatStats stats, float skillPower, float cooldown, float skillRange, int shots, int pierce, int chain, float radius) Values(BagModel model)
-        {
-            var bag = model.GetBag(member);
-            var ids = bag.Select(i => i.ItemId).ToArray();
-            int index = Array.FindIndex(ids, id => _items.Get(id).Mode != ItemMode.Passive);
-            var weapon = _items.Get(ids[index]);
-            var calc = Calculator(model);
-            var stats = calc.Calculate(member, character, ids, -1, level);
-            var action = calc.Calculate(member, character, ids, index, level);
-            var basic = _items.BasicAttack(character, weapon);
-            return (weapon.Name + " · " + Skill(weapon), basic.Mode == "heal", BasicAttackMath.Power(basic, character, stats, level),
-                BasicAttackMath.Period(basic, stats), BasicAttackMath.Range(basic, stats, 1f), stats,
-                calc.GetPower(weapon, calc.GetGradeMultiplier(member, index), character, action, level) * weapon.Skill.PowerScale,
-                weapon.Skill.Cooldown / (1 + action.Haste), calc.GetRange(weapon, action) * weapon.Skill.RangeScale / _combatRules.Rules.RangeUnit,
-                weapon.Mode == ItemMode.Projectile ? 1 + action.ExtraShots + weapon.Skill.ExtraShots : 0,
-                weapon.Mode == ItemMode.Projectile ? action.Pierce + weapon.Skill.Pierce : 0,
-                weapon.Mode == ItemMode.Chain ? _combatRules.Rules.ChainBaseHits + action.Chain + weapon.Skill.Chain : 0,
-                weapon.Mode == ItemMode.Explosion ? _combatRules.Rules.ExplosionRadius * (1 + action.Radius) * weapon.Skill.RadiusScale / _combatRules.Rules.RangeUnit : 0);
-        }
 
         void Line(string label, float a, float b, bool lowerBetter = false)
         {

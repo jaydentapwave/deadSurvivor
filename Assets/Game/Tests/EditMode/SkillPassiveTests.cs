@@ -46,11 +46,17 @@ public sealed class SkillPassiveTests
         var lena = context.Passives.Owner("lena");
         context.Passives.WeaponHit(lena, enemy, 10);
         context.Passives.WeaponHit(lena, enemy, 10);
+        Assert.IsEmpty(Cues("markPrey"));
+        for (int i = 0; i < 4; i++)
+        {
+            context.Passives.WeaponHit(lena, enemy, 10);
+        }
         Assert.AreSame(enemy, Cues("markPrey").Single().Target);
         Assert.AreEqual(5f, Cues("markPrey").Single().Duration);
         context.Passives.WeaponHit(context.Passives.Owner("mira"), enemy, 10);
         context.Passives.Tick(.5f, (_, _) => Assert.Fail());
         Assert.IsEmpty(Cues("burn"));
+        context.Passives.WeaponHit(context.Passives.Owner("mira"), enemy, 10);
         float damage = 0;
         context.Passives.Tick(.5f, (_, hit) => damage += hit);
         Assert.Positive(damage);
@@ -64,7 +70,11 @@ public sealed class SkillPassiveTests
         var mira = context.Passives.Owner("mira");
         var ally = context.Passives.Owner("bruno");
         ally.Hp = 1;
-        context.Passives.Fire(mira, true);
+        context.Passives.LostHealth(ally);
+        for (int i = 0; i < 6; i++)
+        {
+            context.Passives.Fire(mira);
+        }
         CollectionAssert.AreEquivalent(new[]{ mira, ally }, Cues("manaBarrier").Select(c => c.Member));
         Assert.AreEqual(3, Cues("manaSurge").Single().Index);
         for (int remaining = 2; remaining >= 0; remaining--)

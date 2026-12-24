@@ -50,8 +50,20 @@ public sealed class ShopService
             var roles = _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role)
                 .OrderBy(_ => random.Next()).ToArray();
             var weapons = _items.ItemDataList.Where(item => item.Mode != ItemMode.Passive);
-            _shop.Slots.AddRange(ShopRollMath.Roll(seed, _rules, 0, roles, weapons, legendary,
-                _progressService.Lab.Rules.shopWeaponSlots));
+            var offers = ShopRollMath.Roll(seed, _rules, 0, roles, weapons, legendary,
+                _progressService.Lab.Rules.shopWeaponSlots);
+            if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count > 0 && offers.All(s => Owned(s.ItemId) != null))
+            {
+                var fresh = weapons.Where(w => Owned(w.Id) == null)
+                    .OrderBy(w => w.Id, StringComparer.Ordinal).ToList();
+                if (fresh.Count > 0)
+                {
+                    var pick = fresh[random.Next(fresh.Count)];
+                    var sameRole = offers.Find(s => _items.Get(s.ItemId).Role == pick.Role);
+                    (sameRole ?? offers[0]).ItemId = pick.Id;
+                }
+            }
+            _shop.Slots.AddRange(offers);
         }
         else _shop.Slots = ShopRollMath.Roll(_run.RunSeed.CurrentValue, _rules, _run.ShopBonusSlots.CurrentValue, _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
         _placement = null;
@@ -146,7 +158,8 @@ public sealed class ShopService
     }
 
     public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
-        (_bagService.CanChange(_shop.Member) && _items.Get(item.ItemId).Mode == ItemMode.Passive);
+        (_bagService.CanChange(_shop.Member) && (_items.Get(item.ItemId).Mode == ItemMode.Passive ||
+            _bags.GetBag(_shop.Member).Any(other => other.Uid != item.Uid && _items.Get(other.ItemId).Mode != ItemMode.Passive)));
 
     public int WeaponOwner(string itemId)
     {
@@ -201,17 +214,12 @@ public sealed class ShopService
         if (definition.Mode != ItemMode.Passive && WeaponOwner(slot.ItemId) != member)
             return ShopResult.WeaponOwner;
         if (!_bagService.CanChange(member)) return ShopResult.Locked;
-        if (definition.Mode != ItemMode.Passive)
-        {
-            var old = copy.FindItem(EquippedWeapon(member).Uid, out _);
-            refund = SalePrice(old.Grade);
-            copy.RemoveItem(old);
-        }
         var bag = copy.GetBag(member);
         bool fits = BagRules.FindFirstPlace(bag, 0, definition.Shape, _items, _size, out var place);
         if (fits && definition.BonusNeedsAdjacent && definition.Mode == ItemMode.Passive)
         {
-            var weapon = EquippedWeapon(member);
+            var weapons = bag.Where(entry => _items.Get(entry.ItemId).Mode != ItemMode.Passive &&
+                EquipmentStatService.IsTargetMatched(definition.BonusTarget, _items.Get(entry.ItemId).Mode)).ToList();
             var candidate = new BagItem(copy.NextUid, slot.ItemId, slot.Grade, 0, 0, 0);
             int left = target?.X ?? 0;
             int top = target?.Y ?? 0;
@@ -227,7 +235,7 @@ public sealed class ShopService
                     for (int x = left; x < right; x++)
                     {
                         candidate.X = x;
-                        if (BagRules.IsAdjacent(candidate, weapon, _items) &&
+                        if (weapons.Any(weapon => BagRules.IsAdjacent(candidate, weapon, _items)) &&
                             BagRules.Fits(bag, 0, definition.Shape, rotation, x, y, _items, _size.BagWidth, _size.BagHeight, out _))
                         {
                             place = (rotation, x, y);
@@ -303,8 +311,8 @@ public sealed class ShopService
             if (result == ShopResult.LevelUp)
             {
                 var previous = Owned(slot.ItemId);
-                string change = purchased.Grade > previous.Grade ? "등급 상승" :
-                    purchased.Exp > previous.Exp ? "경험치 증가" : "변화 없음";
+                string change = _progressService.Lab.Text(purchased.Grade > previous.Grade ? "weaponGradeUp" :
+                    purchased.Exp > previous.Exp ? "weaponExpUp" : "weaponUnchanged");
                 _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} · {change}";
             }
             return Commit(proposed, returned - slot.Price, result, slot);

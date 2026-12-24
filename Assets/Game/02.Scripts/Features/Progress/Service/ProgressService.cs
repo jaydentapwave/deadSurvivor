@@ -39,7 +39,7 @@ public sealed partial class ProgressService
     public SaveData LabSnapshot(SaveData stored, LabCatalog catalog)
     {
         var warnings = new List<string>();
-        var catalogItems = LabProfile.Active == LabMode.Main
+        var catalogItems = !_items.UsesAutoWeapons
             ? (_previewItems ??= new ItemRepository(new ResourceService(), true)) : _items;
         var next = SaveRepairUtils.Restore(stored, _characters, catalogItems, _bags.Rules, _grades.LastGrade,
             int.MaxValue, warnings, _rules, catalog);

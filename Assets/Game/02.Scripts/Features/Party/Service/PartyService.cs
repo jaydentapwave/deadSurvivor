@@ -95,6 +95,10 @@ public class PartyService
         member.Shield -= absorbed;
         member.Hp = Mathf.Max(0f, member.Hp - (received - shieldHit - absorbed));
         _combatFeedbackModel.AddMemberHit(IndexOf(member), received, hpBefore, member.Hp);
+        if (_passives?.Active == true && member.IsAlive && member.Hp < hpBefore)
+        {
+            _passives.LostHealth(member);
+        }
         if (_passives?.Active == true) _passives.AfterHit(member, source, kind, source != null && member.CharacterId == "bruno" ? BasicPower(member) : 0);
     }
 

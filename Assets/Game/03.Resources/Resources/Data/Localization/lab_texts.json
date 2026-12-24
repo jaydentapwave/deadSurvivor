@@ -7,6 +7,18 @@
     {"key": "range.none", "ko": "적 탐지 없음"},
     {"key": "range.zone", "ko": "탐지 폭 {0:0.##}m"},
     {"key": "range.radius", "ko": "탐지 {0:F2}m"},
+    {"key": "weaponAttack", "ko": "{0} [{1}] · 자동 공격\n피해 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
+    {"key": "weaponHeal", "ko": "{0} [{1}] · 자동 치유\n회복 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
+    {"key": "weaponAdd", "ko": "{0}의 배낭에 추가 · 모든 무기가 함께 발동합니다"},
+    {"key": "weaponKeep", "ko": "마지막 무기는 판매할 수 없습니다"},
+    {"key": "weaponExclusive", "ko": "전용"},
+    {"key": "weaponShots", "ko": " · {0}발 · 관통 {1}"},
+    {"key": "weaponGradeUp", "ko": "등급 상승"},
+    {"key": "weaponExpUp", "ko": "경험치 증가"},
+    {"key": "weaponUnchanged", "ko": "변화 없음"},
+    {"key": "weaponRow", "ko": "{0}  {1:0.##} · {2:0.##}초 · {3:0.##}m"},
+    {"key": "weaponStats", "ko": "자동 공격 · 피해 / 간격 / 사거리"},
+    {"key": "healingStats", "ko": "자동 치유 · 회복 / 간격 / 사거리"},
     {"key": "skillUse", "ko": "스킬 사용"},
     {"key": "skillCasting", "ko": "시전 중"},
     {"key": "skillFired", "ko": "발동!"},
@@ -52,7 +64,7 @@
     },
     {
       "key": "battleCry.effect",
-      "ko": "무기 스킬 사용 시 전원 공격 피해 {0} 증가. {2}초 지속"
+      "ko": "적 {4}명 이상이 노릴 때 적중하면 {2}초간 전원 공격 피해 +{0} ({5}초마다)"
     },
     {
       "key": "intercept.name",
@@ -108,7 +120,7 @@
     },
     {
       "key": "markPrey.effect",
-      "ko": "무기 스킬에 맞은 적이 {2}초 동안 받는 피해 {0} 증가"
+      "ko": "같은 적을 연속 {1}회 맞히면 {2}초간 받는 피해 +{0}"
     },
     {
       "key": "spreadingEmber.name",
@@ -124,7 +136,7 @@
     },
     {
       "key": "chainSpell.effect",
-      "ko": "무기 스킬로 {4}명 이상 명중 시 남은 대기 {0} 단축"
+      "ko": "공격 {1}회마다 {3}m 안의 다른 적 하나에게 피해의 {0}"
     },
     {
       "key": "burn.name",
@@ -132,7 +144,7 @@
     },
     {
       "key": "burn.effect",
-      "ko": "무기 스킬 명중 시 {2}초에 걸쳐 기본 공격 피해의 {0}"
+      "ko": "적중하면 {2}초간 공격 피해의 {0}만큼 화상. 중첩 불가"
     },
     {
       "key": "manaSurge.name",
@@ -140,7 +152,7 @@
     },
     {
       "key": "manaSurge.effect",
-      "ko": "무기 스킬 사용 후 기본 공격 {0}의 간격이 절반"
+      "ko": "공격 {1}회마다 다음 {0} 공격 간격 절반"
     },
     {
       "key": "manaBarrier.name",
@@ -148,7 +160,7 @@
     },
     {
       "key": "manaBarrier.effect",
-      "ko": "무기 스킬 사용 시 자신과 체력 비율 최저 동료에게 최대 체력의 {0} 보호막"
+      "ko": "피격 후 체력 50% 이하인 아군이 있으면 미라와 위급한 동료에게 {0} 보호막 ({5}초마다)"
     },
     {
       "key": "finalFlame.name",
@@ -188,7 +200,7 @@
     },
     {
       "key": "blessing.effect",
-      "ko": "무기 스킬로 치유한 동료의 피해 {0} 증가. {2}초 지속"
+      "ko": "무기로 회복한 아군의 공격 피해가 {2}초간 {0} 증가"
     },
     {
       "key": "protectionPrayer.name",
@@ -492,7 +504,7 @@
     },
     {
       "key": "chainSpell.amount",
-      "ko": "{0}초"
+      "ko": "{0}%"
     },
     {
       "key": "manaSurge.amount",

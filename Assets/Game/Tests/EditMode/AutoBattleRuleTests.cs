@@ -196,13 +196,13 @@ public sealed class AutoBattleRuleTests
         Assert.True(Enumerable.Range(0,4).All(i => c.Commands[i].Kind == CommandKind.None));
         c.TravelModel.Enter(c.Stage.zones.First());
         c.StepSeconds(4);
-        Assert.True(c.CombatModel.MemberStateList.SelectMany(m => m.SkillSlotList)
-            .All(slot => !slot.IsSkillQueued && slot.SkillHitCount == 0 && slot.LastPeriod == 0));
+        Assert.IsEmpty(c.CombatModel.MemberStateList.SelectMany(m => m.SkillSlotList));
+        Assert.True(c.CombatModel.MemberStateList.All(m => m.AutoWeapons.Count == 1));
         Assert.False(c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move)));
     }
 
     [Test]
-    public void SameSeedAndSkillInputProduceSameZoneResultAtBothSpeeds()
+    public void SameSeedAndAutomaticWeaponsProduceSameZoneResultAtBothSpeeds()
     {
         var fast = Start();
         fast.RunService.ToggleSpeed();
@@ -213,7 +213,7 @@ public sealed class AutoBattleRuleTests
         {
             int frames = game == fast ? 30 : 60;
             for (int i = 0; i < frames; i++) game.RunService.AdvanceFrame(game.RunRules.SimStep);
-            game.UseSkill(0);
+            Assert.False(game.CombatService.TryUseSkill(0, 0, out _));
             for (int i = 0; i < 10000 && game.RunModel.Phase.CurrentValue == RunPhase.Battle; i++)
                 game.RunService.AdvanceFrame(game.RunRules.SimStep);
             Assert.AreEqual(RunPhase.SkillChoice, game.RunModel.Phase.CurrentValue);

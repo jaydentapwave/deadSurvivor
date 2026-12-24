@@ -28,6 +28,7 @@
   "autoCombatHalfWidthMeters": 9,
   "commandDetectionMultiplier": 1.5,
   "autoClusterMeters": 1.2,
+  "weaponGradeStep": 0.15,
   "shopWeaponSlots": 2,
   "shopSupportSlots": 4,
   "battles": [

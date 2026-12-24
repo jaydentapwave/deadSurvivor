@@ -23,8 +23,15 @@ public class ItemRepository
                 weapon.Localize(texts.Text(weapon.Id + ".name"), texts.Text(weapon.Id + ".skill"));
                 _itemDict.Add(weapon.Id, weapon);
             }
+            WeaponGradeStep = texts.Rules.weaponGradeStep;
+            Get("hat").SetLabAttackBonus(.15f);
+            Get("spellbook").SetLabAttackBonus(.15f);
             var table = resourceService.LoadJson<WeaponTable>("Data/Lab/weapon_basics");
             _basicRows = table.rows.ToDictionary(row => row.itemId);
+            for (int i = 0; i < table.rows.Length; i++)
+            {
+                table.rows[i].order = i;
+            }
         }
         foreach (var item in ItemDataList)
             if (string.IsNullOrEmpty(item.Role)) GameLogger.LogError($"[ItemRepository] {item.Id}: role missing");
@@ -42,11 +49,16 @@ public class ItemRepository
     [System.Serializable]
     private class WeaponRow
     {
+        public int order;
         public string itemId, effect;
         public float power, interval, range;
     }
 
     private readonly Dictionary<string, WeaponRow> _basicRows;
+
+    public bool UsesAutoWeapons => _basicRows != null;
+    public float WeaponGradeStep { get; }
+    public int WeaponOrder(ItemData item) => _basicRows[item.Id].order;
 
     public BasicAttackData BasicAttack(CharacterData character, ItemData weapon)
     {

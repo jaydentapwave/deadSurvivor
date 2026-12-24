@@ -9,13 +9,6 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     private readonly PartyModel _party;
     private readonly SpriteAtlasService _atlas;
     private readonly RunModel _run;
-    private readonly RunService _runService;
-    private string _noTargetText;
-    private string _useText;
-    private string _castText;
-    private string _firedText;
-    private string _coolingText;
-
     public SkillButtonPresenter(CommandModel commands, CombatModel combat, CombatService service,
         UI_BattleHudView hud, PartyModel party, SpriteAtlasService atlas, RunModel run, RunService runService)
     {
@@ -26,11 +19,15 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         _party = party;
         _atlas = atlas;
         _run = run;
-        _runService = runService;
+
     }
 
     public void Initialize()
     {
+        if (LabProfile.Active != LabMode.Main)
+        {
+            return;
+        }
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
         {
             var views = _hud.MemberStatusViews[i].SkillButtonViews;
@@ -54,15 +51,15 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     public void LateTick()
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle) return;
-        bool portraitCards = _hud.UsesPortraitCards;
-        if (portraitCards && _useText == null && _runService.Lab != null)
+        if (_hud.UsesPortraitCards)
         {
-            var texts = _runService.Lab;
-            _noTargetText = texts.Text("skillNoTarget");
-            _useText = texts.Text("skillUse");
-            _castText = texts.Text("skillCasting");
-            _firedText = texts.Text("skillFired");
-            _coolingText = texts.Text("skillCharging");
+            for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
+            {
+                var weapons = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].AutoWeapons : null;
+                _hud.MemberStatusViews[i].ShowAutoWeapons(weapons, _atlas,
+                    i < _party.MemberList.Count && _party.MemberList[i].IsAlive);
+            }
+            return;
         }
         bool inputOpen = _service.SkillInputBlock == SkillRejectReason.None;
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
@@ -71,39 +68,13 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             var slots = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].SkillSlotList : null;
             for (int k = 0; k < views.Count; k++)
             {
-                var slot = slots != null && k < slots.Count && (portraitCards || i == _commands.SelectedMember.CurrentValue) ? slots[k] : null;
+                var slot = slots != null && k < slots.Count && i == _commands.SelectedMember.CurrentValue ? slots[k] : null;
                 var icon = slot?.Item.Icon;
-                var (refundFrom, refundTo) = RefundInterval(i, slot);
-                if (portraitCards && k == 0 && slot != null)
-                {
-                    bool ready = inputOpen && _party.MemberList[i].IsAlive && slot.SkillCooldown <= 0 && !slot.IsSkillQueued;
-                    bool hasTarget = ready && _service.HasSkillTarget(i, slot);
-                    views[k].SetActionState(slot.SkillHitCount, hasTarget, _useText, _castText, _firedText, _coolingText);
-                }
                 views[k].UpdateUI(string.IsNullOrEmpty(icon) ? null : _atlas.Get(icon), slot?.Item.Skill.Name,
                     slot?.IsSkillQueued == true, slot != null && _party.MemberList[i].IsAlive, slot?.SkillCooldown ?? 0,
                     slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null, inputOpen,
-                    slot?.LastReject ?? SkillRejectReason.None, refundFrom, refundTo, _noTargetText);
+                    slot?.LastReject ?? SkillRejectReason.None);
             }
         }
-    }
-
-    private (float from, float to) RefundInterval(int member, BattleItemSlot slot)
-    {
-        if (slot == null || slot.LastPeriod <= 0)
-        {
-            return default;
-        }
-
-        for (int i = _combat.SkillCues.Count - 1; i >= 0; i--)
-        {
-            var cue = _combat.SkillCues[i];
-            if (cue.Kind == SkillCueKind.Passive && cue.Id == "chainSpell" &&
-                cue.Member == _party.MemberList[member] && cue.WeaponId == slot.Item.Id)
-            {
-                return (cue.RefundEndRatio - cue.Amount / slot.LastPeriod, cue.RefundEndRatio);
-            }
-        }
-        return default;
     }
 }

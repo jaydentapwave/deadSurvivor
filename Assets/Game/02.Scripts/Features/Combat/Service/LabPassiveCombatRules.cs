@@ -20,7 +20,9 @@ public sealed class LabPassiveCombatRules
     private sealed class Burn { public float power, elapsed, duration; public int ticks; }
     private LabCatalog catalog;
     private float clock, cryEnd, huntEnd, counterReady, still;
-    private int surge;
+    private int surge, consecutiveHits, markVersion;
+    private Monster markTarget;
+    private float cryReady, barrierReady;
     private bool usedDefiance, ironWallShown;
     private Vector2 lastPosition;
     public CombatModel Visuals { get; set; }
@@ -48,7 +50,9 @@ public sealed class LabPassiveCombatRules
         }
         clock = cryEnd = huntEnd = counterReady = still = 0;
         usedDefiance = ironWallShown = false;
-        surge = 0;
+        surge = consecutiveHits = 0;
+        markTarget = null;
+        cryReady = barrierReady = 0;
     }
 
     public void Begin(ProgressService progress)
@@ -150,37 +154,40 @@ public sealed class LabPassiveCombatRules
         foreach (var target in expiredBurns) burns.Remove(target);
     }
 
-    public int Fire(PartyMember member, bool skill)
+    public int Fire(PartyMember member)
     {
-        if (!skill)
-        {
-            attacks.TryGetValue(member, out int previous);
-            attacks[member] = previous + 1;
-            return previous + 1;
-        }
-        if (member.CharacterId == "bruno" && Value("battleCry") > 0) {
-            cryEnd = clock + Row("battleCry").seconds;
-            Show(member,"battleCry");
-            foreach (var ally in party.MemberList)
-                if (ally.IsAlive) MemberCue("battleCry", ally);
-        }
-        if (member.CharacterId == "mira")
+        attacks.TryGetValue(member, out int previous);
+        int count = previous + 1;
+        attacks[member] = count;
+        if (member.CharacterId == "mira" && Every("manaSurge", count))
         {
             surge = (int)Value("manaSurge");
-            if (surge > 0) ShowSurge(member);
-            if (Value("manaBarrier") > 0)
-            {
-                var other = party.MemberList.Where(m => m != member && m.IsAlive).OrderBy(m => m.Hp / m.MaxHp).FirstOrDefault();
-                member.SkillShield += member.MaxHp * Fraction("manaBarrier");
-                MemberCue("manaBarrier", member);
-                if (other != null)
-                {
-                    other.SkillShield += other.MaxHp * Fraction("manaBarrier");
-                    MemberCue("manaBarrier", other);
-                }
-            }
+            ShowSurge(member);
         }
-        return 0;
+        return count;
+    }
+
+    public void LostHealth(PartyMember damaged)
+    {
+        if (Value("manaBarrier") <= 0 || clock < barrierReady ||
+            !AtOrBelow(damaged.Hp, damaged.MaxHp, Threshold("manaBarrier")))
+        {
+            return;
+        }
+        var mira = Owner("mira");
+        if (mira == null || !mira.IsAlive)
+        {
+            return;
+        }
+        barrierReady = clock + Row("manaBarrier").retriggerSeconds;
+        var other = party.MemberList.Where(m => m != mira && m.IsAlive).OrderBy(m => m.Hp / m.MaxHp).FirstOrDefault();
+        mira.SkillShield += mira.MaxHp * Fraction("manaBarrier");
+        MemberCue("manaBarrier", mira);
+        if (other != null)
+        {
+            other.SkillShield += other.MaxHp * Fraction("manaBarrier");
+            MemberCue("manaBarrier", other);
+        }
     }
 
     public bool Every(string id, int n) => Value(id) > 0 && n > 0 && n % Row(id).everyCount == 0;
@@ -201,14 +208,39 @@ public sealed class LabPassiveCombatRules
 
     public void WeaponHit(PartyMember owner, Monster target, float basicPower)
     {
+        if (owner.CharacterId == "bruno" && Value("battleCry") > 0 && clock >= cryReady &&
+            monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == owner) >= Threshold("battleCry"))
+        {
+            cryEnd = clock + Row("battleCry").seconds;
+            cryReady = clock + Row("battleCry").retriggerSeconds;
+            Show(owner, "battleCry");
+            foreach (var ally in party.MemberList)
+            {
+                if (ally.IsAlive)
+                {
+                    MemberCue("battleCry", ally);
+                }
+            }
+        }
         if (owner.CharacterId == "lena" && Value("markPrey") > 0)
         {
-            float seconds = Row("markPrey").seconds;
-            marks[target] = clock + seconds;
-            if (target.CanBeTargeted) TargetCue("markPrey", owner.Position, target, seconds);
+            if (markTarget != target || markVersion != target.PlacementVersion)
+            {
+                markTarget = target;
+                markVersion = target.PlacementVersion;
+                consecutiveHits = 0;
+            }
+            if (Every("markPrey", ++consecutiveHits) && target.CanBeTargeted)
+            {
+                float seconds = Row("markPrey").seconds;
+                marks[target] = clock + seconds;
+                TargetCue("markPrey", owner.Position, target, seconds);
+            }
         }
-        if (owner.CharacterId == "mira" && Value("burn") > 0 && target.IsAlive)
+        if (owner.CharacterId == "mira" && Value("burn") > 0 && target.IsAlive && !burns.ContainsKey(target))
+        {
             burns[target] = new Burn { power = basicPower * Fraction("burn"), duration = Row("burn").seconds };
+        }
     }
 
     public void Kill(PartyMember member)
@@ -292,7 +324,7 @@ public sealed class LabPassiveCombatRules
             target.SkillShield += grant;
             if (grant > 0) MemberCue("overflow", target);
         }
-        if (source == HealSource.Skill && Value("blessing") > 0)
+        if (source == HealSource.Basic && target.Hp < target.MaxHp && power > 0 && Value("blessing") > 0)
         {
             blessings[target] = clock + Row("blessing").seconds;
             MemberCue("blessing", target);

@@ -62,15 +62,35 @@ public static class SaveRepairUtils
             var candidates = saved?.items;
             if (lab != null && exists)
             {
-                var weapon = candidates?.FirstOrDefault(item => item?.itemId != null &&
-                    knownItems.TryGetValue(item.itemId, out var definition) && definition.Mode != ItemMode.Passive &&
-                    definition.Role == character.Role && item.rotation >= 0 && item.rotation <= 3 &&
-                    BagRules.Fits(placed, 0, definition.Shape, item.rotation, item.x, item.y, items,
-                        bagRules.BagWidth, bagRules.BagHeight, out _));
-                candidates = (candidates ?? new()).Where(item => item?.itemId == null ||
-                    !knownItems.TryGetValue(item.itemId, out var definition) || definition.Mode == ItemMode.Passive).ToList();
-                candidates.Insert(0, weapon ?? new SavedItem { itemId = character.StartItem,
-                    x = bagRules.StartCell.X, y = bagRules.StartCell.Y });
+                // 무기를 먼저 복구해 손상된 보조품이 마지막 무기를 밀어내지 않게 한다.
+                var weapons = new List<SavedItem>();
+                var other = new List<SavedItem>();
+                foreach (var candidate in candidates ?? new List<SavedItem>())
+                {
+                    if (candidate?.itemId == null || !knownItems.TryGetValue(candidate.itemId, out var gear)
+                        || gear.Mode == ItemMode.Passive)
+                    {
+                        other.Add(candidate);
+                    }
+                    else if (gear.Role == character.Role && !owned.Contains(candidate.itemId)
+                        && candidate.rotation >= 0 && candidate.rotation <= 3
+                        && BagRules.Fits(placed, 0, gear.Shape, candidate.rotation, candidate.x, candidate.y,
+                            items, bagRules.BagWidth, bagRules.BagHeight, out _))
+                    {
+                        weapons.Add(candidate);
+                    }
+                    else
+                    {
+                        warnings.Add($"{character.Id} 가방의 잘못된 무기 {candidate.itemId}");
+                    }
+                }
+                if (weapons.Count == 0)
+                {
+                    weapons.Add(new SavedItem { itemId = character.StartItem,
+                        x = bagRules.StartCell.X, y = bagRules.StartCell.Y });
+                }
+                weapons.AddRange(other);
+                candidates = weapons;
             }
             if (!exists)
             {

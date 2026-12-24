@@ -70,10 +70,11 @@
         15.0,
         20.0
       ],
-      "threshold": 0,
+      "threshold": 2,
       "seconds": 4,
       "radiusMeters": 0,
-      "everyCount": 0
+      "everyCount": 0,
+      "retriggerSeconds": 10
     },
     {
       "id": "intercept",
@@ -178,7 +179,7 @@
       "threshold": 0,
       "seconds": 5,
       "radiusMeters": 0,
-      "everyCount": 0
+      "everyCount": 3
     },
     {
       "id": "spreadingEmber",
@@ -201,14 +202,14 @@
       "order": 2,
       "kind": "chainSpell",
       "values": [
-        1.0,
-        1.5,
-        2.0
+        40.0,
+        60.0,
+        80.0
       ],
-      "threshold": 3,
+      "threshold": 0,
       "seconds": 0,
-      "radiusMeters": 0,
-      "everyCount": 0
+      "radiusMeters": 3,
+      "everyCount": 3
     },
     {
       "id": "burn",
@@ -238,7 +239,7 @@
       "threshold": 0,
       "seconds": 0,
       "radiusMeters": 0,
-      "everyCount": 0
+      "everyCount": 6
     },
     {
       "id": "manaBarrier",
@@ -250,10 +251,11 @@
         12.0,
         16.0
       ],
-      "threshold": 0,
+      "threshold": 0.5,
       "seconds": 0,
       "radiusMeters": 0,
-      "everyCount": 0
+      "everyCount": 0,
+      "retriggerSeconds": 12
     },
     {
       "id": "finalFlame",

@@ -154,7 +154,7 @@ public class LabProgressTests
     }
 
     [Test]
-    public void CommandBattleSharesMovingSkillUntilNextDecisionOnly()
+    public void MovingCannotCastOrShareAnUnfiredWeapon()
     {
         _c.MonsterModel.Clear();
         var party = _c.PartyModel.MemberList;
@@ -165,16 +165,16 @@ public class LabProgressTests
         Assert.IsTrue(_c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Move,
             party[1].Position + Vector2.up * 200)));
         _c.Command.Step(.05f);
-        _c.UseSkill(1);
+        Assert.False(_c.CombatService.TryUseSkill(1, 0, out _));
         _c.CombatService.Step(.05f);
         _c.CombatService.Step(.35f);
         var archer = _c.CombatModel.MemberStateList[1];
         Assert.IsFalse(archer.AttackMotion.IsPreparing);
         Assert.LessOrEqual(archer.BasicAttackCooldown, 0f);
-        Assert.AreEqual(1, _c.CombatModel.GetFireCount("skill:shortbow"));
-
+        Assert.Zero(_c.CombatModel.GetFireCount("skill:shortbow"));
+        Assert.Zero(_c.CombatModel.GetFireCount("shortbow"));
         _c.Command.Step(.45f);
-        Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+        Assert.AreNotEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
         Assert.AreEqual(CommandKind.Move, _c.Commands[1].Kind);
         Assert.IsTrue(_c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move, party[0].Position)));
         _c.Command.Step(.5f);
@@ -459,7 +459,7 @@ public class LabProgressTests
     }
 
     [Test]
-    public void RepeaterPreviewShowsActualProjectileCountsAndMetricRanges()
+    public void RepeaterPreviewKeepsShortbowAndShowsBothAutomaticRanges()
     {
         ClearZone();
         Choose();
@@ -474,9 +474,11 @@ public class LabProgressTests
         _c.ShopService.SelectSlot(0);
         string sheet = view.GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.name == "MemberStats").text;
         sheet = System.Text.RegularExpressions.Regex.Replace(sheet, "<[^>]+>", "");
-        StringAssert.Contains("스킬 발사체(발)  3 → 6", sheet);
-        StringAssert.Contains("기본 사거리(m)", sheet);
-        StringAssert.Contains("스킬 사거리(m)", sheet);
+        StringAssert.Contains("단궁", sheet);
+        StringAssert.Contains("연발 석궁", sheet);
+        StringAssert.Contains("0.42초 · 7m", sheet);
+        StringAssert.Contains("0.7초 · 8m", sheet);
+        StringAssert.DoesNotContain("스킬", sheet);
     }
 
     [Test]
@@ -595,7 +597,7 @@ public class LabProgressTests
     }
 
     [Test]
-    public void LabWeaponReplacementCommitsRefundAndPreservesInventoryOnFailure()
+    public void LabWeaponPurchasePreservesAllGearAndRollsBackFailures()
     {
         ClearZone();
         Choose();
@@ -620,9 +622,29 @@ public class LabProgressTests
         Assert.False(slot.Sold);
         _files.FailReplace = false;
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(4));
-        Assert.AreEqual("greatsword", _c.ShopService.EquippedWeapon(0).ItemId);
-        Assert.AreEqual(wallet - 30 + _c.ShopService.SalePrice(before.Grade), _c.Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(before.Uid, _c.ShopService.EquippedWeapon(0).Uid);
+        Assert.AreEqual(wallet - 30, _c.Progress.SoulStones.CurrentValue);
         Assert.True(slot.Sold);
+        slot.Sold = false;
+        slot.ItemId = "spear";
+        slot.Price = 1;
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(4));
+        slot.Sold = false;
+        Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.TryBuy(4));
+        var restored = Load();
+        var gear = restored.Progress.Hero("bruno").items;
+        CollectionAssert.AreEquivalent(new[] { "sword", "spear", "greatsword" }, gear.Select(w => w.itemId));
+        Assert.AreEqual(1, gear.Single(w => w.itemId == "spear").exp);
+        Assert.AreEqual(wallet - 32, restored.Progress.SoulStones.CurrentValue);
+        foreach (var w in gear)
+        {
+            var placed = _c.ShopService.Owned(w.itemId);
+            Assert.AreEqual((placed.Uid, placed.X, placed.Y, placed.Rotation, placed.Grade),
+                (w.uid, w.x, w.y, w.rotation, w.grade));
+        }
+        Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(before.Uid));
+        Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(_c.ShopService.Owned("spear").Uid));
+        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TrySell(_c.ShopService.Owned("greatsword").Uid));
     }
 
     [TestCase("sword", 14.0f, 1.0f, 2.5f)]
@@ -671,6 +693,9 @@ public class LabProgressTests
         if (heal) ally.Position = enemy.Position;
         _c.CombatService.Step(0);
         var hit = state.PendingActionList.Single();
+        Assert.IsEmpty(state.SkillSlotList);
+        Assert.AreEqual(id, hit.Weapon.Item.Id);
+        Assert.IsNull(hit.Slot);
         Assert.AreEqual(interval, state.BasicAttackCooldown, .0001f);
         Assert.AreEqual(heal ? power : power * HeroStatMath.Resolve(hero, owner.Level).atk, hit.Power, .0001f);
         Assert.AreEqual(edge, hit.Range, .0001f);
@@ -678,57 +703,88 @@ public class LabProgressTests
         else Assert.AreSame(enemy,hit.Target);
     }
 
-    [TestCase("sword", 10)]
-    [TestCase("axe", 10)]
-    [TestCase("greatsword", 10)]
-    [TestCase("spear", 10)]
-    [TestCase("mace", 10)]
-    [TestCase("shortbow", 3)]
-    [TestCase("crossbow", 1)]
-    [TestCase("longbow", 1)]
-    [TestCase("repeater", 6)]
-    [TestCase("throwingknife", 4)]
-    [TestCase("firestaff", 1)]
-    [TestCase("wand", 6)]
-    [TestCase("meteorstaff", 1)]
-    [TestCase("starorb", 5)]
-    [TestCase("stormtome", 10)]
-    [TestCase("relic", 1)]
-    [TestCase("censer", 4)]
-    [TestCase("chalice", 1)]
-    [TestCase("harp", 4)]
-    [TestCase("lighthammer", 10)]
-    public void LabWeaponSkillResolvesConfiguredTargetsOrProjectiles(string id, int expectedCount)
+    [TestCase(2f, 10)]
+    [TestCase(2.5f, 10)]
+    [TestCase(2.8f, 0)]
+    public void IndependentWeaponsRespectEachRangeAndInterval(float distance, int swordCount)
     {
-        int owner = _c.SetupPartyByRole(id);
+        _c.SetupParty(new[] { "greatsword", "sword" });
+        _c.Travel.ResetForStage();
+        var member = _c.PartyModel.MemberList[0];
+        var enemy = _c.AddMonster(707, member.Position + Vector2.right * (distance * _c.CombatRulesRepository.Rules.RangeUnit), 100000);
+        Assert.True(_c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Attack, monsterId: enemy.Id, version: enemy.PlacementVersion)));
+        var state = _c.CombatModel.MemberStateList[0];
+        Assert.IsEmpty(state.SkillSlotList);
+        Assert.False(_c.CombatService.TryUseSkill(0, 0, out var reason));
+        Assert.AreEqual(SkillRejectReason.NoSlot, reason);
+        _c.CombatService.Step(0);
+        for (int tick = 1; tick < 300; tick++)
+        {
+            _c.CombatService.Step(1f / 30);
+        }
+        Assert.AreEqual(swordCount, _c.CombatModel.GetFireCount("sword"));
+        Assert.AreEqual(5, _c.CombatModel.GetFireCount("greatsword"));
+        Assert.AreEqual(swordCount + 5, _c.CombatModel.GetFireCount("basic:bruno"));
+        Assert.False(_c.CombatModel.SkillCues.Any(c => c.Kind == SkillCueKind.Cast));
+        Assert.Less(enemy.Hp, 100000);
+    }
+
+    [Test]
+    public void CanceledHealingMotionDoesNotPublishHit()
+    {
+        _c.SetupParty(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { "relic", "chalice" });
+        _c.Travel.ResetForStage();
+        var events = new EventBus();
+        int hits = 0;
+        using var subscription = events.Subscribe<GameEvent.MemberAttackHitEvent>((in GameEvent.MemberAttackHitEvent e) => hits++);
+        var combat = new CombatService(_c.CombatModel, _c.PartyModel, _c.PartyService, _c.MonsterModel,
+            _c.MonsterService, _c.ItemRepository, _c.CharacterRepository, _c.EquipmentStatService,
+            _c.CombatRulesRepository, _c.ViewRules, _c.Commands, _c.TravelModel, _c.RunModel, _c.RunRules, events, _c.Passives);
+        var bolt = _c.PartyModel.MemberList[3];
+        var state = _c.CombatModel.MemberStateList[3];
+        bolt.Hp -= 1;
+        combat.Step(0);
+        Assert.AreEqual(2, state.PendingActionList.Count);
+        bolt.Hp = bolt.MaxHp;
+        combat.Step(state.AttackMotion.HitSeconds);
+        Assert.Zero(hits);
+        Assert.Zero(_c.CombatModel.GetFireCount("basic:bolt"));
+        bolt.Hp -= 1;
+        combat.Step(0);
+        combat.Step(state.AttackMotion.HitSeconds);
+        Assert.AreEqual(1, hits);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ConcurrentHealsChooseAgainAfterTheFirstRestoresFullHp(bool twoInjured)
+    {
+        _c.SetupParty(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), new[] { "relic", "chalice" });
         _c.Travel.ResetForStage();
         var party = _c.PartyModel.MemberList;
         foreach (var member in party)
         {
             member.Position = Vector2.zero;
-            member.Hp = 1;
         }
-        foreach (var member in _c.CombatModel.MemberStateList) member.BasicAttackCooldown = 100;
-        for (int i=0; i<10; i++) _c.AddMonster(i+1,Vector2.right*(40+i),1000);
-        _c.UseSkill(owner);
+        party[0].Hp -= 1;
+        if (twoInjured)
+        {
+            party[1].Hp -= 1;
+        }
         _c.CombatService.Step(0);
-        var state = _c.CombatModel.MemberStateList[owner];
-        var item = _c.ItemRepository.Get(id);
-        Assert.AreEqual(item.Skill.Cooldown,state.SkillSlotList[0].SkillCooldown);
-        var action = state.PendingActionList.Single();
-        var hero = _c.CharacterRepository.Get(party[owner].CharacterId);
-        float power = item.Power * item.Skill.PowerScale;
-        if (!item.IsHealMode) power *= HeroStatMath.Resolve(hero,party[owner].Level).atk;
-        Assert.AreEqual(power, action.Power, .0001f);
-        // 명중 프레임 직전까지 진행하고, 발사된 탄이 적까지 이동하기 전에 센다.
-        _c.CombatService.Step(state.AttackMotion.HitSeconds - .001f);
-        _c.CombatService.Step(.001f);
-        int count;
-        if (item.IsHealMode) count = party.Count(m => m.Hp > 1);
-        else if (item.Mode == ItemMode.Explosion || item.Mode == ItemMode.Projectile)
-            count = _c.CombatModel.ProjectileList.Count;
-        else count = _c.MonsterModel.MonsterList.Count(m => m.Hp < 1000);
-        Assert.AreEqual(expectedCount,count);
+        var state = _c.CombatModel.MemberStateList[3];
+        Assert.AreEqual(2, state.PendingActionList.Count);
+        _c.CombatService.Step(state.AttackMotion.HitSeconds);
+        Assert.AreEqual(party[0].MaxHp, party[0].Hp);
+        Assert.AreEqual(party[1].MaxHp, party[1].Hp);
+        Assert.AreEqual(twoInjured ? 2 : 1, _c.CombatModel.GetFireCount("basic:bolt"));
+        if (!twoInjured)
+        {
+            Assert.Zero(state.AutoWeapons[1].AttackCooldown);
+            party[1].Hp -= 1;
+            _c.CombatService.Step(0);
+            Assert.AreEqual("chalice", state.PendingActionList.Single().Weapon.Item.Id);
+        }
     }
 
     [Test]

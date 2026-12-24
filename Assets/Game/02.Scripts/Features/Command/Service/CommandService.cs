@@ -161,7 +161,7 @@ public sealed class CommandService
 
     private float BasicRange(int index, MemberCombatState state)
     {
-        float range = BasicAttackMath.Range(state.BasicAttack, state.Stats, _combatRules.RangeUnit);
+        float range = state.WeaponRange(_combatRules.RangeUnit);
         return _passives?.Range(_party.MemberList[index], range) ?? range;
     }
 
@@ -208,7 +208,8 @@ public sealed class CommandService
             float range = BasicRange(index, state);
             nearby = CombatTargetRule.AttackTarget(member, _commands[index], _monsters.MonsterList, _party,
                 range * _labRules.commandDetectionMultiplier, skill: false, canAttackNearby: true);
-            if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= range)
+            float stopRange = member.CharacterId == "bruno" ? state.WeaponRange(_combatRules.RangeUnit, true) : range;
+            if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= stopRange)
             {
                 // 이미 제자리에서 공격할 수 있으면 이동 명령으로 바꾸지 않는다.
                 return null;
@@ -272,7 +273,7 @@ public sealed class CommandService
         float range = float.PositiveInfinity;
         if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
             && (attack.Mode == "heal") == (kind == CommandKind.Heal))
-            range = BasicAttackMath.Range(attack, _combat.MemberStateList[i].Stats, _combatRules.RangeUnit);
+            range = _combat.MemberStateList[i].WeaponRange(_combatRules.RangeUnit, _party.MemberList[i].CharacterId == "bruno");
         if (kind == CommandKind.Attack && _passives?.Sniper(_party.MemberList[i]) > 0)
             return _passives.Range(_party.MemberList[i], range);
         return CommandMoveMath.StopDistance(kind, range, _rules, _scale);

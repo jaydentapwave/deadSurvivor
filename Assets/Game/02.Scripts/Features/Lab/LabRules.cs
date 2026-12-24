@@ -7,6 +7,7 @@ public sealed class LabRules
 {
     public string stageId;
     public int zoneExp, expPerLevel, startSoulStones, choiceCount, maxRank, shopWeaponSlots, shopSupportSlots;
+    public float weaponGradeStep;
     public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
     public float commandDetectionMultiplier;
     public StartExperience[] startExp;
@@ -29,7 +30,7 @@ public sealed class LabPassive
 {
     public string id, characterId, kind;
     public int order, everyCount;
-    public float threshold, seconds, radiusMeters;
+    public float threshold, seconds, radiusMeters, retriggerSeconds;
     public float[] values;
 }
 
@@ -56,7 +57,7 @@ public sealed class LabCatalog
         string key = _texts.ContainsKey(skill.kind + ".amount") ? skill.kind + ".amount" : "percent.amount";
         string amount = Text(key, skill.values[ownedRank]);
         if (ownedRank > 0) amount = Text("rankChange", Text(key, skill.values[ownedRank - 1]), amount);
-        return Text(skill.id + ".effect", formatAmount?.Invoke(amount) ?? amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold);
+        return Text(skill.id + ".effect", formatAmount?.Invoke(amount) ?? amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold, skill.retriggerSeconds);
     }
 
     public int Pending(HeroSaveData hero)

@@ -10,7 +10,7 @@ public class SkillButtonPresenterTests
     private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
 
     [Test]
-    public void AutoPortraitTracksTheEquippedSkillAndBlocksUnavailableInput()
+    public void AutoPortraitShowsFiringWeaponsWithoutSkillInput()
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
@@ -27,69 +27,22 @@ public class SkillButtonPresenterTests
             presenter.LateTick();
             foreach (var card in hud.MemberStatusViews)
             {
-                var skill = card.SkillButtonViews[0];
-                Assert.IsTrue(skill.gameObject.activeSelf);
-                Assert.AreEqual(((RectTransform)card.transform).rect.size, ((RectTransform)skill.transform).rect.size);
-                Assert.IsFalse(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
+                Assert.True(card.SkillButtonViews.All(button => !button.gameObject.activeSelf));
+                var icon = card.transform.Find("WeaponFrame/WeaponIcon").GetComponent<Image>();
+                Assert.IsNotNull(icon.sprite);
+                Assert.Greater(icon.transform.parent.GetSiblingIndex(), card.transform.Find("Card").GetSiblingIndex());
+                Assert.False(icon.raycastTarget);
+                Assert.False(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
             }
-
-            var text = c.RunService.Lab;
-            var healer = hud.MemberStatusViews[3].SkillButtonViews[0];
-            var action = healer.transform.Find("SkillAction/ActionLabel").GetComponent<Text>();
-            Assert.AreEqual(text.Text("skillNoTarget"), action.text);
-            Assert.IsFalse(action.raycastTarget);
-            Assert.IsTrue(healer.Button.interactable);
-            c.PartyModel.MemberList[3].Hp -= 1;
+            var frame = hud.MemberStatusViews[0].transform.Find("WeaponFrame").GetComponent<Image>();
+            var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
+            weapon.FiredSeconds = .2f;
             presenter.LateTick();
-            Assert.AreEqual(text.Text("skillUse"), action.text);
-            Assert.IsNotNull(healer.transform.Find("SkillAction/SkillWeapon").GetComponent<Image>().sprite);
-            c.PartyModel.MemberList[3].Hp = c.PartyModel.MemberList[3].MaxHp;
-
-            var view = hud.MemberStatusViews[1].SkillButtonViews[0];
-            var rim = view.transform.Find("Icon").GetComponent<Image>();
-            var slot = c.CombatModel.MemberStateList[1].SkillSlotList[0];
-            void CheckReady(bool ready)
-            {
-                presenter.LateTick();
-                Assert.AreEqual(ready, view.Button.interactable);
-                Assert.AreEqual(ready, rim.enabled);
-            }
-
-            CheckReady(true);
-            view.Button.onClick.Invoke();
-            Assert.IsTrue(slot.IsSkillQueued);
-            CheckReady(false);
-            slot.IsSkillQueued = false;
-            slot.LastPeriod = 5;
-            slot.SkillCooldown = 3.5f;
-            CheckReady(false);
-            Assert.AreEqual("4", view.GetComponentInChildren<Text>(true).text);
-            Assert.AreEqual(.7f, view.Fill, .001f);
-            var state = view.transform.Find("SkillAction/ActionLabel").GetComponent<Text>();
-            Assert.AreEqual(text.Text("skillCasting"), state.text);
-            Assert.IsFalse(view.ShowingSkillName);
-            slot.SkillHitCount++;
-            CheckReady(false);
-            Assert.AreEqual(text.Text("skillFired"), state.text);
-            Assert.IsTrue(view.ShowingSkillName);
-            Assert.AreEqual(slot.Item.Skill.Name, view.transform.Find("SkillNotice/SkillName").GetComponent<Text>().text);
-            Assert.IsFalse(healer.ShowingSkillName);
-            slot.SkillCooldown = 0;
-            CheckReady(true);
-            Assert.IsEmpty(view.GetComponentInChildren<Text>(true).text);
-            Assert.IsFalse(view.ShowingSkillName);
-            c.RunModel.SetPaused(true);
-            CheckReady(false);
-            c.RunModel.SetPaused(false);
-            c.TravelModel.Begin(c.Stage.zones[1]);
-            CheckReady(false);
-            c.TravelModel.Enter(c.Stage.zones[1]);
-            CheckReady(true);
-            c.PartyModel.MemberList[1].Hp = 0;
-            CheckReady(false);
-            c.CombatModel.MemberStateList[1].SkillSlotList.Clear();
+            Assert.AreEqual((Color)CaravanUi.Gold, frame.color);
+            weapon.FiredSeconds = 0f;
             presenter.LateTick();
-            Assert.IsFalse(view.gameObject.activeSelf);
+            Assert.AreEqual((Color)CaravanUi.Tile, frame.color);
+            Assert.False(c.CombatService.TryUseSkill(0, 0, out _));
         }
         finally
         {
@@ -100,7 +53,7 @@ public class SkillButtonPresenterTests
     }
 
     [Test]
-    public void CommandPortraitSelectsAndAnotherCardsActionQueuesOnlyItsOwnSkill()
+    public void CommandPortraitAndWeaponRowSelectWithoutCasting()
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
@@ -128,30 +81,24 @@ public class SkillButtonPresenterTests
                 Assert.IsTrue(card.CardButton.interactable);
                 Assert.IsTrue(card.CardButton.targetGraphic.raycastTarget);
                 Assert.IsFalse(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
-                var main = card.SkillButtonViews[0];
-                Assert.IsTrue(main.gameObject.activeSelf);
-                Assert.IsFalse(main.Button.image.raycastTarget);
-                var receivers = main.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).ToArray();
-                Assert.AreEqual(1, receivers.Length);
-                Assert.AreEqual("SkillAction", receivers[0].name);
+                Assert.True(card.SkillButtonViews.All(button => !button.gameObject.activeSelf));
             }
 
             var selected = hud.MemberStatusViews[1];
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
             ExecuteEvents.ExecuteHierarchy(selected.CardButton.targetGraphic.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
-            Assert.IsFalse(c.CombatModel.MemberStateList[1].SkillSlotList[0].IsSkillQueued);
+            Assert.IsEmpty(c.CombatModel.MemberStateList[1].SkillSlotList);
             selected.UpdateUI("", 100, 100, true, null, isSelected: true);
             var highlight = selected.transform.Find("SelectedPortrait").GetComponent<Image>();
             Assert.IsTrue(highlight.enabled);
             Assert.AreEqual((Color)CaravanUi.Mint, highlight.color);
 
-            var other = hud.MemberStatusViews[0].SkillButtonViews[0];
-            var action = other.transform.Find("SkillAction");
-            Assert.AreEqual(c.RunService.Lab.Text("skillUse"), action.Find("ActionLabel").GetComponent<Text>().text);
-            ExecuteEvents.ExecuteHierarchy(action.gameObject, pointer, ExecuteEvents.pointerClickHandler);
-            Assert.IsTrue(c.CombatModel.MemberStateList[0].SkillSlotList[0].IsSkillQueued);
-            Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
+            var other = hud.MemberStatusViews[0].transform.Find("WeaponFrame/WeaponIcon");
+            Assert.IsFalse(other.GetComponent<Image>().raycastTarget);
+            ExecuteEvents.ExecuteHierarchy(other.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            Assert.AreEqual(0, c.Commands.SelectedMember.CurrentValue);
+            Assert.IsEmpty(c.CombatModel.MemberStateList[0].SkillSlotList);
             Assert.IsTrue(c.Command.CanDraw);
         }
         finally

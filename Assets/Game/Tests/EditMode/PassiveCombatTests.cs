@@ -166,16 +166,43 @@ public sealed class PassiveCombatTests
         c.Command.TrySetCommand(2, new MemberCommand(CommandKind.Attack, monsterId: enemy.Id, version: enemy.PlacementVersion));
         var state = c.CombatModel.MemberStateList[2];
         state.BasicAttackCooldown = initialCooldown;
-        c.UseSkill(2);
+        for (int i = 0; i < 5; i++)
+        {
+            c.Passives.Fire(mira);
+        }
         var periods = new System.Collections.Generic.List<float>();
         for (int i = 0; i < 300 && periods.Count < 5; i++)
         {
-            int before = c.CombatModel.GetFireCount("basic:mira");
+            bool preparing = state.AttackMotion.IsPreparing;
             c.CombatService.Step(1f / 30);
-            if (c.CombatModel.GetFireCount("basic:mira") > before) periods.Add(state.BasicAttackCooldown);
+            if (preparing && !state.AttackMotion.IsPreparing)
+            {
+                periods.Add(state.AutoWeapons.Single().LastPeriod);
+            }
         }
         Assert.AreEqual(5, periods.Count);
         CollectionAssert.AreEqual(new[] { periods[0], periods[0] / 2, periods[0] / 2, periods[0] / 2, periods[0] }, periods);
+    }
+
+    [Test]
+    public void SeventhSpellUsesSurgeEvenOnTheSameHitFrame()
+    {
+        c.SetupParty(new[] { "sword" }, new[] { "shortbow" }, new[] { "wand", "firestaff" }, new[] { "relic" });
+        Learn(1, "manaSurge");
+        int owner = Focus("mira");
+        var mira = c.Passives.Owner("mira");
+        for (int i = 0; i < 5; i++)
+        {
+            c.Passives.Fire(mira);
+        }
+        c.AddMonster(24, Vector2.right * 10, 100000);
+        HitFrame(owner);
+        var weapons = c.CombatModel.MemberStateList[owner].AutoWeapons;
+        Assert.AreEqual(1.3f, weapons[0].LastPeriod, .001f);
+        Assert.AreEqual(.6f, weapons[1].LastPeriod, .001f);
+        Assert.AreEqual(.5f, c.Passives.ReservePeriod(mira, 1));
+        Assert.AreEqual(.5f, c.Passives.ReservePeriod(mira, 1));
+        Assert.AreEqual(1f, c.Passives.ReservePeriod(mira, 1));
     }
 
     [TestCase(1,.1f,.2f,.2f,.08f,3)]
@@ -188,19 +215,28 @@ public sealed class PassiveCombatTests
         var bruno = c.Passives.Owner("bruno");
         bruno.Hp = 1;
         var enemy = c.AddMonster(24,Vector2.zero,100);
-        c.Passives.Fire(mira,true);
+        c.Passives.LostHealth(bruno);
+        for (int i = 0; i < 6; i++)
+        {
+            c.Passives.Fire(mira);
+        }
         Assert.AreEqual(bruno.MaxHp * shield,bruno.SkillShield,.001f);
         Assert.AreEqual(mira.MaxHp * shield,mira.SkillShield,.001f);
         for (int i = 0; i < swings; ++i)
         {
             Assert.AreEqual(.5f,c.Passives.ReservePeriod(mira,1));
-            c.Passives.Fire(mira,false);
+            c.Passives.Fire(mira);
         }
         Assert.AreEqual(1,c.Passives.Period(mira,1));
-        c.Passives.Fire(bruno,true);
-        c.Passives.Fire(bruno,true);
-        c.Passives.WeaponHit(lena,enemy,10);
-        c.PartyService.Heal(lena,1,c.Passives.Owner("bolt"),HealSource.Skill);
+        c.AddMonster(25, bruno.Position);
+        c.AddMonster(26, bruno.Position);
+        c.Passives.WeaponHit(bruno, enemy, 10);
+        for (int i = 0; i < 3; i++)
+        {
+            c.Passives.WeaponHit(lena, enemy, 10);
+        }
+        lena.Hp -= 1;
+        c.PartyService.Heal(lena,1,c.Passives.Owner("bolt"),HealSource.Basic);
         enemy.Hp = 40;
         Assert.AreEqual(1+buff*3+weak,c.Passives.Damage(lena,enemy,1),.001f);
         enemy.Hp = 40.01f;
@@ -210,6 +246,21 @@ public sealed class PassiveCombatTests
         c.Passives.Tick(5,null);
         Assert.AreEqual(1,c.Passives.Period(lena,1));
         Assert.AreEqual(1,c.Passives.Damage(lena,enemy,1));
+    }
+
+    [Test]
+    public void BattleCryCountsTheEnemyKilledByTheTriggeringHit()
+    {
+        Learn(1, "battleCry");
+        int owner = Focus("bruno");
+        var bruno = c.Passives.Owner("bruno");
+        var first = c.AddMonster(1, Vector2.right * 10, 1);
+        var second = c.AddMonster(2, Vector2.left * 20, 1000);
+        Assert.AreSame(bruno, MonsterTargetRule.Pick(first, c.PartyModel));
+        Assert.AreSame(bruno, MonsterTargetRule.Pick(second, c.PartyModel));
+        HitFrame(owner);
+        Assert.False(first.IsAlive);
+        Assert.AreEqual(1.1f, c.Passives.Damage(bruno, second, 1), .001f);
     }
 
     [TestCase(1,.6f)]
@@ -345,26 +396,23 @@ public sealed class PassiveCombatTests
         }
     }
 
-    [TestCase(1,1f)]
-    [TestCase(3,2f)]
-    public void ChainSpellNeedsThreeDistinctTargets(int rank,float reduction)
+    [TestCase(1, .4f)]
+    [TestCase(3, .8f)]
+    public void ChainSpellHitsOneNeighbourOnThirdAttack(int rank, float ratio)
     {
         c.SetupPartyByRole("stormtome");
-        Learn(rank,"chainSpell");
+        Learn(rank, "chainSpell");
         int owner = Focus("mira");
-        c.CombatModel.MemberStateList[owner].BasicAttackCooldown = 100;
-        var slot = c.CombatModel.MemberStateList[owner].SkillSlotList[0];
-        c.AddMonster(1,Vector2.right*20,1000);
-        c.AddMonster(2,Vector2.right*30,1000);
-        for (int count = 2; count <= 3; ++count)
+        var state = c.CombatModel.MemberStateList[owner];
+        var first = c.AddMonster(1, Vector2.right * 20, 1000);
+        var second = c.AddMonster(2, Vector2.right * 50, 1000);
+        c.Command.TrySetCommand(owner, new MemberCommand(CommandKind.Attack, monsterId: first.Id, version: first.PlacementVersion));
+        for (int n = 1; n <= 3; ++n)
         {
-            slot.SkillCooldown = 0;
-            c.UseSkill(owner);
+            state.BasicAttackCooldown = 0;
             HitFrame(owner);
-            float elapsed = c.CombatModel.MemberStateList[owner].AttackMotion.HitSeconds;
-            Assert.AreEqual(slot.LastPeriod-elapsed-(count==3?reduction:0),slot.SkillCooldown,.001f);
-            c.CombatService.ClearProjectiles();
-            c.AddMonster(count+1,Vector2.right*(20+count*10),1000);
+            c.CombatService.Step(.1f);
+            Assert.AreEqual(n == 3 ? (1000 - first.Hp) / 3 * ratio : 0, 1000 - second.Hp, .001f);
         }
     }
 

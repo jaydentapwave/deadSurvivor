@@ -194,7 +194,9 @@ public static partial class PlayableProbe
     }
 
     public static int LabSampleBalance { get; private set; }
-    public static bool LabSampleReplaced => HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
+    private static string _originalWeapon;
+    private static string _sampleWeapon;
+    public static bool LabSampleAdded => HasItem(_originalWeapon) && LastBoughtItemId == _sampleWeapon && HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
         && LastBuyResult == ShopResult.NewItem.ToString() && SoulStones == LabSampleBalance;
 
     // 임시 프로필에서 지정 아이템이 실제 추첨되는 시드를 찾아 구매 화면을 재현한다.
@@ -205,6 +207,17 @@ public static partial class PlayableProbe
             Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
             throw new InvalidOperationException("시험판 판정용 저장이 필요합니다");
         var service = Resolve<ShopService>();
+        // 이전 견본만 매각해 다음 견본도 같은 빈 공간에서 시험한다.
+        if (_sampleWeapon != null && service.Owned(_sampleWeapon) is BagItem previous)
+        {
+            service.SelectItem(previous.Uid);
+            Click(ShopView.Sell);
+            if (HasItem(_sampleWeapon))
+            {
+                throw new InvalidOperationException(_sampleWeapon);
+            }
+        }
+        _sampleWeapon = id;
         var run = Resolve<RunModel>();
         var zone = Resolve<ZoneTravelModel>().CurrentZone.CurrentValue;
         int previousSeed = run.RunSeed.CurrentValue;
@@ -219,8 +232,8 @@ public static partial class PlayableProbe
             next.soulStones = 46;
             if (Resolve<ProgressService>().Commit(next) != SaveResult.Saved) throw new InvalidOperationException(id);
             TapShopSlot(index);
-            var old = service.EquippedWeapon(service.WeaponOwner(id));
-            LabSampleBalance = 46 - Shop.Slots[index].Price + service.SalePrice(old.Grade);
+            _originalWeapon = service.EquippedWeapon(service.WeaponOwner(id)).ItemId;
+            LabSampleBalance = 46 - Shop.Slots[index].Price;
             return;
         }
         throw new InvalidOperationException(id);

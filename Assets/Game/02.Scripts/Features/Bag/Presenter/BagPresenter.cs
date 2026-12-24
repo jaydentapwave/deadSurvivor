@@ -472,6 +472,13 @@ public class BagPresenter : IInitializable, IDisposable
 
         var itemData = _itemRepository.Get(item.ItemId);
         var grade = _gradeRepository.Get(item.Grade);
+        if (_itemRepository.UsesAutoWeapons && itemData.Mode != ItemMode.Passive)
+        {
+            var sheet = _bagPreviewService.CalculateSheet(Context.Model, Context)[owner];
+            var action = sheet.ActionList.Find(a => a.Uid == item.Uid);
+            return _progress.Lab.Text(action.IsHeal ? "weaponHeal" : "weaponAttack", itemData.Name, grade.Name,
+                action.Power, action.Period, action.Range);
+        }
         var builder = new StringBuilder();
         builder.Append($"{itemData.Name}  [{grade.Name}]  {ItemEffectText.GetModeText(itemData.Mode)}");
         if (itemData.Mode != ItemMode.Passive)

@@ -85,10 +85,23 @@ public class BagPreviewService
 
                 var actionStats = statService.Calculate(member, character, equippedIdList, slot, level);
                 var multiplier = placementInfo.GetGradeMultiplier(member, slot);
+                if (_itemRepository.UsesAutoWeapons)
+                {
+                    var basic = _itemRepository.BasicAttack(character, item);
+                    sheet.ActionList.Add(new ActionStat
+                    {
+                        Uid = bag[slot].Uid, Item = item, IsHeal = basic.Mode == "heal",
+                        Power = BasicAttackMath.Power(basic, character, actionStats, level) * multiplier,
+                        Period = BasicAttackMath.Period(basic, actionStats),
+                        Range = BasicAttackMath.Range(basic, actionStats, 1f),
+                        Pierce = actionStats.Pierce, ExtraShots = actionStats.ExtraShots
+                    });
+                    continue;
+                }
                 sheet.ActionList.Add(new ActionStat
                 {
                     Uid = bag[slot].Uid,
-                    Item = item,
+                    Item = item, IsHeal = item.IsHealMode,
                     Power = statService.GetPower(item, multiplier, character, actionStats, level),
                     Period = statService.GetPeriod(item, actionStats),
                     Range = statService.GetRange(item, actionStats),
@@ -138,7 +151,7 @@ public class BagPreviewService
                     continue;
                 }
 
-                var powerName = action.Item.IsHealMode ? "회복량" : "피해";
+                var powerName = action.IsHeal ? "회복량" : "피해";
                 AddLine(lineList, $"{label} {powerName}", old.Power, action.Power, true, false);
                 AddLine(lineList, $"{label} 주기", old.Period, action.Period, false, false);
                 AddLine(lineList, $"{label} 사거리", old.Range, action.Range, true, false);
@@ -214,6 +227,7 @@ public struct ActionStat
 {
     public int Uid;
     public ItemData Item;
+    public bool IsHeal;
     // 피해(공격 방식) 또는 회복량(회복 방식)
     public float Power;
     public float Period;

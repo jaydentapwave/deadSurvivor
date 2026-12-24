@@ -19,7 +19,12 @@ public class BagPlacementInfo : IItemPlacementInfo
             return 1f;
         }
 
-        return _gradeRepository.Get(_bagModel.GetBag(memberIndex)[slotIndex].Grade).Mult;
+        var item = _bagModel.GetBag(memberIndex)[slotIndex];
+        if (_itemRepository.UsesAutoWeapons && _itemRepository.Get(item.ItemId).Mode != ItemMode.Passive)
+        {
+            return 1f + item.Grade * _itemRepository.WeaponGradeStep;
+        }
+        return _gradeRepository.Get(item.Grade).Mult;
     }
 
     public bool IsAdjacent(int memberIndex, int slotA, int slotB)

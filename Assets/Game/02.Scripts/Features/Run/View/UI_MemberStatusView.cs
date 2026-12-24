@@ -32,6 +32,8 @@ public class UI_MemberStatusView : MonoBehaviour
     private Image _healGain;
     private Image _selectionFrame;
     private bool _compact;
+    private readonly List<Image> _weaponIcons = new();
+    private readonly List<Image> _weaponFrames = new();
 
     public void InitializeCaravan(bool compact, bool selectByCard = false)
     {
@@ -105,8 +107,47 @@ public class UI_MemberStatusView : MonoBehaviour
         nameText.alignment = TextAnchor.MiddleCenter;
         nameText.enabled = false;
         nameText.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.6f, -.6f);
-        for (int i = 0; i < skillButtonViews.Length; i++)
-            skillButtonViews[i].InitializePortrait(i == 0, face, selectByCard);
+        foreach (var skill in skillButtonViews)
+        {
+            skill.gameObject.SetActive(false);
+        }
+    }
+
+    public void ShowAutoWeapons(IReadOnlyList<BattleItemSlot> weapons, SpriteAtlasService atlas, bool alive)
+    {
+        int count = weapons?.Count ?? 0;
+        while (_weaponIcons.Count < count)
+        {
+            var frame = CaravanUi.Layer(transform, "WeaponFrame", CaravanUi.Tile);
+            frame.rectTransform.SetAsLastSibling();
+            frame.raycastTarget = false;
+            frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = frame.rectTransform.pivot = new Vector2(.5f, 0);
+            var icon = CaravanUi.Layer(frame.transform, "WeaponIcon", Color.white, .6f);
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            _weaponFrames.Add(frame);
+            _weaponIcons.Add(icon);
+        }
+        float width = Mathf.Min(17f, 54f / Mathf.Max(count, 1));
+        for (int i = 0; i < _weaponFrames.Count; i++)
+        {
+            var frame = _weaponFrames[i];
+            frame.gameObject.SetActive(i < count);
+            if (i >= count)
+            {
+                continue;
+            }
+            var weapon = weapons[i];
+            bool fired = alive && weapon.FiredSeconds > 0f;
+            frame.rectTransform.anchoredPosition = new Vector2((i - (count - 1) * .5f) * width, 2);
+            frame.rectTransform.sizeDelta = new Vector2(width - 1, 16);
+            frame.color = fired ? CaravanUi.Gold : CaravanUi.Tile;
+            var icon = _weaponIcons[i];
+            icon.sprite = atlas.Get(weapon.Item.Icon);
+            icon.color = fired ? Color.white : alive ? new Color(.83f, .86f, .9f) : Color.gray;
+            icon.rectTransform.localScale = Vector3.one * (fired ? 1.12f : 1f);
+        }
     }
 
     private static void AddSelectionChevron(RectTransform parent, int side)
@@ -156,8 +197,7 @@ public class UI_MemberStatusView : MonoBehaviour
         portraitFrame.sprite = fullPortrait ? portraitSprite : isAlive ? alivePortraitFrame : downedPortraitFrame;
         if (fullPortrait)
         {
-            bool cooling = _compact && skillButtonViews.Length > 0 && skillButtonViews[0].IsCooling;
-            portraitFrame.color = !isAlive ? Color.gray : cooling ? new Color(.6f, .6f, .65f) : Color.white;
+            portraitFrame.color = !isAlive ? Color.gray : Color.white;
             portraitFrame.rectTransform.localScale = Vector3.one * (isSelected && !_compact ? 1.15f : 1);
         }
         var hasPortrait = !fullPortrait && portraitSprite != null;
@@ -201,8 +241,7 @@ public class UI_MemberStatusView : MonoBehaviour
             nameText.enabled = !string.IsNullOrEmpty(activeSkill);
             if (nameText.enabled)
             {
-                float lift = skillButtonViews[0].ShowingSkillName ? 18f : 0f;
-                nameText.rectTransform.anchoredPosition = new Vector2(0, 61 + UI_SkillButtonView.ActionHeight + lift);
+                nameText.rectTransform.anchoredPosition = new Vector2(0, 61 + UI_SkillButtonView.ActionHeight);
             }
         }
         if (activeSkill != null) nameText.text = activeSkill;

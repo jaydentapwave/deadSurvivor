@@ -97,7 +97,49 @@ public class MemberCombatState
     // 대원 전체 능력치(B3, 발동 아이템 없음)
     public List<BattleItemSlot> SkillSlotList { get; } = new();
     public BasicAttackData BasicAttack { get; internal set; }
-    public float BasicAttackCooldown { get; set; }
+    public List<BattleItemSlot> AutoWeapons { get; } = new();
+    private float _basicCooldown;
+
+    // 기존 합류 판단은 마지막으로 발동한 공격의 대기 중에도 표적을 공유한다.
+    public float BasicAttackCooldown
+    {
+        get
+        {
+            if (AutoWeapons.Count == 0)
+            {
+                return _basicCooldown;
+            }
+            float remaining = 0;
+            foreach (var weapon in AutoWeapons)
+            {
+                remaining = UnityEngine.Mathf.Max(remaining, weapon.AttackCooldown);
+            }
+            return remaining;
+        }
+        set
+        {
+            _basicCooldown = value;
+            foreach (var weapon in AutoWeapons)
+            {
+                weapon.AttackCooldown = value;
+            }
+        }
+    }
+
+    public float WeaponRange(float unit, bool shortest = false)
+    {
+        if (AutoWeapons.Count == 0)
+        {
+            return BasicAttackMath.Range(BasicAttack, Stats, unit);
+        }
+        float range = shortest ? float.PositiveInfinity : 0f;
+        foreach (var weapon in AutoWeapons)
+        {
+            float current = BasicAttackMath.Range(weapon.Basic, weapon.Stats, unit);
+            range = shortest ? UnityEngine.Mathf.Min(range, current) : UnityEngine.Mathf.Max(range, current);
+        }
+        return range;
+    }
     public MemberCommand LastBasicTarget { get; internal set; }
     public MemberCommand PendingAssistTarget { get; internal set; }
     public string LastSkillHitItem { get; set; }
@@ -149,6 +191,9 @@ public class MemberCombatState
 public class BattleItemSlot
 {
     public ItemData Item { get; }
+    public BasicAttackData Basic { get; internal set; }
+    public float AttackCooldown { get; internal set; }
+    public int AttackCount { get; internal set; }
     // 발동 쿨(발동 아이템)
     public float SkillCooldown { get; set; }
     public bool IsSkillQueued { get; set; }
@@ -185,6 +230,7 @@ public class BattleItemSlot
     public void ResetCooldown()
     {
         CancelQueue();
+        AttackCooldown = 0f;
         SkillCooldown = 0f;
         PulseCooldown = 0f;
         LastPeriod = 0f;
@@ -195,7 +241,9 @@ public class BattleItemSlot
 // 발동 때 확정한 능력치·방향·대상. 타격 전 쓰러지거나 웨이브가 끝나면 취소한다.
 public class PendingCombatAction
 {
-    internal HashSet<int> PassiveHits;
+    public BattleItemSlot Weapon { get; internal set; }
+    internal bool HasWeaponHit;
+    internal bool ChainReady;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }
