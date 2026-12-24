@@ -513,7 +513,8 @@ public class CombatService
         }
         else
         {
-            nearest = CombatTargetRule.AttackTarget(member, command, _monsterModel.MonsterList, _partyModel, range, item != null);
+            nearest = CombatTargetRule.AttackTarget(member, command, _monsterModel.MonsterList, _partyModel,
+                range, item != null, canAttackNearby: LabProfile.Active == LabMode.Command);
             if (nearest == null && (skill == null || skill.TauntRadius <= 0)) return false;
             direction = nearest != null ? (nearest.Position - member.Position).normalized :
                 (state.AttackMotion.Facing.IsFlipped ? Vector2.left : Vector2.right);
@@ -534,6 +535,16 @@ public class CombatService
             slot.LastPeriod = slot.SkillCooldown = skill.Cooldown / (1 + slot.Stats.Haste);
             slot.FiredSeconds = _rules.FiredSeconds;
             _combatModel.AddFireCount("skill:" + item.Id);
+        }
+        // 이동 명령이나 단순 추격은 합류 신호가 아니다. 공격이 실제로 시작된 표적만 공유한다.
+        if (nearest != null && LabProfile.Active != LabMode.Main)
+        {
+            state.PendingAssistTarget = new MemberCommand(CommandKind.Attack,
+                monsterId: nearest.Id, version: nearest.PlacementVersion);
+        }
+        if (item == null)
+        {
+            state.LastBasicTarget = nearest != null ? state.PendingAssistTarget : default;
         }
         var effect = item == null ? basic.Effect : _itemRepository.SkillEffect(item);
         if (item == null && basic.Mode == "heal" && nearest != null) effect = "firestaff";

@@ -79,7 +79,7 @@ public partial class RunService
         _chosenSkillNames.Clear();
         _partyService.CreateParty(_progress.Lab == null ? _progress.LastSquadIds : null);
         _travel.ResetForStage();
-        _command.ResetForRun(LabProfile.Active == LabMode.Auto ? _progress.Lab.Rules : null);
+        _command.ResetForRun(_progress.Lab?.Rules);
         // 저장된 배낭에서 장착 목록을 복원한다. 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
         _bagService.ResetRun();
         _map.ResetForStage();
@@ -374,7 +374,7 @@ public partial class RunService
         _accumulatedSteps = 0;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
-        _command.ResetForRun(LabProfile.Active == LabMode.Auto ? _progress.Lab.Rules : null);
+        _command.ResetForRun(_progress.Lab?.Rules);
         _runModel.SetIsWaveGap(false);
     }
 

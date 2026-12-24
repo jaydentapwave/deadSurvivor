@@ -98,6 +98,8 @@ public class MemberCombatState
     public List<BattleItemSlot> SkillSlotList { get; } = new();
     public BasicAttackData BasicAttack { get; internal set; }
     public float BasicAttackCooldown { get; set; }
+    public MemberCommand LastBasicTarget { get; internal set; }
+    public MemberCommand PendingAssistTarget { get; internal set; }
     public string LastSkillHitItem { get; set; }
     public long LastSkillHitStep { get; set; }
     public List<int> LastSkillHit { get; } = new();
@@ -131,6 +133,8 @@ public class MemberCombatState
     public void ResetClocks()
     {
         BasicAttackCooldown = 0;
+        LastBasicTarget = default;
+        PendingAssistTarget = default;
         AttackMotion.Stop();
         PendingActionList.Clear();
         HealClock = 0f;

@@ -8,6 +8,7 @@ public sealed class LabRules
     public string stageId;
     public int zoneExp, expPerLevel, startSoulStones, choiceCount, maxRank, shopWeaponSlots, shopSupportSlots;
     public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
+    public float commandDetectionMultiplier;
     public StartExperience[] startExp;
     public ZoneBattle[] battles;
 

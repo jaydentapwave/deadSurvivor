@@ -80,6 +80,170 @@ public class LabProgressTests
     }
 
     [Test]
+    public void CommandBattleApproachesAtOneAndAHalfRangesButOnlyHitsWithinReach()
+    {
+        _c.MonsterModel.Clear();
+        var member = _c.PartyModel.MemberList[0];
+        var origin = member.Position;
+        var state = _c.CombatModel.MemberStateList[0];
+        float range = BasicAttackMath.Range(state.BasicAttack, state.Stats, _c.CombatRules.RangeUnit);
+        var enemy = _c.AddMonster(1, origin + Vector2.right * (range * 1.5f + 1));
+        _c.Command.Step(.5f);
+        Assert.AreEqual(origin, member.Position);
+        enemy.Position = origin + Vector2.right * (range * 1.5f);
+        _c.CombatService.Step(0f);
+        Assert.IsEmpty(state.PendingActionList);
+        _c.Command.Step(.5f);
+        Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+        Assert.Greater(member.Position.x, origin.x);
+        _c.Command.Step(.1f);
+        _c.CombatService.Step(0f);
+        Assert.AreSame(enemy, state.PendingActionList.Single().Target);
+        Assert.LessOrEqual(Vector2.Distance(member.Position, enemy.Position), range);
+    }
+
+    [Test]
+    public void CommandBattleSharesMovingSkillUntilNextDecisionOnly()
+    {
+        _c.MonsterModel.Clear();
+        var party = _c.PartyModel.MemberList;
+        var origin = party[0].Position;
+        party[1].Position = origin + Vector2.right * 300;
+        party[2].Position = origin - Vector2.right * 300;
+        var enemy = _c.AddMonster(1, party[1].Position + Vector2.right * 80);
+        Assert.IsTrue(_c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Move,
+            party[1].Position + Vector2.up * 200)));
+        _c.Command.Step(.05f);
+        _c.UseSkill(1);
+        _c.CombatService.Step(.05f);
+        _c.CombatService.Step(.35f);
+        var archer = _c.CombatModel.MemberStateList[1];
+        Assert.IsFalse(archer.AttackMotion.IsPreparing);
+        Assert.LessOrEqual(archer.BasicAttackCooldown, 0f);
+        Assert.AreEqual(1, _c.CombatModel.GetFireCount("skill:shortbow"));
+
+        _c.Command.Step(.45f);
+        Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+        Assert.AreEqual(CommandKind.Move, _c.Commands[1].Kind);
+        Assert.IsTrue(_c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move, party[0].Position)));
+        _c.Command.Step(.5f);
+        Assert.AreEqual(CommandKind.Move, _c.Commands[0].Kind);
+    }
+
+    [TestCase("idle")]
+    [TestCase("move")]
+    [TestCase("guard")]
+    [TestCase("attack")]
+    [TestCase("recycled")]
+    [TestCase("down")]
+    public void CommandBattleJoinsDistantAllyOnlyWhenFree(string situation)
+    {
+        _c.MonsterModel.Clear();
+        var party = _c.PartyModel.MemberList;
+        var origin = party[0].Position;
+        party[1].Position = origin + Vector2.right * 300;
+        party[2].Position = origin - Vector2.right * 300;
+        var enemy = _c.AddMonster(1, party[1].Position + Vector2.right * 20);
+        _c.CombatService.Step(0f);
+        Assert.AreSame(enemy, _c.CombatModel.MemberStateList[1].PendingActionList.Single().Target);
+        switch (situation)
+        {
+            case "move":
+                _c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move, origin - Vector2.right * 250));
+                break;
+            case "guard":
+                _c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Guard, ally: 2));
+                break;
+            case "attack":
+                var other = _c.AddMonster(2, origin - Vector2.right * 250);
+                _c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Attack,
+                    monsterId: other.Id, version: other.PlacementVersion));
+                break;
+            case "recycled":
+                enemy.PlacementVersion++;
+                break;
+            case "down":
+                party[1].Hp = 0;
+                break;
+        }
+        _c.Command.Step(.5f);
+        if (situation == "idle")
+        {
+            Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+            Assert.Greater(party[0].Position.x, origin.x);
+        }
+        else if (situation == "recycled" || situation == "down")
+        {
+            Assert.AreEqual(CommandKind.None, _c.Commands[0].Kind);
+        }
+        else
+        {
+            Assert.Less(party[0].Position.x, origin.x);
+            Assert.AreNotEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+        }
+        Assert.AreNotEqual(CommandKind.Attack, _c.Commands[3].Kind);
+    }
+
+    [Test]
+    public void CommandBattleHoldsPositionAndAttacksNearestEnemyThreateningAnAlly()
+    {
+        _c.MonsterModel.Clear();
+        var member = _c.PartyModel.MemberList[0];
+        var origin = member.Position;
+        var state = _c.CombatModel.MemberStateList[0];
+        var enemy = _c.AddMonster(1, origin + Vector2.right * 1000);
+        enemy.AggroMember = 1;
+        _c.Command.Step(1f);
+        _c.CombatService.Step(0f);
+        Assert.AreEqual(origin, member.Position);
+        Assert.IsEmpty(state.PendingActionList);
+
+        enemy.Position = origin + Vector2.right * 40;
+        var nearest = _c.AddMonster(2, origin + Vector2.right * 20);
+        nearest.AggroMember = 1;
+        _c.AddMonster(3, origin).IsWaitingForEncounter = true;
+        _c.CombatService.Step(0f);
+        Assert.AreSame(nearest, state.PendingActionList.Single().Target);
+        Assert.AreEqual(CommandKind.None, _c.Commands[0].Kind);
+    }
+
+    [Test]
+    public void CommandBattleResumesNearbyAttacksAfterMoving()
+    {
+        _c.MonsterModel.Clear();
+        var destination = _c.PartyModel.MemberList[0].Position + Vector2.right;
+        var enemy = _c.AddMonster(1, destination);
+        enemy.AggroMember = 1;
+        Assert.IsTrue(_c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Move, destination)));
+        _c.Command.Step(_c.RunRules.SimStep);
+        _c.CombatService.Step(0f);
+        var state = _c.CombatModel.MemberStateList[0];
+        Assert.IsEmpty(state.PendingActionList);
+        _c.Command.Step(_c.RunRules.SimStep);
+        _c.CombatService.Step(0f);
+        Assert.AreEqual(destination, _c.PartyModel.MemberList[0].Position);
+        Assert.AreEqual(CommandKind.Move, _c.Commands[0].Kind);
+        Assert.AreSame(enemy, state.PendingActionList.Single().Target);
+    }
+
+    [TestCase(CommandKind.Attack)]
+    [TestCase(CommandKind.Guard)]
+    public void CommandBattleHonorsOrdersOverCloserEnemies(CommandKind kind)
+    {
+        _c.MonsterModel.Clear();
+        var origin = _c.PartyModel.MemberList[0].Position;
+        _c.AddMonster(1, origin).AggroMember = 2;
+        var target = _c.AddMonster(2, origin + Vector2.right * 40);
+        target.AggroMember = 1;
+        var order = kind == CommandKind.Guard
+            ? new MemberCommand(kind, ally: 1)
+            : new MemberCommand(kind, monsterId: target.Id, version: target.PlacementVersion);
+        Assert.IsTrue(_c.Command.TrySetCommand(0, order));
+        _c.CombatService.Step(0f);
+        Assert.AreSame(target, _c.CombatModel.MemberStateList[0].PendingActionList.Single().Target);
+    }
+
+    [Test]
     public void ReopenBetweenClearAndChoice()
     {
         ClearZone();

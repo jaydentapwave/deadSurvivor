@@ -110,6 +110,28 @@ public sealed class AutoBattleRuleTests
     }
 
     [Test]
+    public void AutoAcquiresAtEightMetersAndIdleMemberJoinsActualAttackBeyondDetection()
+    {
+        c.MonsterModel.Clear();
+        Assert.AreEqual(9f, c.ProgressService.Lab.Rules.autoCombatHalfWidthMeters);
+        var zone = c.Command.FloorBounds;
+        var enemy = c.AddMonster(1, zone.center + Vector2.right * (8f / c.RunRules.UnitScale));
+        c.PartyModel.MemberList[1].Position = enemy.Position - Vector2.right * 100;
+        c.PartyModel.MemberList[0].Hp = 0;
+        c.Command.Step(.5f);
+        Assert.AreEqual(enemy.Id, c.Commands[1].TargetMonsterId);
+        enemy.Position = new Vector2(zone.xMax - 1, zone.center.y);
+        c.CombatService.Step(0f);
+        Assert.AreSame(enemy, c.CombatModel.MemberStateList[1].PendingActionList.Single().Target);
+        var member = c.PartyModel.MemberList[0];
+        member.Hp = member.MaxHp;
+        c.Command.Step(.5f);
+        Assert.AreEqual(enemy.Id, c.Commands[0].TargetMonsterId);
+        Assert.AreEqual(enemy.Id, c.Commands[1].TargetMonsterId);
+        Assert.AreNotEqual(CommandKind.Attack, c.Commands[3].Kind);
+    }
+
+    [Test]
     public void WholeBodyMustEnterToAcquireButLeavingDoesNotBreakLock()
     {
         c.MonsterModel.Clear();
@@ -151,8 +173,8 @@ public sealed class AutoBattleRuleTests
     {
         c.MonsterModel.Clear();
         var zone = c.Command.FloorBounds;
-        float half = c.ProgressService.Lab.Rules.autoCombatHalfWidthMeters / c.RunRules.UnitScale;
-        var shooter = c.CreateMonster(11, "mushroom", zone.center + Vector2.right * (half + 1));
+        // 9m 탐지선은 1구역 양 끝과 겹친다. 중심만 안쪽이고 몸 일부가 밖인 적으로 경계를 확인한다.
+        var shooter = c.CreateMonster(11, "mushroom", new Vector2(zone.xMax - 1, zone.center.y));
         c.MonsterModel.Add(shooter);
         c.PartyModel.MemberList[0].Position = shooter.Position - Vector2.right * shooter.Data.Projectile.Range * .8f;
         var walker = c.AddMonster(12, shooter.Position);

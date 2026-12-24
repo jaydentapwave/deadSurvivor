@@ -26,7 +26,7 @@ public sealed class CommandService
 
     public Rect FloorBounds => _zoneTravel.FloorBounds;
 
-    private LabRules _autoRules;
+    private LabRules _labRules;
     private float _decisionClock;
     public bool CanDraw => LabProfile.Active != LabMode.Auto && CanCommand;
     private bool CanCommand => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
@@ -47,9 +47,9 @@ public sealed class CommandService
         return true;
     }
 
-    public void ResetForRun(LabRules autoRules = null)
+    public void ResetForRun(LabRules labRules = null)
     {
-        _autoRules = autoRules;
+        _labRules = labRules;
         _decisionClock = 0;
         _travelTarget = null;
         ClearAll(CommandEndReason.Reset);
@@ -88,20 +88,17 @@ public sealed class CommandService
         }
         _travelTarget = null;
         ClearDowned();
-        if (_autoRules != null)
+        if (_labRules != null && CanCommand)
         {
             _decisionClock += dt;
-            if (_decisionClock >= _autoRules.autoDecisionSeconds)
+            if (_decisionClock >= _labRules.autoDecisionSeconds)
             {
-                _decisionClock -= _autoRules.autoDecisionSeconds;
-                var candidates = AutoBattleRule.Candidates(_monsters.MonsterList, _party, FloorBounds,
-                    _travel.CurrentZone.CurrentValue.Anchor / _scale, _autoRules.autoCombatHalfWidthMeters / _scale);
-                for (int i = 0; i < _party.MemberList.Count; i++)
+                _decisionClock -= _labRules.autoDecisionSeconds;
+                DecideTargets();
+                // 짧은 스킬이 판단 사이에 끝나도 모든 동료가 한 번은 표적을 읽는다.
+                foreach (var state in _combat.MemberStateList)
                 {
-                    var choice = AutoBattleRule.Choose(i, _commands[i], _party, _monsters.MonsterList,
-                        candidates, _autoRules, _scale);
-                    if (choice.Kind != CommandKind.None) Assign(i, choice);
-                    else if (_commands[i].Kind != CommandKind.None) Clear(i, CommandEndReason.TargetGone);
+                    state.PendingAssistTarget = default;
                 }
             }
         }
@@ -115,6 +112,97 @@ public sealed class CommandService
             member.Position = CommandMoveMath.StepToward(member.Position, target, Stop(i), _rules.moveSpeed * dt / _scale, FloorBounds);
             _commands.HasMovedThisStep[i] = !previous.Equals(member.Position);
         }
+    }
+
+    private void DecideTargets()
+    {
+        bool auto = LabProfile.Active == LabMode.Auto;
+        var monsters = _monsters.MonsterList;
+        var candidates = auto ? AutoBattleRule.Candidates(monsters, _party, FloorBounds,
+            _travel.CurrentZone.CurrentValue.Anchor / _scale, _labRules.autoCombatHalfWidthMeters / _scale) : null;
+        for (int i = 0; i < _party.MemberList.Count; i++)
+        {
+            var member = _party.MemberList[i];
+            var current = _commands[i];
+            if (!member.IsAlive || (current.Kind == CommandKind.Attack && current.FindTarget(monsters) != null))
+            {
+                continue;
+            }
+            // 반자동은 수동 명령을 끝까지 수행한다. 도착한 Move만 대기 상태로 본다.
+            if (!auto && current.Kind != CommandKind.None &&
+                !(current.Kind == CommandKind.Move && member.Position.Equals(current.DestinationFloor)))
+            {
+                continue;
+            }
+            var state = _combat.MemberStateList[i];
+            if (state.BasicAttack != null && state.BasicAttack.Mode != "heal")
+            {
+                var target = FindSupportOrNearbyTarget(i, state, auto);
+                if (target != null)
+                {
+                    Assign(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
+                    continue;
+                }
+            }
+            if (auto)
+            {
+                var choice = AutoBattleRule.Choose(i, current, _party, monsters, candidates, _labRules, _scale);
+                if (choice.Kind != CommandKind.None)
+                {
+                    Assign(i, choice);
+                }
+                else if (current.Kind != CommandKind.None)
+                {
+                    Clear(i, CommandEndReason.TargetGone);
+                }
+            }
+        }
+    }
+
+    private Monster FindSupportOrNearbyTarget(int index, MemberCombatState state, bool auto)
+    {
+        var member = _party.MemberList[index];
+        Monster nearby = null;
+        if (!auto)
+        {
+            float range = BasicAttackMath.Range(state.BasicAttack, state.Stats, _combatRules.RangeUnit);
+            range = _passives?.Range(member, range) ?? range;
+            nearby = CombatTargetRule.AttackTarget(member, _commands[index], _monsters.MonsterList, _party,
+                range * _labRules.commandDetectionMultiplier, skill: false, canAttackNearby: true);
+            if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= range)
+            {
+                // 이미 제자리에서 공격할 수 있으면 이동 명령으로 바꾸지 않는다.
+                return null;
+            }
+        }
+
+        Monster shared = null;
+        float closest = float.PositiveInfinity;
+        for (int i = 0; i < _party.MemberList.Count; i++)
+        {
+            var ally = _combat.MemberStateList[i];
+            if (i == index || !_party.MemberList[i].IsAlive)
+            {
+                continue;
+            }
+            var target = ally.PendingAssistTarget.Kind == CommandKind.Attack
+                ? ally.PendingAssistTarget.FindTarget(_monsters.MonsterList) : null;
+            if (target == null && ally.BasicAttackCooldown > 0 && ally.LastBasicTarget.Kind == CommandKind.Attack)
+            {
+                target = ally.LastBasicTarget.FindTarget(_monsters.MonsterList);
+            }
+            if (target == null)
+            {
+                continue;
+            }
+            float distance = (target.Position - member.Position).sqrMagnitude;
+            if (distance < closest)
+            {
+                shared = target;
+                closest = distance;
+            }
+        }
+        return shared ?? nearby;
     }
 
     public bool TryTarget(MemberCommand command, out Vector2 target)
