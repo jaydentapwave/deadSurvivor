@@ -609,7 +609,8 @@
     {
       "id": "Lab-bag-chalice",
       "name": "chalice 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -622,7 +623,8 @@
     {
       "id": "Lab-bag-greatsword",
       "name": "greatsword 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -635,7 +637,8 @@
     {
       "id": "Lab-bag-harp",
       "name": "harp 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -648,7 +651,8 @@
     {
       "id": "Lab-bag-lighthammer",
       "name": "lighthammer 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -661,7 +665,8 @@
     {
       "id": "Lab-bag-longbow",
       "name": "longbow 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -674,7 +679,8 @@
     {
       "id": "Lab-bag-mace",
       "name": "mace 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -687,7 +693,8 @@
     {
       "id": "Lab-bag-meteorstaff",
       "name": "meteorstaff 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -700,7 +707,8 @@
     {
       "id": "Lab-bag-repeater",
       "name": "repeater 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -713,7 +721,8 @@
     {
       "id": "Lab-bag-spear",
       "name": "spear 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -726,7 +735,8 @@
     {
       "id": "Lab-bag-starorb",
       "name": "starorb 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -739,7 +749,8 @@
     {
       "id": "Lab-bag-stormtome",
       "name": "stormtome 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },
@@ -752,7 +763,8 @@
     {
       "id": "Lab-bag-throwingknife",
       "name": "throwingknife 구매 후 배낭",
-      "do": "PlayableProbe.PressShopBuy();",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
       "expect": "PlayableProbe.LabSampleAdded",
       "capture": true
     },

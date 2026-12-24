@@ -22,7 +22,7 @@ public class BagPlacementInfo : IItemPlacementInfo
         var item = _bagModel.GetBag(memberIndex)[slotIndex];
         if (_itemRepository.UsesAutoWeapons && _itemRepository.Get(item.ItemId).Mode != ItemMode.Passive)
         {
-            return 1f + item.Grade * _itemRepository.WeaponGradeStep;
+            return _itemRepository.WeaponMultiplier(item.Grade);
         }
         return _gradeRepository.Get(item.Grade).Mult;
     }

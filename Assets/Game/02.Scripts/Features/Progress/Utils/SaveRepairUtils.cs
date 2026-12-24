@@ -72,7 +72,7 @@ public static class SaveRepairUtils
                     {
                         other.Add(candidate);
                     }
-                    else if (gear.Role == character.Role && !owned.Contains(candidate.itemId)
+                    else if (gear.Role == character.Role
                         && candidate.rotation >= 0 && candidate.rotation <= 3
                         && BagRules.Fits(placed, 0, gear.Shape, candidate.rotation, candidate.x, candidate.y,
                             items, bagRules.BagWidth, bagRules.BagHeight, out _))
@@ -113,7 +113,7 @@ public static class SaveRepairUtils
 
             foreach (var item in candidates)
             {
-                if (item?.itemId == null || !knownItems.TryGetValue(item.itemId, out var definition) || owned.Contains(item.itemId) || item.rotation < 0 || item.rotation > 3 || !BagRules.Fits(placed, 0, definition.Shape, item.rotation, item.x, item.y, items, bagRules.BagWidth, bagRules.BagHeight, out _))
+                if (item?.itemId == null || !knownItems.TryGetValue(item.itemId, out var definition) || ((lab == null || definition.Mode == ItemMode.Passive) && owned.Contains(item.itemId)) || item.rotation < 0 || item.rotation > 3 || !BagRules.Fits(placed, 0, definition.Shape, item.rotation, item.x, item.y, items, bagRules.BagWidth, bagRules.BagHeight, out _))
                 {
                     warnings.Add($"{character.Id} 가방의 잘못된 아이템 {item?.itemId}");
                     continue;
@@ -123,6 +123,13 @@ public static class SaveRepairUtils
                 var value = item.ToBagItem();
                 value.Grade = Mathf.Clamp(value.Grade, 0, lastGrade);
                 value.Exp = value.Grade == lastGrade ? 0 : Math.Max(value.Exp, 0);
+                if (lab != null && definition.Mode != ItemMode.Passive && value.Exp > 0)
+                {
+                    // 구 버전에서 일반 무기 한 자루가 경험치 1이었다. 정상 범위만 한 번 환급한다.
+                    int units = Math.Min(value.Exp, (2 << value.Grade) - 1);
+                    data.soulStones = (int)Math.Min(int.MaxValue, data.soulStones + 30L * units);
+                    value.Exp = 0;
+                }
                 var repaired = SavedItem.From(value);
                 hero.items.Add(repaired);
                 if (value.Grade != item.grade || value.Exp != item.exp)
@@ -132,7 +139,7 @@ public static class SaveRepairUtils
 
                 // 배치 판정에서 Uid 0은 새 아이템을 뜻한다. 저장 Uid는 모든 가방을 읽은 뒤 확정한다.
                 placed.Add(new BagItem(placed.Count + 1, value.ItemId, value.Grade, value.Rotation, value.X, value.Y));
-                if (item.uid <= 0 || item.uid >= int.MaxValue - characters.CharacterDataList.Count * bagRules.BagWidth * bagRules.BagHeight - 1 || !usedUids.Add(item.uid))
+                if (item.uid <= 0 || item.uid >= int.MaxValue - BagModel.WaitingCapacity - characters.CharacterDataList.Count * bagRules.BagWidth * bagRules.BagHeight - 1 || !usedUids.Add(item.uid))
                 {
                     needsUid.Add(repaired);
                     if (exists)
@@ -140,6 +147,28 @@ public static class SaveRepairUtils
                         warnings.Add(item.itemId + " Uid 복구");
                     }
                 }
+            }
+        }
+
+        if (lab != null && stored?.waitingWeapons != null)
+        {
+            foreach (var entry in stored.waitingWeapons)
+            {
+                if (entry?.itemId == null || !knownItems.TryGetValue(entry.itemId, out var weapon)
+                    || weapon.Mode == ItemMode.Passive || data.waitingWeapons.Count >= BagModel.WaitingCapacity)
+                {
+                    warnings.Add("잘못된 대기 무기");
+                    continue;
+                }
+                var copy = new SavedItem { uid = entry.uid, itemId = entry.itemId,
+                    grade = Mathf.Clamp(entry.grade, 0, lastGrade), rotation = Mathf.Clamp(entry.rotation, 0, 3) };
+                copy.x = entry.x;
+                if (copy.x < 0 || copy.x >= BagModel.WaitingCapacity || data.waitingWeapons.Any(w => w.x == copy.x))
+                    copy.x = Enumerable.Range(0, BagModel.WaitingCapacity).First(i => !data.waitingWeapons.Any(w => w.x == i));
+                data.waitingWeapons.Add(copy);
+                if (copy.uid <= 0 || copy.uid >= int.MaxValue - BagModel.WaitingCapacity
+                    - characters.CharacterDataList.Count * bagRules.BagWidth * bagRules.BagHeight - 1 || !usedUids.Add(copy.uid))
+                    needsUid.Add(copy);
             }
         }
 

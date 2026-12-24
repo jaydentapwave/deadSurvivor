@@ -57,7 +57,8 @@ public class ItemRepository
     private readonly Dictionary<string, WeaponRow> _basicRows;
 
     public bool UsesAutoWeapons => _basicRows != null;
-    public float WeaponGradeStep { get; }
+    private float WeaponGradeStep { get; }
+    public float WeaponMultiplier(int grade) => UnityEngine.Mathf.Pow(1f + WeaponGradeStep, grade);
     public int WeaponOrder(ItemData item) => _basicRows[item.Id].order;
 
     public BasicAttackData BasicAttack(CharacterData character, ItemData weapon)

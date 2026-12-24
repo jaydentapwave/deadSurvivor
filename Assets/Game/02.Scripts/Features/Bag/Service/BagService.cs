@@ -13,10 +13,12 @@ public class BagService
     private readonly PartyService _partyService;
     private readonly ItemRepository _itemRepository;
     private readonly BagRulesData _rules;
+    private readonly GradeRepository _grades;
 
     public BagService(BagModel bagModel, RunModel runModel, PartyModel partyModel, PartyService partyService,
-        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService)
+        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService, GradeRepository grades)
     {
+        _grades = grades;
         _progress = progress;
         _progressService = progressService;
         _bagModel = bagModel;
@@ -32,6 +34,7 @@ public class BagService
     {
         var memberList = _partyModel.MemberList;
         _bagModel.Reset(memberList.Count, _progress.NextUid);
+        foreach (var item in _progress.WaitingWeapons) _bagModel.AddWaiting(item.ToBagItem());
         for (int member = 0; member < memberList.Count; member++)
         {
             foreach (var item in _progress.Hero(memberList[member].CharacterId).items)
@@ -40,11 +43,17 @@ public class BagService
         Commit(true);
     }
 
-    public SaveData WriteBack(BagModel source) => _progressService.SetBags(source, _partyModel.MemberList);
+    public SaveData WriteBack(BagModel source)
+    {
+        var next = _progressService.SetBags(source, _partyModel.MemberList);
+        next.waitingWeapons = source.Waiting.Select(SavedItem.From).ToList();
+        return next;
+    }
 
     public void Adopt(BagModel source)
     {
         _bagModel.Reset(source.MemberCount, source.NextUid);
+        foreach (var item in source.Waiting) _bagModel.AddWaiting(item.Clone());
         for (int member = 0; member < source.MemberCount; member++)
             foreach (var item in source.GetBag(member)) _bagModel.AddToBag(member, item.Clone());
         Commit(true);
@@ -57,7 +66,7 @@ public class BagService
         _bagModel.IncrementVersion();
     }
 
-    public bool Drop(int uid, int member, int x, int y, int rotation, out BagFailReason reason)
+    public bool Drop(int uid, int member, int x, int y, int rotation, out BagFailReason reason, int? hoverUid = null)
     {
         if (!CanEdit(out reason))
         {
@@ -65,7 +74,7 @@ public class BagService
         }
 
         using var copy = _bagModel.CreateCopy();
-        if (!TryDrop(copy, uid, member, x, y, rotation, out reason)) return false;
+        if (!TryDrop(copy, uid, member, x, y, rotation, out reason, hoverUid)) return false;
         if ((_runModel.Phase.CurrentValue == RunPhase.Prep && !_progressService.CanSave) ||
             _progressService.Commit(WriteBack(copy)) != SaveResult.Saved)
         {
@@ -79,11 +88,26 @@ public class BagService
     // 집은 아이템을 대상에 적용(기획서 C절 "적용")
     public bool Apply(int uid, int rotation, BagTarget target, out BagFailReason reason)
     {
-        return Drop(uid, target.Member, target.X, target.Y, rotation, out reason);
+        return Drop(uid, target.Member, target.X, target.Y, rotation, out reason, target.HoverUid);
+    }
+
+    internal bool CanMerge(BagItem source, BagItem target) =>
+        _itemRepository.UsesAutoWeapons && source != null && target != null && source.Uid != target.Uid &&
+        source.ItemId == target.ItemId && source.Grade == target.Grade && source.Grade < _grades.LastGrade &&
+        _itemRepository.Get(source.ItemId).Mode != ItemMode.Passive;
+
+    internal BagItem MergeTarget(BagModel model, BagItem source, BagTarget place)
+    {
+        if (!_itemRepository.UsesAutoWeapons || place.Member < 0 || place.Member >= model.MemberCount) return null;
+        var bag = model.GetBag(place.Member);
+        var target = place.HoverUid.HasValue
+            ? bag.FirstOrDefault(w => w.Uid == place.HoverUid.Value)
+            : BagRules.FindItemAt(bag, place.X, place.Y, source.Uid, _itemRepository);
+        return CanMerge(source, target) ? target : null;
     }
 
     // 빈 칸에 놓을 수 있으면 원래 자리에서 빼고 가방 끝에 붙인다.
-    public bool TryDrop(BagModel model, int uid, int member, int x, int y, int rotation, out BagFailReason reason)
+    public bool TryDrop(BagModel model, int uid, int member, int x, int y, int rotation, out BagFailReason reason, int? hoverUid = null)
     {
         var item = model.FindItem(uid, out var owner);
         if (item == null)
@@ -105,6 +129,17 @@ public class BagService
             return false;
         }
 
+        var place = BagTarget.Cell(member, x, y);
+        var merge = MergeTarget(model, item, hoverUid.HasValue ? place.Hover(hoverUid.Value) : place);
+        if (merge != null)
+        {
+            model.RemoveItem(item);
+            merge.Grade++;
+            merge.Exp = 0;
+            reason = BagFailReason.None;
+            return true;
+        }
+
         var shape = _itemRepository.Get(item.ItemId).Shape;
         if (!BagRules.Fits(bag, uid, shape, rotation, x, y, _itemRepository, _rules.BagWidth, _rules.BagHeight, out reason))
         {
@@ -121,7 +156,7 @@ public class BagService
 
     public bool TryApply(BagModel model, int uid, int rotation, BagTarget target, out BagFailReason reason)
     {
-        return TryDrop(model, uid, target.Member, target.X, target.Y, rotation, out reason);
+        return TryDrop(model, uid, target.Member, target.X, target.Y, rotation, out reason, target.HoverUid);
     }
 
     // 가방 칸에 놓을 수 있는지 원본을 그대로 두고 확인한다
@@ -135,7 +170,8 @@ public class BagService
 
         var bag = model.GetBag(member);
         var shape = _itemRepository.Get(item.ItemId).Shape;
-        return BagRules.Fits(bag, uid, shape, rotation, x, y, _itemRepository, _rules.BagWidth, _rules.BagHeight, out _);
+        return MergeTarget(model, item, BagTarget.Cell(member, x, y)) != null ||
+            BagRules.Fits(bag, uid, shape, rotation, x, y, _itemRepository, _rules.BagWidth, _rules.BagHeight, out _);
     }
 
     private bool CanMove(BagItem item, int owner, int member) =>

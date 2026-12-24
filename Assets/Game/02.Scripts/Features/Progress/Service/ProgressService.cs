@@ -68,6 +68,7 @@ public sealed partial class ProgressService
             var fresh = LabSnapshot(null, catalog);
             foreach (var hero in data.heroes)
                 hero.items = fresh.heroes.First(h => h.characterId == hero.characterId).items;
+            data.waitingWeapons.Clear();
             data.nextUid = fresh.nextUid;
         }
         return file.TrySave(data, out _);

@@ -26,6 +26,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     private Sprite _gradeBorder;
     private bool _canDrag;
 
+    public int Uid => _uid;
     public BagCellMark Mark => _display.Mark;
     public Graphic Background => background;
 

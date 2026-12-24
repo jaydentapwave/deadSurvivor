@@ -37,6 +37,7 @@ public sealed class ShopService
     private void Open(ZoneData zone)
     {
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
+        legendary.UnionWith(_bags.Waiting.Where(w => w.Grade == _grades.LastGrade).Select(w => w.ItemId));
         legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
             .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
         if (zone != null)
@@ -52,15 +53,23 @@ public sealed class ShopService
             var weapons = _items.ItemDataList.Where(item => item.Mode != ItemMode.Passive);
             var offers = ShopRollMath.Roll(seed, _rules, 0, roles, weapons, legendary,
                 _progressService.Lab.Rules.shopWeaponSlots);
-            if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count > 0 && offers.All(s => Owned(s.ItemId) != null))
+            if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count >= 2)
             {
-                var fresh = weapons.Where(w => Owned(w.Id) == null)
+                // 첫 상점은 가급적 같은 등급의 재료와 새 무기를 서로 다른 직업에 하나씩 준다.
+                var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i))
+                    .Concat(_bags.Waiting).Where(w => w.Grade == offers[0].Grade && w.Grade < _grades.LastGrade)
+                    .Select(w => w.ItemId).ToHashSet();
+                var choices = weapons.Where(w => !legendary.Contains(w.Id) && roles.Contains(w.Role))
                     .OrderBy(w => w.Id, StringComparer.Ordinal).ToList();
-                if (fresh.Count > 0)
+                var pairs = (from a in choices where held.Contains(a.Id)
+                             from b in choices where a.Role != b.Role && Owned(b.Id) == null &&
+                                 !_bags.Waiting.Any(w => w.ItemId == b.Id)
+                             select (a.Id, fresh: b.Id)).ToList();
+                if (pairs.Count > 0)
                 {
-                    var pick = fresh[random.Next(fresh.Count)];
-                    var sameRole = offers.Find(s => _items.Get(s.ItemId).Role == pick.Role);
-                    (sameRole ?? offers[0]).ItemId = pick.Id;
+                    var pair = pairs[random.Next(pairs.Count)];
+                    offers[0].ItemId = pair.Id;
+                    offers[1].ItemId = pair.fresh;
                 }
             }
             _shop.Slots.AddRange(offers);
@@ -109,7 +118,7 @@ public sealed class ShopService
 
     public void SelectItem(int uid)
     {
-        if (_bags.FindItem(uid, out int owner) == null)
+        if (FindGear(uid, out int owner) == null || owner < 0)
         {
             return;
         }
@@ -141,9 +150,24 @@ public sealed class ShopService
         return BenchedHeroes().SelectMany(hero => hero.items).FirstOrDefault(item => item.itemId == id)?.ToBagItem();
     }
 
+    internal BagItem FindGear(int uid, out int owner)
+    {
+        var item = _bags.FindItem(uid, out owner);
+        if (item != null) return item;
+        item = _bags.Waiting.FirstOrDefault(w => w.Uid == uid);
+        if (item != null) owner = WeaponOwner(item.ItemId);
+        return item;
+    }
+
     public void DropOutside() => Finish(ShopResult.OutOfBag);
-    public bool CanPlace(int uid, BagTarget target, int rotation) =>
-        _bagService.CanPlace(_bags, uid, target.Member, target.X, target.Y, rotation);
+    public bool CanPlace(int uid, BagTarget target, int rotation)
+    {
+        using var copy = _bags.CreateCopy();
+        return PlanDrop(copy, uid, target, rotation) is ShopResult.Moved or ShopResult.Merged or ShopResult.Stored;
+    }
+
+    internal bool CanMerge(BagItem source, BagItem target) => _bagService.CanMerge(source, target);
+    internal BagItem MergeTarget(BagItem source, BagTarget place) => _bagService.MergeTarget(_bags, source, place);
     public string BagText(string key) => _progressService.BagText(key);
 
     public string LockedText => _progressService.Lab.Text("locked");
@@ -158,6 +182,7 @@ public sealed class ShopService
     }
 
     public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
+        _bags.Waiting.Any(w => w.Uid == item.Uid) ||
         (_bagService.CanChange(_shop.Member) && (_items.Get(item.ItemId).Mode == ItemMode.Passive ||
             _bags.GetBag(_shop.Member).Any(other => other.Uid != item.Uid && _items.Get(other.ItemId).Mode != ItemMode.Passive)));
 
@@ -188,6 +213,7 @@ public sealed class ShopService
     public void ChoosePlacement(BagTarget target)
     {
         if (LabProfile.Active == LabMode.Main || _shop.SelectedSlot < 0 ||
+            _items.Get(_shop.Slots[_shop.SelectedSlot].ItemId).Mode != ItemMode.Passive ||
             target.Member < 0 || target.Member >= _bags.MemberCount) return;
         _shop.Member = target.Member;
         _placement = target;
@@ -202,8 +228,19 @@ public sealed class ShopService
         refund = 0;
         recipient = member;
         var definition = _items.Get(slot.ItemId);
-        var owned = Owned(slot.ItemId);
         item = null;
+        if (definition.Mode != ItemMode.Passive)
+        {
+            recipient = WeaponOwner(slot.ItemId);
+            if (recipient < 0 || recipient != member) return ShopResult.WeaponOwner;
+            if (!_bagService.CanChange(recipient)) return ShopResult.Locked;
+            if (copy.Waiting.Count >= BagModel.WaitingCapacity) return ShopResult.WaitingFull;
+            int free = Enumerable.Range(0, BagModel.WaitingCapacity).First(i => copy.WaitingAt(i) == null);
+            item = new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, 0, free, 0);
+            copy.AddWaiting(item);
+            return ShopResult.NewItem;
+        }
+        var owned = Owned(slot.ItemId);
         if (owned != null)
         {
             item = copy.FindItem(owned.Uid, out recipient);
@@ -211,8 +248,6 @@ public sealed class ShopService
             ItemLevelMath.AddDuplicate(item, slot.Grade, _grades.GradeDataList);
             return ShopResult.LevelUp;
         }
-        if (definition.Mode != ItemMode.Passive && WeaponOwner(slot.ItemId) != member)
-            return ShopResult.WeaponOwner;
         if (!_bagService.CanChange(member)) return ShopResult.Locked;
         var bag = copy.GetBag(member);
         bool fits = BagRules.FindFirstPlace(bag, 0, definition.Shape, _items, _size, out var place);
@@ -272,6 +307,16 @@ public sealed class ShopService
         item = new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y);
         copy.AddToBag(member, item);
         return ShopResult.NewItem;
+    }
+
+    internal bool PreviewEquip(BagModel copy, int member, BagItem item)
+    {
+        if (!BagRules.FindFirstPlace(copy.GetBag(member), item.Uid, _items.Get(item.ItemId).Shape,
+            _items, _size, out var place, allowRotation: false)) return false;
+        copy.RemoveWaiting(item);
+        (item.X, item.Y, item.Rotation) = (place.x, place.y, place.rotation);
+        copy.AddToBag(member, item);
+        return true;
     }
 
     internal BagTarget? Placement => _placement;
@@ -366,6 +411,12 @@ public sealed class ShopService
         }
 
         using var copy = _bags.CreateCopy();
+        var waiting = copy.Waiting.FirstOrDefault(w => w.Uid == uid);
+        if (waiting != null && WeaponOwner(waiting.ItemId) == _shop.Member)
+        {
+            copy.RemoveWaiting(waiting);
+            return Commit(copy, SalePrice(waiting.Grade), ShopResult.SoldItem);
+        }
         var item = copy.FindItem(uid, out var owner);
         if (item == null || owner != _shop.Member)
         {
@@ -399,25 +450,72 @@ public sealed class ShopService
         return TryDrop(uid, target, place.x, place.y, place.rotation);
     }
 
-    public ShopResult TryDrop(int uid, int target, int x, int y, int rotation)
+    public ShopResult TryDrop(int uid, int target, int x, int y, int rotation) =>
+        TryDrop(uid, BagTarget.Cell(target, x, y), rotation);
+
+    internal ShopResult TryDrop(int uid, BagTarget place, int rotation)
     {
-        if (_run.Phase.CurrentValue != RunPhase.Shop)
-        {
-            return Finish(ShopResult.NotShop);
-        }
-
+        if (_run.Phase.CurrentValue != RunPhase.Shop) return Finish(ShopResult.NotShop);
         using var copy = _bags.CreateCopy();
-        if (copy.FindItem(uid, out int owner) == null || owner != _shop.Member)
+        var source = FindGear(uid, out _);
+        var result = PlanDrop(copy, uid, place, rotation);
+        if (result == ShopResult.Merged)
+            _shop.LevelUpText = $"합성 완료 · {_grades.Get(source.Grade + 1).Name} {_items.Get(source.ItemId).Name}";
+        return result is ShopResult.Moved or ShopResult.Merged or ShopResult.Stored
+            ? Commit(copy, 0, result) : Finish(result);
+    }
+
+    // 미리보기와 확정은 모두 사본에서만 실행한다. 대기 무기는 직업 확인 뒤에만 가방에 넣는다.
+    private ShopResult PlanDrop(BagModel copy, int uid, BagTarget place, int rotation)
+    {
+        var item = copy.FindItem(uid, out int owner);
+        bool waiting = item == null;
+        if (waiting)
         {
-            return Finish(ShopResult.NotFound);
+            item = copy.Waiting.FirstOrDefault(w => w.Uid == uid);
+            if (item == null) return ShopResult.NotFound;
+            owner = WeaponOwner(item.ItemId);
+        }
+        if (owner < 0 || owner != _shop.Member) return ShopResult.NotFound;
+        if (place.Member == BagModel.WaitingMember && _items.UsesAutoWeapons)
+        {
+            if (place.X < 0 || place.X >= BagModel.WaitingCapacity || place.Y != 0) return ShopResult.OutOfBag;
+            if (_items.Get(item.ItemId).Mode == ItemMode.Passive) return ShopResult.WeaponOwner;
+            if (!waiting && !CanSell(item)) return ShopResult.Locked;
+            var target = copy.WaitingAt(place.X);
+            if (target != null && !CanMerge(item, target)) return ShopResult.Overlap;
+            if (waiting) copy.RemoveWaiting(item);
+            else copy.RemoveItem(item);
+            if (target != null)
+            {
+                target.Grade++;
+                return ShopResult.Merged;
+            }
+            item.X = place.X;
+            item.Y = 0;
+            copy.AddWaiting(item);
+            return ShopResult.Stored;
+        }
+        if (place.Member < 0 || place.Member >= copy.MemberCount) return ShopResult.OutOfBag;
+        if (waiting)
+        {
+            if (place.Member != owner) return ShopResult.WeaponOwner;
+            copy.RemoveWaiting(item);
+            copy.AddToBag(owner, item);
         }
 
-        if (!_bagService.TryDrop(copy, uid, target, x, y, rotation, out var reason))
+        if (!_bagService.TryApply(copy, uid, rotation, place, out var reason))
         {
-            return Finish(reason switch { BagFailReason.OutOfBag => ShopResult.OutOfBag, BagFailReason.Overlap => ShopResult.Overlap, BagFailReason.Locked => ShopResult.Locked, BagFailReason.WeaponOwner => ShopResult.WeaponOwner, _ => ShopResult.NoSpace });
+            return reason switch
+            {
+                BagFailReason.OutOfBag => ShopResult.OutOfBag,
+                BagFailReason.Overlap => ShopResult.Overlap,
+                BagFailReason.Locked => ShopResult.Locked,
+                BagFailReason.WeaponOwner => ShopResult.WeaponOwner,
+                _ => ShopResult.NoSpace
+            };
         }
-
-        return Commit(copy, 0, ShopResult.Moved);
+        return copy.FindItem(uid, out _) == null ? ShopResult.Merged : ShopResult.Moved;
     }
 
     private ShopResult Commit(BagModel copy, int priceDelta, ShopResult success, ShopSlot sold = null)
@@ -439,7 +537,13 @@ public sealed class ShopService
             sold.Sold = true;
         }
 
-        _shop.SelectedSlot = _shop.SelectedUid = -1;
+        if (sold != null && copy != null && copy.Waiting.Count > _bags.Waiting.Count)
+        {
+            _shop.SelectedSlot = -1;
+            _shop.SelectedUid = copy.Waiting.Last().Uid;
+            _shop.Member = WeaponOwner(sold.ItemId);
+        }
+        else _shop.SelectedSlot = _shop.SelectedUid = -1;
         if (copy != null) _bagService.Adopt(copy);
         return Finish(success);
     }

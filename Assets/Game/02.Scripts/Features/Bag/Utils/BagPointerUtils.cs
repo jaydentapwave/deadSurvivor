@@ -10,6 +10,7 @@ public static class BagPointerUtils
     public static BagTarget? FindTarget(PointerEventData eventData, Vector2Int offset)
     {
         var cell = eventData.pointerCurrentRaycast.gameObject?.GetComponentInParent<UI_BagCellView>();
-        return cell == null ? null : Origin(cell.Target, offset);
+        if (cell == null) return null;
+        return (cell.Target.Member == BagModel.WaitingMember ? cell.Target : Origin(cell.Target, offset)).Hover(cell.Uid);
     }
 }

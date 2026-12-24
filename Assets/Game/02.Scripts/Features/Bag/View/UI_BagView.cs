@@ -27,6 +27,24 @@ public class UI_BagView : MonoBehaviour
     public int CellCount => cellViews.Length;
     public UnityEngine.UI.Graphic GetCellGraphic(int index) => cellViews[index].Background;
 
+    public UI_BagView CreateWaitingRow(RectTransform parent)
+    {
+        var row = parent.gameObject.AddComponent<UI_BagView>();
+        int count = BagModel.WaitingCapacity;
+        row.cellViews = new UI_BagCellView[count];
+        for (int i = 0; i < count; i++)
+        {
+            var cell = Instantiate(cellViews[0], parent, false);
+            row.cellViews[i] = cell;
+            var rect = (RectTransform)cell.transform;
+            rect.anchorMin = new Vector2((i + .04f) / count, 0);
+            rect.anchorMax = new Vector2((i + .96f) / count, 1);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+        row.Initialize(BagModel.WaitingMember, count);
+        return row;
+    }
+
     public void Initialize(int member, int width)
     {
         for (var i = 0; i < cellViews.Length; i++)

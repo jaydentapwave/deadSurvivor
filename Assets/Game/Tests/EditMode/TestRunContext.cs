@@ -113,7 +113,7 @@ internal class TestRunContext
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules, passives: Passives);
         BagModel = bagModel ?? new BagModel();
         BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository,
-            BagRulesRepository, Progress, ProgressService);
+            BagRulesRepository, Progress, ProgressService, GradeRepository);
         ShopService = new ShopService(Shop, ShopRules, RunModel, Progress, ProgressService, PartyModel,
             CharacterRepository, BagModel, BagService, BagRulesRepository, ItemRepository, GradeRepository);
         RunService = new RunService(RunModel, TravelModel, RunRules, PartyService, CombatService, MonsterService,

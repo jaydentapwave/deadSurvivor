@@ -126,7 +126,9 @@ public class BagPreviewService
             return;
         }
 
-        BagRules.GetPlacedCells(_itemRepository.Get(item.ItemId).Shape, rotation, target.X, target.Y, cellList);
+        var merge = _bagService.MergeTarget(model, item, target);
+        if (merge != null) BagRules.GetItemCells(merge, _itemRepository, cellList);
+        else BagRules.GetPlacedCells(_itemRepository.Get(item.ItemId).Shape, rotation, target.X, target.Y, cellList);
         cellList.RemoveAll(cell => cell.x < 0 || cell.y < 0 || cell.x >= _bagRules.BagWidth || cell.y >= _bagRules.BagHeight);
     }
 

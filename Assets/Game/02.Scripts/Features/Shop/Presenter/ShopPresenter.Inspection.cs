@@ -18,6 +18,11 @@ public sealed partial class ShopPresenter
 
     private void RenderInspection(LabCatalog lab, ShopSlotDisplay[] offers, string[] tabs)
     {
+        if (_view.Waiting == null)
+        {
+            _view.CreateWaiting();
+            BindBag(_view.Waiting);
+        }
         _purchaseMark = null;
         _purchaseBonus = false;
         var text = new StringBuilder();
@@ -34,26 +39,39 @@ public sealed partial class ShopPresenter
             var result = _service.PrepareLab(copy, slot, member, _service.Placement, out int owner, out var item, out int refund);
             _purchaseMember = owner;
             _purchaseValid = result == ShopResult.NewItem || result == ShopResult.LevelUp;
-            _purchaseMark = item;
             var data = _items.Get(slot.ItemId);
+            bool weapon = data.Mode != ItemMode.Passive;
+            _purchaseMark = weapon ? null : item;
             Describe(text, data, slot.Grade);
             if (owner >= 0)
             {
                 member = owner;
             }
-            if (previous != null && _purchaseValid)
+            if (!weapon && previous != null && _purchaseValid)
             {
                 text.AppendLine($"{Hero(member)} {(item.Grade > previous.Grade ? "등급 상승" : item.Exp != previous.Exp ? "경험치 증가" : "변화 없음")} · {_grades.Get(previous.Grade).Name} 경험치 {previous.Exp} → {_grades.Get(item.Grade).Name} 경험치 {item.Exp}");
             }
-            if (_purchaseValid && data.Mode != ItemMode.Passive && previous == null)
+            if (_purchaseValid && weapon)
             {
-                text.AppendLine(lab.Text("weaponAdd", Hero(member)));
+                text.AppendLine("구매하면 대기칸에 보관됩니다.");
+                text.AppendLine("배낭 빈칸에 놓아 장착하세요.");
+                if (_bags.GetBag(member).Concat(_bags.Waiting).Any(w => _service.CanMerge(item, w)))
+                    text.AppendLine($"<color=#82F1B1>합성 가능 · {_grades.Get(item.Grade + 1).Name} {data.Name}</color>");
             }
             if (data.Mode == ItemMode.Passive && previous == null)
             {
                 Recommend(text, slot, tabs);
             }
-            if (_purchaseValid)
+            if (_purchaseValid && weapon)
+            {
+                if (_service.PreviewEquip(copy, member, item)) Sheet(stats, member, copy, "빈칸 장착 예시");
+                else
+                {
+                    text.AppendLine("장착할 빈칸이 없습니다.");
+                    Sheet(stats, member, null);
+                }
+            }
+            else if (_purchaseValid)
             {
                 _purchaseBonus = data.BonusEffect == ItemEffectKind.None || Active(copy, member, item);
                 BonusState(text, copy, member, item);
@@ -73,12 +91,31 @@ public sealed partial class ShopPresenter
             {
                 text.AppendLine(lab.Text("poor"));
             }
-            purchase = $"{Hero(member)} · {slot.Price} 구매";
+            purchase = weapon ? $"대기칸에 구매 · {slot.Price}" : $"{Hero(member)} · {slot.Price} 구매";
             if (canBuy)
             {
                 int balance = _progress.SoulStones.CurrentValue - slot.Price + refund;
                 purchase += $"  |  잔액 {balance}";
             }
+        }
+        else if (_bags.Waiting.FirstOrDefault(w => w.Uid == _shop.SelectedUid) is BagItem waiting)
+        {
+            Describe(text, _items.Get(waiting.ItemId), waiting.Grade);
+            text.AppendLine($"<color=#FFCF63>대기 중</color> · {Hero(member)} 배낭에 장착");
+            text.AppendLine(waiting.Grade == _grades.LastGrade ? "최고 등급" :
+                $"같은 무기·등급에 겹치면 {_grades.Get(waiting.Grade + 1).Name} 합성");
+            // 구매 직후 같은 자리를 연속 탭해 방금 산 무기를 파는 일을 막는다.
+            if (_shop.LastResult == ShopResult.NewItem)
+            {
+                purchase = "구매 완료 · 대기칸에서 꺼내세요";
+                text.AppendLine("대기 무기를 누르면 판매할 수 있습니다.");
+            }
+            else
+            {
+                canSell = _service.CanSell(waiting);
+                sale = $"대기 무기 · {_service.SalePrice(waiting.Grade)} 판매";
+            }
+            Sheet(stats, member, null);
         }
         else if (_shop.SelectedUid > 0)
         {
@@ -86,7 +123,10 @@ public sealed partial class ShopPresenter
             var data = _items.Get(item.ItemId);
             Describe(text, data, item.Grade);
             BonusState(text, _bags, owner, item);
-            text.AppendLine($"{Hero(owner)} 보유 · 경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext}");
+            if (data.Mode == ItemMode.Passive)
+                text.AppendLine($"{Hero(owner)} 보유 · 경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext}");
+            else text.AppendLine(item.Grade == _grades.LastGrade ? "최고 등급" :
+                $"같은 무기 두 개 → {_grades.Get(item.Grade + 1).Name} · 한 자루 위력 ×{_items.WeaponMultiplier(1):0.##}");
             canSell = owner == member && _service.CanSell(item);
             if (data.Mode == ItemMode.Passive || canSell)
             {
@@ -123,6 +163,9 @@ public sealed partial class ShopPresenter
 
     private string Reason(ShopResult? result, LabCatalog lab) => result switch
     {
+        ShopResult.WaitingFull => "대기칸이 가득 찼습니다. 장착하거나 합성하세요.",
+        ShopResult.Merged => _shop.LevelUpText,
+        ShopResult.Stored => "대기칸에 보관했습니다.",
         ShopResult.WeaponOwner => lab.Text("weaponOwner"),
         ShopResult.Locked => lab.Text("locked"),
         ShopResult.NotEnoughSoulStones => lab.Text("poor"),
@@ -233,7 +276,7 @@ public sealed partial class ShopPresenter
                 var basic = _items.BasicAttack(hero, item);
                 float power = BasicAttackMath.Power(basic, hero, default, _progress.Hero(hero.Id).level);
                 text.AppendLine(_flow.Lab.Text(basic.Mode == "heal" ? "weaponHeal" : "weaponAttack",
-                    Hero(owner), _flow.Lab.Text("weaponExclusive"), power * (1 + grade * _items.WeaponGradeStep), basic.Interval, basic.Range));
+                    Hero(owner), _flow.Lab.Text("weaponExclusive"), power * _items.WeaponMultiplier(grade), basic.Interval, basic.Range));
             }
         }
         if (item.BaseEffect != ItemEffectKind.None)
@@ -292,7 +335,7 @@ public sealed partial class ShopPresenter
                 return row;
             }
             string line = Row(calc, ids, index);
-            int oldIndex = Array.IndexOf(beforeIds, ids[index]);
+            int oldIndex = _bags.GetBag(member).ToList().FindIndex(w => w.Uid == model.GetBag(member)[index].Uid);
             var previous = oldIndex < 0 ? null : Row(Calculator(_bags), beforeIds, oldIndex);
             if (previous != null && previous != line)
             {

@@ -55,36 +55,41 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         {
             var bag = _view.Bags[member];
             bag.Initialize(member, 4);
-            bag.Pressed.Where(uid => uid > 0 && (_flow.Lab == null || _shop.SelectedSlot < 0)).Subscribe(_service.SelectItem).AddTo(_subscriptions);
-            bag.Pressed.Where(uid => uid < 0 && _flow.Lab != null && _shop.SelectedSlot < 0)
-                .Subscribe(_ => _service.ClearInspection()).AddTo(_subscriptions);
-            bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(_service.SelectItem).AddTo(_subscriptions);
-            bag.Tapped.Where(_ => _flow.Lab != null && _shop.SelectedSlot >= 0)
-                .Subscribe(_service.ChoosePlacement).AddTo(_subscriptions);
-            bag.Dragged.Subscribe(target =>
-            {
-                _preview = target;
-                RenderBags();
-            }).AddTo(_subscriptions);
-            bag.Dropped.Subscribe(target =>
-            {
-                _preview = null;
-                var item = _bags.FindItem(_shop.SelectedUid, out _);
-                if (item == null) return;
-                if (!target.HasValue)
-                {
-                    _service.DropOutside();
-                    return;
-                }
-                var place = target.Value;
-                _service.TryDrop(item.Uid, place.Member, place.X, place.Y, item.Rotation);
-            }).AddTo(_subscriptions);
+            BindBag(bag);
         }
         _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
         _shop.Version.Where(_ => _run.Phase.CurrentValue == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
+    }
+
+    private void BindBag(UI_BagView bag)
+    {
+        bag.Pressed.Where(uid => uid > 0 && (_flow.Lab == null || _shop.SelectedSlot < 0)).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+        bag.Pressed.Where(uid => uid < 0 && _flow.Lab != null && _shop.SelectedSlot < 0)
+            .Subscribe(_ => _service.ClearInspection()).AddTo(_subscriptions);
+        bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(_service.SelectItem).AddTo(_subscriptions);
+        bag.Tapped.Where(_ => _flow.Lab != null && _shop.SelectedSlot >= 0)
+            .Subscribe(_service.ChoosePlacement).AddTo(_subscriptions);
+        bag.Dragged.Subscribe(target =>
+        {
+            _preview = target;
+            RenderBags();
+        }).AddTo(_subscriptions);
+        bag.Dropped.Subscribe(target =>
+        {
+            _preview = null;
+            var item = _service.FindGear(_shop.SelectedUid, out _);
+            if (item == null) return;
+            if (!target.HasValue)
+            {
+                _service.DropOutside();
+                return;
+            }
+            var place = target.Value;
+            _service.TryDrop(item.Uid, place, item.Rotation);
+        }).AddTo(_subscriptions);
     }
 
     private BagTarget? _preview;
@@ -175,6 +180,25 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     private void RenderBags()
     {
+        var picked = _service.FindGear(_shop.SelectedUid, out _);
+        if (_flow.Lab != null)
+        {
+            var waiting = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
+            for (int i = 0; i < _bags.Waiting.Count; i++)
+            {
+                var item = _bags.Waiting[i];
+                var data = _items.Get(item.ItemId);
+                waiting[item.X] = new BagCellDisplay
+                {
+                    Uid = item.Uid, Label = data.Name, Icon = Icon(data), GradeColor = GradeColor(item.Grade),
+                    IconUv = new Rect(0, 0, 1, 1), Rotation = item.Rotation, IsPicked = item.Uid == _shop.SelectedUid,
+                    Mark = _service.CanMerge(picked, item) ? BagCellMark.Valid : BagCellMark.None
+                };
+            }
+            if (_preview is BagTarget hover && hover.Member == BagModel.WaitingMember && hover.X >= 0 && hover.X < waiting.Length && picked != null)
+                waiting[hover.X].Mark = _service.CanPlace(picked.Uid, hover, picked.Rotation) ? BagCellMark.Valid : BagCellMark.Invalid;
+            _view.ShowWaiting(waiting, _bags.Waiting.Count);
+        }
         for (int member = 0; member < _view.Bags.Count; member++)
         {
             var bag = _view.Bags[member];
@@ -195,6 +219,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                         Uid = item.Uid,
                         GradeColor = GradeColor(item.Grade),
                         IsPicked = item.Uid == _shop.SelectedUid,
+                        Mark = _service.CanMerge(picked, item) ? BagCellMark.Valid : BagCellMark.None,
                         Icon = icon,
                         Rotation = item.Rotation,
                         Offset = pos - new Vector2Int(item.X, item.Y),
@@ -205,8 +230,9 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             }
             if (_preview is BagTarget target && target.Member == member && _shop.SelectedUid > 0)
             {
-                var picked = _bags.FindItem(_shop.SelectedUid, out _);
-                BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
+                var merge = _service.MergeTarget(picked, target);
+                if (merge != null) BagRules.GetItemCells(merge, _items, occupied);
+                else BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
                 var mark = _service.CanPlace(picked.Uid, target, picked.Rotation) ? BagCellMark.Valid : BagCellMark.Invalid;
                 foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
                 {

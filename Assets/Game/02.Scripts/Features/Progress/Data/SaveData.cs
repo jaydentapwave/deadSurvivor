@@ -9,6 +9,7 @@ public sealed class SaveData
     public int passiveSeed;
     public int soulStones;
     public int nextUid;
+    public List<SavedItem> waitingWeapons = new();
     public List<HeroSaveData> heroes = new();
     public List<string> lastSquadIdList = new();
     public List<string> clearedStageIdList = new();

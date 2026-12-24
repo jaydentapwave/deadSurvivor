@@ -14,6 +14,9 @@ public sealed class ShopSlot
 public enum ShopResult
 {
     NewItem,
+    WaitingFull,
+    Merged,
+    Stored,
     LevelUp,
     SoldItem,
     Moved,

@@ -82,7 +82,7 @@ public sealed class UI_ShopView : MonoBehaviour
         CaravanUi.Action(buy, CaravanUi.Gold, CaravanUi.Ink);
         CaravanUi.Action(sell, CaravanUi.Gold, CaravanUi.Ink);
         CaravanUi.Action(leave, CaravanUi.Tile, CaravanUi.Cream);
-        Place((RectTransform)leave.transform, .765f, .022f, .969f, .15f);
+        Place((RectTransform)leave.transform, .826f, .022f, .969f, .166f);
         wallet.color = CaravanUi.Gold;
         wallet.alignment = TextAnchor.MiddleCenter;
         wallet.font = UiTypography.Display;
@@ -96,6 +96,33 @@ public sealed class UI_ShopView : MonoBehaviour
         image.enabled = portrait != null;
     }
 
+    public UI_BagView Waiting { get; private set; }
+    private Text _waitingLabel;
+
+    public void CreateWaiting()
+    {
+        if (Waiting != null) return;
+        var board = CaravanUi.Layer(transform, "WaitingWeapons", CaravanUi.Slate);
+        Place(board.rectTransform, .534f, .022f, .817f, .188f);
+        _waitingLabel = Instantiate(wallet, board.transform, false);
+        _waitingLabel.font = UiTypography.Strong;
+        _waitingLabel.fontSize = 10;
+        _waitingLabel.alignment = TextAnchor.MiddleCenter;
+        _waitingLabel.color = CaravanUi.Gold;
+        _waitingLabel.raycastTarget = false;
+        Place(_waitingLabel.rectTransform, .01f, .64f, .99f, 1f);
+        var row = CaravanUi.Layer(board.transform, "WaitingRow", CaravanUi.Ink);
+        Place(row.rectTransform, .015f, .07f, .985f, .64f);
+        Waiting = bags[0].CreateWaitingRow(row.rectTransform);
+        board.transform.SetAsLastSibling();
+    }
+
+    public void ShowWaiting(IReadOnlyList<BagCellDisplay> cells, int count)
+    {
+        _waitingLabel.text = $"대기 무기  {count}/{cells.Count}   ·   배낭으로 드래그";
+        Waiting.UpdateUI(cells, false, true);
+    }
+
     private Text _inspectionHelp;
     private Text[] _priceLabels;
 
@@ -105,7 +132,7 @@ public sealed class UI_ShopView : MonoBehaviour
         {
             _inspectionHelp = Instantiate(wallet, transform, false);
             _inspectionHelp.name = "InspectionHelp";
-            _inspectionHelp.text = "상품을 다시 눌러 해제\n배낭을 눌러 위치 선택";
+            _inspectionHelp.text = "같은 무기 · 같은 등급\n겹쳐 놓으면 합성";
             _inspectionHelp.fontSize = 11;
             _inspectionHelp.resizeTextForBestFit = false;
             _inspectionHelp.color = CaravanUi.Muted;

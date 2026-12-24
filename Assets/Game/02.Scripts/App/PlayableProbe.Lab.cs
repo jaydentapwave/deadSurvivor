@@ -197,7 +197,27 @@ public static partial class PlayableProbe
     private static string _originalWeapon;
     private static string _sampleWeapon;
     public static bool LabSampleAdded => HasItem(_originalWeapon) && LastBoughtItemId == _sampleWeapon && HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
-        && LastBuyResult == ShopResult.NewItem.ToString() && SoulStones == LabSampleBalance;
+        && LastBuyResult == ShopResult.Moved.ToString() && SoulStones == LabSampleBalance
+        && !Progress.WaitingWeapons.Any(w => w.itemId == _sampleWeapon);
+
+    public static void BuyAndDragLabSample()
+    {
+        PressShopBuy();
+        var bags = Resolve<BagModel>();
+        var service = Resolve<ShopService>();
+        var received = bags.Waiting.LastOrDefault();
+        if (LastBuyResult != ShopResult.NewItem.ToString() || received?.ItemId != _sampleWeapon ||
+            !Progress.WaitingWeapons.Any(w => w.uid == received.Uid) || HasItem(_sampleWeapon))
+            throw new InvalidOperationException("구매 대기 무기 확인 실패");
+        int member = service.WeaponOwner(received.ItemId);
+        var items = Resolve<ItemRepository>();
+        if (!BagRules.FindFirstPlace(bags.GetBag(member), received.Uid, items.Get(received.ItemId).Shape,
+            items, Resolve<BagRulesRepository>().Rules, out var p, allowRotation: false))
+            throw new InvalidOperationException("장착할 빈칸이 없습니다");
+        var device = new GameObject("Lab weapon drag").AddComponent<PlayableCommandDevice>();
+        device.Begin("mouse", () => ScreenRect(ShopView.Waiting.GetCellGraphic(received.X).rectTransform).center,
+            () => ScreenRect(ShopView.Bags[member].GetCellGraphic(p.y * 4 + p.x).rectTransform).center, null);
+    }
 
     // 임시 프로필에서 지정 아이템이 실제 추첨되는 시드를 찾아 구매 화면을 재현한다.
     public static void SelectLabWeaponSample(string id)
