@@ -12,6 +12,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
     private readonly PartyModel _partyModel;
+    private readonly CombatModel _combatModel;
     private readonly CharacterRepository _characterRepository;
     private readonly SpriteAtlasService _spriteAtlasService;
     private readonly UI_BattleHudView _battleHudView;
@@ -19,8 +20,9 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules,
         PartyModel partyModel, CharacterRepository characterRepository,
-        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands)
+        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands, CombatModel combatModel)
     {
+        _combatModel = combatModel;
         _commands = commands;
         _runModel = runModel;
         _runService = runService;
@@ -86,7 +88,20 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             var face = _spriteAtlasService.H1?.Get(member.CharacterId)?.Portrait;
             var portraitSprite = face != null ? face : string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
-            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i, face != null);
+            float healFrom = 0, healTo = 0, healAlpha = 0;
+            for (int k = _combatModel.SkillCues.Count - 1; k >= 0; k--)
+            {
+                var cue = _combatModel.SkillCues[k];
+                if (cue.Kind == SkillCueKind.Heal && cue.Member == member && cue.Duration > 0)
+                {
+                    healFrom = cue.HealthBefore;
+                    healTo = cue.HealthAfter;
+                    healAlpha = UnityEngine.Mathf.Clamp01(1 - cue.Age / cue.Duration);
+                    break;
+                }
+            }
+            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i, face != null,
+                healFrom, healTo, healAlpha);
             statusViews[i].ShowPassiveStatus(member.SkillShield > 0 ? _runService.Lab?.Text("shieldAmount", UnityEngine.Mathf.CeilToInt(member.SkillShield)) : null, member.PassiveNotice);
         }
     }

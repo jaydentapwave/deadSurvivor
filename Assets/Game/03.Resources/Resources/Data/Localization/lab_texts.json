@@ -1,5 +1,6 @@
 {
   "entries": [
+    {"key": "skillNoTarget", "ko": "대상 없음"},
     {"key": "bagOutside", "ko": "배낭 밖입니다"},
     {"key": "bagOverlap", "ko": "다른 아이템과 겹칩니다"},
     {

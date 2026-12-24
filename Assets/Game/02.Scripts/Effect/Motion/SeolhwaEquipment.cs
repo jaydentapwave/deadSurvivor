@@ -54,7 +54,7 @@ public sealed class SeolhwaEquipment
             _view.InitializeLayers(motions);
             _view.WeaponRenderer.sharedMaterial = _view.BodyRenderer.sharedMaterial;
         }
-        _view.WeaponRenderer.sprite = _art.Weapon(id) ?? motions.DefaultWeapon;
+        _view.SetHeldWeapon(id, _art.Weapon(id) ?? motions.DefaultWeapon);
 
         var second = slots.Count > 1 ? slots[1] : null;
         if (_second != second)

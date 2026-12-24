@@ -29,6 +29,7 @@ public class UI_MemberStatusView : MonoBehaviour
 
     private Image _card;
     private Image _rim;
+    private Image _healGain;
     private bool _compact;
 
     public void InitializeCaravan(bool compact)
@@ -76,6 +77,10 @@ public class UI_MemberStatusView : MonoBehaviour
         hpText.resizeTextMinSize = 6;
         hpText.resizeTextMaxSize = hpText.fontSize = 9;
         PlaceRow((RectTransform)hpFill.parent, 3, 3);
+        _healGain = CaravanUi.Layer(hpFill.parent, "HealGain", Color.white);
+        _healGain.sprite = null;
+        _healGain.transform.SetAsLastSibling();
+        _healGain.enabled = false;
 
         // 이름 자리는 패시브가 발동한 동안만 카드 위에 표시한다.
         PlaceRow(nameText.rectTransform, 61, 13);
@@ -93,7 +98,8 @@ public class UI_MemberStatusView : MonoBehaviour
         row.sizeDelta = new Vector2(46, height);
     }
 
-    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false, bool fullPortrait = false)
+    public void UpdateUI(string characterName, float hp, float maxHp, bool isAlive, Sprite portraitSprite, bool isSelected = false, bool fullPortrait = false,
+        float healFrom = 0, float healTo = 0, float healAlpha = 0)
     {
         DisplayedPortrait = portraitSprite;
         CardButton.interactable = !_compact && isAlive;
@@ -131,7 +137,19 @@ public class UI_MemberStatusView : MonoBehaviour
         if (!_compact) nameText.text = characterName;
         nameText.color = !isAlive ? downedNameColor : fullPortrait && isSelected ? CaravanUi.Mint : aliveNameColor;
         hpText.text = $"{Mathf.CeilToInt(hp)}/{Mathf.CeilToInt(maxHp)}";
-        hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp / maxHp), 1f);
+        float ratio = Mathf.Clamp01(hp / maxHp);
+        hpFill.anchorMax = new Vector2(ratio, 1f);
+        if (_healGain != null)
+        {
+            float end = Mathf.Min(healTo, ratio);
+            _healGain.enabled = healAlpha > 0 && end > healFrom;
+            if (_healGain.enabled)
+            {
+                _healGain.rectTransform.anchorMin = new Vector2(healFrom, 0f);
+                _healGain.rectTransform.anchorMax = new Vector2(end, 1f);
+                _healGain.color = new Color(.94f, 1f, .98f, healAlpha);
+            }
+        }
     }
 
     public void ShowPassiveStatus(string shield, string activeSkill)

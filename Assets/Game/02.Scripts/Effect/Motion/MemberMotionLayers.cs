@@ -27,14 +27,14 @@ public sealed class MemberMotionLayers : MonoBehaviour
         return child.transform;
     }
 
-    public void Show(MemberMotionSet.Pose pose, bool flipped)
+    public void Show(MemberMotionSet.Pose pose, bool flipped, float weaponTurn = 0f)
     {
         body.sprite = pose.Body;
         body.flipX = flipped;
         var sign = flipped ? -1 : 1;
         var grip = pose.GripPixels / pose.Body.pixelsPerUnit;
         weaponPivot.localPosition = new Vector3(sign * grip.x, grip.y, 0);
-        weaponPivot.localRotation = Quaternion.Euler(0, 0, sign * pose.Angle);
+        weaponPivot.localRotation = Quaternion.Euler(0, 0, sign * (pose.Angle + weaponTurn));
         weaponPivot.localScale = new Vector3(sign, 1, 1);
         weapon.sortingLayerID = body.sortingLayerID;
         weapon.sortingOrder = body.sortingOrder + (pose.InFront ? 1 : -1);

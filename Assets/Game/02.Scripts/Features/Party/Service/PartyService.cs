@@ -74,7 +74,7 @@ public class PartyService
 
     public void ApplyDamage(PartyMember member, float damage, Monster source = null, IncomingHit kind = IncomingHit.Other)
     {
-        if (_passives?.Active == true && _passives.Guard(member) is PartyMember guard)
+        if (_passives?.Active == true && _passives.Guard(member, damage) is PartyMember guard)
         {
             var share = damage * _passives.Fraction("intercept");
             Receive(guard, share, null, IncomingHit.Other);

@@ -9,9 +9,11 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     private readonly PartyModel _party;
     private readonly SpriteAtlasService _atlas;
     private readonly RunModel _run;
+    private readonly RunService _runService;
+    private string _noTargetText;
 
     public SkillButtonPresenter(CommandModel commands, CombatModel combat, CombatService service,
-        UI_BattleHudView hud, PartyModel party, SpriteAtlasService atlas, RunModel run)
+        UI_BattleHudView hud, PartyModel party, SpriteAtlasService atlas, RunModel run, RunService runService)
     {
         _commands = commands;
         _combat = combat;
@@ -20,6 +22,7 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         _party = party;
         _atlas = atlas;
         _run = run;
+        _runService = runService;
     }
 
     public void Initialize()
@@ -35,11 +38,21 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         }
     }
 
-    public void OnSkillClicked(int member, int slot) => _service.TryUseSkill(member, slot, out _);
+    public void OnSkillClicked(int member, int slot)
+    {
+        if (_service.TryUseSkill(member, slot, out _))
+        {
+            _hud.MemberStatusViews[member].SkillButtonViews[slot].OnSkillQueued();
+        }
+    }
 
     public void LateTick()
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle) return;
+        if (LabProfile.Active == LabMode.Auto)
+        {
+            _noTargetText ??= _runService.Lab?.Text("skillNoTarget");
+        }
         bool inputOpen = _service.SkillInputBlock == SkillRejectReason.None;
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
         {
@@ -49,10 +62,31 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             {
                 var slot = slots != null && k < slots.Count && (LabProfile.Active == LabMode.Auto || i == _commands.SelectedMember.CurrentValue) ? slots[k] : null;
                 var icon = slot?.Item.Icon;
+                var (refundFrom, refundTo) = RefundInterval(i, slot);
                 views[k].UpdateUI(string.IsNullOrEmpty(icon) ? null : _atlas.Get(icon), slot?.Item.Skill.Name,
                     slot?.IsSkillQueued == true, slot != null && _party.MemberList[i].IsAlive, slot?.SkillCooldown ?? 0,
-                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null, inputOpen);
+                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null, inputOpen,
+                    slot?.LastReject ?? SkillRejectReason.None, refundFrom, refundTo, _noTargetText);
             }
         }
+    }
+
+    private (float from, float to) RefundInterval(int member, BattleItemSlot slot)
+    {
+        if (slot == null || slot.LastPeriod <= 0)
+        {
+            return default;
+        }
+
+        for (int i = _combat.SkillCues.Count - 1; i >= 0; i--)
+        {
+            var cue = _combat.SkillCues[i];
+            if (cue.Kind == SkillCueKind.Passive && cue.Id == "chainSpell" &&
+                cue.Member == _party.MemberList[member] && cue.WeaponId == slot.Item.Id)
+            {
+                return (cue.RefundEndRatio - cue.Amount / slot.LastPeriod, cue.RefundEndRatio);
+            }
+        }
+        return default;
     }
 }

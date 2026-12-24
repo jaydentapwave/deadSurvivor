@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using R3;
+using UnityEngine;
 
 // 전투 실행 상태(기획서 데이터 스키마 "실행 중 상태", 저장 안 함). 1/30초마다 바뀌는 값이라 R3로 감싸지 않고
 // Presenter가 프레임마다 읽는다. 부활 수만 정비 화면이 다시 그리도록 R3로 노출한다. 쓰는 쪽: CombatService만.
@@ -15,6 +16,34 @@ public class CombatModel
     public IReadOnlyList<MemberCombatState> MemberStateList => _memberStateList;
     public IReadOnlyList<ProjectileState> ProjectileList => _projectileList;
     public IReadOnlyList<BurstState> BurstList => _burstList;
+    private const int MaxSkillCues = 256;
+    private readonly List<SkillCue> _skillCues = new();
+    public IReadOnlyList<SkillCue> SkillCues => _skillCues;
+
+    public void Cue(SkillCueKind kind, string id, Vector2 from, Vector2 to, float radius = 0f,
+        int index = 0, PartyMember member = null, Monster target = null, float duration = 0.42f)
+    {
+        AddCue(new SkillCue { Kind = kind, Id = id, From = from, To = to, Radius = radius,
+            Index = index, Member = member, Target = target, Duration = duration });
+    }
+
+    internal void AddCue(SkillCue cue)
+    {
+        if (cue.Kind == SkillCueKind.Passive && (cue.Id == "markPrey" || cue.Id == "manaSurge"))
+            _skillCues.RemoveAll(old => old.Kind == cue.Kind && old.Id == cue.Id &&
+                (cue.Id == "markPrey" ? old.Target == cue.Target : old.Member == cue.Member));
+        if (_skillCues.Count >= MaxSkillCues) _skillCues.RemoveAt(0);
+        _skillCues.Add(cue);
+    }
+
+    internal void StepCues(float seconds)
+    {
+        foreach (var cue in _skillCues) cue.Age += seconds;
+        _skillCues.RemoveAll(cue => cue.Age + 0.00001f >= cue.Duration ||
+            ((cue.Kind == SkillCueKind.Cast || cue.Id == "manaSurge") && cue.Member != null && !cue.Member.IsAlive) ||
+            (cue.Id == "markPrey" && cue.Target != null && !cue.Target.CanBeTargeted));
+    }
+
     // 마지막으로 부활한 대원 번호, 없으면 −1
     public int CounterAttackCount { get; internal set; }
     public int NextVisualId { get; private set; }
@@ -45,10 +74,14 @@ public class CombatModel
 
     public void RemoveEndedBursts() => _burstList.RemoveAll(burst => burst.RemainingSeconds <= 0f);
 
-    public void ClearProjectiles()
+    public void ClearProjectiles(bool betweenWaves = false)
     {
         _projectileList.Clear();
         _burstList.Clear();
+        if (betweenWaves)
+            _skillCues.RemoveAll(cue => cue.Id != "manaSurge" || cue.Duration < float.MaxValue);
+        else
+            _skillCues.Clear();
     }
 
 }

@@ -6,6 +6,9 @@ public class ProjectileState
 {
     private readonly HashSet<int> _hitMonsterIdSet = new();
 
+    public string SkillId => Action?.Slot?.Item.Id;
+    internal bool HasPiercingArrow { get; set; }
+    public string PassiveId { get; internal set; }
     public string ItemId { get; }
     public int OwnerMember { get; }
     public bool IsTaunt { get; }
@@ -62,6 +65,7 @@ public enum BurstEffectKind
 
 public class BurstState
 {
+    public string SkillId { get; internal set; }
     public string ItemId { get; }
     public BurstEffectKind Kind { get; }
     public Vector2 Direction { get; }

@@ -6,11 +6,13 @@ public readonly struct DQHitRecord
     public readonly long AttackId;
     public readonly long Step;
     public readonly SpriteFacing Facing;
-    public DQHitRecord(long attackId, long step, SpriteFacing facing)
+    public readonly string SkillItemId;
+    public DQHitRecord(long attackId, long step, SpriteFacing facing, string skillItemId = null)
     {
         AttackId = attackId;
         Step = step;
         Facing = facing;
+        SkillItemId = skillItemId;
     }
 }
 

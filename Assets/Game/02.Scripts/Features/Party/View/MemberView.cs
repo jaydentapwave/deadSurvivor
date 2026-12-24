@@ -22,8 +22,20 @@ public class MemberView : MonoBehaviour
     private MemberMotionSet _motions;
     private MemberMotionSet.Pose _pose;
     private MemberMotionSet.Pose _flashPose;
+    private Vector2 _gestureAngles;
+    private Vector2 _flashGestureAngles;
+    private string _heldItemId;
     public bool HasLayers => _motions != null;
     public SpriteRenderer WeaponRenderer => HasLayers ? _layers.Weapon : null;
+
+    public void SetHeldWeapon(string itemId, Sprite weapon)
+    {
+        _heldItemId = itemId;
+        _layers.Weapon.sprite = weapon;
+    }
+
+    private SkillAttackGesture GestureFor(string itemId) =>
+        itemId == _heldItemId ? SkillAttackGesture.For(itemId) : default;
 
     public void InitializeLayers(MemberMotionSet motions)
     {
@@ -32,6 +44,8 @@ public class MemberView : MonoBehaviour
             GameLogger.LogError($"[MemberView] Incomplete member motions: {motions.name}");
             return;
         }
+        _heldItemId = null;
+        _gestureAngles = Vector2.zero;
         _motions = motions;
         _layers ??= MemberMotionLayers.Create(bodyRenderer);
         _layers.Weapon.sprite = motions.DefaultWeapon;
@@ -142,6 +156,7 @@ public class MemberView : MonoBehaviour
     public void ResetDQVisualState()
     {
         _flashPose = null;
+        _gestureAngles = Vector2.zero;
         _dqHitSprite = null;
         _motionSprite = null;
         _dqIdleClock = _dqFallClock = 0;
@@ -175,6 +190,7 @@ public class MemberView : MonoBehaviour
         {
             _flashPose = null;
             _pose = _motions.Impact;
+            _gestureAngles = GestureFor(hit.SkillItemId).ImpactAngles;
             // DQFrame은 원본 전투 시계를 유지한다. 실제로 그릴 자세는 위에서 선택한다.
             DQFrame = _dq != null ? _dq.Clip("attack", Facing.Direction).eventFrame : _motions.ImpactIndex;
             ApplySprite();
@@ -230,6 +246,9 @@ public class MemberView : MonoBehaviour
     // 그림이 없으면 frontSprite = backSprite = downedSprite = 임시 원, hasArt = false. HP 틀·흰 채움: 피벗 왼쪽 가운데
     public void Initialize(Sprite frontSprite, Sprite backSprite, Sprite downedSprite, Sprite hpBarSprite, Sprite hpFillSprite, bool hasArt)
     {
+        if (HasLayers) bodyRenderer.transform.localRotation = Quaternion.identity;
+        _heldItemId = null;
+        _gestureAngles = Vector2.zero;
         _layers?.Hide();
         _motions = null;
         _pose = _flashPose = null;
@@ -273,6 +292,8 @@ public class MemberView : MonoBehaviour
             if (HasLayers)
             {
                 _pose = _motions.Idle.Frames[0];
+                _gestureAngles = Vector2.zero;
+                bodyRenderer.transform.localRotation = Quaternion.identity;
             }
             _dqFallClock = 0;
             _dqIdleClock = 0;
@@ -297,6 +318,7 @@ public class MemberView : MonoBehaviour
             if (!isFlashOn || !flashRenderer.enabled)
             {
                 _flashPose = isFlashOn ? _pose : null;
+                _flashGestureAngles = _gestureAngles;
             }
         }
         else if (_dq != null)
@@ -398,11 +420,11 @@ public class MemberView : MonoBehaviour
             }
             if (HasLayers && !IsDowned)
             {
-                _pose = _motions.Sample(isMoving, clock, attack);
-                if (_h1 != null)
-                {
-                    bodyRenderer.transform.localRotation = Quaternion.identity;
-                }
+                var gesture = GestureFor(attack.SkillItemId);
+                _gestureAngles = Vector2.zero;
+                _pose = attack.IsPlaying && gesture.Enabled
+                    ? gesture.Sample(_motions, attack, out _gestureAngles)
+                    : _motions.Sample(isMoving, clock, attack);
             }
             else if (_h1 != null)
             {
@@ -448,7 +470,9 @@ public class MemberView : MonoBehaviour
         if (HasLayers && !IsDowned)
         {
             var pose = _flashPose ?? _pose;
-            _layers.Show(pose, Facing.IsFlipped);
+            var angles = _flashPose != null ? _flashGestureAngles : _gestureAngles;
+            bodyRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, Facing.IsFlipped ? -angles.x : angles.x);
+            _layers.Show(pose, Facing.IsFlipped, angles.y);
             sprite = pose.Body;
         }
         else if (HasLayers)

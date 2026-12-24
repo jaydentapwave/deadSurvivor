@@ -26,6 +26,8 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly List<long> _releaseBurstIdList = new();
     private readonly List<HitEffect> _hitList = new();
     private readonly Dictionary<string, int> _shownCountDict = new();
+    private readonly StageData _stage;
+    private SkillFxCanvas _skillCanvas;
     private int _nextHitId;
     private readonly Dictionary<string, List<int>> _frameSeenDict = new();
     private readonly Dictionary<string, long> _frameObservedIdDict = new();
@@ -33,8 +35,9 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
     public CombatWorldPresenter(CombatModel combatModel, CombatFeedbackModel combatFeedbackModel, RunModel runModel,
         RunRulesData runRules, CombatEffectData effectData, SpriteAtlasService spriteAtlasService,
-        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain)
+        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain, StageData stage)
     {
+        _stage = stage;
         _combatModel = combatModel;
         _combatFeedbackModel = combatFeedbackModel;
         _runModel = runModel;
@@ -48,9 +51,18 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         _projectileViewRegistry = projectileViewRegistry;
     }
 
-    public void Initialize() => _combatFeedbackModel.MonsterHit += OnMonsterHit;
+    public void Initialize()
+    {
+        _combatFeedbackModel.MonsterHit += OnMonsterHit;
+        if (_stage.MapStageId == "stage_1_1")
+            _skillCanvas = new SkillFxCanvas(_spriteAtlasService.LoadH1().Material);
+    }
 
-    public void Dispose() => _combatFeedbackModel.MonsterHit -= OnMonsterHit;
+    public void Dispose()
+    {
+        _combatFeedbackModel.MonsterHit -= OnMonsterHit;
+        _skillCanvas?.Dispose();
+    }
 
     private void OnMonsterHit(MonsterHitRecord hit)
     {
@@ -61,7 +73,12 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
     public void LateTick()
     {
-        SyncProjectileViews();
+        _skillCanvas?.Begin(_viewRules.Frame);
+        bool drawSkills = _skillCanvas != null && _runModel.Phase.CurrentValue == RunPhase.Battle;
+        if (drawSkills) DrawSkillCues(true);
+        SyncProjectileViews(drawSkills);
+        if (drawSkills) DrawSkillCues(false);
+        _skillCanvas?.End();
         _aliveBurstIdSet.Clear();
         if (_runModel.Phase.CurrentValue != RunPhase.Battle)
         {
@@ -70,7 +87,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
         foreach (var burst in _combatModel.BurstList)
         {
-            DrawBurst(burst);
+            if (_skillCanvas == null || string.IsNullOrEmpty(burst.SkillId)) DrawBurst(burst);
         }
 
         var delta = _runModel.IsPaused.CurrentValue ? 0f : Time.deltaTime;
@@ -108,11 +125,76 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
-    private void SyncProjectileViews()
+    // Passive marks sit below active weapons when four members activate in the same tick.
+    private void DrawSkillCues(bool passive)
+    {
+        var cues = _combatModel.SkillCues;
+        for (int i = 0; i < cues.Count; i++)
+        {
+            var cue = cues[i];
+            if ((cue.Kind == SkillCueKind.Passive) != passive) continue;
+            var fromFloor = cue.From;
+            var toFloor = cue.To;
+            if (cue.Kind == SkillCueKind.Cast && cue.Member != null) fromFloor = cue.Member.Position;
+            if (cue.Id == "markPrey" && cue.Target != null) toFloor = cue.Target.Position;
+            if (passive && cue.Member != null && cue.Target == null && cue.From == cue.To &&
+                cue.Id != "finalFlame") fromFloor = toFloor = cue.Member.Position;
+
+            var from = _skillCanvas.Project(World(fromFloor));
+            var to = _skillCanvas.Project(World(toFloor));
+            var radius = ProjectRadius(fromFloor, cue.Radius);
+            if (passive)
+                SkillPassiveFx.Draw(_skillCanvas, cue, from, to, radius);
+            else
+                SkillWeaponFx.Draw(_skillCanvas, cue, from, to, radius, ProjectRadius(fromFloor, cue.AreaTauntRadius),
+                    GroundAspect(fromFloor));
+        }
+    }
+
+    private float ProjectRadius(Vector2 center, float radius)
+    {
+        if (radius <= 0) return 0;
+        var world = World(center);
+        return Vector2.Distance(_skillCanvas.Project(world), _skillCanvas.Project(world + _viewRules.Frame.Right * (radius * _runRules.UnitScale)));
+    }
+
+    // The screen-height of a floor circle depends on the tilted camera, terrain and depth.
+    private float GroundAspect(Vector2 floor)
+    {
+        float step = .25f / _runRules.UnitScale;
+        float across = ProjectRadius(floor, step);
+        var near = _skillCanvas.Project(World(floor - Vector2.up * step));
+        var far = _skillCanvas.Project(World(floor + Vector2.up * step));
+        return Mathf.Clamp(Mathf.Abs(far.y - near.y) / (2f * across), .04f, 1f);
+    }
+
+    private void SyncProjectileViews(bool drawSkills)
     {
         _aliveProjectileIdSet.Clear();
         foreach (var projectile in _combatModel.ProjectileList)
         {
+            bool weapon = _skillCanvas != null && !string.IsNullOrEmpty(projectile.SkillId);
+            bool passive = _skillCanvas != null && !string.IsNullOrEmpty(projectile.PassiveId);
+            if (drawSkills && (weapon || passive))
+            {
+                var foot = _skillCanvas.Project(World(projectile.Position));
+                var direction = _viewRules.Direction(projectile.Position, projectile.Direction).normalized;
+                var position = foot + Vector2.up * .30f;
+                if (weapon)
+                {
+                    var target = _skillCanvas.Project(World(projectile.TargetPosition));
+                    SkillWeaponFx.Projectile(_skillCanvas, projectile, projectile.SkillId, position, direction, target);
+                }
+                if (passive)
+                {
+                    if (!weapon && projectile.PassiveId != "retribution")
+                        position = _skillCanvas.Project(World(projectile.Position) + TiltedViewMath.UprightOffset(BodyHeight, _viewRules.TiltDegrees));
+                    if (projectile.HasPiercingArrow && projectile.PassiveId == "splitArrow")
+                        SkillPassiveFx.Projectile(_skillCanvas, projectile, "piercingArrow", position, direction);
+                    SkillPassiveFx.Projectile(_skillCanvas, projectile, projectile.PassiveId, position, direction);
+                }
+            }
+            if (weapon || (passive && projectile.PassiveId == "retribution")) continue;
             _aliveProjectileIdSet.Add(projectile.Id);
             var spriteName = _effectData.Get(projectile.ItemId).Projectile;
             var clip = _effectData.GetClip(spriteName);

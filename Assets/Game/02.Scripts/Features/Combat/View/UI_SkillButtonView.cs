@@ -14,6 +14,23 @@ public sealed class UI_SkillButtonView : MonoBehaviour
     private bool _caravan;
     private bool _portrait;
 
+    private Image _inputRim;
+    private Image _refund;
+    private bool _pending;
+    private float _pressedAt = float.NegativeInfinity;
+    private float _confirmedAt = float.NegativeInfinity;
+    private float _noTargetUntil;
+
+    public void OnSkillQueued()
+    {
+        if (_portrait)
+        {
+            _pressedAt = Time.unscaledTime;
+            _pending = true;
+            _noTargetUntil = 0;
+        }
+    }
+
     public void InitializeCaravan()
     {
         _caravan = true;
@@ -54,6 +71,10 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         icon.rectTransform.offsetMin = Vector2.one * -4;
         icon.rectTransform.offsetMax = Vector2.one * 4;
 
+        _inputRim = CaravanUi.Layer(transform, "InputRim", Color.white, -4);
+        _inputRim.sprite = icon.sprite;
+        _inputRim.enabled = false;
+
         label.raycastTarget = false;
         label.font = UiTypography.Display;
         label.resizeTextForBestFit = false;
@@ -73,12 +94,20 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         cooldown.rectTransform.anchorMin = cooldown.rectTransform.anchorMax = new Vector2(.5f, 0);
         cooldown.rectTransform.anchoredPosition = new Vector2(0, 1);
         cooldown.rectTransform.sizeDelta = new Vector2(44, 1.3f);
+        _refund = CaravanUi.Layer(cooldown.transform, "CooldownRefund", CaravanUi.Cream);
+        _refund.sprite = null;
+        _refund.enabled = false;
     }
 
-    public void UpdateUI(Sprite sprite, string skillName, bool queued, bool alive, float remaining, float fill, bool visible, bool inputOpen)
+    public void UpdateUI(Sprite sprite, string skillName, bool queued, bool alive, float remaining, float fill, bool visible, bool inputOpen,
+        SkillRejectReason lastReject = SkillRejectReason.None, float refundFrom = 0f, float refundTo = 0f, string noTargetText = null)
     {
         gameObject.SetActive(visible);
-        if (!visible) return;
+        if (!visible)
+        {
+            _pending = false;
+            return;
+        }
         Fill = Mathf.Clamp01(fill);
         if (_portrait)
         {
@@ -91,9 +120,18 @@ public sealed class UI_SkillButtonView : MonoBehaviour
                 icon.color = Color.Lerp(new Color(1, .81f, .57f, .8f), Color.white, pulse);
             }
             bool cooling = alive && remaining > 0;
-            label.text = cooling ? Mathf.CeilToInt(remaining).ToString() : "";
+            UpdateInputFeedback(queued, remaining, lastReject);
+            bool noTarget = alive && inputOpen && Time.unscaledTime < _noTargetUntil;
+            label.fontSize = noTarget ? 9 : 16;
+            label.text = noTarget ? noTargetText : cooling ? Mathf.CeilToInt(remaining).ToString() : "";
             cooldown.enabled = cooling;
             cooldown.fillAmount = 1 - Fill;
+            _refund.enabled = alive && refundTo > refundFrom;
+            if (_refund.enabled)
+            {
+                _refund.rectTransform.anchorMin = new Vector2(Mathf.Clamp01(refundFrom), 0);
+                _refund.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(refundTo), 1);
+            }
             return;
         }
         button.interactable = alive;
@@ -111,5 +149,29 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         icon.sprite = sprite;
         cooldown.fillAmount = Fill;
         label.text = remaining > 0 ? Mathf.CeilToInt(remaining).ToString() : sprite == null ? skillName : "";
+    }
+
+    private void UpdateInputFeedback(bool queued, float remaining, SkillRejectReason lastReject)
+    {
+        float now = Time.unscaledTime;
+        if (_pending && !queued)
+        {
+            _pending = false;
+            if (lastReject == SkillRejectReason.NoTarget)
+            {
+                _noTargetUntil = now + .65f;
+            }
+            else if (lastReject == SkillRejectReason.None && remaining > 0)
+            {
+                _confirmedAt = now;
+            }
+        }
+
+        float press = Mathf.Clamp01(1 - (now - _pressedAt) / .13f);
+        float flash = Mathf.Clamp01(1 - (now - _confirmedAt) / .24f);
+        _inputRim.enabled = press > 0 || flash > 0;
+        _inputRim.rectTransform.localScale = Vector3.one * (1 - .075f * press);
+        _inputRim.color = new Color(1, 1, 1, Mathf.Max(.7f * press, flash));
+        icon.rectTransform.localScale = _inputRim.rectTransform.localScale;
     }
 }

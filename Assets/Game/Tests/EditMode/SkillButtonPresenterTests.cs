@@ -20,7 +20,7 @@ public class SkillButtonPresenterTests
             var c = new TestRunContext(files: new F15.ShopTestFiles());
             c.RunService.DepartWithChoices(101, 1);
             using var atlas = new SpriteAtlasService(c.ResourceService);
-            var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel);
+            var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel, c.RunService);
             presenter.Initialize();
             hud.InitializeH1();
             presenter.LateTick();
@@ -86,7 +86,7 @@ public class SkillButtonPresenterTests
         var c = new TestRunContext();
         c.RunService.StartRun(1, 0);
         using var atlas = new SpriteAtlasService(c.ResourceService);
-        var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel);
+        var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel, c.RunService);
         presenter.Initialize();
         if (selected >= 0) c.Command.Select(selected);
         presenter.LateTick();

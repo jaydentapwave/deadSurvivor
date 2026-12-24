@@ -14,15 +14,16 @@ public sealed class LabPassiveCombatRules
     private readonly Dictionary<PartyMember, float> blessings = new();
     private readonly Dictionary<Monster, float> marks = new();
     private readonly Dictionary<PartyMember, int> attacks = new();
-    private readonly Queue<(Monster target, float power)> counters = new();
+    private readonly Queue<(Vector2 origin, Monster target, float power)> counters = new();
     private readonly List<Monster> expiredBurns = new();
     private readonly Dictionary<Monster, Burn> burns = new();
     private sealed class Burn { public float power, elapsed, duration; public int ticks; }
     private LabCatalog catalog;
     private float clock, cryEnd, huntEnd, counterReady, still;
     private int surge;
-    private bool usedDefiance;
+    private bool usedDefiance, ironWallShown;
     private Vector2 lastPosition;
+    public CombatModel Visuals { get; set; }
     public bool Active => skills.Count > 0;
 
     public LabPassiveCombatRules(PartyModel party, MonsterModel monsters, RunRulesData rules)
@@ -46,7 +47,7 @@ public sealed class LabPassiveCombatRules
             member.PassiveNotice = null;
         }
         clock = cryEnd = huntEnd = counterReady = still = 0;
-        usedDefiance = false;
+        usedDefiance = ironWallShown = false;
         surge = 0;
     }
 
@@ -64,8 +65,29 @@ public sealed class LabPassiveCombatRules
                 skills.Add(row.id, (row, row.values[rank.rank - 1]));
             }
         }
+        if (Value("protectionPrayer") <= 0) return;
         foreach (var member in party.MemberList)
-            if (member.IsAlive) member.SkillShield += member.MaxHp * Fraction("protectionPrayer");
+        {
+            if (!member.IsAlive) continue;
+            member.SkillShield += member.MaxHp * Fraction("protectionPrayer");
+            MemberCue("protectionPrayer", member);
+        }
+    }
+
+    private void MemberCue(string id, PartyMember recipient, int index = 0, float duration = .42f)
+    {
+        Visuals?.Cue(SkillCueKind.Passive, id, recipient.Position, recipient.Position,
+            index: index, member: recipient, duration: duration);
+    }
+
+    private void TargetCue(string id, Vector2 origin, Monster target, float duration = .42f)
+    {
+        Visuals?.Cue(SkillCueKind.Passive, id, origin, target.Position, target: target, duration: duration);
+    }
+
+    private void ShowSurge(PartyMember member)
+    {
+        MemberCue("manaSurge", member, surge, surge > 0 ? float.MaxValue : .35f);
     }
 
     public void Show(PartyMember member, string id)
@@ -90,7 +112,11 @@ public sealed class LabPassiveCombatRules
     public float ReservePeriod(PartyMember member, float period)
     {
         float next = Period(member, period);
-        if (member.CharacterId == "mira" && surge > 0) --surge;
+        if (member.CharacterId == "mira" && surge > 0)
+        {
+            --surge;
+            ShowSurge(member);
+        }
         return next;
     }
 
@@ -103,8 +129,10 @@ public sealed class LabPassiveCombatRules
         var lena = Owner("lena");
         if (lena != null)
         {
+            bool ready = Sniper(lena) > 0;
             still = lastPosition.Equals(lena.Position) ? still + dt : 0;
             lastPosition = lena.Position;
+            if (!ready && lena.IsAlive && Sniper(lena) > 0) MemberCue("sniperStance", lena);
         }
         expiredBurns.Clear();
         foreach (var pair in burns)
@@ -113,6 +141,7 @@ public sealed class LabPassiveCombatRules
             b.elapsed += dt;
             while (pair.Key.CanBeTargeted && b.ticks < b.duration && b.elapsed + .0001f >= Mathf.Min(b.ticks + 1, b.duration))
             {
+                TargetCue("burn", pair.Key.Position, pair.Key);
                 burnHit(pair.Key, b.power * Mathf.Min(1, b.duration - b.ticks) / b.duration);
                 b.ticks++;
             }
@@ -132,15 +161,23 @@ public sealed class LabPassiveCombatRules
         if (member.CharacterId == "bruno" && Value("battleCry") > 0) {
             cryEnd = clock + Row("battleCry").seconds;
             Show(member,"battleCry");
+            foreach (var ally in party.MemberList)
+                if (ally.IsAlive) MemberCue("battleCry", ally);
         }
         if (member.CharacterId == "mira")
         {
             surge = (int)Value("manaSurge");
+            if (surge > 0) ShowSurge(member);
             if (Value("manaBarrier") > 0)
             {
                 var other = party.MemberList.Where(m => m != member && m.IsAlive).OrderBy(m => m.Hp / m.MaxHp).FirstOrDefault();
                 member.SkillShield += member.MaxHp * Fraction("manaBarrier");
-                if (other != null) other.SkillShield += other.MaxHp * Fraction("manaBarrier");
+                MemberCue("manaBarrier", member);
+                if (other != null)
+                {
+                    other.SkillShield += other.MaxHp * Fraction("manaBarrier");
+                    MemberCue("manaBarrier", other);
+                }
             }
         }
         return 0;
@@ -155,37 +192,57 @@ public sealed class LabPassiveCombatRules
         if (blessings.TryGetValue(owner, out float end) && clock < end) bonus += Fraction("blessing");
         if (marks.TryGetValue(target, out end) && clock < end) bonus += Fraction("markPrey");
         if (owner.CharacterId == "lena" && Value("weakSpot") > 0 && AtOrBelow(target.Hp, target.MaxHp, Threshold("weakSpot")))
+        {
             bonus += Fraction("weakSpot");
+            if (power > 0 && target.CanBeTargeted) TargetCue("weakSpot", owner.Position, target);
+        }
         return power * (1 + bonus);
     }
 
     public void WeaponHit(PartyMember owner, Monster target, float basicPower)
     {
-        if (owner.CharacterId == "lena" && Value("markPrey") > 0) marks[target] = clock + Row("markPrey").seconds;
+        if (owner.CharacterId == "lena" && Value("markPrey") > 0)
+        {
+            float seconds = Row("markPrey").seconds;
+            marks[target] = clock + seconds;
+            if (target.CanBeTargeted) TargetCue("markPrey", owner.Position, target, seconds);
+        }
         if (owner.CharacterId == "mira" && Value("burn") > 0 && target.IsAlive)
             burns[target] = new Burn { power = basicPower * Fraction("burn"), duration = Row("burn").seconds };
     }
 
     public void Kill(PartyMember member)
     {
-        if (member.CharacterId == "lena" && Value("huntMomentum") > 0) huntEnd = clock + Row("huntMomentum").seconds;
+        if (member.CharacterId == "lena" && Value("huntMomentum") > 0)
+        {
+            huntEnd = clock + Row("huntMomentum").seconds;
+            MemberCue("huntMomentum", member);
+        }
     }
 
     private static bool AtOrBelow(float hp, float maxHp, float threshold) => hp / maxHp <= threshold || Mathf.Approximately(hp, maxHp * threshold);
 
     public float Threshold(string id) => Row(id).threshold;
-    public PartyMember Guard(PartyMember target)
+    public PartyMember Guard(PartyMember target, float damage = 0f)
     {
         var bruno = Owner("bruno");
-        return Value("intercept") > 0 && bruno != null && bruno.IsAlive && target != bruno &&
-            Vector2.Distance(target.Position, bruno.Position) <= Radius("intercept") ? bruno : null;
+        if (Value("intercept") <= 0 || bruno == null || !bruno.IsAlive || target == bruno ||
+            Vector2.Distance(target.Position, bruno.Position) > Radius("intercept")) return null;
+        if (damage > 0)
+            Visuals?.Cue(SkillCueKind.Passive, "intercept", target.Position, bruno.Position, member: bruno);
+        return bruno;
     }
 
     public float Reduce(PartyMember member, int index, float received)
     {
-        if (member.CharacterId == "bruno" && Value("ironWall") > 0 &&
-            monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == member) >= Threshold("ironWall"))
+        if (member.CharacterId != "bruno" || Value("ironWall") <= 0) return received;
+        if (monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == member) >= Threshold("ironWall"))
+        {
+            if (received > 0 && !ironWallShown) MemberCue("ironWall", member);
+            ironWallShown |= received > 0;
             received *= 1 - Fraction("ironWall");
+        }
+        else ironWallShown = false;
         return received;
     }
 
@@ -195,11 +252,12 @@ public sealed class LabPassiveCombatRules
         if (!usedDefiance && Value("defiance") > 0 && AtOrBelow(member.Hp, member.MaxHp, Threshold("defiance")))
         {
             usedDefiance = true;
+            MemberCue("defiance", member);
             member.SkillShield += member.MaxHp * Fraction("defiance");
         }
         if (source != null && (kind == IncomingHit.Contact || kind == IncomingHit.Charge) && Value("counter") > 0 && clock + .0001f >= counterReady)
         {
-            counters.Enqueue((source, basicPower * Fraction("counter")));
+            counters.Enqueue((member.Position, source, basicPower * Fraction("counter")));
             counterReady = clock + Row("counter").seconds;
         }
     }
@@ -209,23 +267,36 @@ public sealed class LabPassiveCombatRules
         bool fired = counters.Count > 0;
         while (counters.Count > 0)
         {
-            var (target,power) = counters.Dequeue();
-            if (target.CanBeTargeted) hit(target,power);
+            var (origin, target, power) = counters.Dequeue();
+            if (target.CanBeTargeted)
+            {
+                TargetCue("counter", origin, target);
+                hit(target,power);
+            }
         }
         return fired;
     }
 
     public float Heal(PartyMember target, float power, HealSource source)
     {
-        if (Value("firstAid") > 0 && AtOrBelow(target.Hp, target.MaxHp, Threshold("firstAid"))) power *= 1 + Fraction("firstAid");
+        if (Value("firstAid") > 0 && AtOrBelow(target.Hp, target.MaxHp, Threshold("firstAid")))
+        {
+            power *= 1 + Fraction("firstAid");
+            if (power > 0) MemberCue("firstAid", target);
+        }
         if (Value("overflow") > 0)
         {
             float extra = Mathf.Max(0, target.Hp + power - target.MaxHp) * Fraction("overflow");
             float grant = Mathf.Min(extra, Mathf.Max(0, target.MaxHp * Threshold("overflow") - target.OverflowShield));
             target.OverflowShield += grant;
             target.SkillShield += grant;
+            if (grant > 0) MemberCue("overflow", target);
         }
-        if (source == HealSource.Skill && Value("blessing") > 0) blessings[target] = clock + Row("blessing").seconds;
+        if (source == HealSource.Skill && Value("blessing") > 0)
+        {
+            blessings[target] = clock + Row("blessing").seconds;
+            MemberCue("blessing", target);
+        }
         return power;
     }
 }
