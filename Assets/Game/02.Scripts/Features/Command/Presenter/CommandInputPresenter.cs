@@ -115,6 +115,7 @@ public sealed class CommandInputPresenter : IInitializable, ILateTickable
         bool overHud = RectTransformUtility.RectangleContainsScreenPoint(_top, px) ||
             RectTransformUtility.RectangleContainsScreenPoint(_bottom, px);
         var ally = _rules.ForAlly(_characters.Get(_party.MemberList[owner].CharacterId).Role);
+        if (LabProfile.Free) ally = _service.FreeCanHeal(owner) ? CommandKind.Heal : CommandKind.Guard;
         var frame = _view.Frame;
         var preview = CommandPickMath.ResolveRelease(_capsules, down, px, frame.Height * _rules.minDragFraction,
             frame.Height * _rules.targetRadius, overHud, owner, ally, out int id);
@@ -122,6 +123,7 @@ public sealed class CommandInputPresenter : IInitializable, ILateTickable
         switch (preview)
         {
             case CommandPreview.Attack:
+                if (LabProfile.Free && !_service.FreeCanAttack(owner)) return CommandPreview.Cancel;
                 foreach (var m in _monsters.MonsterList)
                     if (m.Id == id)
                     {

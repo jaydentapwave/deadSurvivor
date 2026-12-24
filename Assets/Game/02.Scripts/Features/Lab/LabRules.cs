@@ -11,6 +11,10 @@ public sealed class LabRules
     public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
     public float commandDetectionMultiplier;
     public StartExperience[] startExp;
+    public int[] choiceClears;
+    public string[] heroOrder;
+    public Stats baseStats, growth;
+    [Serializable] public sealed class Stats { public int hp; public float atk, defense; }
     public ZoneBattle[] battles;
 
     [Serializable]
@@ -28,7 +32,8 @@ public sealed class LabRules
 [Serializable]
 public sealed class LabPassive
 {
-    public string id, characterId, kind;
+    public string id, characterId, kind, slot, iconSheet;
+    public string[] tags;
     public int order, everyCount;
     public float threshold, seconds, radiusMeters, retriggerSeconds;
     public float[] values;
@@ -44,10 +49,14 @@ public sealed class LabCatalog
     public readonly LabPassive[] PassivesByOrder;
     private readonly Dictionary<string, string> _texts;
 
-    public LabCatalog(ResourceService resources)
+    public bool Free { get; }
+    public LabCatalog(ResourceService resources) : this(resources, LabProfile.Rules) { }
+
+    public LabCatalog(ResourceService resources, LabRuleSet rules)
     {
-        Rules = resources.LoadJson<LabRules>("Data/Lab/lab_rules");
-        PassivesByOrder = resources.LoadJson<Passives>("Data/Lab/passives").entries.OrderBy(p => p.order).ToArray();
+        Free = rules == LabRuleSet.Free;
+        Rules = resources.LoadJson<LabRules>(Free ? "Data/Lab/classless_rules" : "Data/Lab/lab_rules");
+        PassivesByOrder = resources.LoadJson<Passives>(Free ? "Data/Lab/classless_passives" : "Data/Lab/passives").entries.OrderBy(p => p.order).ToArray();
         _texts = resources.LoadJson<Texts>("Data/Localization/lab_texts").entries.ToDictionary(t => t.key, t => t.ko);
     }
 
@@ -85,6 +94,13 @@ public sealed class LabCatalog
 
     public void RestoreRanks(HeroSaveData hero, List<PassiveRank> stored, List<string> warnings)
     {
+        if (Free)
+        {
+            foreach (var group in (stored ?? new List<PassiveRank>()).Where(p => p != null &&
+                PassivesByOrder.Any(row => row.id == p.id)).GroupBy(p => p.id))
+                hero.passives.Add(new PassiveRank { id = group.Key, rank = (int)Math.Min(Rules.maxRank, group.Sum(p => (long)Math.Clamp(p.rank, 1, Rules.maxRank))) });
+            return;
+        }
         int budget = hero.level - 1;
         foreach (var entry in stored ?? new List<PassiveRank>())
         {

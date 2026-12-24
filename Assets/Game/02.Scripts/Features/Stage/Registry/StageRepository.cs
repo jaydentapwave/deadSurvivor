@@ -14,7 +14,7 @@ public class StageRepository
             return stage;
         }
 
-        var rules = _resources.LoadJson<LabRules>("Data/Lab/lab_rules");
+        var rules = _resources.LoadJson<LabRules>(LabProfile.Free ? "Data/Lab/classless_rules" : "Data/Lab/lab_rules");
         if (id != rules.stageId)
         {
             return stage;

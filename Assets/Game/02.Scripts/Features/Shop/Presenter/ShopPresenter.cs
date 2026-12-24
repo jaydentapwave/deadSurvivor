@@ -171,6 +171,15 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         var mark = DropMark(picked, place);
         var item = _items.Get(picked.ItemId);
         string cost = _dragSlot < 0 ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
+        if (LabProfile.Free && mark != BagCellMark.Invalid && place.Member >= 0)
+        {
+            using var copy = _bags.CreateCopy();
+            if (_dragSlot >= 0) _service.PrepareLab(copy, _shop.Slots[_dragSlot], _shop.Member, place, out _, out _);
+            else _service.PlanDrop(copy, picked.Uid, place, picked.Rotation);
+            var bag = copy.GetBag(place.Member);
+            var (slot, _) = _items.Anchor(bag);
+            if (slot >= 0) cost += _flow.Lab.Text("free.anchor", _items.RangeMeters(bag[slot].ItemId)) + " · ";
+        }
         if (mark == BagCellMark.Merge)
             _view.ShowHint(cost + (item.Mode == ItemMode.Passive ? $"{item.Name} 강화" :
                 $"{_grades.Get(picked.Grade + 1).Name} {item.Name} 합성"), CaravanUi.Gold);
@@ -216,6 +225,8 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             };
         }).ToArray();
         var tabs = _party.MemberList.Select(m => ($"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
+        if (lab?.Free == true)
+            for (int i = 0; i < tabs.Length; i++) tabs[i] += "\n" + _items.AnchorText(_bags.GetBag(i));
         if (lab != null)
         {
             RenderInspection(lab, offers, tabs);
@@ -329,6 +340,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                     cells[index] = cell;
                 }
             }
+            if (LabProfile.Free) BagCellDisplay.MarkAnchor(_items, _bags.GetBag(member), cells);
             bag.UpdateUI(cells, false, _flow.Lab != null);
         }
     }

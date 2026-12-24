@@ -24,6 +24,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     private BagCellDisplay _pressed;
     private UI_ItemIconView _ghost;
     private Sprite _gradeBorder;
+    [SerializeField] private RectTransform anchorFlag;
     private bool _canDrag;
 
     public int Uid => _uid;
@@ -75,8 +76,41 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         };
         labelText.text = display.Label;
         labelText.enabled = display.Icon == null;
+        ShowAnchorFlag(display.IsAnchor);
         _iconView.UpdateUI(display.Icon, display.Rotation, display.IconUv,
             isDown ? downTint : Color.white);
+    }
+
+    private void ShowAnchorFlag(bool visible)
+    {
+        if (visible && anchorFlag == null)
+        {
+            var badge = new GameObject("AnchorFlag", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            anchorFlag = badge.rectTransform;
+            anchorFlag.SetParent(transform, false);
+            anchorFlag.anchorMin = anchorFlag.anchorMax = anchorFlag.pivot = new Vector2(0, 1);
+            anchorFlag.anchoredPosition = new Vector2(1, -1);
+            anchorFlag.sizeDelta = new Vector2(11, 12);
+            badge.color = CaravanUi.Ink;
+            badge.raycastTarget = false;
+            Stripe("Pole", .2f, .12f, .35f, .88f, CaravanUi.Cream);
+            Stripe("Cloth", .34f, .51f, .86f, .86f, CaravanUi.Gold);
+        }
+        if (anchorFlag == null) return;
+        if (visible) anchorFlag.SetAsLastSibling();
+        anchorFlag.gameObject.SetActive(visible);
+
+        void Stripe(string id, float left, float bottom, float right, float top, Color color)
+        {
+            var image = new GameObject(id, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rect = image.rectTransform;
+            rect.SetParent(anchorFlag, false);
+            rect.anchorMin = new Vector2(left, bottom);
+            rect.anchorMax = new Vector2(right, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            image.color = color;
+            image.raycastTarget = false;
+        }
     }
 
     // 빈 칸이면 −1(Presenter가 이번 누름의 뜻을 새로 정한다)
@@ -120,6 +154,15 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         _owner.ReportDragged(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
     }
 
+    private void OnApplicationFocus(bool focused) { if (!focused) CancelPointer(); }
+    private void OnRectTransformDimensionsChange() => CancelPointer();
+    private void CancelPointer()
+    {
+        if (!_canDrag) return;
+        EndDrag();
+        _pressed.Uid = -1;
+        _owner?.ReportDragged(null);
+    }
     private void OnDisable() => EndDrag();
 
     private void EndDrag()
@@ -133,6 +176,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
 
     public void OnPointerUp(PointerEventData eventData)
     {
+        if (_pressed.Uid == -1 && _uid >= 0) return;
         if (eventData.dragging)
         {
             if (_canDrag) _owner.ReportDropped(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
@@ -158,9 +202,18 @@ public enum BagCellMark
 // 칸 하나의 표시 값. IconUv는 회전한 전체 그림에서 이 칸의 영역, Label은 그림이 없을 때 첫 칸만.
 public struct BagCellDisplay
 {
+    internal static void MarkAnchor(ItemRepository items, System.Collections.Generic.IReadOnlyList<BagItem> bag, System.Collections.Generic.IList<BagCellDisplay> cells)
+    {
+        var (slot, index) = items.Anchor(bag);
+        if (slot < 0) return;
+        var cell = cells[index];
+        cell.IsAnchor = true;
+        cells[index] = cell;
+    }
     public int Uid;
     public Vector2Int Offset;
     public string Label;
+    public bool IsAnchor;
     public Color GradeColor;
     public BagCellMark Mark;
     public bool IsPicked;

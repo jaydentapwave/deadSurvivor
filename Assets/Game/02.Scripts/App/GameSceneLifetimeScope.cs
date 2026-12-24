@@ -67,7 +67,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
 
         builder.Register<ProgressModel>(Lifetime.Scoped);
         builder.Register<ISaveFileSystem, SaveFileSystem>(Lifetime.Scoped);
-        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabProfile.Active)), Lifetime.Scoped);
+        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabProfile.Active, LabProfile.Rules)), Lifetime.Scoped);
         builder.Register<HeroLevelRepository>(Lifetime.Scoped);
         builder.Register(r => r.Resolve<HeroLevelRepository>().Rules, Lifetime.Scoped);
         builder.Register<ShopRulesRepository>(Lifetime.Scoped);

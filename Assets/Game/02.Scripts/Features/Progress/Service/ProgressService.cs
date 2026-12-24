@@ -36,6 +36,12 @@ public sealed partial class ProgressService
 
     private ItemRepository _previewItems;
 
+    internal bool HasFreeAttacker(SaveData data)
+    {
+        var items = _items.UsesAutoWeapons ? _items : (_previewItems ??= new ItemRepository(new ResourceService(), true));
+        return data.heroes.Any(h => h.items.Any(w => items.Attacks(w.itemId)));
+    }
+
     public SaveData LabSnapshot(SaveData stored, LabCatalog catalog)
     {
         var warnings = new List<string>();
@@ -58,6 +64,7 @@ public sealed partial class ProgressService
         var stored = file.Load();
         if (!file.CanSave) return SaveResult.SaveFailed;
         var data = LabSnapshot(action == "reset" ? null : stored, catalog);
+        if (action == "depart" && catalog.Free && !HasFreeAttacker(data)) return SaveResult.SaveFailed;
         if (data.passiveSeed == 0)
         {
             do data.passiveSeed = UnityEngine.Random.Range(1, int.MaxValue);

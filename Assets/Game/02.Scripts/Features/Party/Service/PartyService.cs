@@ -67,6 +67,7 @@ public class PartyService
         _partyModel.Add(member);
     }
 
+    internal HeroSaveData SavedHero(string id) => _progress.Hero(id);
     public void ClearParty() => _partyModel.Clear();
 
     // 받는 피해 = 피해 × (1 − 유효 방어), 보호막이 먼저 흡수(기획서 B4). 끝에 피드백 기록 한 줄(F6 A절, 계산은 그대로)
@@ -87,7 +88,7 @@ public class PartyService
     {
         var hpBefore = member.Hp;
         var received = damage * (1f - member.Defense);
-        if (_passives?.Active == true) received = _passives.Reduce(member, IndexOf(member), received);
+        if (_passives != null && (LabProfile.Free || _passives.Active)) received = _passives.Reduce(member, IndexOf(member), received);
         var shieldHit = Mathf.Min(member.SkillShield, received);
         member.SkillShield -= shieldHit;
         member.OverflowShield = Mathf.Max(0, member.OverflowShield - shieldHit);
@@ -113,6 +114,7 @@ public class PartyService
         if (healer?.CharacterId == "bolt" && source != HealSource.Bag && _passives?.Active == true) amount = _passives.Heal(member, amount, source);
         float before = member.Hp;
         member.Hp = Mathf.Min(member.MaxHp, member.Hp + amount);
+        if (LabProfile.Free && source == HealSource.Basic && healer != null && member.Hp > before) _passives?.GrantBlessing(healer, member);
         if (member.Hp > before) _combatFeedbackModel.AddHeal(IndexOf(member), member.Position, member.Hp - before);
     }
 

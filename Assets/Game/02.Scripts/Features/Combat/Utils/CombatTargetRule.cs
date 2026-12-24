@@ -21,7 +21,7 @@ public static class CombatTargetRule
         {
             if (!monster.CanBeTargeted) continue;
             float distance = Vector2.Distance(monster.Position, member.Position);
-            if (distance > range || distance >= closest) continue;
+            if (distance > range || distance > closest || (distance == closest && (!LabProfile.Free || nearest == null || monster.Id >= nearest.Id))) continue;
             if (counterOnly)
             {
                 var pursued = MonsterTargetRule.Pick(monster, party);

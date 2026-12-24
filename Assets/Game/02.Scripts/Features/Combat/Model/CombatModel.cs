@@ -126,8 +126,10 @@ public class MemberCombatState
         }
     }
 
+    internal CombatStats AnchorStats;
     public float WeaponRange(float unit, bool shortest = false)
     {
+        if (LabProfile.Free) return BasicAttack == null ? 0 : BasicAttackMath.Range(BasicAttack, AnchorStats, unit);
         if (AutoWeapons.Count == 0)
         {
             return BasicAttackMath.Range(BasicAttack, Stats, unit);
@@ -255,7 +257,7 @@ public class PendingCombatAction
     public float Range { get; }
     public float Power { get; }
     public UnityEngine.Vector2 Direction { get; }
-    public Monster Target { get; }
+    public Monster Target { get; internal set; }
     public List<PartyMember> HealTargetList { get; }
 
     public PendingCombatAction(int owner, ItemMode mode, string effect, bool isTaunt, BattleItemSlot slot, float range, float power, UnityEngine.Vector2 direction,

@@ -75,6 +75,9 @@ public partial class RunService
         _accumulatedSteps = 0;
         _gapSteps = 0;
         _settledStones = 0;
+        if (!_labStarting) _freeRunId = Guid.NewGuid().ToString("N");
+        LabFailureReason = null;
+        _firstFreeChoiceTaken = false;
         _clearedLabZones.Clear();
         _chosenSkillNames.Clear();
         _partyService.CreateParty(_progress.Lab == null ? _progress.LastSquadIds : null);
@@ -148,6 +151,17 @@ public partial class RunService
             EndRun(RunOutcome.Lose);
             return;
         }
+        if (LabProfile.Free && !_bagService.HasAttack(_bags))
+        {
+            if (_waveOpen && _monsterService.WaveCleared && _runModel.Wave.CurrentValue == Zone.waves.Length)
+                FinishWave();
+            else
+            {
+                LabFailureReason = Lab.Text("free.noAttack");
+                EndRun(RunOutcome.Lose);
+            }
+            return;
+        }
         if (traveling && !_zones.IsTraveling)
         {
             BeginWave(1);
@@ -208,7 +222,7 @@ public partial class RunService
             return;
         }
 
-        if (!_map.CanDepart(zoneId))
+        if (!CanFreeDepart || !_map.CanDepart(zoneId))
         {
             GameLogger.LogWarning($"[RunService] Zone unavailable: {zoneId}");
             return;

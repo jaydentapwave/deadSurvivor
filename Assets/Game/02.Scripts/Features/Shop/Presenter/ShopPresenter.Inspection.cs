@@ -76,6 +76,7 @@ public sealed partial class ShopPresenter
             var data = _items.Get(waiting.ItemId);
             Describe(text, data, waiting.Grade, waiting.Uid);
             text.AppendLine("공용 인벤토리 · 미장착");
+            if (lab.Free) Sheet(stats, member, null);
             if (data.Mode == ItemMode.Passive)
                 text.AppendLine($"경험치 {waiting.Exp}/{_grades.Get(waiting.Grade).ExpToNext}");
             text.AppendLine("배낭으로 끌어 장착하세요.");
@@ -106,7 +107,7 @@ public sealed partial class ShopPresenter
             else
             {
                 purchase = "판매 불가";
-                text.AppendLine(lab.Text(_bags.GetBag(member).Count(w => _items.Get(w.ItemId).Mode != ItemMode.Passive) == 1
+                text.AppendLine(lab.Text(LabProfile.Free && _service.IsUnlocked(owner) ? "free.noAttack" : _bags.GetBag(member).Count(w => _items.Get(w.ItemId).Mode != ItemMode.Passive) == 1
                     ? "weaponKeep" : "locked"));
                 Sheet(stats, member, null);
             }
@@ -119,6 +120,7 @@ public sealed partial class ShopPresenter
         {
             _view.ShowOwner(i, art.Get(_party.MemberList[i].CharacterId)?.Portrait);
         }
+        if (lab.Free && stats.Length == 0) Sheet(stats, member, null);
         RenderBags();
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, text.ToString().TrimEnd(),
             feedback, canBuy, canSell, lab, purchase, sale, _run.Outcome.CurrentValue == RunOutcome.Win, stats.ToString().TrimEnd());
@@ -127,6 +129,7 @@ public sealed partial class ShopPresenter
 
     private string Reason(ShopResult? result, LabCatalog lab) => result switch
     {
+        ShopResult.LastAttack => lab.Text("free.noAttack"),
         ShopResult.WaitingFull => "공용 인벤토리가 가득 찼습니다. 배낭에 직접 끌어 놓으세요.",
         ShopResult.Merged => _shop.LevelUpText,
         ShopResult.SoldItem => "판매 완료",
@@ -261,7 +264,28 @@ public sealed partial class ShopPresenter
         if (item.Mode != ItemMode.Passive)
         {
             int owner = _service.WeaponOwner(item.Id);
-            if (owner >= 0)
+            if (LabProfile.Free)
+            {
+                for (int i = 0; i < _bags.MemberCount; i++)
+                {
+                    var hero = _characters.Get(_party.MemberList[i].CharacterId);
+                    var saved = _progress.Hero(hero.Id);
+                    var basic = _items.BasicAttack(hero, item);
+                    var ids = _bags.GetBag(i).Select(w => w.ItemId).Append(item.Id);
+                    float power = _items.FreePower(saved, basic, item.Id, _items.WeaponMultiplier(grade), 0,
+                        HeroStatMath.Resolve(hero, saved.level).atk, ids);
+                    var applicable = _flow.Lab.PassivesByOrder.Where(row => row.slot != "self" &&
+                        saved.passives.Any(p => p.id == row.id) && ClasslessChoices.Matches(_items, row, item.Id));
+                    string effects = string.Join(" · ", applicable.Select(p => _flow.Lab.Text(p.id + ".name")));
+                    float before = BasicAttackMath.Power(basic, hero, default, saved.level) * _items.WeaponMultiplier(grade);
+                    string amount = Mathf.Approximately(before, power) ? $"{power:0.##}" : $"{before:0.##} → {power:0.##}";
+                    text.AppendLine($"{hero.Name}  {amount}  {effects}");
+                }
+                bool pair = grade < _grades.LastGrade && _bags.Waiting.Concat(Enumerable.Range(0, _bags.MemberCount)
+                    .SelectMany(i => _bags.GetBag(i))).Any(w => w.Uid != uid && w.ItemId == item.Id && w.Grade == grade);
+                text.AppendLine($"{shape.Count}칸 · {_items.RangeMeters(item.Id):0.##}m" + (pair ? $" · 합성 시 위력 ×{_items.WeaponMultiplier(1):0.##}" : ""));
+            }
+            else if (owner >= 0)
             {
                 var hero = _characters.Get(_party.MemberList[owner].CharacterId);
                 var basic = _items.BasicAttack(hero, item);
@@ -312,7 +336,22 @@ public sealed partial class ShopPresenter
         var beforeIds = _bags.GetBag(member).Select(i => i.ItemId).ToArray();
         var before = Calculator(_bags).Calculate(member, character, beforeIds, -1, level);
         var next = calc.Calculate(member, character, ids, -1, level);
-        text.AppendLine(_flow.Lab.Text(character.BasicAttack.Mode == "heal" ? "healingStats" : "weaponStats"));
+        if (_flow.Lab.Free)
+        {
+            var saved = _progress.Hero(character.Id);
+            foreach (var rank in saved.passives)
+            {
+                var skill = _flow.Lab.PassivesByOrder.First(p => p.id == rank.id);
+                int count = ids.Count(id => ClasslessChoices.Matches(_items, skill, id));
+                string status = skill.slot == "self" ? _flow.Lab.Text("free.self") : count > 0 ? _flow.Lab.Text("free.applies", count)
+                    : _flow.Lab.Text(model.Waiting.Any(w => ClasslessChoices.Matches(_items, skill, w.ItemId)) ? "free.stored" : "free.need");
+                text.AppendLine($"{_flow.Lab.Text(rank.id + ".name")} {rank.rank} · {status}");
+            }
+            var bag = model.GetBag(member);
+            int anchor = _items.Anchor(bag).slot;
+            if (anchor >= 0) text.AppendLine(_items.AnchorText(bag[anchor].ItemId));
+        }
+        else text.AppendLine(_flow.Lab.Text(character.BasicAttack.Mode == "heal" ? "healingStats" : "weaponStats"));
         for (int index = 0; index < ids.Length; index++)
         {
             var weapon = _items.Get(ids[index]);
@@ -325,7 +364,16 @@ public sealed partial class ShopPresenter
                 var basic = _items.BasicAttack(character, weapon);
                 var stats = service.Calculate(member, character, equipped, slot, level);
                 float power = BasicAttackMath.Power(basic, character, stats, level) * service.GetGradeMultiplier(member, slot);
-                string row = _flow.Lab.Text("weaponRow", weapon.Name, power, BasicAttackMath.Period(basic, stats),
+                float period = BasicAttackMath.Period(basic, stats);
+                if (LabProfile.Free)
+                {
+                    var hero = _progress.Hero(character.Id);
+                    power = _items.FreePower(hero, basic, weapon.Id, service.GetGradeMultiplier(member, slot), stats.Attack,
+                        HeroStatMath.Resolve(character, level).atk, equipped);
+                    period = basic.Interval / (1 + stats.Haste + _items.PassiveValue(hero, "freeHaste") * .01f);
+                    if (_items.Tagged(weapon.Id, "projectile")) stats.Pierce += (int)_items.PassiveValue(hero, "freePierce");
+                }
+                string row = _flow.Lab.Text("weaponRow", weapon.Name, power, period,
                     BasicAttackMath.Range(basic, stats, 1f));
                 if (stats.ExtraShots > 0 || stats.Pierce > 0)
                 {
@@ -342,7 +390,8 @@ public sealed partial class ShopPresenter
             }
             text.AppendLine(previous == line ? line : $"<color=#82F1B1>{(previous == null ? "+" : "→")} {line}</color>");
         }
-        Line("최대 체력", before.MaxHp, next.MaxHp);
+        float bonusHp = _flow.Lab.Free ? HeroStatMath.Resolve(character, level).hp * _items.PassiveValue(_progress.Hero(character.Id), "freeHealth") * .01f : 0;
+        Line("최대 체력", before.MaxHp + bonusHp, next.MaxHp + bonusHp);
         Line("방어(%)", before.Defense * 100, next.Defense * 100);
         Line("보호막", before.Shield, next.Shield);
         Line("자기 회복", before.Heal, next.Heal);

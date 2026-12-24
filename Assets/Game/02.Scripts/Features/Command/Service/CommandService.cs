@@ -1,4 +1,6 @@
 using UnityEngine;
+using System.Linq;
+using System.Collections.Generic;
 
 public sealed class CommandService
 {
@@ -27,6 +29,9 @@ public sealed class CommandService
     public Rect FloorBounds => _zoneTravel.FloorBounds;
 
     private LabRules _labRules;
+    private readonly HashSet<int> _manualMembers = new();
+    internal bool FreeCanAttack(int i) => _combat.MemberStateList[i].AutoWeapons.Any(w => w.Basic.Mode != "heal");
+    internal bool FreeCanHeal(int i) => _combat.MemberStateList[i].AutoWeapons.Any(w => w.Basic.Mode == "heal");
     private float _decisionClock;
     public bool CanDraw => LabProfile.Active != LabMode.Auto && CanCommand;
     private bool CanCommand => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
@@ -37,7 +42,10 @@ public sealed class CommandService
     public bool TrySetCommand(int member, MemberCommand command)
     {
         if (!CanDraw) return false;
-        return Assign(member, command);
+        if (LabProfile.Free && command.Kind == CommandKind.Attack && !FreeCanAttack(member)) return false;
+        if (!Assign(member, command)) return false;
+        if (LabProfile.Free) _manualMembers.Add(member);
+        return true;
     }
 
     private bool Assign(int member, MemberCommand command)
@@ -49,6 +57,7 @@ public sealed class CommandService
 
     public void ResetForRun(LabRules labRules = null)
     {
+        _manualMembers.Clear();
         _labRules = labRules;
         _decisionClock = 0;
         _travelTarget = null;
@@ -124,6 +133,31 @@ public sealed class CommandService
         {
             var member = _party.MemberList[i];
             var current = _commands[i];
+            if (LabProfile.Free)
+            {
+                if (!member.IsAlive || (!auto && _manualMembers.Contains(i) && current.Kind != CommandKind.None)) continue;
+                _manualMembers.Remove(i);
+                var anchor = _combat.MemberStateList[i].BasicAttack;
+                if (anchor == null || anchor.Mode == "heal")
+                {
+                    var allies = Enumerable.Range(0, _party.MemberList.Count).Where(n => _party.MemberList[n].IsAlive);
+                    int patient = anchor == null ? -1 : allies.Where(n => _party.MemberList[n].Hp < _party.MemberList[n].MaxHp)
+                        .OrderBy(n => _party.MemberList[n].Hp / _party.MemberList[n].MaxHp).DefaultIfEmpty(-1).First();
+                    if (patient >= 0) Assign(i, new MemberCommand(CommandKind.Heal, ally: patient));
+                    else
+                    {
+                        int escort = allies.Where(n => n != i).OrderByDescending(FreeCanAttack).DefaultIfEmpty(-1).First();
+                        if (escort >= 0) Assign(i, new MemberCommand(CommandKind.Guard, ally: escort));
+                        else Clear(i, CommandEndReason.TargetGone);
+                    }
+                    continue;
+                }
+                var target = current.Kind == CommandKind.Attack ? current.FindTarget(monsters) : null;
+                if (target == null) target = auto ? candidates.OrderBy(m => (m.Position - member.Position).sqrMagnitude)
+                    .ThenBy(m => m.Id).FirstOrDefault() : FindSupportOrNearbyTarget(i, _combat.MemberStateList[i], false);
+                if (target != null) Assign(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
+                continue;
+            }
             if (!member.IsAlive || (current.Kind == CommandKind.Attack && current.FindTarget(monsters) != null))
             {
                 continue;
@@ -159,9 +193,11 @@ public sealed class CommandService
         }
     }
 
+    private float WeaponUnit => LabProfile.Free ? 1f / _scale : _combatRules.RangeUnit;
+
     private float BasicRange(int index, MemberCombatState state)
     {
-        float range = state.WeaponRange(_combatRules.RangeUnit);
+        float range = state.WeaponRange(WeaponUnit);
         return _passives?.Range(_party.MemberList[index], range) ?? range;
     }
 
@@ -208,7 +244,7 @@ public sealed class CommandService
             float range = BasicRange(index, state);
             nearby = CombatTargetRule.AttackTarget(member, _commands[index], _monsters.MonsterList, _party,
                 range * _labRules.commandDetectionMultiplier, skill: false, canAttackNearby: true);
-            float stopRange = member.CharacterId == "bruno" ? state.WeaponRange(_combatRules.RangeUnit, true) : range;
+            float stopRange = member.CharacterId == "bruno" ? state.WeaponRange(WeaponUnit, true) : range;
             if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= stopRange)
             {
                 // 이미 제자리에서 공격할 수 있으면 이동 명령으로 바꾸지 않는다.
@@ -248,7 +284,7 @@ public sealed class CommandService
         {
             if (!enemy.CanBeTargeted) continue;
             var target = MonsterTargetRule.Pick(enemy, _party);
-            if (target?.CharacterId != "bolt") continue;
+            if (target == null || (LabProfile.Free ? FreeCanAttack(_party.MemberList.ToList().IndexOf(target)) : target.CharacterId != "bolt")) continue;
             float distance = Vector2.Distance(enemy.Position, target.Position);
             if (enemy.Behavior is MonsterBehavior.Contact or MonsterBehavior.Armored &&
                 ContactBehavior.InReach(enemy, distance)) return enemy;
@@ -286,7 +322,8 @@ public sealed class CommandService
         float range = float.PositiveInfinity;
         if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
             && (attack.Mode == "heal") == (kind == CommandKind.Heal))
-            range = _combat.MemberStateList[i].WeaponRange(_combatRules.RangeUnit, _party.MemberList[i].CharacterId == "bruno");
+            range = _combat.MemberStateList[i].WeaponRange(WeaponUnit, _party.MemberList[i].CharacterId == "bruno");
+        if (LabProfile.Free && !float.IsPositiveInfinity(range)) return range;
         if (kind == CommandKind.Attack && _passives?.Sniper(_party.MemberList[i]) > 0)
             return _passives.Range(_party.MemberList[i], range);
         return CommandMoveMath.StopDistance(kind, range, _rules, _scale);

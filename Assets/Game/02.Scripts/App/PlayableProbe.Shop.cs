@@ -209,7 +209,7 @@ public static partial class PlayableProbe
         if (_weaponDrag) return Shop.LastResult == ShopResult.WeaponOwner;
         var root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
         var save = Resolve<SaveService>();
-        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active)) return false;
+        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules)) return false;
         string id = Resolve<PartyModel>().MemberList[owner].CharacterId;
         var heroes = save.Load().heroes;
         return heroes.SelectMany(h => h.items).Count(v => v.uid == _dragUid) == 1 &&

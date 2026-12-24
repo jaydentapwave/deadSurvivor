@@ -49,6 +49,12 @@ public class BagPreviewService
         result.Reason = reason;
         if (result.IsSuccess)
         {
+            if (LabProfile.Free && target.Member >= 0)
+            {
+                var bag = copy.GetBag(target.Member);
+                int first = _itemRepository.Anchor(bag).slot;
+                if (first >= 0) result.LineList.Add(_itemRepository.AnchorText(bag[first].ItemId));
+            }
             AddChangeLines(context, before, CalculateSheet(copy, context), result.LineList);
         }
 
@@ -74,7 +80,10 @@ public class BagPreviewService
                 equippedIdList.Add(bagItem.ItemId);
             }
 
-            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1, level) };
+            var stats = statService.Calculate(member, character, equippedIdList, -1, level);
+            if (LabProfile.Free)
+                stats.MaxHp += HeroStatMath.Resolve(character, level).hp * _itemRepository.PassiveValue(_bagService.SavedHero(character.Id), "freeHealth") * .01f;
+            var sheet = new MemberStatSheet { Stats = stats };
             for (var slot = 0; slot < bag.Count; slot++)
             {
                 var item = _itemRepository.Get(bag[slot].ItemId);
@@ -88,11 +97,19 @@ public class BagPreviewService
                 if (_itemRepository.UsesAutoWeapons)
                 {
                     var basic = _itemRepository.BasicAttack(character, item);
+                    float power = BasicAttackMath.Power(basic, character, actionStats, level) * multiplier;
+                    float period = BasicAttackMath.Period(basic, actionStats);
+                    if (LabProfile.Free)
+                    {
+                        var saved = _bagService.SavedHero(character.Id);
+                        power = _itemRepository.FreePower(saved, basic, item.Id, multiplier, actionStats.Attack,
+                            HeroStatMath.Resolve(character, level).atk, equippedIdList);
+                        period = basic.Interval / (1 + actionStats.Haste + _itemRepository.PassiveValue(saved, "freeHaste") * .01f);
+                    }
                     sheet.ActionList.Add(new ActionStat
                     {
                         Uid = bag[slot].Uid, Item = item, IsHeal = basic.Mode == "heal",
-                        Power = BasicAttackMath.Power(basic, character, actionStats, level) * multiplier,
-                        Period = BasicAttackMath.Period(basic, actionStats),
+                        Power = power, Period = period,
                         Range = BasicAttackMath.Range(basic, actionStats, 1f),
                         Pierce = actionStats.Pierce, ExtraShots = actionStats.ExtraShots
                     });

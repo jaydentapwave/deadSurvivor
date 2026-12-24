@@ -14,6 +14,15 @@ public static class SaveRepairUtils
             soulStones = Math.Max(0, stored?.soulStones ?? 0),
             clearedStageIdList = stored?.clearedStageIdList?.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList() ?? new List<string>()
         };
+        if (lab?.Free == true)
+        {
+            data.choice = stored?.choice ?? new FreeChoiceState();
+            data.choice.reservations ??= new List<FreeReservation>();
+            data.choice.reservations.RemoveAll(r => string.IsNullOrEmpty(r?.itemId));
+            data.choice.cursor = Math.Clamp(data.choice.cursor, 0, lab.Rules.heroOrder.Length - 1);
+            if (string.IsNullOrEmpty(data.choice.pending?.key)) data.choice.pending = null;
+            data.settlement = stored?.settlement ?? new FreeSettlement();
+        }
         var byId = new Dictionary<string, HeroSaveData>();
         var knownHeroes = new HashSet<string>(characters.CharacterDataList.Select(c => c.Id));
         foreach (var hero in stored?.heroes ?? new List<HeroSaveData>())
@@ -72,7 +81,7 @@ public static class SaveRepairUtils
                     {
                         other.Add(candidate);
                     }
-                    else if (gear.Role == character.Role
+                    else if ((lab.Free || gear.Role == character.Role)
                         && candidate.rotation >= 0 && candidate.rotation <= 3
                         && BagRules.Fits(placed, 0, gear.Shape, candidate.rotation, candidate.x, candidate.y,
                             items, bagRules.BagWidth, bagRules.BagHeight, out _))
@@ -84,7 +93,7 @@ public static class SaveRepairUtils
                         warnings.Add($"{character.Id} 가방의 잘못된 무기 {candidate.itemId}");
                     }
                 }
-                if (weapons.Count == 0)
+                if (!lab.Free && weapons.Count == 0)
                 {
                     weapons.Add(new SavedItem { itemId = character.StartItem,
                         x = bagRules.StartCell.X, y = bagRules.StartCell.Y });
@@ -187,6 +196,25 @@ public static class SaveRepairUtils
             item.uid = data.nextUid++;
         }
 
+        if (lab?.Free == true)
+        {
+            var choice = data.choice;
+            choice.serial = Math.Max(0, choice.serial);
+            choice.reservations = choice.reservations.Where(r => !string.IsNullOrEmpty(r.key) &&
+                knownItems.TryGetValue(r.itemId, out var gear) && gear.Mode != ItemMode.Passive).Take(1).ToList();
+            var offer = choice.pending;
+            if (offer != null && (!knownHeroes.Contains(offer.heroId) || offer.candidateIds == null ||
+                offer.offerIds == null || offer.candidateIds.Length != offer.offerIds.Length ||
+                offer.candidateIds.Length < 1 || offer.candidateIds.Length > lab.Rules.choiceCount ||
+                offer.candidateIds.Distinct().Count() != offer.candidateIds.Length ||
+                offer.candidateIds.Any(id => !lab.PassivesByOrder.Any(p => p.id == id)) ||
+                offer.offerIds.Any(id => !string.IsNullOrEmpty(id) && !knownItems.ContainsKey(id))))
+            {
+                choice.pending = null;
+                ClasslessChoices.Propose(data, lab, items, offer.key);
+                warnings.Add("저장된 자유 장비 후보 복구");
+            }
+        }
         var order = characters.CharacterDataList.Select(c => c.Id).ToArray();
         // 시작 배낭만 복구하는 호출도 다음 판의 기본 편성을 갖는다.
         runRules ??= new ResourceService().LoadJson<RunRulesData>("Data/Run/run_rules");

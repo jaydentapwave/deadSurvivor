@@ -278,6 +278,15 @@ public sealed class UI_ShopView : MonoBehaviour
         Place(_newBadge.rectTransform, .45f, .65f, 1f, 1f);
     }
 
+    private void OnApplicationFocus(bool focused) { if (!focused) CancelOfferDrag(); }
+    private void OnRectTransformDimensionsChange() => CancelOfferDrag();
+    private void CancelOfferDrag()
+    {
+        if (_ghost == null) return;
+        Destroy(_ghost.gameObject);
+        _ghost = null;
+        OfferDropped?.Invoke(-1, null);
+    }
     private void OnDisable()
     {
         ClearArrival();

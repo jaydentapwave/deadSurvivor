@@ -412,6 +412,7 @@ public class BagPresenter : IInitializable, IDisposable
                 }
             }
 
+            if (hasBag && LabProfile.Free) BagCellDisplay.MarkAnchor(_itemRepository, Context.Model.GetBag(member), _cellDisplayList);
             var isDown = hasBag && !Context.CanChange(member);
             bagViews[member].UpdateUI(_cellDisplayList, isDown, LabProfile.Active != LabMode.Main);
         }
@@ -588,6 +589,7 @@ public class BagPresenter : IInitializable, IDisposable
                 return _progress.BagText("saveError");
             case BagFailReason.WeaponOwner:
                 return _progress.Lab.Text("weaponOwner");
+            case BagFailReason.LastAttack: return _progress.BagText("free.noAttack");
             case BagFailReason.Locked:
                 return _progress?.BagText("locked") ?? "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
             case BagFailReason.OutOfBag:

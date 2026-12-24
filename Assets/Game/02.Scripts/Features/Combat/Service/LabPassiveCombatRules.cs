@@ -26,6 +26,21 @@ public sealed class LabPassiveCombatRules
     private bool usedDefiance, ironWallShown;
     private Vector2 lastPosition;
     public CombatModel Visuals { get; set; }
+    private readonly Dictionary<(PartyMember, string), int> freeCounts = new();
+    private readonly Dictionary<(PartyMember, string), float> freeValues = new();
+    private readonly Dictionary<PartyMember, (float strength, float end)> freeBlessings = new();
+    public bool CountHit(PartyMember member, LabPassive skill)
+    {
+        freeCounts.TryGetValue((member, skill.id), out int count);
+        freeCounts[(member, skill.id)] = count + 1;
+        return (count + 1) % skill.everyCount == 0;
+    }
+    public float Blessing(PartyMember target) => freeBlessings.TryGetValue(target, out var current) && clock < current.end ? current.strength : 0;
+    public void GrantBlessing(PartyMember healer, PartyMember target)
+    {
+        if (freeValues.TryGetValue((healer, "freeBless"), out float amount) && amount >= Blessing(target))
+            freeBlessings[target] = (amount, clock + catalog.PassivesByOrder.First(p => p.id == "freeBless").seconds);
+    }
     public bool Active => skills.Count > 0;
 
     public LabPassiveCombatRules(PartyModel party, MonsterModel monsters, RunRulesData rules)
@@ -37,6 +52,9 @@ public sealed class LabPassiveCombatRules
 
     public void Clear()
     {
+        freeCounts.Clear();
+        freeValues.Clear();
+        freeBlessings.Clear();
         skills.Clear();
         blessings.Clear();
         marks.Clear();
@@ -66,6 +84,7 @@ public sealed class LabPassiveCombatRules
             foreach (var rank in progress.SetLabHero(member.CharacterId).passives)
             {
                 var row = progress.Lab.PassivesByOrder.First(p => p.id == rank.id);
+                if (catalog.Free) { freeValues[(member, row.id)] = row.values[rank.rank - 1] * .01f; continue; }
                 skills.Add(row.id, (row, row.values[rank.rank - 1]));
             }
         }
@@ -126,8 +145,8 @@ public sealed class LabPassiveCombatRules
 
     public void Tick(float dt, System.Action<Monster,float> burnHit)
     {
-        if (!Active) return;
         clock += dt;
+        if (!Active) return;
         foreach (var member in party.MemberList)
             if (member.PassiveNoticeEnd <= clock) member.PassiveNotice = null;
         var lena = Owner("lena");
@@ -267,6 +286,9 @@ public sealed class LabPassiveCombatRules
 
     public float Reduce(PartyMember member, int index, float received)
     {
+        if (LabProfile.Free && freeValues.TryGetValue((member, "freeWall"), out float reduction) &&
+            monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == member) >= catalog.PassivesByOrder.First(p => p.id == "freeWall").threshold)
+            return received * (1 - reduction);
         if (member.CharacterId != "bruno" || Value("ironWall") <= 0) return received;
         if (monsters.MonsterList.Count(m => m.CanBeTargeted && MonsterTargetRule.Pick(m, party) == member) >= Threshold("ironWall"))
         {

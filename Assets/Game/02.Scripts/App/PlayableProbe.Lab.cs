@@ -7,6 +7,27 @@ using UnityEngine.UI;
 
 public static partial class PlayableProbe
 {
+    public static Vector2 FreeMoveGroundPoint(int member)
+    {
+        var from = MemberScreenPoint(member);
+        var origin = Resolve<PartyModel>().MemberList[member].Position;
+        var bounds = Resolve<CommandService>().FloorBounds;
+        foreach (float meters in new[] { 3f, 5f, 7f })
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI / 4;
+                var floor = origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (meters / UnitScale);
+                if (!bounds.Contains(floor)) continue;
+                var point = CommandInput.GroundScreenPoint(floor);
+                if (UI_SafeAreaPanel.CurrentSafeArea.Contains(point) &&
+                    CommandInput.Resolve(member, from, point, true, out _, out _) == CommandPreview.Move)
+                    return point;
+            }
+        }
+        throw new InvalidOperationException("드래그할 빈 이동 지점을 찾지 못했습니다.");
+    }
+
     public static void TraceNextAutoZone()
     {
         if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
@@ -89,6 +110,63 @@ public static partial class PlayableProbe
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());
+    public static bool FreeTempProfile
+    {
+        get
+        {
+            string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+            return root.Length > 0 && LabProfile.Free && Resolve<SaveService>().FirstAccessDirectory ==
+                LabProfile.Directory(root, LabProfile.Active, LabRuleSet.Free);
+        }
+    }
+
+    public static int FreeSelections => Progress.Snapshot().choice.serial;
+    public static float FreeAnchor(int member) => Resolve<CombatModel>().MemberStateList[member].BasicAttack?.Range ?? 0;
+    public static bool FreeCardsFit()
+    {
+        var screen = GameObject.Find("LabScreen");
+        if (screen == null) return false;
+        var cards = screen.GetComponentsInChildren<Button>().Where(b => b.name.StartsWith("Choice")).ToArray();
+        if (cards.Length != 3 || !InsideSafeArea(cards.Select(b => (RectTransform)b.transform))) return false;
+        return cards.All(card =>
+        {
+            var icon = card.transform.Find("Artwork/SkillIcon") as RectTransform;
+            var application = card.transform.Find("Application") as RectTransform;
+            return icon != null && application != null && !ScreenRect(icon).Overlaps(ScreenRect(application)) &&
+                card.GetComponentsInChildren<Text>().Where(t => t.text.Length > 0)
+                    .All(t => t.preferredHeight <= t.rectTransform.rect.height + 1);
+        });
+    }
+
+    public static void FreeBuyBow()
+    {
+        if (!FreeTempProfile) throw new InvalidOperationException("자유 장비 임시 저장이 필요합니다");
+        TapShopSlot(Shop.Slots.FindIndex(s => s.ItemId == "longbow" && s.Grade == 0));
+        PressShopBuy();
+    }
+
+    public static void FreeMove(string itemId, int source, int destination, int cell)
+    {
+        if (!FreeTempProfile) throw new InvalidOperationException("자유 장비 임시 저장이 필요합니다");
+        var model = Resolve<BagModel>();
+        var item = (source < 0 ? model.Waiting : model.GetBag(source)).First(w => w.ItemId == itemId);
+        var view = source < 0 ? ShopView.Waiting : ShopView.Bags[source];
+        view.ReportPressed(item.Uid);
+        view.ReportDragStarted(item.Uid);
+        view.ReportDropped(BagTarget.Cell(destination, destination < 0 ? cell : cell % 4, destination < 0 ? 0 : cell / 4));
+    }
+
+    public static bool FreeOwns(int member, string id) =>
+        Progress.Hero(Resolve<PartyModel>().MemberList[member].CharacterId).items.Any(w => w.itemId == id);
+
+    public static void FreeDefeatAttackers()
+    {
+        if (!FreeTempProfile || Screen != "Battle") throw new InvalidOperationException("자유 장비 검증 전투가 필요합니다");
+        var party = Resolve<PartyModel>().MemberList;
+        foreach (var member in party.Where(m => m.IsAlive && m.EquippedItemIdList.Any(Resolve<ItemRepository>().Attacks)))
+            Resolve<PartyService>().ApplyDamage(member, member.MaxHp * 100);
+    }
+
     public static bool LabCanDepart => GameObject.Find("LabScreen/Depart").GetComponent<Button>().interactable;
     public static bool LabFieldHidden => Resolve<IReadOnlyList<MemberView>>().All(view => !view.gameObject.activeSelf && !view.IsFlashOn);
 
@@ -149,7 +227,7 @@ public static partial class PlayableProbe
     public static void ReopenLabEntrance()
     {
         string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
-        if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active))
+        if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules))
             throw new InvalidOperationException("판정용 저장이 필요합니다");
         StopBot();
         if (!LabProfile.Switch(LabMode.Main, null, Resolve<ISceneReloader>()))

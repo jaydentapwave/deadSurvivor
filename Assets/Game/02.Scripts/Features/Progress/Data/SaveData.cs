@@ -7,6 +7,8 @@ public sealed class SaveData
 {
     public int version;
     public int passiveSeed;
+    public FreeChoiceState choice;
+    public FreeSettlement settlement;
     public int soulStones;
     public int nextUid;
     // 기존 저장 키를 유지한다. 공용 인벤토리에는 보조품도 보관한다.
@@ -58,4 +60,31 @@ public sealed class PassiveRank
 {
     public string id;
     public int rank;
+}
+
+[Serializable]
+public sealed class FreeChoiceState
+{
+    public int serial, cursor, abandonedAfterFirstChoice;
+    public FreeOffer pending;
+    public List<FreeReservation> reservations = new();
+    public string displayKey;
+    public string[] displayedWeapons;
+}
+
+[Serializable]
+public sealed class FreeOffer
+{
+    public string key, heroId;
+    public string[] candidateIds, offerIds;
+}
+
+[Serializable]
+public sealed class FreeReservation { public string key, itemId; public bool opening; }
+
+[Serializable]
+public sealed class FreeSettlement
+{
+    public string runId, lastAppliedKey;
+    public List<string> clearedZoneIds = new();
 }

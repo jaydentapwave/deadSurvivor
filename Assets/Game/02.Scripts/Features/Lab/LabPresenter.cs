@@ -15,7 +15,8 @@ public sealed class LabPresenter : IInitializable, ITickable
     private readonly ISceneReloader _reloader;
     private readonly CharacterRepository _characters;
     private readonly SpriteAtlasService _sprites;
-    private readonly LabCatalog _catalog;
+    private LabCatalog _catalog;
+    private LabRuleSet _rules;
     private readonly ResourceService _resources;
     private RectTransform _panel;
     private RawImage _scenery;
@@ -60,6 +61,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         if (LabProfile.Returning != LabMode.Main)
         {
             _selected = LabProfile.Returning;
+            SetRules(LabProfile.ReturningRules);
             LabProfile.Returning = LabMode.Main;
             Open();
         }
@@ -72,23 +74,37 @@ public sealed class LabPresenter : IInitializable, ITickable
     }
 
     private string T(string key, params object[] args) => _catalog.Text(key, args);
-    private SaveService Store() => new(_files, LabProfile.Directory(SaveService.DefaultDirectory(), _selected));
+    private SaveService Store() => new(_files, LabProfile.Directory(SaveService.DefaultDirectory(), _selected, _rules));
+
+    private void SetRules(LabRuleSet rules)
+    {
+        _rules = rules;
+        _catalog = new LabCatalog(_resources, rules);
+    }
 
     private void DrawEntry()
     {
         Clear();
         FontNoticeUi.Attach(_panel);
-        var banner = Label(_panel, T("lab"), .18f,.82f,.82f,.965f);
+        var banner = Label(_panel, T("lab"), .18f,.90f,.82f,.995f);
         banner.font = UiTypography.Display;
         banner.resizeTextMaxSize = 29;
         banner.color = CaravanUi.Gold;
-        var command = Button(_panel,"Command",T("command"),.18f,.69f,.49f,.81f,() => Select(LabMode.Command));
-        var auto = Button(_panel,"Auto",T("auto"),.51f,.69f,.82f,.81f,() => Select(LabMode.Auto));
+        foreach (LabRuleSet rules in Enum.GetValues(typeof(LabRuleSet)))
+        {
+            float x = rules == LabRuleSet.Free ? .18f : .51f;
+            var tab = Button(_panel, rules.ToString(), T(rules == LabRuleSet.Free ? "freeRules" : "legacyRules"),
+                x, .79f, x + .31f, .89f, () => { SetRules(rules); _message = ""; DrawEntry(); });
+            if (rules == _rules) CaravanUi.Action(tab, CaravanUi.Teal, CaravanUi.Mint);
+        }
+        var command = Button(_panel,"Command",T("command"),.18f,.675f,.49f,.78f,() => Select(LabMode.Command));
+        var auto = Button(_panel,"Auto",T("auto"),.51f,.675f,.82f,.78f,() => Select(LabMode.Auto));
         var selected = _selected == LabMode.Command ? command : auto;
         CaravanUi.Action(selected, CaravanUi.Teal, CaravanUi.Mint);
         var selectedLabel = selected.GetComponentInChildren<Text>();
         selectedLabel.text = "✓ " + selectedLabel.text;
         bool readable = Store().TryPreview(out var stored);
+        bool armed = true;
         if (readable)
         {
             var data = _progress.LabSnapshot(stored, _catalog);
@@ -96,14 +112,15 @@ public sealed class LabPresenter : IInitializable, ITickable
             wallet.color = CaravanUi.Gold;
             wallet.font = UiTypography.Strong;
             wallet.resizeTextMaxSize = 16;
+            armed = !_catalog.Free || _progress.HasFreeAttacker(data);
             DrawTeam(data);
         }
-        Label(_panel,readable ? _message : T("saveError"),.1f,.25f,.9f,.32f);
+        Label(_panel,!readable ? T("saveError") : !armed ? T("free.noAttack") : _message,.1f,.25f,.9f,.32f);
         Button(_panel,"ClearBag",T("clearBag"),.18f,.15f,.49f,.25f,()=>Confirm("clearBag")).interactable = readable;
         Button(_panel,"Reset",T("reset"),.51f,.15f,.82f,.25f,()=>Confirm("reset")).interactable = readable;
         Button(_panel,"Back",T("back"),.18f,.02f,.49f,.13f,()=> { _entrance=false; _panel.gameObject.SetActive(false); });
         Button(_panel,"Depart",T("depart"),.51f,.02f,.82f,.13f,()=>Write("depart"))
-            .interactable = readable;
+            .interactable = readable && armed;
     }
 
     private void DrawTeam(SaveData data)
@@ -155,7 +172,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     {
         var file = Store();
         if (_progress.WriteLabProfile(file, _catalog, action) != SaveResult.Saved ||
-            (action == "depart" && !LabProfile.Switch(_selected,_catalog.Rules.stageId,_reloader)))
+            (action == "depart" && !LabProfile.Switch(_selected,_catalog.Rules.stageId,_reloader,_rules)))
             _message = T("saveError");
         else _message = "";
         DrawEntry();
@@ -196,7 +213,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         heading.alignment = TextAnchor.MiddleLeft;
         heading.font = UiTypography.Display;
         int version = _lastVersion;
-        var sheet = _resources.Load<Texture2D>($"PassiveIcons/passives_{hero.characterId}");
+        var sheet = _catalog.Free ? null : _resources.Load<Texture2D>($"PassiveIcons/passives_{hero.characterId}");
         for (int i = 0; i < _flow.Choices.Length; i++)
         {
             var skill = _flow.Choices[i];
@@ -204,7 +221,8 @@ public sealed class LabPresenter : IInitializable, ITickable
             float x = .035f + i * .315f;
             var card = Button(_panel, "Choice" + i, null, x, .08f, x + .30f, .79f,
                 () => _flow.ChooseLab(hero.characterId, skill.id, version));
-            DrawChoice(card, sheet, _catalog, skill, rank);
+            DrawChoice(card, _catalog.Free ? _resources.Load<Texture2D>($"PassiveIcons/passives_{skill.iconSheet}") : sheet, _catalog, skill, rank);
+            if (_catalog.Free) FixedLabel(card.transform, _flow.CardContext(skill), .37f, .52f, 13, CaravanUi.Gold, UiTypography.Strong, "Application");
         }
     }
 
@@ -232,7 +250,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         }
 
         // 시트는 위쪽 왼쪽부터 3열 2행. 추첨한 자리와 무관하게 대원별 고정 순번을 쓴다.
-        var slot = Box(parent, "Artwork", .06f, .375f, .94f, .835f);
+        var slot = Box(parent, "Artwork", .06f, catalog.Free ? .54f : .375f, .94f, .835f);
         var icon = Box(slot, "SkillIcon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
         int cell = skill.order - 1;
         icon.texture = sheet;
@@ -280,9 +298,10 @@ public sealed class LabPresenter : IInitializable, ITickable
         return rect;
     }
 
-    private static void FixedLabel(Transform parent, string value, float bottom, float top, int size, Color color, Font font)
+    private static void FixedLabel(Transform parent, string value, float bottom, float top, int size, Color color, Font font, string fieldName = "Label")
     {
         var label = Label(parent, "", .08f, bottom, .92f, top);
+        label.name = fieldName;
         label.font = font;
         label.resizeTextForBestFit = false;
         label.fontSize = size;

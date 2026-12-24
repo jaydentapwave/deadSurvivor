@@ -12,6 +12,8 @@ public class BagService
     private readonly PartyModel _partyModel;
     private readonly PartyService _partyService;
     private readonly ItemRepository _itemRepository;
+    internal HeroSaveData SavedHero(string id) => _progress.Hero(id);
+    internal ItemRepository Items => _itemRepository;
     private readonly BagRulesData _rules;
     private readonly GradeRepository _grades;
     private readonly CharacterRepository _characters;
@@ -195,9 +197,12 @@ public class BagService
         reason = BagFailReason.OutOfBag;
         if (index < 0 || index >= BagModel.WaitingCapacity || y != 0) return false;
         reason = BagFailReason.Locked;
-        if (owner >= 0 && (!CanChange(owner) || (_itemRepository.Get(item.ItemId).Mode != ItemMode.Passive &&
-            !model.GetBag(owner).Any(w => w.Uid != item.Uid && _itemRepository.Get(w.ItemId).Mode != ItemMode.Passive))))
+        if (owner >= 0 && !CanChange(owner)) return false;
+        if (owner >= 0 && !CanRemoveWeapon(model, owner, item))
+        {
+            if (LabProfile.Free) reason = BagFailReason.LastAttack;
             return false;
+        }
         var other = model.WaitingAt(index);
         reason = BagFailReason.Overlap;
         if (other != null && !CanMerge(item, other)) return false;
@@ -213,10 +218,19 @@ public class BagService
         return true;
     }
 
+    internal bool HasAttack(BagModel model, int excludedUid = -1) =>
+        Enumerable.Range(0, model.MemberCount).Any(i => _partyModel.MemberList[i].IsAlive &&
+            model.GetBag(i).Any(w => w.Uid != excludedUid && _itemRepository.Attacks(w.ItemId)));
+
+    internal bool CanRemoveWeapon(BagModel model, int owner, BagItem item) => LabProfile.Free
+        ? !_itemRepository.Attacks(item.ItemId) || HasAttack(model, item.Uid)
+        : _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive ||
+          model.GetBag(owner).Any(w => w.Uid != item.Uid && _itemRepository.Get(w.ItemId).Mode != ItemMode.Passive);
+
     private bool CanMove(BagItem item, int owner, int member)
     {
         if (!CanChange(member) || (owner >= 0 && !CanChange(owner))) return false;
-        if (LabProfile.Active == LabMode.Main || owner == member) return true;
+        if (LabProfile.Free || LabProfile.Active == LabMode.Main || owner == member) return true;
         var data = _itemRepository.Get(item.ItemId);
         return data.Mode == ItemMode.Passive || (owner < 0 &&
             _characters.Get(_partyModel.MemberList[member].CharacterId).Role == data.Role);
@@ -256,6 +270,7 @@ public class BagService
         var memberList = _partyModel.MemberList;
         for (var member = 0; member < memberList.Count && member < _bagModel.MemberCount; member++)
         {
+            if (LabProfile.Free) memberList[member].AnchorSlot = Items.Anchor(_bagModel.GetBag(member)).slot;
             memberList[member].SetEquippedItemIdList(_bagModel.GetBag(member).Select(item => item.ItemId));
         }
 

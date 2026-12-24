@@ -32,6 +32,7 @@ public sealed class ShopService
         _grades = grades;
     }
 
+    internal string[] DisplayedWeapons() => _shop.Slots.Where(s => _items.Get(s.ItemId).Mode != ItemMode.Passive).Select(s => s.ItemId).ToArray();
     internal void OpenLab(ZoneData zone) => Open(zone);
     internal void Open() => Open(null);
     private void Open(ZoneData zone)
@@ -51,9 +52,28 @@ public sealed class ShopService
             var roles = _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role)
                 .OrderBy(_ => random.Next()).ToArray();
             var weapons = _items.ItemDataList.Where(item => item.Mode != ItemMode.Passive);
-            var offers = ShopRollMath.Roll(seed, _rules, 0, roles, weapons, legendary,
+            var offers = ShopRollMath.Roll(seed, _rules, 0, LabProfile.Free ? Array.Empty<string>() : roles, weapons, LabProfile.Free ? new HashSet<string>() : legendary,
                 _progressService.Lab.Rules.shopWeaponSlots);
-            if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count >= 2)
+            if (LabProfile.Free && offers.Count >= 2)
+            {
+                var choice = _progress.Snapshot().choice;
+                var reservation = choice.reservations.FirstOrDefault();
+                if (reservation != null)
+                {
+                    offers[0].ItemId = reservation.itemId;
+                    offers[0].Grade = 0;
+                    offers[0].Price = _rules.buyPrices[0];
+                }
+                var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Concat(_bags.Waiting)
+                    .Where(w => w.ItemId != offers[0].ItemId && w.Grade == 0 && _items.Get(w.ItemId).Mode != ItemMode.Passive)
+                    .OrderBy(w => w.ItemId, StringComparer.Ordinal).ToList();
+                if (reservation?.opening == true) offers[1].ItemId = "sword";
+                else if (held.Count > 0) offers[1].ItemId = held[random.Next(held.Count)].ItemId;
+                else if (offers[1].ItemId == offers[0].ItemId) offers[1].ItemId = weapons.First(w => w.Id != offers[0].ItemId).Id;
+                offers[1].Grade = 0;
+                offers[1].Price = _rules.buyPrices[0];
+            }
+            else if (_run.ClearedZoneCount.CurrentValue == 1 && offers.Count >= 2)
             {
                 // 첫 상점은 가급적 같은 등급의 재료와 새 무기를 서로 다른 직업에 하나씩 준다.
                 var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i))
@@ -183,14 +203,14 @@ public sealed class ShopService
         return owner >= 0 && _bagService.CanChange(owner);
     }
 
+    internal bool IsUnlocked(int owner) => _bagService.CanChange(owner);
     public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
         _bags.Waiting.Any(w => w.Uid == item.Uid) ||
-        (_bagService.CanChange(_shop.Member) && (_items.Get(item.ItemId).Mode == ItemMode.Passive ||
-            _bags.GetBag(_shop.Member).Any(other => other.Uid != item.Uid && _items.Get(other.ItemId).Mode != ItemMode.Passive)));
+        (_bagService.CanChange(_shop.Member) && _bagService.CanRemoveWeapon(_bags, _shop.Member, item));
 
     public int WeaponOwner(string itemId)
     {
-        if (LabProfile.Active == LabMode.Main) return -1;
+        if (LabProfile.Active == LabMode.Main || LabProfile.Free) return -1;
         var item = _items.Get(itemId);
         if (item.Mode == ItemMode.Passive) return -1;
         for (int i = 0; i < _party.MemberList.Count; i++)
@@ -216,10 +236,10 @@ public sealed class ShopService
     {
         var data = _items.Get(slot.ItemId);
         bool weapon = data.Mode != ItemMode.Passive;
-        recipient = weapon ? WeaponOwner(slot.ItemId) : member;
+        recipient = weapon && !LabProfile.Free ? WeaponOwner(slot.ItemId) : member;
         item = null;
         if (weapon && recipient < 0) return ShopResult.WeaponOwner;
-        if (weapon && !_bagService.CanChange(recipient)) return ShopResult.Locked;
+        if (weapon && !LabProfile.Free && !_bagService.CanChange(recipient)) return ShopResult.Locked;
 
         if (!weapon && Owned(slot.ItemId) is BagItem existing)
         {
@@ -414,7 +434,7 @@ public sealed class ShopService
         }
 
         if (!CanSell(item))
-            return Finish(ShopResult.Locked);
+            return Finish(LabProfile.Free && _bagService.CanChange(owner) ? ShopResult.LastAttack : ShopResult.Locked);
         copy.RemoveItem(item);
         return Commit(copy, SalePrice(item.Grade), ShopResult.SoldItem);
     }
@@ -455,7 +475,7 @@ public sealed class ShopService
             ? Commit(copy, 0, result) : Finish(result);
     }
 
-    private ShopResult PlanDrop(BagModel copy, int uid, BagTarget place, int rotation)
+    internal ShopResult PlanDrop(BagModel copy, int uid, BagTarget place, int rotation)
     {
         if (FindGear(uid, out int owner) == null || owner != _shop.Member) return ShopResult.NotFound;
         if (place.Member < BagModel.WaitingMember || place.Member >= copy.MemberCount) return ShopResult.OutOfBag;
@@ -468,6 +488,7 @@ public sealed class ShopService
     {
         BagFailReason.OutOfBag => ShopResult.OutOfBag,
         BagFailReason.Overlap => ShopResult.Overlap,
+        BagFailReason.LastAttack => ShopResult.LastAttack,
         BagFailReason.Locked => ShopResult.Locked,
         BagFailReason.WeaponOwner => ShopResult.WeaponOwner,
         _ => ShopResult.NoSpace

@@ -21,7 +21,7 @@ public class UI_ResultView : MonoBehaviour
     public string ClearedZonesText => wavesText.text;
     public Button ToLobbyButton => toLobbyButton;
 
-    public void ShowLabRecord(LabCatalog lab, int downed, string skills)
+    public void ShowLabRecord(LabCatalog lab, int downed, string skills, string failure = null)
     {
         transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
@@ -36,7 +36,7 @@ public class UI_ResultView : MonoBehaviour
         levels.color = CaravanUi.Cream;
         killsText.text += "   " + lab.Text("recordDown", downed);
         levels.gameObject.SetActive(true);
-        levels.text = lab.Text("recordSkills", skills);
+        levels.text = (string.IsNullOrEmpty(failure) ? "" : failure + "\n") + lab.Text("recordSkills", skills);
         levels.rectTransform.sizeDelta = new Vector2(376, 68);
         levels.rectTransform.anchoredPosition = new Vector2(0, -80);
         var buttonRect = (RectTransform)toLobbyButton.transform;
