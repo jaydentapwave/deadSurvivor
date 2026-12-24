@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 자동 전투에서는 초상화가 주 스킬 버튼을 겸한다. 명령 전투에서는 대원 선택과 장비 칸을 유지한다.
+// 시험판은 같은 카드를 쓴다. 명령 전투에서는 얼굴·체력 영역과 스킬 입력을 나눈다.
 public class UI_MemberStatusView : MonoBehaviour
 {
     [SerializeField] private Image portraitFrame;
@@ -30,9 +30,10 @@ public class UI_MemberStatusView : MonoBehaviour
     private Image _card;
     private Image _rim;
     private Image _healGain;
+    private Image _selectionFrame;
     private bool _compact;
 
-    public void InitializeCaravan(bool compact)
+    public void InitializeCaravan(bool compact, bool selectByCard = false)
     {
         _card = CaravanUi.Layer(transform, "Card", CaravanUi.Slate);
         aliveNameColor = CaravanUi.Cream;
@@ -43,7 +44,7 @@ public class UI_MemberStatusView : MonoBehaviour
         _compact = compact;
         if (_compact)
         {
-            InitializePortraitCard();
+            InitializePortraitCard(selectByCard);
             return;
         }
         foreach (var skill in skillButtonViews) skill.InitializeCaravan();
@@ -58,7 +59,7 @@ public class UI_MemberStatusView : MonoBehaviour
         rim.SetSiblingIndex(face.GetSiblingIndex() - 1);
     }
 
-    private void InitializePortraitCard()
+    private void InitializePortraitCard(bool selectByCard)
     {
         ((RectTransform)transform).sizeDelta = new Vector2(56, 60 + UI_SkillButtonView.ActionHeight);
         _card.color = CaravanUi.Ink;
@@ -69,6 +70,23 @@ public class UI_MemberStatusView : MonoBehaviour
         face.anchoredPosition = new Vector2(0, -2);
         face.sizeDelta = new Vector2(40, 40);
         portraitFrame.preserveAspect = true;
+        if (selectByCard)
+        {
+            _selectionFrame = CaravanUi.Layer(face.parent, "SelectedPortrait", CaravanUi.Mint);
+            _selectionFrame.sprite = null;
+            _selectionFrame.type = Image.Type.Simple;
+            var selection = _selectionFrame.rectTransform;
+            selection.anchorMin = face.anchorMin;
+            selection.anchorMax = face.anchorMax;
+            selection.pivot = face.pivot;
+            selection.anchoredPosition = face.anchoredPosition + Vector2.up;
+            selection.sizeDelta = face.sizeDelta + new Vector2(3f, 2f);
+            AddSelectionChevron(selection, -1);
+            AddSelectionChevron(selection, 1);
+            selection.SetSiblingIndex(face.GetSiblingIndex() - 1);
+            _selectionFrame.enabled = false;
+            _selectionFrame.gameObject.SetActive(false);
+        }
 
         PlaceRow(hpText.rectTransform, 5 + UI_SkillButtonView.ActionHeight, 12);
         hpText.alignment = TextAnchor.MiddleCenter;
@@ -88,7 +106,22 @@ public class UI_MemberStatusView : MonoBehaviour
         nameText.enabled = false;
         nameText.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.6f, -.6f);
         for (int i = 0; i < skillButtonViews.Length; i++)
-            skillButtonViews[i].InitializePortrait(i == 0, face);
+            skillButtonViews[i].InitializePortrait(i == 0, face, selectByCard);
+    }
+
+    private static void AddSelectionChevron(RectTransform parent, int side)
+    {
+        for (int half = -1; half <= 1; half += 2)
+        {
+            var stroke = CaravanUi.Layer(parent, "SelectionChevron", CaravanUi.Mint);
+            stroke.sprite = null;
+            stroke.type = Image.Type.Simple;
+            var rect = stroke.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
+            rect.anchoredPosition = new Vector2(side * 23.5f, half * 1.8f);
+            rect.sizeDelta = new Vector2(6f, 2.1f);
+            rect.localRotation = Quaternion.Euler(0, 0, side * half * 42f);
+        }
     }
 
     private static void PlaceRow(RectTransform row, float y, float height)
@@ -102,8 +135,17 @@ public class UI_MemberStatusView : MonoBehaviour
         float healFrom = 0, float healTo = 0, float healAlpha = 0)
     {
         DisplayedPortrait = portraitSprite;
-        CardButton.interactable = !_compact && isAlive;
-        if (_compact) isSelected = false;
+        CardButton.interactable = isAlive && (!_compact || _selectionFrame != null);
+        if (_compact)
+        {
+            isSelected = isAlive && isSelected && _selectionFrame != null;
+            if (_selectionFrame != null)
+            {
+                _selectionFrame.enabled = isSelected;
+                _selectionFrame.gameObject.SetActive(isSelected);
+                _card.color = isSelected ? CaravanUi.Teal : CaravanUi.Ink;
+            }
+        }
         if (_rim != null)
         {
             _card.color = !isAlive ? CaravanUi.Ink : isSelected ? CaravanUi.Teal : CaravanUi.Slate;
@@ -116,7 +158,7 @@ public class UI_MemberStatusView : MonoBehaviour
         {
             bool cooling = _compact && skillButtonViews.Length > 0 && skillButtonViews[0].IsCooling;
             portraitFrame.color = !isAlive ? Color.gray : cooling ? new Color(.6f, .6f, .65f) : Color.white;
-            portraitFrame.rectTransform.localScale = Vector3.one * (isSelected ? 1.15f : 1);
+            portraitFrame.rectTransform.localScale = Vector3.one * (isSelected && !_compact ? 1.15f : 1);
         }
         var hasPortrait = !fullPortrait && portraitSprite != null;
         portraitWindow.gameObject.SetActive(hasPortrait);

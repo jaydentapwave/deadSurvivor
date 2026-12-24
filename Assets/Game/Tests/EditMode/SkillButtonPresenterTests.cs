@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class SkillButtonPresenterTests
 {
@@ -89,6 +90,69 @@ public class SkillButtonPresenterTests
             c.CombatModel.MemberStateList[1].SkillSlotList.Clear();
             presenter.LateTick();
             Assert.IsFalse(view.gameObject.activeSelf);
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
+    [Test]
+    public void CommandPortraitSelectsAndAnotherCardsActionQueuesOnlyItsOwnSkill()
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
+        LabProfile.Switch(LabMode.Command, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            var skills = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud,
+                c.PartyModel, atlas, c.RunModel, c.RunService);
+            var commands = new CommandInputPresenter(c.Command, c.Commands,
+                c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
+            commands.Initialize();
+            skills.Initialize();
+            hud.gameObject.SetActive(true);
+            hud.InitializeH1();
+            skills.LateTick();
+            foreach (var card in hud.MemberStatusViews)
+            {
+                card.UpdateUI("", 100, 100, true, null);
+                Assert.IsTrue(card.CardButton.interactable);
+                Assert.IsTrue(card.CardButton.targetGraphic.raycastTarget);
+                Assert.IsFalse(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
+                var main = card.SkillButtonViews[0];
+                Assert.IsTrue(main.gameObject.activeSelf);
+                Assert.IsFalse(main.Button.image.raycastTarget);
+                var receivers = main.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).ToArray();
+                Assert.AreEqual(1, receivers.Length);
+                Assert.AreEqual("SkillAction", receivers[0].name);
+            }
+
+            var selected = hud.MemberStatusViews[1];
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.ExecuteHierarchy(selected.CardButton.targetGraphic.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
+            Assert.IsFalse(c.CombatModel.MemberStateList[1].SkillSlotList[0].IsSkillQueued);
+            selected.UpdateUI("", 100, 100, true, null, isSelected: true);
+            var highlight = selected.transform.Find("SelectedPortrait").GetComponent<Image>();
+            Assert.IsTrue(highlight.enabled);
+            Assert.AreEqual((Color)CaravanUi.Mint, highlight.color);
+
+            var other = hud.MemberStatusViews[0].SkillButtonViews[0];
+            var action = other.transform.Find("SkillAction");
+            Assert.AreEqual(c.RunService.Lab.Text("skillUse"), action.Find("ActionLabel").GetComponent<Text>().text);
+            ExecuteEvents.ExecuteHierarchy(action.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            Assert.IsTrue(c.CombatModel.MemberStateList[0].SkillSlotList[0].IsSkillQueued);
+            Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
+            Assert.IsTrue(c.Command.CanDraw);
         }
         finally
         {

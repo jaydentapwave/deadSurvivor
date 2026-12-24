@@ -18,7 +18,7 @@ public class UI_BattleHudView : MonoBehaviour
     [SerializeField] private Text pauseText;
     [SerializeField] private UI_MemberStatusView[] memberStatusViews;
 
-    private bool _compact;
+    public bool UsesPortraitCards { get; private set; }
 
     public Font EncounterCueFont => waveText.font;
     public Button SpeedButton => speedButton;
@@ -61,8 +61,9 @@ public class UI_BattleHudView : MonoBehaviour
         CaravanUi.Action(abandonButton, CaravanUi.Tile, CaravanUi.Coral);
         speedText.color = CaravanUi.Gold;
         pauseIcon.color = CaravanUi.Cream;
-        _compact = LabProfile.Active == LabMode.Auto;
-        if (_compact)
+        UsesPortraitCards = LabProfile.Active is LabMode.Auto or LabMode.Command;
+        bool selectByCard = LabProfile.Active == LabMode.Command;
+        if (UsesPortraitCards)
         {
             var layout = bottomPanel.GetComponent<HorizontalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
@@ -71,17 +72,17 @@ public class UI_BattleHudView : MonoBehaviour
             layout.padding = new RectOffset(0, 0, 0, 9);
             layout.spacing = 6;
             bottomPanel.sizeDelta = new Vector2(0, 69 + UI_SkillButtonView.ActionHeight);
-            bottomPanel.GetComponent<Image>().raycastTarget = false;
+            bottomPanel.GetComponent<Image>().raycastTarget = selectByCard;
         }
         foreach (var card in memberStatusViews)
         {
-            card.InitializeCaravan(_compact);
+            card.InitializeCaravan(UsesPortraitCards, selectByCard);
         }
     }
 
     private void LateUpdate()
     {
-        if (_compact) return;
+        if (UsesPortraitCards) return;
         var maxItems = 0;
         foreach (var member in memberStatusViews)
         {

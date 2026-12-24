@@ -54,8 +54,8 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     public void LateTick()
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle) return;
-        bool auto = LabProfile.Active == LabMode.Auto;
-        if (auto && _useText == null && _runService.Lab != null)
+        bool portraitCards = _hud.UsesPortraitCards;
+        if (portraitCards && _useText == null && _runService.Lab != null)
         {
             var texts = _runService.Lab;
             _noTargetText = texts.Text("skillNoTarget");
@@ -71,10 +71,10 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
             var slots = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].SkillSlotList : null;
             for (int k = 0; k < views.Count; k++)
             {
-                var slot = slots != null && k < slots.Count && (LabProfile.Active == LabMode.Auto || i == _commands.SelectedMember.CurrentValue) ? slots[k] : null;
+                var slot = slots != null && k < slots.Count && (portraitCards || i == _commands.SelectedMember.CurrentValue) ? slots[k] : null;
                 var icon = slot?.Item.Icon;
                 var (refundFrom, refundTo) = RefundInterval(i, slot);
-                if (auto && k == 0 && slot != null)
+                if (portraitCards && k == 0 && slot != null)
                 {
                     bool ready = inputOpen && _party.MemberList[i].IsAlive && slot.SkillCooldown <= 0 && !slot.IsSkillQueued;
                     bool hasTarget = ready && _service.HasSkillTarget(i, slot);

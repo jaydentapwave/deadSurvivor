@@ -64,7 +64,7 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         CaravanUi.Panel(button.image, CaravanUi.Teal);
     }
 
-    public void InitializePortrait(bool primary, RectTransform face)
+    public void InitializePortrait(bool primary, RectTransform face, bool selectByCard = false)
     {
         var rect = (RectTransform)transform;
         rect.localScale = Vector3.one;
@@ -85,7 +85,7 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         button.transition = Selectable.Transition.None;
         button.image.sprite = null;
         button.image.color = Color.clear;
-        button.image.raycastTarget = true;
+        button.image.raycastTarget = !selectByCard;
 
         // 아이콘 자리에는 준비 테두리를 그린다. 빛이 퍼지는 부분까지 터치 영역을 키우지 않는다.
         icon.sprite = CaravanUi.ReadyRim();
@@ -128,6 +128,12 @@ public sealed class UI_SkillButtonView : MonoBehaviour
         _action = CaravanUi.Layer(transform, "SkillAction", CaravanUi.Gold);
         Place(_action.rectTransform, 0f, 10f, 52f, 16f);
         _action.transform.SetAsLastSibling();
+        if (selectByCard)
+        {
+            // 표시용 자식은 입력을 받지 않는다. 하단 버튼만 상위 스킬 Button으로 클릭을 전달한다.
+            _action.raycastTarget = true;
+            _action.raycastPadding = new Vector4(-2, -2, -2, 0);
+        }
         _weapon = CaravanUi.Layer(_action.transform, "SkillWeapon", Color.white);
         _weapon.type = Image.Type.Simple;
         _weapon.preserveAspect = true;
