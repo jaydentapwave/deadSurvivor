@@ -52,6 +52,7 @@ public sealed partial class ProgressService
         foreach (string warning in warnings) GameLogger.LogWarning(warning);
         if (stored == null)
         {
+            if (catalog.Free) next.choice.personalExpApplied = true;
             next.soulStones = catalog.Rules.startSoulStones;
             foreach (var hero in next.heroes)
                 hero.exp = catalog.Rules.startExp.First(entry => entry.characterId == hero.characterId).exp;

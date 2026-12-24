@@ -92,46 +92,56 @@ section{margin-bottom:29px}th,td{padding:9px 6px;font-size:13px}thead th{font-si
 #library td[data-rank]:before{content:attr(data-rank);display:block;color:var(--muted);font-size:11px;font-weight:500}
 }
 @media print{body{background:white;font-size:10pt}.wrap{width:100%}header,.switch,.control{display:none}.board{print-color-adjust:exact;-webkit-print-color-adjust:exact}article,tr,.board,.tip,.example{break-inside:avoid}section{margin-bottom:22px}#skills{break-before:page}}
+.turns{margin-top:16px}.turns #start{font-size:14px;color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.person{display:block;padding:14px;text-align:left}.player{gap:10px}.player strong,.player b{display:block;line-height:1.35}
+.player strong{font-size:22px}.player b{color:#d5eae2;font-size:14px}.chosen .player b{color:var(--gold)}
+.track{height:6px;margin:14px 0 6px}.readout{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:13px;color:#dfefe7;font-variant-numeric:tabular-nums}
+.nextSkill{margin:9px 0 4px;font-size:15px;color:var(--mint);font-weight:800}.chosen .nextSkill{color:var(--gold)}
+.person small{font-size:12px;line-height:1.5}.info{margin-top:20px}
+@media(max-width:900px){.roster{grid-template-columns:repeat(2,minmax(0,1fr))}.face{margin:0}.person{padding:10px}}
+@media(max-width:660px){.board .row.turns{flex-direction:row;align-items:center}.turns .switch button{font-size:12px;white-space:nowrap;padding:6px 8px}.turns #start{font-size:12px}.player strong{font-size:18px}.player{gap:6px}.readout,.person small{font-size:11px}.nextSkill{font-size:13px}.person{padding:9px 7px}.face{width:36px}.route small{font-size:10px}}
+@media print{.turns,.control{display:none}.roster{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><div><span class="logo"></span>백팩 스쿼드</div><nav><a href="#levels">레벨 계산</a><a href="#skills">패시브 12종</a><a href="index.html">전체 기획서 ↗</a><button onclick="window.print()">인쇄</button></nav></div></header>
 <main class="wrap">
 <div class="intro"><div class="eyebrow">1-1 시험판　/　자유 장비　·　2026.12.24</div>
-<h1>레벨은 함께, 스킬은 한 명씩</h1>
-<p>네 명 모두 구역마다 30 EXP를 받고, 60 EXP가 쌓이면 자동으로 성장한다.<br>패시브는 한 판의 첫 번째와 세 번째 클리어 때 한 명씩 고른다.</p></div>
+<h1>내 레벨에 맞춰 배우는 패시브</h1>
+<p>구역마다 모두 30 EXP를 받는다. 시작 경험치가 달라 레벨업 시점은 조금씩 다르다.<br>브루노는 Lv.2, 레나는 Lv.3, 미라는 Lv.4, 볼트는 Lv.5부터 4레벨마다 패시브를 고른다.</p></div>
 <section class="board" aria-label="두 판의 성장 시뮬레이션">
 <div class="row"><h2>구역별 성장 미리보기</h2><div class="switch" id="routes"><button aria-pressed="true">본길 4구역</button><button aria-pressed="false">샛길 5구역</button></div></div>
+<div class="row turns"><div id="runs" class="switch"><button aria-pressed="true">첫 판</button><button aria-pressed="false">두 번째 판</button></div><button id="start">출발 전 보기</button></div>
 <div id="route" class="route" aria-label="클리어한 구역 선택"></div>
 <div aria-live="polite" aria-atomic="true">
-<div class="summary">
-<div><div class="hud"><b id="level"></b><span id="exp"></span></div><div class="track"><i id="bar"></i></div>
-<div class="stats"><div>기본 최대 HP<strong id="hp"></strong></div><div>공격 배율<strong id="atk"></strong></div><div>기본 방어율<strong id="def"></strong></div></div></div>
-<div class="callout"><div id="event"></div><p id="detail"></p></div>
-</div>
-<div class="roster" id="roster"></div></div>
+<div class="roster" id="roster"></div>
+<div class="info"><div id="event"></div><p id="detail"></p></div></div>
 <div class="control"><b id="counter"></b><button id="prev">← 이전</button><button id="next">다음 구역 →</button></div>
-<p class="note">구역을 눌러 그 시점의 상태를 확인해 보자. 새 저장에서 같은 길을 두 판 연속 완주한 예시다. 능력치는 장비와 패시브를 더하기 전 값이다.</p>
+<p class="note">구역을 눌러 그 시점의 상태를 확인해 보자. 새 저장에서 같은 길을 두 판 연속 완주한 예시다. 하단 수치는 장비와 패시브 적용 전의 HP · 공격 배율 · 방어율이다.</p>
 </section>
 <section id="levels"><h2>01　경험치는 어떻게 쌓이나?</h2>
-<p>각 대원이 자신의 레벨과 잔여 EXP를 저장한다. 같은 조건으로 시작하고 같은 양을 받아서 네 명이 함께 레벨업한다. 몬스터를 얼마나 공격했는지, 누가 마지막 일격을 가했는지는 경험치에 영향을 주지 않는다.</p>
+<p>각자 레벨과 잔여 EXP를 저장한다. 시작 EXP 차이는 최대 45여서 새 저장에서 레벨 격차는 최대 1이다. 같은 레벨이 되는 때도 있다. 몬스터를 얼마나 공격했는지, 누가 마지막 일격을 가했는지는 경험치에 영향을 주지 않는다.</p>
 <div class="trio">
 <article><small>경험치 지급</small><h3>구역당 1회, 각자 +30</h3><p>마지막 웨이브를 끝내면 쓰러진 대원도 받는다. 실패하거나 포기한 구역은 0 EXP다. 앞서 완료한 구역의 성장은 남는다.</p></article>
 <article><small>기본 능력치</small><h3>60 EXP마다 자동 성장</h3><p>레벨마다 최대 HP <strong>+19</strong>, 공격 배율 <strong>+0.05</strong>, 방어율 <strong>+0.5%p</strong>. 남은 경험치는 다음 레벨과 다음 판까지 이어진다.</p></article>
-<article><small>개인 패시브</small><h3>클리어 순서로 2번</h3><p>브루노 → 레나 → 미라 → 볼트 순으로 돌아간다. 새 판은 구역 수만 다시 세고, 차례는 저장된 다음 대원부터 시작한다.</p></article>
+<article><small>개인 패시브</small><h3>첫 습득 뒤 4레벨마다</h3><p>새로 도달한 레벨이 본인의 습득 레벨이면 카드가 열린다. 보스전에서도 같은 규칙을 쓴다. 한꺼번에 선택권이 생기면 다음 성공 정산으로 이월한다.</p></article>
 </div>
-<div class="paper"><table aria-label="첫 판 완주 후 각 대원의 상태"><thead><tr><th>첫 판</th><th>누적 EXP</th><th>레벨</th><th>잔여 EXP</th><th>선택 횟수</th></tr></thead><tbody>
-<tr><th scope="row">본길</th><td>120</td><td>Lv.3</td><td>0 / 60</td><td>2회</td></tr>
-<tr><th scope="row">샛길 경유</th><td>150</td><td>Lv.3</td><td>30 / 60</td><td>2회</td></tr>
+<div class="paper"><table aria-label="대원별 시작 경험치와 처음 네 번의 패시브 습득 레벨"><thead><tr><th>대원</th><th>시작 EXP</th><th>첫 습득</th><th>이후 습득 레벨</th></tr></thead><tbody>
+<tr><th scope="row">브루노</th><td>45 / 60</td><td>Lv.2</td><td>6, 10, 14 …</td></tr>
+<tr><th scope="row">레나</th><td>30 / 60</td><td>Lv.3</td><td>7, 11, 15 …</td></tr>
+<tr><th scope="row">미라</th><td>15 / 60</td><td>Lv.4</td><td>8, 12, 16 …</td></tr>
+<tr><th scope="row">볼트</th><td>0 / 60</td><td>Lv.5</td><td>9, 13, 17 …</td></tr>
 </tbody></table></div>
-<div class="tip"><b>레벨업과 카드 선택이 겹칠 수도 있다.</b> 샛길을 완주하면 30 EXP가 남는다. 다음 판 첫 구역에서 전원 Lv.4가 되면서 미라의 카드만 열린다. 레벨업 자체가 여는 선택창은 0개다.</div>
+<div class="tip"><b>같은 레벨업, 다른 선택.</b> 첫 구역에서 브루노와 레나가 함께 Lv.2가 된다. 브루노는 첫 패시브를 고르고 레나는 능력치가 오른다. 이후 레나가 Lv.3에 도달할 때 직접 고른다.</div>
+<p class="note">본길 두 번째 판에서는 구역 2에서 미라가, 보스에서 볼트가 배운다. 샛길을 두 판 연속 거치면 두 번째 판에 미라·볼트·브루노가 한 번씩 배운다.</p>
+<p class="note">기존 자유 장비 저장은 현재 레벨, 남은 경험치, 장비, 패시브와 미선택 카드를 유지한다. 다음 성공 정산 때 시작 경험치 차이만 한 번 적용한다. 지난 레벨의 카드를 다시 주지 않는다.</p>
 </section>
 <section><h2>02　첫 카드 한 장이 다음 구매를 바꾼다</h2>
-<p>새 저장의 첫 선택은 브루노다. 세 장 중 한 장을 고르면 곧바로 상점에 간다. 처음에는 어느 카드를 골라도 장검과 장궁이 진열된다. 영혼석 66개에서 한 자루를 사면 36개가 남는다.</p>
+<p>새 저장의 첫 선택은 Lv.2 브루노다. 공격 배율은 1.05다. 세 장 중 한 장을 고르면 곧바로 상점에 간다. 처음에는 어느 카드를 골라도 장검과 장궁이 진열된다. 영혼석 66개에서 한 자루를 사면 36개가 남는다.</p>
 <div class="trio">
 <article><small>현재 장비에 맞는 카드</small><h3>휩쓸기 × 장검 두 자루</h3><p>장검을 하나 더 사서 따로 장착한다. 두 자루의 명중을 합쳐 세 번마다 주변 적에게 마지막 피해의 <strong>50%</strong>를 준다.</p></article>
-<article><small>무기 공통 카드</small><h3>민첩함 × 장검 합성</h3><p>같은 등급의 장검을 합치면 위력이 14에서 <strong>25.2</strong>가 된다. 민첩함은 기본 간격 1초를 <strong>약 0.91초</strong>로 줄인다.</p></article>
-<article><small>새 장비로 열리는 카드</small><h3>정밀 사격 × 장궁</h3><p>장검만 있으면 적용 대상은 0개다. 장궁을 사서 브루노에게 장착하면 위력이 <strong>21 → 25.2</strong>로 오른다. 레나에게 넘기면 레나는 기본 21로 쏜다.</p></article>
+<article><small>무기 공통 카드</small><h3>민첩함 × 장검 합성</h3><p>같은 등급의 장검을 합치면 위력이 14.7에서 <strong>26.46</strong>가 된다. 민첩함은 기본 간격 1초를 <strong>약 0.91초</strong>로 줄인다.</p></article>
+<article><small>새 장비로 열리는 카드</small><h3>정밀 사격 × 장궁</h3><p>장검만 있으면 적용 대상은 0개다. 장궁을 사서 브루노에게 장착하면 위력이 <strong>22.05 → 26.46</strong>로 오른다. 레나에게 넘기면 Lv.2 레나는 위력 22.05로 쏜다.</p></article>
 </div>
 <div class="example"><h3>다음 선택부터는 대원마다 후보가 달라진다</h3><p>현재 장비에 맞는 효과, 공통 효과, 새 장비가 필요한 효과를 한 자리씩 우선한다. 중복과 최고 단계는 제외한다. 새 무기가 필요한 카드는 최대 한 장이고, 고르면 다음 상점에 예고한 무기가 한 번 진열된다. 구매와 장착은 직접 한다.</p><p>후보가 부족하면 남은 카드만 제시한다. 모두 배운 대원은 건너뛰고 전원이 완료하면 선택창이 닫힌다. 자동 전투와 명령 전투의 저장은 서로 독립적이다.</p></div>
 </section>
@@ -151,50 +161,62 @@ section{margin-bottom:29px}th,td{padding:9px 6px;font-size:13px}thead th{font-si
 <tr><th scope="row"><small>공통</small>민첩함</th><td>공격과 치유 속도 증가</td><td data-rank="1단계">+10%</td><td data-rank="2단계">+15%</td><td data-rank="3단계">+20%</td></tr>
 <tr><th scope="row"><small>공통</small>무기 숙련</th><td>서로 다른 장착 무기 한 종류당 공격과 치유 위력 증가. 최대 4종까지 적용한다.</td><td data-rank="1단계">+3%</td><td data-rank="2단계">+4%</td><td data-rank="3단계">+5%</td></tr></tbody></table></div>
 <p class="note">휩쓸기와 연쇄 주문은 대원별로 명중 횟수를 따로 세고 매 구역에서 초기화한다. 한 발의 관통은 한 번으로 센다. 추가 피해로 다시 발동하지 않는다.</p>
-<div class="example"><h3>화염 지팡이에 정밀 사격과 마력 증폭을 함께 배운다면?</h3><p>화염 지팡이는 원거리와 마법 두 조건에 맞는다. 두 효과가 모두 1단계라면 기본 위력 11 × (1 + 0.20 + 0.20) = <strong>15.4</strong>다. 치유 무기에는 공격 배율과 공격 전용 증가율이 붙지 않는다.</p></div>
+<div class="example"><h3>화염 지팡이에 정밀 사격과 마력 증폭을 함께 배운다면?</h3><p>화염 지팡이는 원거리와 마법 두 조건에 맞는다. 공격 배율을 1로 놓고 두 효과가 모두 1단계라면 기본 위력 11 × (1 + 0.20 + 0.20) = <strong>15.4</strong>다. 치유 무기에는 공격 배율과 공격 전용 증가율이 붙지 않는다.</p></div>
 </section>
 </main>
 <footer class="wrap">자유 장비 시험 규칙 기준　·　<a href="index.html">장비 배치와 전투 거리 체험</a>　·　<a href="plan.md">기획 원문</a></footer>
 <script>
-const rules={"zoneExp": 30, "expPerLevel": 60, "baseStats": {"hp": 190, "atk": 1, "defense": 0.05}, "growth": {"hp": 19, "atk": 0.05, "defense": 0.005}, "choiceClears": [1, 3]};
+const rules={"startExp": [{"characterId": "bruno", "exp": 45, "firstSkillLevel": 2, "skillInterval": 4}, {"characterId": "lena", "exp": 30, "firstSkillLevel": 3, "skillInterval": 4}, {"characterId": "mira", "exp": 15, "firstSkillLevel": 4, "skillInterval": 4}, {"characterId": "bolt", "exp": 0, "firstSkillLevel": 5, "skillInterval": 4}], "expPerLevel": 60, "zoneExp": 30, "baseStats": {"hp": 190, "atk": 1, "defense": 0.05}, "growth": {"hp": 19, "atk": 0.05, "defense": 0.005}};
 const names=['브루노','레나','미라','볼트'];
 const routes=[['구역 1','구역 2','구역 3','보스'],['구역 1','구역 2','샛길','구역 3','보스']];
 const byId=id=>document.getElementById(id);
 let path=0,run=0,step=1;
-const pick=i=>rules.choiceClears.indexOf(i);
 function set(id,value){byId(id).textContent=value}
+function party(n){
+ return rules.startExp.map(({exp,firstSkillLevel:first,skillInterval:gap},i)=>{
+  const total=exp+n*rules.zoneExp,level=1+Math.floor(total/rules.expPerLevel),rest=total%rules.expPerLevel;
+  const up=n>0&&rest<rules.zoneExp,learn=up&&level>=first&&(level-first)%gap===0;
+  const next=level<first?first:level+gap-(level-first)%gap;
+  return {name:names[i],level,rest,up,learn,next};
+ });
+}
+function learner(n){return party(n).find(h=>h.learn)}
 function render(){
- const route=routes[path],len=route.length,idx=pick(step);
- const who=idx<0?-1:run*2+idx;
- const xp=(run*len+step)*rules.zoneExp, gain=Math.floor(xp/rules.expPerLevel), remaining=xp%rules.expPerLevel;
- const up=step>0 && remaining<rules.zoneExp;
- const chosen=rules.choiceClears.filter(i=>i<=step).length, count=run*2+chosen;
- const {baseStats:b,growth:g}=rules;
- byId('routes').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===path)));
+ const route=routes[path],len=route.length,n=run*len+step,heroes=party(n),owner=learner(n);
+ const raised=heroes.filter(h=>h.up).map(h=>h.name);
+ for(const [id,selected] of [['routes',path],['runs',run]])byId(id).querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
  const lane=byId('route');lane.style.setProperty('--count',len);
  if(lane.children.length!==len){
   lane.replaceChildren();
   route.forEach((_,i)=>{const btn=document.createElement('button');btn.onclick=()=>{step=i+1;render()};lane.append(btn)});
  }
  Array.from(lane.children).forEach((btn,i)=>{
-   const n=i+1,k=pick(n);
-   const title=k>=0?names[run*2+k]:n===len?'결과':'정비';
-   btn.innerHTML='<small>'+n+'번째</small>'+route[i]+'<span>'+title+'</span>';
-   btn.setAttribute('aria-current',step===n?'step':'false');
+   const k=i+1,h=learner(run*len+k);
+   btn.innerHTML='<small>'+k+'번째</small>'+route[i]+'<span>'+(h?h.name:'성장')+'</span>';
+   btn.setAttribute('aria-current',step===k?'step':'false');
  });
- set('level','전원 Lv.'+(gain+1));set('exp',remaining+' / '+rules.expPerLevel+' EXP');
- byId('bar').style.width=100*remaining/rules.expPerLevel+'%';
- set('hp',b.hp+g.hp*gain);set('atk','×'+(b.atk+g.atk*gain).toFixed(2));set('def',+((b.defense+g.defense*gain)*100).toFixed(1)+'%');
- set('event',[up?'전원 레벨업':'',who>=0?names[who]+'의 카드 1장':step===len?'보스 정산':'상점 정비'].filter(Boolean).join(' · '));
- set('detail',step===len?'이번 판은 각자 '+(len*rules.zoneExp)+' EXP를 얻었다. 추가 카드 없이 결과를 보고 마지막 상점에 간다.':who>=0?'이번 판의 '+step+'번째 클리어다. '+names[who]+'만 패시브 한 장을 고르고 바로 상점으로 간다.':'패시브 선택 없이 바로 상점으로 간다. 다음 선택은 '+names[count%4]+' 차례다.');
- byId('roster').innerHTML=names.map((name,i)=>'<div class="person '+(who===i?'chosen':'')+'"><div class="face p'+i+'"></div><div><b>'+name+'</b><small>'+(who===i?'이번 선택':i<count?'선택 완료':i===count?'다음 차례':'대기 중')+'</small></div></div>').join('');
- set('counter',(run+1)+'판째　·　이번 판 선택 '+chosen+' / 2회');
- byId('prev').disabled=!run&&step===1;
+ const {baseStats:b,growth:g}=rules;
+ byId('roster').innerHTML=heroes.map((h,i)=>{
+   const l=h.level-1,stats='HP '+(b.hp+g.hp*l)+' · ×'+(b.atk+g.atk*l).toFixed(2)+' · '+Number(((b.defense+g.defense*l)*100).toFixed(1))+'%';
+   return '<div class="person '+(step&&h.learn?'chosen':'')+'"><div class="player"><div class="face p'+i+'"></div><div><b>'+h.name+'</b><strong>Lv.'+h.level+'</strong></div></div>'+
+    '<div class="track"><i style="width:'+(100*h.rest/rules.expPerLevel)+'%"></i></div>'+
+    '<div class="readout"><span>'+h.rest+' / '+rules.expPerLevel+' EXP</span><span>'+(step&&h.up?'레벨업':'')+'</span></div>'+
+    '<div class="nextSkill">'+(step&&h.learn?'이번 선택 Lv.'+h.level+' → ':'다음 스킬 ')+'Lv.'+h.next+'</div><small>'+stats+'</small></div>';
+ }).join('');
+ let upcoming=n+1;while(!learner(upcoming)&&upcoming<n+10)upcoming++;
+ const next=learner(upcoming);
+ set('event',!step?'출발 전 · '+(run?'첫 판 성장 유지':'모두 Lv.1'):owner?owner.name+' Lv.'+owner.level+' · 패시브 1장 선택':'능력치 상승 · 패시브 선택 없음');
+ set('detail',(step?raised.join(' · ')+' 레벨업. '+(step===len?'보스 정산 후 마지막 상점으로 간다. ':''):'')+'다음 선택은 '+(upcoming-n)+'구역 뒤 '+next.name+' Lv.'+next.level+'.');
+ const count=route.slice(0,step).filter((_,i)=>learner(run*len+i+1)).length;
+ set('counter',(run+1)+'판째　·　누적 '+n+'구역　·　이번 판 선택 '+count+'회');
+ byId('prev').disabled=!run&&!step;
  set('next',step<len?'다음 구역 →':run?'처음으로 ↻':'두 번째 판 →');
 }
 byId('routes').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{path=i;step=Math.min(step,routes[path].length);render()});
-byId('next').onclick=()=>{if(step===routes[path].length){run=1-run;step=1}else step++;render()};
-byId('prev').onclick=()=>{if(step>1)step--;else if(run){run=0;step=routes[path].length}render()};
+byId('runs').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{run=i;step=1;render()});
+byId('start').onclick=()=>{step=0;render()};
+byId('next').onclick=()=>{if(step===routes[path].length){run=1-run;step=run?1:0}else step++;render()};
+byId('prev').onclick=()=>{if(step>0)step--;else if(run){run=0;step=routes[path].length}render()};
 render();
 </script>
 </body></html>

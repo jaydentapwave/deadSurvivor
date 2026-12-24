@@ -125,7 +125,7 @@ public sealed class LabPresenter : IInitializable, ITickable
 
     private void DrawTeam(SaveData data)
     {
-        bool showSkills = data.heroes.Any(hero => hero.passives.Count > 0);
+        bool showSkills = _catalog.Free || data.heroes.Any(hero => hero.passives.Count > 0);
         for (int i = 0; i < data.heroes.Count; i++)
         {
             var hero = data.heroes[i];
@@ -144,7 +144,21 @@ public sealed class LabPresenter : IInitializable, ITickable
             fit.aspectRatio = 1;
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             var name = T("hero", _characters.Get(hero.characterId).Name, hero.level);
-            if (showSkills)
+            if (_catalog.Free)
+            {
+                long nextLevel = _catalog.Rules.GrowthFor(hero.characterId).NextSkillLevel(hero.level);
+                Label(card, name, .08f, .06f, .29f, .94f).resizeTextMaxSize = 14;
+                var growth = _catalog.HasLearnablePassive(hero)
+                    ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, nextLevel)
+                    : T("free.learnedAll", hero.exp, _catalog.Rules.expPerLevel);
+                var skills = string.Join(" · ", hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank", p.rank)));
+                Label(card, growth, .30f, skills.Length == 0 ? .06f : .50f, .99f, .96f).resizeTextMaxSize = 14;
+                if (skills.Length > 0)
+                {
+                    Label(card, skills, .30f, .02f, .99f, .49f).resizeTextMaxSize = 12;
+                }
+            }
+            else if (showSkills)
             {
                 var skills = string.Join(" · ", hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank",p.rank)));
                 var line = Label(card, name + "    " + skills, .08f, .02f, .99f, .98f);
@@ -209,7 +223,10 @@ public sealed class LabPresenter : IInitializable, ITickable
         portrait.sprite = _hud.MemberStatusViews[member].DisplayedPortrait ?? _sprites.LoadH1().Get(character.Id)?.Portrait ?? _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
         portrait.preserveAspect = true;
         portrait.raycastTarget = false;
-        var heading = Label(_panel,T("choose",character.Name),.39f,.83f,.75f,.97f);
+        string title = T("choose", character.Name);
+        if (_catalog.Free)
+            title = _flow.LearningLevel > 0 ? T("free.learn", character.Name, _flow.LearningLevel) : T("free.resume", character.Name);
+        var heading = Label(_panel,title,.39f,.83f,.75f,.97f);
         heading.alignment = TextAnchor.MiddleLeft;
         heading.font = UiTypography.Display;
         int version = _lastVersion;
@@ -222,7 +239,7 @@ public sealed class LabPresenter : IInitializable, ITickable
             var card = Button(_panel, "Choice" + i, null, x, .08f, x + .30f, .79f,
                 () => _flow.ChooseLab(hero.characterId, skill.id, version));
             DrawChoice(card, _catalog.Free ? _resources.Load<Texture2D>($"PassiveIcons/passives_{skill.iconSheet}") : sheet, _catalog, skill, rank);
-            if (_catalog.Free) FixedLabel(card.transform, _flow.CardContext(skill), .37f, .52f, 13, CaravanUi.Gold, UiTypography.Strong, "Application");
+            if (_catalog.Free) FixedLabel(card.transform, _flow.CardContext(skill), .38f, .57f, 13, CaravanUi.Gold, UiTypography.Strong, "Application");
         }
     }
 
@@ -250,7 +267,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         }
 
         // 시트는 위쪽 왼쪽부터 3열 2행. 추첨한 자리와 무관하게 대원별 고정 순번을 쓴다.
-        var slot = Box(parent, "Artwork", .06f, catalog.Free ? .54f : .375f, .94f, .835f);
+        var slot = Box(parent, "Artwork", .06f, catalog.Free ? .58f : .375f, .94f, .835f);
         var icon = Box(slot, "SkillIcon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
         int cell = skill.order - 1;
         icon.texture = sheet;

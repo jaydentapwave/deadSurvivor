@@ -11,7 +11,6 @@ public sealed class LabRules
     public float autoDecisionSeconds, autoHealRatio, autoClusterMeters, autoCombatHalfWidthMeters;
     public float commandDetectionMultiplier;
     public StartExperience[] startExp;
-    public int[] choiceClears;
     public string[] heroOrder;
     public Stats baseStats, growth;
     [Serializable] public sealed class Stats { public int hp; public float atk, defense; }
@@ -26,7 +25,15 @@ public sealed class LabRules
     }
 
     [Serializable]
-    public sealed class StartExperience { public string characterId; public int exp; }
+    public sealed class StartExperience
+    {
+        public string characterId;
+        public int exp, firstSkillLevel, skillInterval;
+
+        public long NextSkillLevel(int level) => level < firstSkillLevel ? firstSkillLevel :
+            (long)level + skillInterval - (level - firstSkillLevel) % skillInterval;
+    }
+    public StartExperience GrowthFor(string id) => Array.Find(startExp, row => row.characterId == id);
 }
 
 [Serializable]
@@ -68,6 +75,9 @@ public sealed class LabCatalog
         if (ownedRank > 0) amount = Text("rankChange", Text(key, skill.values[ownedRank - 1]), amount);
         return Text(skill.id + ".effect", formatAmount?.Invoke(amount) ?? amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold, skill.retriggerSeconds);
     }
+
+    internal bool HasLearnablePassive(HeroSaveData hero) => PassivesByOrder.Any(p =>
+        !hero.passives.Any(rank => rank.id == p.id && rank.rank >= Rules.maxRank));
 
     public int Pending(HeroSaveData hero)
     {

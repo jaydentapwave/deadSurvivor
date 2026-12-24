@@ -49,15 +49,17 @@ public class SkillButtonPresenterTests
         }
     }
 
-    [TestCase(LabMode.Auto)]
-    [TestCase(LabMode.Command)]
-    public void PortraitInspectsLiveEquipmentWithoutPausing(LabMode mode)
+    [TestCase(LabMode.Auto, LabRuleSet.Legacy)]
+    [TestCase(LabMode.Command, LabRuleSet.Legacy)]
+    [TestCase(LabMode.Auto, LabRuleSet.Free)]
+    [TestCase(LabMode.Command, LabRuleSet.Free)]
+    public void PortraitInspectsLiveEquipmentWithoutPausing(LabMode mode, LabRuleSet rules)
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
         var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
-        LabProfile.Switch(mode, "stage_1_1", reload);
+        LabProfile.Switch(mode, "stage_1_1", reload, rules);
         try
         {
             var c = new TestRunContext(files: new F15.ShopTestFiles());

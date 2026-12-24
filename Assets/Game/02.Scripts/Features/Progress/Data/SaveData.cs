@@ -65,7 +65,9 @@ public sealed class PassiveRank
 [Serializable]
 public sealed class FreeChoiceState
 {
-    public int serial, cursor, abandonedAfterFirstChoice;
+    public int serial, abandonedAfterFirstChoice;
+    public bool personalExpApplied;
+    public List<FreeSkillGrant> grants = new();
     public FreeOffer pending;
     public List<FreeReservation> reservations = new();
     public string displayKey;
@@ -73,9 +75,17 @@ public sealed class FreeChoiceState
 }
 
 [Serializable]
+public sealed class FreeSkillGrant
+{
+    public string key, heroId;
+    public int level;
+}
+
+[Serializable]
 public sealed class FreeOffer
 {
     public string key, heroId;
+    public int level;
     public string[] candidateIds, offerIds;
 }
 

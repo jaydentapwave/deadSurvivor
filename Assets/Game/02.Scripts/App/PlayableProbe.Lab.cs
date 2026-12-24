@@ -121,6 +121,7 @@ public static partial class PlayableProbe
     }
 
     public static int FreeSelections => Progress.Snapshot().choice.serial;
+    public static int FreeLearningLevel => Resolve<RunService>().LearningLevel;
     public static float FreeAnchor(int member) => Resolve<CombatModel>().MemberStateList[member].BasicAttack?.Range ?? 0;
     public static bool FreeCardsFit()
     {
@@ -132,9 +133,17 @@ public static partial class PlayableProbe
         {
             var icon = card.transform.Find("Artwork/SkillIcon") as RectTransform;
             var application = card.transform.Find("Application") as RectTransform;
-            return icon != null && application != null && !ScreenRect(icon).Overlaps(ScreenRect(application)) &&
-                card.GetComponentsInChildren<Text>().Where(t => t.text.Length > 0)
-                    .All(t => t.preferredHeight <= t.rectTransform.rect.height + 1);
+            if (icon == null || application == null) return false;
+            var texts = card.GetComponentsInChildren<Text>().Where(t => t.text.Length > 0).ToArray();
+            var occupied = new List<Rect> { ScreenRect(icon) };
+            foreach (var text in texts)
+            {
+                var rect = ScreenRect(text.rectTransform);
+                if (text.preferredHeight > text.rectTransform.rect.height + 1 || occupied.Any(r => r.Overlaps(rect)))
+                    return false;
+                occupied.Add(rect);
+            }
+            return true;
         });
     }
 

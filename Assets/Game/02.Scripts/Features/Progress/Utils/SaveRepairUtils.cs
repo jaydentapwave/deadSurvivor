@@ -19,7 +19,6 @@ public static class SaveRepairUtils
             data.choice = stored?.choice ?? new FreeChoiceState();
             data.choice.reservations ??= new List<FreeReservation>();
             data.choice.reservations.RemoveAll(r => string.IsNullOrEmpty(r?.itemId));
-            data.choice.cursor = Math.Clamp(data.choice.cursor, 0, lab.Rules.heroOrder.Length - 1);
             if (string.IsNullOrEmpty(data.choice.pending?.key)) data.choice.pending = null;
             data.settlement = stored?.settlement ?? new FreeSettlement();
         }
@@ -203,6 +202,10 @@ public static class SaveRepairUtils
             choice.reservations = choice.reservations.Where(r => !string.IsNullOrEmpty(r.key) &&
                 knownItems.TryGetValue(r.itemId, out var gear) && gear.Mode != ItemMode.Passive).Take(1).ToList();
             var offer = choice.pending;
+            choice.grants = (choice.grants ?? new List<FreeSkillGrant>())
+                .Where(g => g != null && knownHeroes.Contains(g.heroId) && g.level > 0 && !string.IsNullOrEmpty(g.key)
+                    && !(offer?.key == g.key && offer.heroId == g.heroId && offer.level == g.level))
+                .GroupBy(g => (g.heroId, g.level, g.key)).Select(group => group.First()).ToList();
             if (offer != null && (!knownHeroes.Contains(offer.heroId) || offer.candidateIds == null ||
                 offer.offerIds == null || offer.candidateIds.Length != offer.offerIds.Length ||
                 offer.candidateIds.Length < 1 || offer.candidateIds.Length > lab.Rules.choiceCount ||
@@ -211,7 +214,12 @@ public static class SaveRepairUtils
                 offer.offerIds.Any(id => !string.IsNullOrEmpty(id) && !knownItems.ContainsKey(id))))
             {
                 choice.pending = null;
-                ClasslessChoices.Propose(data, lab, items, offer.key);
+                if (knownHeroes.Contains(offer.heroId))
+                {
+                    choice.grants.Insert(0, new FreeSkillGrant { heroId = offer.heroId, key = offer.key,
+                        level = offer.level > 0 ? offer.level : data.heroes.First(h => h.characterId == offer.heroId).level });
+                    ClasslessChoices.Propose(data, lab, items);
+                }
                 warnings.Add("저장된 자유 장비 후보 복구");
             }
         }

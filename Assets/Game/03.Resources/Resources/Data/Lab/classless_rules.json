@@ -6,19 +6,27 @@
   "startExp": [
     {
       "characterId": "bruno",
-      "exp": 0
+      "exp": 45,
+      "firstSkillLevel": 2,
+      "skillInterval": 4
     },
     {
       "characterId": "lena",
-      "exp": 0
+      "exp": 30,
+      "firstSkillLevel": 3,
+      "skillInterval": 4
     },
     {
       "characterId": "mira",
-      "exp": 0
+      "exp": 15,
+      "firstSkillLevel": 4,
+      "skillInterval": 4
     },
     {
       "characterId": "bolt",
-      "exp": 0
+      "exp": 0,
+      "firstSkillLevel": 5,
+      "skillInterval": 4
     }
   ],
   "choiceCount": 3,
@@ -705,10 +713,6 @@
         }
       ]
     }
-  ],
-  "choiceClears": [
-    1,
-    3
   ],
   "heroOrder": [
     "bruno",

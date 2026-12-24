@@ -25,14 +25,22 @@ public partial class RunService
     internal string MapPreview(Func<string,string> name)
     {
         if (!LabProfile.Free) return "";
-        var choice = _progress.SetLabSnapshot().choice;
-        var order = Lab.Rules.heroOrder;
         if (!CanFreeDepart) return Lab.Text("free.noAttack");
-        var next = Enumerable.Range(0, order.Length).Select(i => order[(choice.cursor + i) % order.Length])
-            .Where(id => Lab.PassivesByOrder.Any(p => !_progress.SetLabHero(id).passives.Any(rank =>
-                rank.id == p.id && rank.rank >= Lab.Rules.maxRank))).Take(2).Select(name).ToArray();
-        return next.Length == 0 ? "" : Lab.Text("free.next", next[0], next[next.Length - 1]);
+        var save = _progress.SetLabSnapshot();
+        var queued = save.choice.grants.FirstOrDefault();
+        if (queued != null) return Lab.Text("free.next", name(queued.heroId), queued.level);
+        var upcoming = from id in Lab.Rules.heroOrder
+                       let hero = save.heroes.First(h => h.characterId == id)
+                       where Lab.HasLearnablePassive(hero)
+                       let growth = Lab.Rules.GrowthFor(id)
+                       let level = growth.NextSkillLevel(hero.level)
+                       let remaining = (level - hero.level) * Lab.Rules.expPerLevel - hero.exp
+                           - (save.choice.personalExpApplied ? 0 : growth.exp)
+                       orderby Math.Max(1L, (remaining + Lab.Rules.zoneExp - 1) / Lab.Rules.zoneExp)
+                       select Lab.Text("free.next", name(id), level);
+        return upcoming.FirstOrDefault() ?? "";
     }
+    internal int LearningLevel { get; private set; }
     internal string CardContext(LabPassive skill)
     {
         var saved = _progress.SetLabSnapshot();
@@ -94,15 +102,38 @@ public partial class RunService
         _runModel.LastExpGain += cleared ? rules.zoneExp : 0;
         _runModel.LeveledHeroes.Clear();
         if (cleared)
-            foreach (var hero in next.heroes)
+        {
+            var heroes = Lab.Free ? rules.heroOrder.Select(id => next.heroes.First(h => h.characterId == id)) : next.heroes;
+            foreach (var hero in heroes)
             {
+                int before = hero.level;
+                var growth = Lab.Free ? rules.GrowthFor(hero.characterId) : null;
                 hero.exp += rules.zoneExp;
-                if (hero.exp >= rules.expPerLevel) _runModel.LeveledHeroes.Add(hero.characterId);
+                if (Lab.Free && !next.choice.personalExpApplied)
+                {
+                    hero.exp += growth.exp;
+                }
                 hero.level += hero.exp / rules.expPerLevel;
                 hero.exp %= rules.expPerLevel;
+                if (hero.level == before)
+                {
+                    continue;
+                }
+                _runModel.LeveledHeroes.Add(hero.characterId);
+                if (Lab.Free)
+                {
+                    for (long level = growth.NextSkillLevel(before); level <= hero.level; level += growth.skillInterval)
+                    {
+                        next.choice.grants.Add(new FreeSkillGrant { heroId = hero.characterId, level = (int)level, key = key });
+                    }
+                }
             }
-        if (Lab.Free && cleared && Zone.kind != "boss" && rules.choiceClears.Contains(next.settlement.clearedZoneIds.Count))
-            ClasslessChoices.Propose(next, Lab, _bagService.Items, key);
+            if (Lab.Free)
+            {
+                next.choice.personalExpApplied = true;
+                ClasslessChoices.Propose(next, Lab, _bagService.Items);
+            }
+        }
         _pendingLab = next;
         _runModel.SetPhase(RunPhase.SkillChoice);
         RetryLab();
@@ -118,7 +149,7 @@ public partial class RunService
         if (entry == null) hero.passives.Add(new PassiveRank { id = id, rank = 1 });
         else ++entry.rank;
         _pendingLab = next;
-        if (Lab.Free) ClasslessChoices.Accept(next, Lab.Rules, id);
+        if (Lab.Free) ClasslessChoices.Accept(next, id);
         _pendingSkillId = id;
         _pendingCard = true;
         RetryLab();
@@ -195,6 +226,7 @@ public partial class RunService
         var pending = saved.choice?.pending;
         ChoosingHero = Lab.Free ? saved.heroes.FirstOrDefault(h => !string.IsNullOrEmpty(pending?.key) && h.characterId == pending.heroId)
             : saved.heroes.FirstOrDefault(hero => _progress.Lab.Pending(hero) > 0);
+        LearningLevel = pending?.level ?? 0;
         ++LabScreenVersion;
         if (ChoosingHero != null)
         {

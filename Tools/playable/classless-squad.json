@@ -55,7 +55,7 @@
       "name": "자동 전투 전용 저장으로 출발",
       "do": "PlayableProbe.SeedNextLabRun(101); PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\"",
-      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Auto && PlayableProbe.FreeSelections == 0"
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Auto && PlayableProbe.FreeSelections == 0 && PlayableProbe.HeroLevel(0) == 1 && PlayableProbe.HeroLevel(3) == 1"
     },
     {
       "id": "Auto-input",
@@ -74,7 +74,7 @@
       "name": "첫 클리어 · 브루노 카드 세 장",
       "do": "UnityEngine.Time.timeScale = 6f;",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
-      "expect": "PlayableProbe.FreeSelections == 0 && PlayableProbe.SoulStones == 66",
+      "expect": "PlayableProbe.FreeSelections == 0 && PlayableProbe.SoulStones == 66 && PlayableProbe.FreeLearningLevel == 2 && PlayableProbe.HeroLevel(0) == 2 && PlayableProbe.HeroLevel(2) == 1",
       "capture": "all",
       "timeout": 180,
       "per_size": {
@@ -159,7 +159,7 @@
       "id": "Auto-z3-choice",
       "name": "세 번째 클리어 · 레나 단독 선택",
       "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
-      "expect": "PlayableProbe.FreeSelections == 1",
+      "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.FreeLearningLevel == 3 && PlayableProbe.HeroLevel(1) == 3 && PlayableProbe.HeroLevel(3) == 2",
       "capture": true,
       "timeout": 180
     },
@@ -189,7 +189,7 @@
       "id": "Auto-z4-result",
       "name": "보스 승리 정산",
       "wait": "PlayableProbe.Screen == \"Result\"",
-      "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null && PlayableProbe.Outcome == \"Win\"",
+      "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null && PlayableProbe.Outcome == \"Win\" && PlayableProbe.HeroLevel(0) == 3 && PlayableProbe.HeroLevel(3) == 3",
       "capture": true,
       "timeout": 220
     },
@@ -216,7 +216,7 @@
       "name": "반자동 독립 저장으로 출발",
       "do": "PlayableProbe.SeedNextLabRun(58846216); PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\" && !PlayableProbe.IsTraveling",
-      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command && PlayableProbe.FreeSelections == 0"
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command && PlayableProbe.FreeSelections == 0 && PlayableProbe.HeroLevel(0) == 1 && PlayableProbe.HeroLevel(3) == 1"
     },
     {
       "id": "Lab-move",
@@ -229,7 +229,7 @@
       "name": "첫 클리어 · 브루노 카드 세 장",
       "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
-      "expect": "PlayableProbe.FreeSelections == 0 && PlayableProbe.SoulStones == 66",
+      "expect": "PlayableProbe.FreeSelections == 0 && PlayableProbe.SoulStones == 66 && PlayableProbe.FreeLearningLevel == 2 && PlayableProbe.HeroLevel(0) == 2 && PlayableProbe.HeroLevel(2) == 1",
       "capture": "all",
       "timeout": 180,
       "per_size": {
@@ -281,7 +281,7 @@
       "id": "Lab-d1-choice",
       "name": "세 번째 클리어 · 레나 단독 선택",
       "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
-      "expect": "PlayableProbe.FreeSelections == 1",
+      "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.FreeLearningLevel == 3 && PlayableProbe.HeroLevel(1) == 3 && PlayableProbe.HeroLevel(3) == 2",
       "capture": true,
       "timeout": 180
     },
@@ -330,7 +330,7 @@
       "id": "Lab-z4-result",
       "name": "보스 승리 정산",
       "wait": "PlayableProbe.Screen == \"Result\"",
-      "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null && PlayableProbe.Outcome == \"Win\"",
+      "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null && PlayableProbe.Outcome == \"Win\" && PlayableProbe.HeroLevel(0) == 4 && PlayableProbe.HeroLevel(3) == 3",
       "capture": true,
       "timeout": 220
     },
@@ -348,17 +348,17 @@
     },
     {
       "id": "Lab-replay",
-      "name": "다음 판에 저장된 순번 유지",
+      "name": "다음 판에 대원별 레벨과 선택 기록 유지",
       "do": "PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\"",
-      "expect": "PlayableProbe.FreeSelections == 2"
+      "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.HeroLevel(0) == 4 && PlayableProbe.HeroLevel(3) == 3"
     },
     {
       "id": "Lab-defeat",
       "name": "시험 입력으로 공격수 전사 후 실제 패배 정산",
       "do": "PlayableProbe.FreeDefeatAttackers();",
       "wait": "PlayableProbe.Screen == \"Result\"",
-      "expect": "PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount > 0 && !PlayableProbe.IsAbandoned",
+      "expect": "PlayableProbe.Outcome == \"Lose\" && PlayableProbe.AliveCount > 0 && !PlayableProbe.IsAbandoned && PlayableProbe.HeroLevel(0) == 4 && PlayableProbe.HeroLevel(3) == 3",
       "capture": true
     },
     {
