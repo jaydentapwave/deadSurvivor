@@ -39,17 +39,7 @@ public sealed class SeolhwaEquipmentTests
         var root = new GameObject("Test member");
         try
         {
-            var view = root.AddComponent<MemberView>();
-            var serialized = new SerializedObject(view);
-            foreach (var name in new[] { "bodyRenderer", "flashRenderer", "hpBackRenderer", "hpFillRenderer" })
-            {
-                var child = new GameObject(name);
-                child.transform.SetParent(root.transform, false);
-                serialized.FindProperty(name).objectReferenceValue = child.AddComponent<SpriteRenderer>();
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            var rest = art.Motions("sword").Idle.Frames[0].Body;
-            view.InitializeDirections(new[] { rest, rest, rest, rest, rest });
+            var view = CreateMember(root, art);
             var equipment = new SeolhwaEquipment(view, art);
             var state = new MemberCombatState();
             var primary = new BattleItemSlot(resources.LoadJson<ItemData>("Data/Item/sword"));
@@ -83,6 +73,95 @@ public sealed class SeolhwaEquipmentTests
             Assert.IsTrue(weapon.enabled);
             equipment.Reset();
             Assert.IsFalse(support.enabled);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static MemberView CreateMember(GameObject root, SeolhwaMotionLibrary art)
+    {
+        var view = root.AddComponent<MemberView>();
+        var serialized = new SerializedObject(view);
+        foreach (var name in new[] { "bodyRenderer", "flashRenderer", "hpBackRenderer", "hpFillRenderer" })
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(root.transform, false);
+            serialized.FindProperty(name).objectReferenceValue = child.AddComponent<SpriteRenderer>();
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        var rest = art.Motions("sword").Idle.Frames[0].Body;
+        view.InitializeDirections(new[] { rest, rest, rest, rest, rest });
+        return view;
+    }
+
+    [Test]
+    public void FloatingWeaponsFollowOnlyTheirOwnReleaseAndReuseLayers()
+    {
+        var resources = new ResourceService();
+        using var art = new SeolhwaMotionLibrary(resources);
+        var root = new GameObject("Floating test");
+        try
+        {
+            var view = CreateMember(root, art);
+            var equipment = new SeolhwaEquipment(view, art);
+            var state = new MemberCombatState();
+            var sword = new BattleItemSlot(resources.LoadJson<ItemData>("Data/Item/sword"));
+            var greatsword = new BattleItemSlot(resources.LoadJson<ItemData>("Data/Lab/Item/greatsword"));
+            var spear = new BattleItemSlot(resources.LoadJson<ItemData>("Data/Lab/Item/spear"));
+            state.AutoWeapons.AddRange(new[] { sword, greatsword, spear });
+            equipment.Equip(state, true);
+            equipment.Show(0, 0);
+            SpriteRenderer Part(string name) => view.BodyRenderer.transform.Find(name).GetComponent<SpriteRenderer>();
+            var blade = Part("FloatingWeapon0");
+            var lance = Part("FloatingWeapon1");
+            Assert.AreSame(art.Weapon("sword"), view.WeaponRenderer.sprite);
+            Assert.AreSame(art.Weapon("greatsword"), blade.sprite);
+            Assert.AreSame(art.Weapon("spear"), lance.sprite);
+            var idle = lance.transform.localPosition;
+            var other = blade.transform.localPosition;
+            spear.Basic = resources.LoadJson<CharacterData>("Data/Character/bruno").BasicAttack;
+            spear.FiredSeconds = .15f;
+            equipment.Show(0, 0);
+            Assert.Greater(lance.transform.localPosition.x, 1f);
+            Assert.AreEqual(other, blade.transform.localPosition);
+            spear.ReleaseOffset = Vector2.down;
+            equipment.Show(0, 0);
+            Assert.Less(lance.transform.up.y, -.8f);
+            var tip = (Vector2)(lance.transform.localPosition + lance.transform.up * 1.06f);
+            Assert.Less((tip - Vector2.down).magnitude, .001f);
+            spear.ReleaseOffset = Vector2.right;
+            equipment.Show(0, 0);
+            Assert.Greater(lance.transform.up.x, .8f);
+            tip = (Vector2)(lance.transform.localPosition + lance.transform.up * 1.06f);
+            Assert.Less((tip - Vector2.right).magnitude, .001f);
+            Assert.IsTrue(Part("WeaponEcho1").enabled);
+            Assert.IsFalse(Part("WeaponEcho0").enabled);
+            greatsword.FiredSeconds = .15f;
+            equipment.Show(0, 0);
+            Assert.AreNotEqual(lance.transform.localRotation, blade.transform.localRotation);
+            equipment.Equip(state, false);
+            equipment.Show(0, 0);
+            Assert.IsFalse(lance.enabled || blade.enabled || Part("WeaponEcho1").enabled);
+            Assert.AreEqual(.15f, spear.FiredSeconds);
+            equipment.Equip(state, true);
+            spear.FiredSeconds = greatsword.FiredSeconds = 0;
+            equipment.Show(0, 0);
+            Assert.AreSame(lance, Part("FloatingWeapon1"));
+            Assert.AreEqual(idle, lance.transform.localPosition);
+            view.UpdateView(Vector3.zero, 0f, false, .1f);
+            equipment.Show(0, 0);
+            Assert.IsFalse(lance.enabled || blade.enabled);
+            view.UpdateView(Vector3.zero, 1f, true, 0f);
+            state.AutoWeapons.RemoveRange(0, 2);
+            equipment.Equip(state, true);
+            equipment.Show(0, 0);
+            Assert.AreSame(art.Weapon("spear"), view.WeaponRenderer.sprite);
+            Assert.IsFalse(lance.enabled || blade.enabled);
+            equipment.Equip(state, false);
+            Assert.AreSame(art.Weapon("sword"), view.WeaponRenderer.sprite);
+            equipment.Reset();
         }
         finally
         {

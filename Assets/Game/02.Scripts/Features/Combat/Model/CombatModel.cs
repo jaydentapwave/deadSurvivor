@@ -213,6 +213,8 @@ public class BattleItemSlot
     public float LastPeriod { get; set; }
     // "발동!" 표시 남은 초
     public float FiredSeconds { get; set; }
+    // 부유 무기 연출에 쓰는 타격 시점의 표적 상대 위치.
+    public Vector2 ReleaseOffset { get; internal set; }
     // 이 발동 아이템을 위한 능력치(B3). 지속 아이템은 대원 전체 값
     public CombatStats Stats { get; set; }
     // 등급 배수(B2)
@@ -235,6 +237,7 @@ public class BattleItemSlot
         PulseCooldown = 0f;
         LastPeriod = 0f;
         FiredSeconds = 0f;
+        ReleaseOffset = default;
     }
 }
 

@@ -6,6 +6,15 @@ public partial class RunService
 {
     private enum LabNext { Depart, MapShop, Boss, Defeat }
     internal LabCatalog Lab => _progress.Lab;
+
+    internal void ToggleWeaponDisplay()
+    {
+        if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue == RunPhase.Battle)
+        {
+            _runModel.FloatingWeapons = !_runModel.FloatingWeapons;
+        }
+    }
+
     internal ISceneReloader LabReloader;
     private LabNext _labNext;
     private readonly HashSet<string> _clearedLabZones = new();

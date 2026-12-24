@@ -618,7 +618,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 BindCharacter(i, member.CharacterId);
             }
 
-            _equipment[i]?.Equip(_combatModel.MemberStateList[i]);
+            _equipment[i]?.Equip(_combatModel.MemberStateList[i],
+                LabProfile.Active != LabMode.Main && _runModel.FloatingWeapons, _viewRules, member.Position);
 
             var position = IsoProjection.FloorToWorldSnapped(member.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
             var delta = member.Position - _lastMemberFloors[i];

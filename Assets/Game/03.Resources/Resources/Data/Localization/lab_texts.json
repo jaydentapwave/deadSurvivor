@@ -1,5 +1,7 @@
 {
   "entries": [
+    {"key": "weaponDisplay.basic", "ko": "무기 A\n기본"},
+    {"key": "weaponDisplay.floating", "ko": "무기 B\n부유"},
     {"key": "range.toggle", "ko": "범위"},
     {"key": "range.next", "ko": "{0} >"},
     {"key": "range.attack", "ko": "타격 {0:F2}m"},

@@ -705,6 +705,7 @@ public class CombatService
                     action.Weapon.FiredSeconds = 0;
                     return false;
                 }
+                action.Weapon.ReleaseOffset = default;
                 RecordBasicAttack(member.CharacterId, action.Weapon);
                 action.HealTargetList.Clear();
                 action.HealTargetList.AddRange(_healTargetList);
@@ -769,6 +770,11 @@ public class CombatService
         if (direction == Vector2.zero)
         {
             direction = action.Direction;
+        }
+        if (action.Weapon != null)
+        {
+            // 판정과 별도로, 근접 무기의 끝이 가까운 표적을 지나가지 않게 실제 거리도 남긴다.
+            action.Weapon.ReleaseOffset = nearest != null ? nearest.Position - member.Position : direction * range;
         }
         switch (action.Mode)
         {

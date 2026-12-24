@@ -60,11 +60,17 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         if (!_h1Initialized && _spriteAtlasService.H1 != null)
         {
             _battleHudView.InitializeH1();
+            if (_battleHudView.UsesPortraitCards)
+            {
+                _battleHudView.WeaponToggle.OnClickAsObservable().Subscribe(_ => _runService.ToggleWeaponDisplay()).AddTo(_disposables);
+                _battleHudView.SetWeaponLabels(_runService.Lab.Text("weaponDisplay.basic"),
+                    _runService.Lab.Text("weaponDisplay.floating"));
+            }
             _h1Initialized = true;
         }
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
-            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
+            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, _runModel.FloatingWeapons);
         UpdateMemberStatusViews();
         var cutIn = _runModel.SkillCutIn;
         if (cutIn.Cast == null)

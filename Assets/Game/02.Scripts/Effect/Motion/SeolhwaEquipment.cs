@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 기존 전투 슬롯을 읽기만 한다. 판정이 발생한 프레임에 보조 무기를 한 번 휘두른다.
@@ -10,6 +11,10 @@ public sealed class SeolhwaEquipment
     private BattleItemSlot _second;
     private int _seenHits;
     private float _swing;
+    private MemberCombatState _floatingState;
+    private ViewRulesData _projection;
+    private Vector2 _floor;
+    private readonly List<FloatingWeapon> _floatingList = new();
 
     public SeolhwaEquipment(MemberView view, SeolhwaMotionLibrary art)
     {
@@ -31,6 +36,11 @@ public sealed class SeolhwaEquipment
 
     public void Reset()
     {
+        _floatingState = null;
+        foreach (var weapon in _floatingList)
+        {
+            weapon.Hide();
+        }
         _art = null;
         _current = null;
         _second = null;
@@ -39,13 +49,16 @@ public sealed class SeolhwaEquipment
         _swing = 0f;
     }
 
-    public void Equip(MemberCombatState state)
+    public void Equip(MemberCombatState state, bool floating = false, ViewRulesData projection = null, Vector2 floor = default)
     {
         if (_art == null)
         {
             return;
         }
-        var slots = state.SkillSlotList;
+        _projection = projection;
+        _floor = floor;
+        _floatingState = floating && state.AutoWeapons.Count > 0 ? state : null;
+        var slots = _floatingState != null ? state.AutoWeapons : state.SkillSlotList;
         var id = slots.Count == 0 ? null : slots[0].Item.Id;
         var motions = _art.Motions(id);
         if (_current != motions)
@@ -56,7 +69,8 @@ public sealed class SeolhwaEquipment
         }
         _view.SetHeldWeapon(id, _art.Weapon(id) ?? motions.DefaultWeapon);
 
-        var second = slots.Count > 1 ? slots[1] : null;
+        // 본 게임의 두 번째 스킬 무기는 기존 연출을 유지한다.
+        var second = _floatingState == null && slots.Count > 1 ? slots[1] : null;
         if (_second != second)
         {
             _second = second;
@@ -68,6 +82,23 @@ public sealed class SeolhwaEquipment
 
     public void Show(float clock, float delta)
     {
+        int count = _floatingState == null || _view.IsDowned ? 0 : _floatingState.AutoWeapons.Count - 1;
+        while (_floatingList.Count < count)
+        {
+            _floatingList.Add(new FloatingWeapon(_view.BodyRenderer, _floatingList.Count));
+        }
+        for (int i = 0; i < _floatingList.Count; i++)
+        {
+            if (i < count)
+            {
+                _floatingList[i].Show(_floatingState, _art, _view.Facing.IsFlipped, clock, _projection, _floor);
+            }
+            else
+            {
+                _floatingList[i].Hide();
+            }
+        }
+
         _support.enabled = _second != null && _support.sprite != null && !_view.IsDowned;
         if (!_support.enabled)
         {

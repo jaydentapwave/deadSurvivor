@@ -18,6 +18,10 @@ public class UI_BattleHudView : MonoBehaviour
     [SerializeField] private Text pauseText;
     [SerializeField] private UI_MemberStatusView[] memberStatusViews;
 
+    public Button WeaponToggle { get; private set; }
+    private Text _weaponCaption;
+    private string _basicLabel, _floatingLabel;
+
     public bool UsesPortraitCards { get; private set; }
 
     public Font EncounterCueFont => waveText.font;
@@ -65,6 +69,7 @@ public class UI_BattleHudView : MonoBehaviour
         bool selectByCard = LabProfile.Active == LabMode.Command;
         if (UsesPortraitCards)
         {
+            CreateWeaponToggle((RectTransform)top);
             var layout = bottomPanel.GetComponent<HorizontalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
@@ -78,6 +83,37 @@ public class UI_BattleHudView : MonoBehaviour
         {
             card.InitializeCaravan(UsesPortraitCards, selectByCard);
         }
+    }
+
+    private void CreateWeaponToggle(RectTransform top)
+    {
+        var image = CaravanUi.Layer(top, "WeaponToggle", CaravanUi.Teal);
+        image.raycastTarget = true;
+        var rect = image.rectTransform;
+        rect.SetAsLastSibling();
+        rect.anchorMin = rect.anchorMax = Vector2.one;
+        rect.sizeDelta = new Vector2(52, 38);
+        // 좁은 화면에서는 중앙 구역 표시와 겹치지 않게 범위 버튼 아래로 옮긴다.
+        rect.anchoredPosition = top.rect.width < 552 ? new Vector2(-130, -68) : new Vector2(-184, -26);
+        WeaponToggle = image.gameObject.AddComponent<Button>();
+        WeaponToggle.targetGraphic = image;
+
+        _weaponCaption = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+        var label = _weaponCaption.rectTransform;
+        label.SetParent(rect, false);
+        label.anchorMin = Vector2.zero;
+        label.anchorMax = Vector2.one;
+        label.offsetMin = label.offsetMax = Vector2.zero;
+        _weaponCaption.raycastTarget = false;
+        _weaponCaption.font = UiTypography.Strong;
+        _weaponCaption.fontSize = 11;
+        _weaponCaption.alignment = TextAnchor.MiddleCenter;
+    }
+
+    public void SetWeaponLabels(string basic, string floating)
+    {
+        _basicLabel = basic;
+        _floatingLabel = floating;
     }
 
     private void LateUpdate()
@@ -105,8 +141,14 @@ public class UI_BattleHudView : MonoBehaviour
     public Button AbandonButton => abandonButton;
     public string EnemiesText => remainingText.text;
 
-    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused)
+    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused, bool floatingWeapons = true)
     {
+        if (UsesPortraitCards)
+        {
+            _weaponCaption.text = floatingWeapons ? _floatingLabel : _basicLabel;
+            _weaponCaption.color = floatingWeapons ? CaravanUi.Mint : CaravanUi.Cream;
+            WeaponToggle.image.color = floatingWeapons ? CaravanUi.Teal : CaravanUi.Slate;
+        }
         waveText.text = $"웨이브 {wave}/{waveCount}";
         killsText.text = $"처치 {kills}";
         remainingText.text = $"남은 적 {remaining}";

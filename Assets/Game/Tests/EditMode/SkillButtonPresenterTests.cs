@@ -9,6 +9,45 @@ public class SkillButtonPresenterTests
 {
     private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
 
+    [TestCase(LabMode.Auto)]
+    [TestCase(LabMode.Command)]
+    public void ToggleOnlyChangesWeaponPresentation(LabMode mode)
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        LabProfile.Switch(mode, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            atlas.LoadH1();
+            using var presenter = new BattleHudPresenter(c.RunModel, c.RunService, c.RunRules, c.PartyModel,
+                c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel);
+            presenter.Initialize();
+            presenter.LateTick();
+            var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
+            weapon.AttackCooldown = .43f;
+            foreach (var floating in new[] { false, true })
+            {
+                hud.WeaponToggle.onClick.Invoke();
+                presenter.LateTick();
+                Assert.AreEqual(floating, c.RunModel.FloatingWeapons);
+                StringAssert.Contains(floating ? "B" : "A", hud.WeaponToggle.GetComponentInChildren<Text>(true).text);
+                Assert.AreSame(weapon, c.CombatModel.MemberStateList[0].AutoWeapons.Single());
+                Assert.AreEqual(.43f, weapon.AttackCooldown);
+                Assert.IsEmpty(c.CombatModel.MemberStateList[0].SkillSlotList);
+            }
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
     [Test]
     public void AutoPortraitShowsFiringWeaponsWithoutSkillInput()
     {
