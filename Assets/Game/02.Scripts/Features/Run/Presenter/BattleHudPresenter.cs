@@ -8,6 +8,8 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     private readonly CommandModel _commands;
     private int _selected;
     private bool _h1Initialized;
+    private UI_SkillCutIn _cutIn;
+    private SkillCue _shownCast;
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
@@ -50,6 +52,8 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     {
         if (_runModel.Phase.CurrentValue != RunPhase.Battle)
         {
+            _cutIn?.Hide();
+            _shownCast = null;
             return;
         }
 
@@ -62,6 +66,30 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             _runModel.EnemiesRemaining.CurrentValue,
             _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
         UpdateMemberStatusViews();
+        var cutIn = _runModel.SkillCutIn;
+        if (cutIn.Cast == null)
+        {
+            _cutIn?.Hide();
+            _shownCast = null;
+        }
+        else
+        {
+            var characterId = cutIn.Cast.Member.CharacterId;
+            var portrait = _spriteAtlasService.H1?.Get(characterId)?.Portrait;
+            if (portrait != null)
+            {
+                _cutIn ??= new UI_SkillCutIn(_battleHudView.transform);
+                if (_shownCast != cutIn.Cast)
+                {
+                    _shownCast = cutIn.Cast;
+                    var character = _characterRepository.Get(characterId);
+                    UnityEngine.ColorUtility.TryParseHtmlString(character.Color, out var tint);
+                    _cutIn.Bind(portrait, character.Name, cutIn.Cast.Slot.Item.Skill.Name,
+                        UnityEngine.Color.Lerp(tint, UnityEngine.Color.white, .45f));
+                }
+                _cutIn.Show(cutIn.Elapsed);
+            }
+        }
     }
 
     public void Dispose() => _disposables.Dispose();

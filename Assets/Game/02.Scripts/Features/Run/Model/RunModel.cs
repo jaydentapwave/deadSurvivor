@@ -23,7 +23,16 @@ public class RunModel : IDisposable
     public ReadOnlyReactiveProperty<int> RunCount => _runCount;
 
 
-    public void SetPhase(RunPhase phase) => _phase.Value = phase;
+    public SkillCutIn SkillCutIn { get; } = new();
+
+    public void SetPhase(RunPhase phase)
+    {
+        if (phase != RunPhase.Battle)
+        {
+            SkillCutIn.Cancel(phase == RunPhase.Result || phase == RunPhase.Lobby);
+        }
+        _phase.Value = phase;
+    }
 
     public void SetWave(int wave) => _wave.Value = wave;
 

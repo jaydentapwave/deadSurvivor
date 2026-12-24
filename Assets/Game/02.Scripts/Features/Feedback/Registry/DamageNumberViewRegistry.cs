@@ -23,13 +23,15 @@ public class DamageNumberEntry
     public Vector3 AnchorPosition { get; }
     public float Age { get; set; }
     public int MonsterId { get; }
+    public bool Emphasized { get; }
 
-    public DamageNumberEntry(DamageNumberView view, Vector3 startPosition, Vector3 anchorPosition, int monsterId = -1, float headHeight = 0f)
+    public DamageNumberEntry(DamageNumberView view, Vector3 startPosition, Vector3 anchorPosition, int monsterId = -1, float headHeight = 0f, bool emphasized = false)
     {
         View = view;
         StartPosition = startPosition;
         AnchorPosition = anchorPosition;
         MonsterId = monsterId;
         HeadHeight = headHeight;
+        Emphasized = emphasized;
     }
 }

@@ -12,6 +12,7 @@ public sealed class SkillCue
     public int Index;
     public PartyMember Member;
     public Monster Target;
+    public BattleItemSlot Slot;
 
     public float AreaTauntRadius, HalfAngle;
     public float HealthBefore, HealthAfter;

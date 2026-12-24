@@ -176,6 +176,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<SkillButtonPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<SkillSoundPresenter>(Lifetime.Scoped).WithParameter(combatEffectRoot);
         builder.RegisterEntryPoint<CombatWorldPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<MonsterStatePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<EnemyShotPresenter>(Lifetime.Scoped).AsSelf();

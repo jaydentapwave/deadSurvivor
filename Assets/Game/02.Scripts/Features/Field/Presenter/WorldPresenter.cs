@@ -346,7 +346,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         VisibleFloor = new FloorViewBounds(_rig.Frame, center.y);
         var isRunning = _runModel.Phase.CurrentValue == RunPhase.Battle && !_runModel.IsPaused.CurrentValue;
         var lastClock = _motionClock;
-        _motionClock = SpriteMotion.Advance(_motionClock, Time.deltaTime, isRunning);
+        float frameScale = _runModel.SkillCutIn.FrameScale;
+        float frameSeconds = Time.deltaTime * frameScale;
+        _motionClock = SpriteMotion.Advance(_motionClock, frameSeconds, isRunning);
         _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id, _motionClock);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
         var hasStepped = _runModel.TotalBattleSeconds.CurrentValue != _lastTotalBattleSeconds;
@@ -390,7 +392,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 member.ApplyProjection(_viewRules.Frame, _terrain);
             }
         }
-        SyncMonsterViews(isRunning, hasStepped);
+        SyncMonsterViews(isRunning, hasStepped, frameSeconds, Time.unscaledDeltaTime * frameScale);
     }
 
     private void BuildField()
@@ -622,7 +624,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             var delta = member.Position - _lastMemberFloors[i];
             _lastMemberFloors[i] = member.Position;
             view.SetVisible(true);
-            _downedSeconds[i] = member.IsAlive ? 0f : _downedSeconds[i] + Time.deltaTime;
+            _downedSeconds[i] = member.IsAlive ? 0f : _downedSeconds[i] + (isRunning ? deltaSeconds : Time.deltaTime);
             var canFinishFall = !member.IsAlive && !_runModel.IsPaused.CurrentValue
                 && _runModel.Phase.CurrentValue == RunPhase.Result;
             if (isRunStarted) view.ResetDQVisualState();
@@ -658,6 +660,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 _lastHps[i] = member.Hp;
                 if (_runModel.Phase.CurrentValue != RunPhase.Battle)
                 {
+                    view.ClearSkillPose();
                     view.ApplyAnimation(false, 0f, _combatModel.MemberStateList[i].AttackMotion);
                 }
 
@@ -736,8 +739,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private void RecordFlashSeconds(float seconds) => MemberFlashMaxSeconds = Mathf.Max(MemberFlashMaxSeconds, seconds);
 
     // 모델의 산 적마다 그림 하나. 새 적은 풀에서 꺼내고 사라진 적의 그림은 풀로 돌린다
-    private void SyncMonsterViews(bool isRunning, bool hasStepped)
+    private void SyncMonsterViews(bool isRunning, bool hasStepped, float frameSeconds, float unscaledSeconds)
     {
+        float animationSeconds = isRunning ? frameSeconds * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0f;
         _aliveMonsterIdSet.Clear();
         foreach (var monster in _monsterModel.MonsterList)
         {
@@ -772,14 +776,14 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                     var hitFacing = SideFacingMath.Facing(view.Facing, hitDirection.x, .001f);
                     view.BeginDQAttack(hitFacing);
                 }
-                view.ApplyDQAnimation(isRunning ? Time.deltaTime * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0,
+                view.ApplyDQAnimation(animationSeconds,
                     _movingMonsterIdSet.Contains(monster.Id),
                     isRunning && hasStepped && monster.Data.Speed > 0 ? delta.magnitude / monster.Data.Speed : 0,
                     DQPhaseElapsed(monster));
             }
             view.ApplyProjection(_viewRules.Frame, _terrain);
             ObservePlacement(monster, view);
-            view.AdvanceAppearance(isRunning ? Time.unscaledDeltaTime : 0f);
+            view.AdvanceAppearance(isRunning ? unscaledSeconds : 0f);
         }
 
         _releaseIdList.Clear();
@@ -825,7 +829,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                     _dqDeathList.RemoveAt(i);
                     continue;
                 }
-                view.ApplyDQAnimation(isRunning ? Time.deltaTime * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0, false);
+                view.ApplyDQAnimation(animationSeconds, false);
                 view.ApplyProjection(_viewRules.Frame, _terrain);
             }
         }

@@ -89,7 +89,8 @@ public class MonsterService
         monster.TauntSeconds = seconds;
     }
 
-    public void ApplyDamage(Monster monster, float amount, int sourceMember, bool isTaunt)
+    public void ApplyDamage(Monster monster, float amount, int sourceMember, bool isTaunt,
+        string skillId = null, string characterId = null, Vector2 direction = default)
     {
         if (!monster.CanBeTargeted || amount <= 0f)
         {
@@ -102,7 +103,7 @@ public class MonsterService
             else if (monster.TauntSeconds <= 0f) monster.AggroMember = sourceMember;
         }
         monster.Hp -= amount;
-        _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data);
+        _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data, skillId, characterId, direction);
     }
 
     // 적 반지름(투사체 명중). 몬스터 종류별 값(F4)

@@ -10,6 +10,12 @@ public class CombatFeedbackModel
     private readonly List<MemberHitRecord> _memberHitList = new(16);
     private readonly List<MonsterHitRecord> _monsterHitList = new(256);
 
+    private readonly List<(int MemberIndex, Vector2 Position, float Amount)> _healList = new(8);
+    public IReadOnlyList<(int MemberIndex, Vector2 Position, float Amount)> HealList => _healList;
+
+    public void AddHeal(int index, Vector2 position, float amount) => _healList.Add((index, position, amount));
+    public void ClearHeals() => _healList.Clear();
+
     public event Action<MonsterHitRecord> MonsterHit;
 
     public IReadOnlyList<MemberHitRecord> MemberHitList => _memberHitList;
@@ -33,9 +39,10 @@ public class CombatFeedbackModel
     }
 
     // position = 맞은 순간의 바닥 좌표, data = 몬스터 데이터(숫자 자리 = 그 몸 그림의 머리 위)
-    public void AddMonsterHit(int monsterId, float amount, Vector2 position, MonsterData data)
+    public void AddMonsterHit(int monsterId, float amount, Vector2 position, MonsterData data,
+        string skillId = null, string characterId = null, Vector2 direction = default)
     {
-        var record = new MonsterHitRecord(monsterId, amount, position, data);
+        var record = new MonsterHitRecord(monsterId, amount, position, data, skillId, characterId, direction);
         _monsterHitList.Add(record);
         MonsterHit?.Invoke(record);
     }
@@ -90,12 +97,19 @@ public readonly struct MonsterHitRecord
     public readonly float Amount;
     public readonly Vector2 Position;
     public readonly MonsterData Data;
+    public readonly string SkillId;
+    public readonly string CharacterId;
+    public readonly Vector2 Direction;
 
-    public MonsterHitRecord(int monsterId, float amount, Vector2 position, MonsterData data)
+    public MonsterHitRecord(int monsterId, float amount, Vector2 position, MonsterData data,
+        string skillId = null, string characterId = null, Vector2 direction = default)
     {
         MonsterId = monsterId;
         Amount = amount;
         Position = position;
         Data = data;
+        SkillId = skillId;
+        CharacterId = characterId;
+        Direction = direction;
     }
 }

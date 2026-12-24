@@ -108,25 +108,28 @@ public sealed class SkillFxCanvas : IDisposable
         }
     }
 
-    public void Disc(Vector2 center, float radius, Color color) => Fan(center, radius, color, color);
+    public void Disc(Vector2 center, float radius, Color color) => Fan(center, Vector2.one * radius, color, color);
 
     public void Glow(Vector2 center, float radius, Color color)
+        => Glow(center, Vector2.one * radius, color);
+
+    public void Glow(Vector2 center, Vector2 radii, Color color)
     {
         var rim = color;
         rim.a = 0;
-        Fan(center, radius, color, rim);
+        Fan(center, radii, color, rim);
     }
 
-    private void Fan(Vector2 center, float radius, Color core, Color rim)
+    private void Fan(Vector2 center, Vector2 radii, Color core, Color rim)
     {
-        if (radius <= 0) return;
-        int segments = Segments(radius, 360);
+        if (radii.x <= 0 || radii.y <= 0) return;
+        int segments = Segments(Mathf.Max(radii.x, radii.y), 360);
         int origin = _vertices.Count;
         Vertex(center, core);
         for (int j = 0; j < segments; j++)
         {
             float angle = 2 * Mathf.PI * j / segments;
-            Vertex(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, rim);
+            Vertex(center + new Vector2(Mathf.Cos(angle) * radii.x, Mathf.Sin(angle) * radii.y), rim);
             Face(origin, origin + 1 + j, origin + 1 + (j + 1) % segments);
         }
     }

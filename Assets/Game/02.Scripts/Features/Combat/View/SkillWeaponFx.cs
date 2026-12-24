@@ -12,6 +12,9 @@ public static class SkillWeaponFx
     private static readonly Color Fire = new Color32(255, 106, 37, 255);
     private static readonly Color Violet = new Color32(199, 148, 255, 255);
     private static readonly Color Ember = new Color32(155, 55, 43, 255);
+    private static readonly Color Cobalt = new Color32(32, 114, 218, 255);
+    private static readonly Color Scarlet = new Color32(245, 66, 40, 255);
+    private static readonly Color Forest = new Color32(38, 146, 79, 255);
     private static readonly Color Rock = new Color32(112, 84, 78, 255);
 
     private static Color Fade(Color c, float alpha) { c.a *= Mathf.Clamp01(alpha); return c; }
@@ -21,7 +24,8 @@ public static class SkillWeaponFx
 
     private static Color Tint(string id) => id switch
     {
-        "sword" or "axe" or "mace" or "lighthammer" => Gold,
+        "sword" => Blue,
+        "axe" or "mace" or "lighthammer" => Gold,
         "spear" or "greatsword" or "throwingknife" => Steel,
         "firestaff" or "meteorstaff" => Fire,
         "starorb" or "harp" => Violet,
@@ -93,13 +97,18 @@ public static class SkillWeaponFx
             case SkillCueKind.Release:
                 Release(canvas, cue, from, muzzle, d, angle, radius, travel, alpha, groundAspect);
                 if (tauntRadius > 0)
-                    GroundRipple(canvas, from, tauntRadius, travel, groundAspect, Fade(Gold, .58f * alpha));
+                    {
+                        GroundRipple(canvas, from, tauntRadius, travel, groundAspect, Fade(Scarlet, .84f * alpha));
+                        Crescent(canvas, from, new Vector2(1, groundAspect) * tauntRadius * (.26f + .66f * travel),
+                            185, 166, .026f, Fade(Gold, .72f * alpha));
+                    }
                 break;
             case SkillCueKind.Taunt:
                 Vector2 point = to + Vector2.up * .04f - d * (.09f + .06f * travel);
                 Vector2 back = point + d * .115f;
-                canvas.Line(back + Normal(d) * .070f, point, .029f, Fade(Gold, alpha));
-                canvas.Line(point, back - Normal(d) * .070f, .029f, Fade(Gold, alpha));
+                canvas.Line(back + Normal(d) * .070f, point, .040f, Fade(Scarlet, alpha));
+                canvas.Line(point, back - Normal(d) * .070f, .040f, Fade(Scarlet, alpha));
+                Shard(canvas, point, -d, .057f, .022f, Fade(Gold, alpha));
                 break;
             case SkillCueKind.Heal:
                 Heal(canvas, cue.Id, from, to, t, travel, alpha);
@@ -166,20 +175,21 @@ public static class SkillWeaponFx
                 float sweep = id == "axe" ? 340 : Mathf.Clamp(2 * cue.HalfAngle, 45, 180);
                 if (id == "sword")
                 {
-                    float span = Mathf.Clamp(sweep * 1.30f, 96f, 178f);
+                    float span = Mathf.Clamp(sweep * 1.30f, 116f, 180f);
                     float begin = angle - span * (.59f - .08f * e);
                     float arc = span * (.78f + .19f * e);
-                    Vector2 bladeAxes = new Vector2(1.04f, .78f) * radius * (.94f + .06f * e);
-                    Color wake = Fade(new Color32(31, 121, 177, 255), .90f * alpha);
-                    Crescent(c, center, bladeAxes * .96f, begin - 13, arc * 1.02f, .23f, wake);
-                    Crescent(c, center, bladeAxes, begin, arc, .16f, Fade(Steel, alpha));
+                    Vector2 bladeAxes = new Vector2(1.64f, 1.02f) * radius * (.94f + .06f * e);
+                    Color wake = Fade(Cobalt, .94f * alpha);
+                    Crescent(c, center, bladeAxes * .96f, begin - 13, arc * 1.02f, .33f, wake);
+                    Crescent(c, center, bladeAxes, begin, arc, .24f, Fade(Steel, alpha));
                     Crescent(c, center, bladeAxes * 1.02f, begin + 2, arc, .066f, white);
                     Crescent(c, center, bladeAxes * .73f, begin - 14, arc * .82f, .033f, Fade(Steel, alpha));
                     Vector2 point = center + Vector2.Scale(Unit(begin + arc), bladeAxes);
                     Star(c, point, 4, .092f * (1 - e * .25f), angle, white);
-                    Sparks(c, point, begin + arc + 65f, 91f, 3, .22f, e, color);
+                    Sparks(c, point, begin + arc + 65f, 91f, 5, .39f, e, color);
                     break;
                 }
+                Crescent(c, center, new Vector2(1.06f, .50f) * radius, angle + e * 109, 255, .084f, Fade(Ember, alpha));
                 float start = angle - sweep * .5f + e * sweep * .19f;
                 float length = sweep * (.38f + e * .45f);
                 float size = radius * (.76f + .18f * e);
@@ -194,13 +204,21 @@ public static class SkillWeaponFx
                 Vector2 landing = from + d * radius * .80f;
                 Vector2 high = landing + Vector2.up * (.87f - .62f * e) - d * .13f;
                 c.Triangle(high + Vector2.left * .063f, high + Vector2.right * .067f, landing, color);
-                c.Line(landing, high, .019f, white);
+                Shard(c, landing + Vector2.up * .13f, Vector2.up, .29f, .092f * (1 - .6f * e), Fade(Steel, alpha));
+                Fracture(c, landing, d, .48f, e, alpha);
+                c.Line(landing, high, .029f, white);
                 Sparks(c, landing, angle, Mathf.Min(140, 2 * cue.HalfAngle), 6, .40f, e, color);
                 break;
             case "spear":
                 Vector2 end = center + d * radius * (.59f + .40f * e);
                 c.Triangle(center + Normal(d) * .08f, end, center - Normal(d) * .08f, color);
-                c.Line(center + d * .07f, end, .015f, white);
+                c.Line(center + d * .07f, end, .025f, white);
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 knot = Vector2.Lerp(center, end, .32f + i * .23f);
+                    float r = .14f - .027f * i;
+                    Crescent(c, knot, new Vector2(r, r), angle - 78, 150, .025f, color);
+                }
                 break;
             case "mace":
             case "lighthammer":
@@ -213,21 +231,46 @@ public static class SkillWeaponFx
                     if (id == "mace")
                     {
                         c.Line(from + spoke * .08f, corner, .032f, Fade(Rock, alpha));
-                        c.Line(corner, outer, .017f, color);
+                        c.Line(corner, outer, .025f, color);
+                        Vector2 stone = outer + Vector2.up * (.09f + .11f * Mathf.Sin(e * Mathf.PI));
+                        Shard(c, stone, Unit(i * 73 + e * 82), .073f, .045f, Fade(Rock, alpha));
                     }
                     else Shard(c, outer, spoke, .07f, .025f, white);
                 }
                 break;
             case "shortbow": case "crossbow": case "longbow": case "repeater": case "throwingknife": case "starorb":
                 int count = Mathf.Max(1, cue.Index);
+                switch (id)
+                {
+                    case "shortbow":
+                        WindRing(c, muzzle + d * (.16f + .21f * e), angle, .22f + .09f * e, alpha);
+                        break;
+                    case "crossbow":
+                        Shard(c, muzzle + d * .25f, d, .31f, .033f, white);
+                        break;
+                    case "longbow":
+                        c.Ring(muzzle + d * (.22f + .13f * e), .14f * (1 - e * .65f), .014f, color);
+                        Shard(c, muzzle + d * .27f, d, .39f, .017f, white);
+                        break;
+                    case "repeater":
+                        c.Arc(muzzle, .23f + .20f * e, angle - 43, 86, .025f, color);
+                        break;
+                    case "throwingknife":
+                        Crescent(c, muzzle, Vector2.one * (.21f + .13f * e), angle - 66 + e * 42, 126, .050f, color);
+                        break;
+                    case "starorb":
+                        Star(c, muzzle, 5, .20f * (1 - e * .75f), 90 + e * 51, color);
+                        Sparks(c, muzzle, angle, 220, 5, .38f, e, white);
+                        break;
+                }
                 for (int i = 0; i < count; i++)
                 {
                     float lane = i - (count - 1) * .5f;
                     if (id == "shortbow")
                     {
                         Vector2 ray = Unit(angle + lane * 23f);
-                        Vector2 flash = muzzle + d * (.34f + .24f * e) + Normal(d) * lane * .115f;
-                        Shard(c, flash, ray, .18f * (1 - .25f * e), .026f, Fade(new Color32(75, 170, 53, 255), alpha));
+                        Vector2 flash = muzzle + d * (.39f + .31f * e) + Normal(d) * lane * .162f;
+                        Shard(c, flash, ray, .24f * (1 - .25f * e), .026f, Fade(new Color32(75, 170, 53, 255), alpha));
                         Shard(c, flash + ray * .025f, ray, .15f, .016f, color);
                         Shard(c, flash + ray * .06f, ray, .10f, .008f, white);
                         continue;
@@ -237,6 +280,25 @@ public static class SkillWeaponFx
                     Shard(c, startPoint + shot * .10f, shot, .11f * (1 - .42f * e), .020f, color);
                 }
                 break;
+            case "firestaff":
+                Sigil(c, muzzle, .23f + .12f * e, e * 67, Fade(Fire, alpha), white);
+                break;
+            case "meteorstaff":
+                Sigil(c, muzzle, .21f + .11f * e, -e * 90, Fade(Ember, alpha), color);
+                Shard(c, muzzle + Vector2.up * .15f, Vector2.up, .26f, .039f, color);
+                break;
+            case "wand":
+                Star(c, muzzle, 6, .23f * (1 - .6f * e), 20f + 52f * e, color);
+                break;
+            case "stormtome":
+                WindRing(c, muzzle, angle, .23f + .10f * e, alpha, Blue);
+                break;
+            case "relic":
+                Sigil(c, muzzle, .19f + .07f * e, 30f + e * 18f, Fade(Mint, alpha), white);
+                break;
+            case "chalice":
+                Crescent(c, muzzle, new Vector2(.22f, .10f), 172, 195, .044f, color);
+                break;
             case "harp":
                 for (int i = 0; i < 5; i++)
                     Crescent(c, center + Vector2.up * (i * .033f), new Vector2(radius, radius * .52f) * (.33f + .66f * e), 12, 155, .012f, Fade(Violet, .48f * alpha));
@@ -244,8 +306,8 @@ public static class SkillWeaponFx
             case "censer":
                 for (int i = 0; i < 5; i++)
                 {
-                    Vector2 at = from + Unit(i * 72 + 21) * (radius * (.26f + .62f * e));
-                    c.Glow(at, .14f + .18f * e, Fade(Mint, .28f * alpha));
+                    Vector2 at = from + Vector2.Scale(Unit(i * 72 + 21), new Vector2(1, groundAspect)) * (radius * (.26f + .62f * e));
+                    c.Glow(at, .21f + .22f * e, Fade(Mint, .36f * alpha));
                 }
                 break;
             default:
@@ -274,6 +336,46 @@ public static class SkillWeaponFx
         }
     }
 
+    private static void Sigil(SkillFxCanvas c, Vector2 p, float r, float spin, Color color, Color core)
+    {
+        c.Ring(p, r * .76f, .014f, color);
+        for (int i = 0; i < 6; i++)
+        {
+            float a = spin + 60 * i;
+            c.Arc(p, r, a + 7, 43, .021f, color);
+            Vector2 v = Unit(a);
+            Shard(c, p + v * r, v, .036f, .019f, core);
+            if (i % 2 == 0) c.Line(p + v * r * .72f, p + Unit(a + 120) * r * .72f, .010f, color);
+        }
+    }
+
+    private static void WindRing(SkillFxCanvas c, Vector2 p, float angle, float r, float alpha, Color? ink = null)
+    {
+        Color tint = ink ?? Leaf;
+        for (int i = 0; i < 3; i++)
+        {
+            float a = angle + i * 120;
+            Crescent(c, p, Vector2.one * r, a, 81, .029f, Fade(tint, .76f * alpha));
+            Crescent(c, p, Vector2.one * (r * .90f), a + 13, 56, .012f, Fade(Pearl, .7f * alpha));
+        }
+    }
+
+    private static void Fracture(SkillFxCanvas c, Vector2 p, Vector2 d, float size, float e, float alpha)
+    {
+        float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        for (int i = 0; i < 5; i++)
+        {
+            Vector2 v = Unit(angle + (i - 2) * 39);
+            Vector2 delta = Vector2.Scale(v, new Vector2(size, size * .42f)) * (.47f + .53f * e);
+            Vector2 split = p + delta * .57f + Normal(v) * (.033f * (i % 2 == 0 ? 1 : -1));
+            c.Line(p, split, .031f, Fade(Rock, alpha));
+            c.Line(split, p + delta, .017f, Fade(Ember, alpha));
+            Vector2 stone = p + delta + Vector2.up * (.16f * Mathf.Sin(Mathf.PI * e));
+            Shard(c, stone, Unit(i * 38 + e * 80), .033f + .011f * (i % 3), .025f, Fade(Rock, alpha));
+            c.Glow(p + delta * .75f + Vector2.up * .07f, .085f + .07f * e, Fade(new Color32(175,137,99,255), alpha * .47f));
+        }
+    }
+
     private static void Heal(SkillFxCanvas c, string id, Vector2 from, Vector2 to, float t, float e, float alpha)
     {
         Color color = Fade(Tint(id), alpha), white = Fade(Pearl, alpha);
@@ -294,7 +396,8 @@ public static class SkillWeaponFx
         if (id == "harp")
         {
             Vector2 note = basePoint + new Vector2(.14f, .28f + .24f * e);
-            c.Disc(note, .045f, color);
+            Crescent(c, note - new Vector2(.04f,.015f), new Vector2(.21f,.075f), 200 + e * 28, 154, .018f, Fade(Violet, .69f * alpha));
+            c.Disc(note, .055f, color);
             c.Line(note + Vector2.right * .033f, note + new Vector2(.033f, .18f), .022f, white);
             c.Triangle(note + new Vector2(.025f,.18f), note + new Vector2(.12f,.12f), note + new Vector2(.033f,.10f), color);
             return;
@@ -306,20 +409,65 @@ public static class SkillWeaponFx
             {
                 Vector2 at = basePoint + Vector2.up * (.63f * (1 - drop * drop) + .05f);
                 c.Glow(at, .12f, color);
-                c.Disc(at, .057f, color);
-                c.Triangle(at + Vector2.left * .052f, at + Vector2.up * .13f, at + Vector2.right * .052f, color);
+                c.Disc(at, .083f, color);
+                c.Triangle(at + Vector2.left * .052f, at + Vector2.up * .18f, at + Vector2.right * .067f, color);
                 c.Disc(at + new Vector2(-.013f,.011f), .018f, white);
             }
             else
             {
                 float splash = (t - .38f) / .62f;
-                Sparks(c, basePoint, 90, 145, 6, .38f, splash, color);
+                Sparks(c, basePoint, 90, 145, 6, .52f, splash, color);
+                for (int i = -2; i <= 2; i++)
+                {
+                    Vector2 bead = basePoint + new Vector2(i * .12f * splash, (.26f - Mathf.Abs(i) * .046f) * Mathf.Sin(splash * Mathf.PI));
+                    c.Disc(bead, .026f * (1 - splash * .55f), white);
+                }
                 Crescent(c, basePoint, new Vector2(.28f, .065f) * (.55f + splash), 5, 341, .02f, white);
             }
             return;
         }
+        if (id == "relic")
+        {
+            float lift = .58f + .10f * e;
+            Vector2 halo = basePoint + Vector2.up * lift;
+            Vector2 haloAxes = new Vector2(.19f + .08f * e, .035f);
+            Crescent(c, halo, haloAxes, 6, 350, .023f, Fade(Gold, alpha));
+            Crescent(c, halo, haloAxes * .84f, 170, 172, .012f, white);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector2 shoulder = basePoint + new Vector2(side * .13f, .12f);
+                Vector2 beamTop = halo + new Vector2(side * .31f, .13f);
+                Vector2 beamFoot = basePoint + new Vector2(side * .25f, .07f);
+                c.Quad(beamTop - Vector2.right * .022f, beamTop + Vector2.right * .022f,
+                    beamFoot + Vector2.right * .006f, beamFoot - Vector2.right * .006f, Fade(Gold, .31f * alpha));
+                c.Line(beamTop, beamFoot, .009f, Fade(Pearl, .61f * alpha));
+                Vector2 glint = Vector2.Lerp(beamTop, beamFoot, e);
+                Shard(c, glint, Vector2.up, .052f, .016f, Fade(Gold, alpha));
+
+                for (int k = 0; k < 4; k++)
+                {
+                    float u = k / 3f;
+                    float pitch = Mathf.Lerp(-10f, 56f, u) * Mathf.Deg2Rad;
+                    Vector2 aim = new(side * Mathf.Cos(pitch), Mathf.Sin(pitch));
+                    float length = (.30f + .28f * u) * (.75f + .25f * e);
+                    Vector2 root = shoulder + new Vector2(side * (.035f + .075f * u), .093f * u);
+                    Vector2 bend = root + aim * length * .50f + new Vector2(side * .026f, -.048f);
+                    Vector2 end = root + aim * length;
+                    Color shade = Color.Lerp(Forest, Mint, .53f + .34f * u);
+                    Petal(c, root, bend, end, .028f + .011f * u, Fade(shade, alpha), white);
+                }
+                for (int j = 0; j < 3; j++)
+                {
+                    float u = Mathf.Repeat(t + j / 3f, 1);
+                    Vector2 mote = basePoint + new Vector2(side * (.28f + .10f * Mathf.Sin(u * 4 + j)), .06f + .47f * u);
+                    Shard(c, mote, Unit(82 + side * 21), .031f, .013f, Fade(Mint, Mathf.Sin(Mathf.PI * u) * alpha));
+                }
+            }
+            Crescent(c, basePoint, new Vector2(.23f, .052f) * (.7f + .4f * e), -165, 150, .018f, color);
+            return;
+        }
         bool leaves = id == "censer";
-        float size = leaves ? .52f : 1f;
+        float size = leaves ? .83f : .92f;
         c.Glow(basePoint + Vector2.up * .12f, .28f * size, Fade(Mint, .36f * alpha));
         for (int sign = -1; sign <= 1; sign += 2)
         {
@@ -336,7 +484,7 @@ public static class SkillWeaponFx
         Vector2 axis = to - from;
         Vector2 side = Normal(Dir(axis));
         bool storm = id == "stormtome";
-        float width = (storm ? .046f : .036f) / (1 + .21f * index);
+        float width = (storm ? .061f : .049f) / (1 + .21f * index);
         int steps = Mathf.Clamp(Mathf.CeilToInt(axis.magnitude / .11f), 4, 18);
         Vector2 prev = from;
         for (int i = 1; i <= steps; i++)
@@ -347,6 +495,18 @@ public static class SkillWeaponFx
             Vector2 next = Vector2.Lerp(from, to, u) + side * offset;
             c.Line(prev, next, width * 1.9f, Fade(Blue, alpha * .53f));
             c.Line(prev, next, width * .67f, Fade(Pearl, alpha));
+            if (i > 1 && i % 3 == 0)
+            {
+                float sign = i % 2 == 0 ? 1 : -1;
+                if (storm)
+                    Crescent(c, next, Vector2.one * (.095f + .038f * t), u * 80 + t * 140, 215, .025f, Fade(Mint, .71f * alpha));
+                else
+                {
+                    Vector2 fork = next + side * (.13f * sign) - axis * .035f;
+                    c.Line(next, fork, .020f, Fade(Blue, alpha));
+                    c.Line(fork, fork + side * .045f * sign + axis * .04f, .011f, Fade(Pearl, alpha));
+                }
+            }
             prev = next;
         }
         Star(c, to, 4, .085f * (1 - t * .55f), 65, Fade(Blue, alpha));
@@ -359,15 +519,41 @@ public static class SkillWeaponFx
         Color orange = Fade(new Color32(255, 87, 13, 255), alpha);
         Color gold = Fade(new Color32(255, 191, 41, 255), alpha);
         float width = Mathf.Max(.20f, radius) * (.45f + .55f * e);
-        float rise = .69f + .31f * e;
+        float rise = .81f + .33f * e;
+        float after = Mathf.InverseLerp(.28f, .87f, t);
+        if (after > 0)
+        {
+            float tail = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.24f, 1f, t));
+            Crescent(c, p, new Vector2(width * .80f, width * .13f), 7, 338, .090f, Fade(Rock, .46f * tail));
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector2 drift = p + new Vector2(i * width * (.22f + .14f * after), .11f + .25f * after + .046f * Mathf.Cos(i * 4));
+                c.Glow(drift, .13f + .11f * after, Fade(Rock, .66f * tail));
+                Shard(c, drift + Vector2.up * (.09f + .12f * after), Unit(74 + 13 * i), .032f, .014f, Fade(Fire, .90f * tail));
+            }
+        }
+        float flare = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .29f));
+        if (flare > 0)
+        {
+            Vector2 flash = p + Vector2.up * .14f;
+            c.Glow(flash, Mathf.Min(.65f, width * 1.20f), Fade(Gold, .88f * flare));
+            Shard(c, flash, Vector2.right, Mathf.Min(.57f, width), .075f * flare, Fade(Pearl, flare));
+            Shard(c, flash, Vector2.up, .31f * flare, .08f, Fade(Pearl, flare));
+        }
+        float flame = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.34f, .68f, t));
+        if (flame <= 0) return;
+        red = Fade(red, flame);
+        orange = Fade(orange, flame);
+        gold = Fade(gold, flame);
+        alpha *= flame;
         c.Glow(p + Vector2.up * .11f, Mathf.Min(width, .56f), Fade(Fire, .76f * alpha));
         Crescent(c, p, new Vector2(width, .16f * width), -178, 177, .039f * (1 - t), orange);
         for (int i = -2; i <= 2; i++)
         {
             float lane = i * .43f;
             float sign = i < 0 ? -1 : 1;
-            float h = (.65f - .107f * Mathf.Abs(i) + .044f * Mathf.Sin(i * 4f)) * rise;
-            float girth = (.119f - .013f * Mathf.Abs(i)) * (1 - .60f * t);
+            float h = (.79f - .12f * Mathf.Abs(i) + .044f * Mathf.Sin(i * 4f)) * rise;
+            float girth = (.14f - .014f * Mathf.Abs(i)) * (1 - .60f * t);
             Vector2 root = p + Vector2.right * lane * width * .34f;
             Vector2 prevLeft = root, prevRight = root, prevCore = root;
             for (int j = 1; j <= 12; j++)
@@ -401,11 +587,45 @@ public static class SkillWeaponFx
         Vector2 body = at + Vector2.up * .24f;
         switch (id)
         {
+            case "sword":
+                Fracture(c, at, d, .51f, e, alpha);
+                Shard(c, body, Unit(angle + 51), .22f * (1 - .65f * e), .033f, Fade(Blue, alpha));
+                Star(c, body, 4, .13f * (1 - .72f * e), angle, white);
+                break;
+            case "greatsword":
+                Fracture(c, at, d, .43f, e, alpha);
+                Shard(c, body, Vector2.up, .27f * (1 - .68f * e), .045f, white);
+                break;
+            case "axe":
+                Crescent(c, body, new Vector2(.24f, .14f), angle + 44 * e, 192, .060f, color);
+                Sparks(c, body, angle, 144, 4, .35f, e, white);
+                break;
+            case "spear":
+                Shard(c, body + d * .095f, d, .29f * (1 - .55f * e), .028f, white);
+                Sparks(c, body, angle, 44, 3, .40f, e, color);
+                break;
+            case "mace":
+                Fracture(c, at, d, .32f, e, alpha);
+                break;
+            case "throwingknife":
+                Shard(c, body, Unit(angle + 58), .20f * (1 - .68f * t), .035f, color);
+                Shard(c, body, Unit(angle - 28), .13f * (1 - .68f * t), .016f, white);
+                break;
+            case "starorb":
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 orbit = body + Unit(i * 120 + e * 62) * (.07f + .14f * e);
+                    Star(c, orbit, 5, .051f * (1 - .50f * t), i * 39 + e * 50, color);
+                }
+                Star(c, body, 5, .114f * (1 - e), 90, white);
+                break;
             case "firestaff":
                 FireBloom(c, at, radius, t, e, alpha);
                 break;
             case "meteorstaff":
                 float reach = Mathf.Max(.18f, radius) * (.28f + .72f * e);
+                Fracture(c, at, Vector2.right, reach, e, alpha);
+                GroundRipple(c, at, reach, e, .28f, Fade(Ember, .81f * alpha));
                 c.Glow(at + Vector2.up * .07f, Mathf.Min(.56f, reach), Fade(Fire, (1 - t) * .77f));
                 Crescent(c, at, new Vector2(reach, reach * .29f), -172, 164, .045f * (1 - t), Fade(Gold, alpha));
                 for (int i = -2; i <= 2; i++)
@@ -426,12 +646,25 @@ public static class SkillWeaponFx
                 Star(c, at + Vector2.up * .07f, 5, .19f * (1 - e), 90, white);
                 break;
             case "lighthammer":
-                Vector2 top = at + Vector2.up * (.85f - .26f * e);
+                Vector2 top = at + Vector2.up * (.87f - .23f * e);
+                Crescent(c, at, new Vector2(.24f, .08f), 7, 345, .027f, color);
+                for (int i = -1; i <= 1; i += 2)
+                    Shard(c, at + new Vector2(i * .086f, .17f), Vector2.up, .18f * (1 - .6f * e), .023f, white);
                 c.Triangle(top + Vector2.left * .08f, top + Vector2.right * .08f, at, Fade(Gold, .65f * alpha));
                 c.Line(top, at, .023f, white);
                 Star(c, at, 4, .115f, 45, color);
                 break;
-            case "shortbow": case "repeater":
+            case "shortbow":
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 v = Unit(angle + 180 + i * 49);
+                    Vector2 feather = body + v * (.08f + .24f * e);
+                    Petal(c, feather, feather + v * .07f + Normal(v) * .029f, feather + v * .12f,
+                        .025f * (1 - t * .64f), Fade(Forest, alpha), color);
+                }
+                Star(c, body, 4, .10f * (1 - e * .70f), angle, white);
+                break;
+            case "repeater":
                 Sparks(c, body, angle + 180, 130, 4, .24f, e, color);
                 Star(c, body, 4, .078f * (1 - .70f * e), angle, white);
                 break;
@@ -462,7 +695,7 @@ public static class SkillWeaponFx
                 position = Vector2.Lerp(landing.Value, position, .28f) + Vector2.up * (height + .26f * fraction);
                 d = Dir(landing.Value - position);
             }
-            float r = id == "meteorstaff" ? .116f : .080f;
+            float r = id == "meteorstaff" ? .18f : .153f;
             Vector2 side = Normal(d);
             c.Glow(position, r * 2.45f, Fade(Fire, .69f));
             for (int i = -1; i <= 1; i++)
@@ -485,14 +718,32 @@ public static class SkillWeaponFx
             return;
         }
         float trailWidth = id == "shortbow" ? .014f : .033f;
-        float length = id == "longbow" ? .62f : id == "crossbow" ? .40f : .25f;
+        float length = id switch
+        {
+            "longbow" => .86f, "crossbow" => .56f, "shortbow" => .63f,
+            "starorb" => .46f, "repeater" => .23f, _ => .29f
+        };
+        if (id == "shortbow")
+        {
+            Vector2 featherSide = Normal(d);
+            for (int i = 1; i <= 3; i++)
+            {
+                int sign = i % 2 == 1 ? 1 : -1;
+                Vector2 feather = position - d * length * (i * .23f);
+                Vector2 end = feather - d * .095f + featherSide * sign * (.046f + .009f * i);
+                Petal(c, feather, (feather + end) * .50f - d * .02f, end, .012f, Forest, Leaf);
+            }
+        }
         c.Triangle(position - d * length, position + Normal(d) * trailWidth, position - Normal(d) * trailWidth, Fade(tint, .58f));
         if (id == "starorb" || id == "throwingknife")
         {
             float spin = projectile.Traveled / Mathf.Max(.001f, projectile.Speed) * 730 + projectile.Id * 67f;
             if (id == "starorb")
             {
-                c.Glow(position, .15f, Fade(Violet, .60f));
+                c.Glow(position, .18f, Fade(Violet, .65f));
+                for (int i = 1; i <= 2; i++)
+                    Star(c, position - d * (.12f * i) + Normal(d) * (.027f * Mathf.Sin(spin * Mathf.Deg2Rad + i)), 4,
+                        .032f / i, spin, Violet);
                 Star(c, position, 5, .097f, spin, Violet);
                 Star(c, position, 5, .061f, spin, Pearl);
             }

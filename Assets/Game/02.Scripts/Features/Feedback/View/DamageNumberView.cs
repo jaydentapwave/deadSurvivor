@@ -10,14 +10,16 @@ public class DamageNumberView : MonoBehaviour
 
     private SpriteRenderer[] _digits;
     private Color _color;
+    private bool _emphasized;
 
-    public void Initialize(int value, Color color, float fontSizePx, Sprite[] sprites)
+    public void Initialize(int value, Color color, float fontSizePx, Sprite[] sprites, Sprite plus = null, bool emphasized = false)
     {
         text.enabled = false;
+        _emphasized = emphasized;
         if (_digits == null)
         {
-            // int 피해의 최대 10자리. 풀 인스턴스가 최초로 쓰일 때만 만들고 재사용한다.
-            _digits = new SpriteRenderer[10];
+            // 정수의 최대 10자리와 회복 기호. 풀 인스턴스가 최초로 쓰일 때만 만들고 재사용한다.
+            _digits = new SpriteRenderer[11];
             for (var i = 0; i < _digits.Length; i++)
             {
                 var child = new GameObject($"Digit{i}");
@@ -30,6 +32,7 @@ public class DamageNumberView : MonoBehaviour
         }
 
         var digits = UiArtLayout.Digits(value);
+        if (plus != null) digits = "+" + digits;
         var scale = fontSizePx / 9f;
         float width = 0;
         foreach (var digit in digits) width += DigitAdvance(digit);
@@ -44,7 +47,7 @@ public class DamageNumberView : MonoBehaviour
                 continue;
             }
 
-            renderer.sprite = sprites[digits[i] - '0'];
+            renderer.sprite = digits[i] == '+' ? plus : sprites[digits[i] - '0'];
             renderer.color = color;
             renderer.transform.localScale = Vector3.one * scale;
             float advance = DigitAdvance(digits[i]);
@@ -56,9 +59,10 @@ public class DamageNumberView : MonoBehaviour
     // 7×9 숫자 중 1만 양옆에 투명한 한 칸이 있다. 외곽선 사이에는 한 칸만 남긴다.
     private static float DigitAdvance(char digit) => digit == '1' ? 6f : 8f;
 
-    public void UpdateView(Vector3 worldPosition, float alpha)
+    public void UpdateView(Vector3 worldPosition, float alpha, float age = 0f)
     {
         transform.localPosition = worldPosition;
+        upright.localScale = Vector3.one * DamageNumberMotion.Scale(_emphasized, age);
         _color.a = alpha;
         foreach (var digit in _digits)
         {

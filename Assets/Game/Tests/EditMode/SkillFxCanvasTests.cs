@@ -3,6 +3,47 @@ using UnityEngine;
 
 public class SkillFxCanvasTests
 {
+    [TestCase("bruno", 255, 164, 85)]
+    [TestCase("lena", 151, 237, 108)]
+    [TestCase("mira", 195, 145, 255)]
+    [TestCase("bolt", 132, 255, 213)]
+    public void CasterLightUsesMemberPaletteAndActualWindup(string member, int red, int green, int blue)
+    {
+        using var canvas = new SkillFxCanvas(Resources.Load<Material>("Art/H1/H1Sprite"));
+        var frame = new PerspectiveFrame(Vector3.back * 10, Quaternion.identity, 20, 16f / 9f, 540);
+        var cue = new SkillCue { Kind = SkillCueKind.Cast, Member = new PartyMember(member, 10, 0, Vector2.zero),
+            Age = .05f, Duration = .22f };
+        var root = GameObject.Find("Skill effects");
+        var mesh = root.GetComponent<MeshFilter>().sharedMesh;
+        var renderer = root.GetComponent<MeshRenderer>();
+
+        canvas.Begin(frame);
+        SkillCasterFx.Draw(canvas, cue, Vector2.zero, Vector2.left, .3f);
+        canvas.End();
+        Assert.IsTrue(renderer.enabled);
+        var color = mesh.colors32[0];
+        Assert.AreEqual(red, (int)color.r);
+        Assert.AreEqual(green, (int)color.g);
+        Assert.AreEqual(blue, (int)color.b);
+
+        cue.Duration = .055f;
+        canvas.Begin(frame);
+        SkillCasterFx.Draw(canvas, cue, Vector2.zero, Vector2.left, .3f);
+        canvas.End();
+        Assert.IsFalse(renderer.enabled);
+
+        cue.Kind = SkillCueKind.Release;
+        canvas.Begin(frame);
+        SkillCasterFx.Draw(canvas, cue, Vector2.zero, Vector2.left, .3f);
+        canvas.End();
+        Assert.IsTrue(renderer.enabled);
+        cue.Age = .26f;
+        canvas.Begin(frame);
+        SkillCasterFx.Draw(canvas, cue, Vector2.zero, Vector2.left, .3f);
+        canvas.End();
+        Assert.IsFalse(renderer.enabled);
+    }
+
     [TestCase(540)]
     [TestCase(1080)]
     public void WeaponAndPassiveShareTheProjectedFootAndClearBetweenFrames(int height)

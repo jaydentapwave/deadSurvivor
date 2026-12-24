@@ -20,7 +20,7 @@ public class DamageNumberMotionTests
         };
         var resultList = new List<MonsterHitRecord>();
 
-        DamageNumberMotion.Merge(recordList, resultList, new Dictionary<int, int>());
+        DamageNumberMotion.Merge(recordList, resultList, new Dictionary<(int, string), int>());
 
         Assert.AreEqual(2, resultList.Count);
         Assert.AreEqual(7, resultList[0].MonsterId);
@@ -28,6 +28,25 @@ public class DamageNumberMotionTests
         Assert.AreEqual(new Vector2(10f, 20f), resultList[0].Position);
         Assert.AreEqual(8, resultList[1].MonsterId);
         Assert.AreEqual(4, DamageNumberMotion.GetValue(resultList[0].Amount));
+    }
+
+    [Test]
+    public void SameFrameSeparatesWeaponDamageFromOtherWeaponsAndBasicHits()
+    {
+        var hits = new List<MonsterHitRecord>
+        {
+            new(1, 4, Vector2.zero, null),
+            new(1, 7, Vector2.zero, null, "shortbow", "lena", Vector2.right),
+            new(1, 3, Vector2.zero, null, "shortbow", "lena", Vector2.right),
+            new(1, 15, Vector2.zero, null, "firestaff", "mira", Vector2.left)
+        };
+        var merged = new List<MonsterHitRecord>();
+        DamageNumberMotion.Merge(hits, merged, new Dictionary<(int, string), int>());
+        Assert.AreEqual(3, merged.Count);
+        Assert.IsNull(merged[0].SkillId);
+        Assert.AreEqual(10, merged[1].Amount);
+        Assert.AreEqual("lena", merged[1].CharacterId);
+        Assert.AreEqual(Vector2.left, merged[2].Direction);
     }
 
     [Test]
@@ -118,6 +137,24 @@ public class DamageNumberMotionTests
         Assert.AreEqual(Vector3.one * 20, DamageNumberMotion.GetStackOrigin(entryList, 1));
         entryList.RemoveAt(0);
         Assert.AreEqual(middle, DamageNumberMotion.GetStackOffsetPx(entryList, 1, rules.FontSizePx));
+    }
+
+    [TestCase(0f, 7)]
+    [TestCase(.18f, -2)]
+    public void MixedStackUsesProjectedHeightOfLowerGlyphPlusTwoToThreePixels(float age, int targetId)
+    {
+        const float projectedHeight = 22.5f;
+        var entries = new List<DamageNumberEntry>
+        {
+            new(null, Vector3.zero, Vector3.zero, targetId),
+            new(null, Vector3.zero, Vector3.zero, targetId, emphasized: true) { Age = age },
+            new(null, Vector3.zero, Vector3.zero, targetId)
+        };
+        var upper = DamageNumberMotion.GetStackOffsetPx(entries, 0, 16, projectedHeight);
+        var middle = DamageNumberMotion.GetStackOffsetPx(entries, 1, 16, projectedHeight);
+        float emphasizedHeight = projectedHeight * DamageNumberMotion.Scale(true, age);
+        Assert.That(upper.y - middle.y - emphasizedHeight, Is.InRange(2f, 3f));
+        Assert.That(middle.y - projectedHeight, Is.InRange(2f, 3f));
     }
 
     [Test]

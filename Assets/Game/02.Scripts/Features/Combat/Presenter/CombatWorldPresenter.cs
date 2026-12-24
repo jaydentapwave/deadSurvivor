@@ -90,7 +90,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
             if (_skillCanvas == null || string.IsNullOrEmpty(burst.SkillId)) DrawBurst(burst);
         }
 
-        var delta = _runModel.IsPaused.CurrentValue ? 0f : Time.deltaTime;
+        var delta = _runModel.IsPaused.CurrentValue ? 0f : Time.deltaTime * _runModel.SkillCutIn.FrameScale;
         for (var i = _hitList.Count - 1; i >= 0; i--)
         {
             var hit = _hitList[i];
@@ -132,7 +132,9 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         for (int i = 0; i < cues.Count; i++)
         {
             var cue = cues[i];
-            if ((cue.Kind == SkillCueKind.Passive) != passive) continue;
+            bool caster = cue.Kind == SkillCueKind.Cast || cue.Kind == SkillCueKind.Release;
+            // Gather/dust go into the first pass, beneath every projectile and weapon silhouette.
+            if (passive ? cue.Kind != SkillCueKind.Passive && !caster : cue.Kind == SkillCueKind.Passive) continue;
             var fromFloor = cue.From;
             var toFloor = cue.To;
             if (cue.Kind == SkillCueKind.Cast && cue.Member != null) fromFloor = cue.Member.Position;
@@ -142,12 +144,17 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
             var from = _skillCanvas.Project(World(fromFloor));
             var to = _skillCanvas.Project(World(toFloor));
+            if (passive && caster)
+            {
+                SkillCasterFx.Draw(_skillCanvas, cue, from, to, GroundAspect(fromFloor));
+                continue;
+            }
             var radius = ProjectRadius(fromFloor, cue.Radius);
             if (passive)
                 SkillPassiveFx.Draw(_skillCanvas, cue, from, to, radius);
             else
                 SkillWeaponFx.Draw(_skillCanvas, cue, from, to, radius, ProjectRadius(fromFloor, cue.AreaTauntRadius),
-                    GroundAspect(fromFloor));
+                    cue.Kind == SkillCueKind.Release ? GroundAspect(fromFloor) : _viewRules.SinTilt);
         }
     }
 

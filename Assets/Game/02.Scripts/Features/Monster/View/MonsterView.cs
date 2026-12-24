@@ -21,18 +21,89 @@ public class MonsterView : MonoBehaviour
 
     private void OnDisable()
     {
+        EndSkillImpact();
         // A pooled prefab can be disabled before InitializeEffects has supplied its optional cache.
         if (_effectSpriteCache != null)
         {
             _effectSpriteCache.ReleaseDQDash(GetInstanceID());
         }
     }
+    [SerializeField] private Material skillFlashMaterial;
+    private const float ImpactHoldSeconds = .05f;
+    private const float ImpactFlashSeconds = .10f;
+    private const float ImpactSeconds = .17f;
+    private float _impactElapsed = ImpactSeconds;
+    private Vector2 _impactDirection;
+    private Vector3 _impactFoot;
+    private Color _impactTint;
+    private Color _preImpactColor;
+    private Material _preImpactMaterial;
+    private bool _impactJustStarted;
+    private bool _impactFlashing;
+    private bool HoldingImpactPose => _impactElapsed < ImpactHoldSeconds;
+
+    // The simulation foot continues to advance while its rendered card holds the contact pose.
+    public bool BeginSkillImpact(Vector2 screenDirection, Color tint)
+    {
+        if (_impactElapsed < ImpactSeconds) return false;
+        _impactElapsed = 0;
+        _impactDirection = screenDirection;
+        _impactFoot = transform.position;
+        _impactTint = tint;
+        _impactJustStarted = true;
+        _preImpactColor = bodyRenderer.color;
+        _preImpactMaterial = bodyRenderer.sharedMaterial;
+        bodyRenderer.sharedMaterial = skillFlashMaterial;
+        bodyRenderer.color = new Color(1, 1, 1, _preImpactColor.a);
+        _impactFlashing = true;
+        return true;
+    }
+
+    public bool AdvanceSkillImpact(float delta)
+    {
+        if (_impactElapsed >= ImpactSeconds) return false;
+        if (!_impactJustStarted) _impactElapsed += delta;
+        _impactJustStarted = false;
+        if (_impactElapsed >= ImpactFlashSeconds) RestoreImpactMaterial();
+        else
+        {
+            var flash = Color.Lerp(Color.white, _impactTint, Mathf.InverseLerp(.015f, ImpactHoldSeconds, _impactElapsed));
+            flash.a = bodyRenderer.color.a;
+            bodyRenderer.color = flash;
+        }
+        return _impactElapsed < ImpactSeconds;
+    }
+
+    private void RestoreImpactMaterial()
+    {
+        if (!_impactFlashing) return;
+        _preImpactColor.a = bodyRenderer.color.a;
+        bodyRenderer.color = _preImpactColor;
+        bodyRenderer.sharedMaterial = _preImpactMaterial;
+        _impactFlashing = false;
+    }
+
+    public void EndSkillImpact()
+    {
+        RestoreImpactMaterial();
+        _impactElapsed = ImpactSeconds;
+    }
+
     public void ApplyProjection(PerspectiveFrame frame, TerrainHeightGrid terrain = null)
     {
         var upright = bodyRenderer.transform.parent;
         var pivot = bodyRenderer.sprite.pivot;
         if (bodyRenderer.flipX) pivot.x = bodyRenderer.sprite.rect.width - pivot.x;
-        upright.position = frame.SnapCard(transform.position, pivot, bodyRenderer.sprite.pixelsPerUnit, terrain);
+        var anchor = transform.position;
+        if (_impactElapsed < ImpactSeconds)
+        {
+            float recovery = Mathf.InverseLerp(ImpactHoldSeconds, ImpactSeconds, _impactElapsed);
+            anchor = Vector3.Lerp(_impactFoot, anchor, recovery);
+            upright.position = frame.SnapCard(anchor, pivot, bodyRenderer.sprite.pixelsPerUnit, terrain)
+                + frame.PixelOffset(anchor, _impactDirection * (5f * (1f - recovery) * frame.Height / 540f));
+            return;
+        }
+        upright.position = frame.SnapCard(anchor, pivot, bodyRenderer.sprite.pixelsPerUnit, terrain);
     }
 
     private DQActorClips _dq;
@@ -139,7 +210,7 @@ public class MonsterView : MonoBehaviour
 
     public void ApplyDQAnimation(float delta, bool isMoving, float moveSeconds = 0, float phaseSeconds = -1)
     {
-        if (_dq == null)
+        if (_dq == null || HoldingImpactPose)
         {
             return;
         }
@@ -334,6 +405,7 @@ public class MonsterView : MonoBehaviour
     public void Initialize(Sprite bodySprite, Sprite warningSprite, bool hasArt, Sprite lineSprite, Sprite areaSprite, float dashLength,
         float blastRadius, float unitScale)
     {
+        EndSkillImpact();
         if (_h1Slime != null)
         {
             bodyRenderer.sharedMaterial = _originalMaterial;
@@ -469,6 +541,7 @@ public class MonsterView : MonoBehaviour
 
     public void ApplyMotion(SpriteFacing facing, Vector2Int bodyOffsetPixels)
     {
+        if (HoldingImpactPose) return;
         Facing = facing;
         ApplySprite();
         bodyRenderer.flipX = facing.IsFlipped;

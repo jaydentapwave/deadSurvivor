@@ -21,6 +21,11 @@ public class SkillCueTests
         Assert.AreEqual(front, cues.Single(cue => cue.Kind == SkillCueKind.Impact).Target);
         CollectionAssert.AreEquivalent(new[] { front, back }, cues.Where(cue => cue.Kind == SkillCueKind.Taunt).Select(cue => cue.Target));
         Assert.Less(front.Hp, back.Hp);
+        var hit = run.CombatFeedbackModel.MonsterHitList.Single();
+        Assert.AreEqual(front.Id, hit.MonsterId);
+        Assert.AreEqual("sword", hit.SkillId);
+        Assert.AreEqual(member.CharacterId, hit.CharacterId);
+        Assert.AreEqual(Vector2.right, hit.Direction);
         run.CombatService.PrepareWave();
         Assert.IsEmpty(cues);
     }
@@ -36,7 +41,9 @@ public class SkillCueTests
         run.UseSkill(owner);
         run.CombatService.Step(0);
         var cues = run.CombatModel.SkillCues;
-        var duration = cues.Single().Duration;
+        var cast = cues.Single();
+        Assert.AreSame(run.CombatModel.MemberStateList[owner].SkillSlotList[0], cast.Slot);
+        var duration = cast.Duration;
         run.CombatService.Step(duration - .001f);
         run.CombatService.Step(.001f);
         Assert.AreEqual(shots, cues.Single(cue => cue.Kind == SkillCueKind.Release).Index);
@@ -47,6 +54,8 @@ public class SkillCueTests
         var impact = cues.First(cue => cue.Kind == SkillCueKind.Impact);
         Assert.AreEqual(weapon, impact.Id);
         Assert.AreSame(member, impact.Member);
+        Assert.IsTrue(run.CombatFeedbackModel.MonsterHitList.Any(hit => hit.SkillId == weapon &&
+            hit.CharacterId == member.CharacterId && hit.MonsterId == target.Id && hit.Direction.sqrMagnitude > .99f));
         if (weapon == "firestaff")
         {
             Assert.AreEqual(1, cues.Count(cue => cue.Kind == SkillCueKind.Impact));
@@ -70,6 +79,10 @@ public class SkillCueTests
         Assert.AreSame(recipient, heal.Member);
         Assert.AreEqual(1 - 1 / recipient.MaxHp, heal.HealthBefore, .00001f);
         Assert.AreEqual(1, heal.HealthAfter);
+        run.PartyService.Heal(recipient, 999);
+        var restored = run.CombatFeedbackModel.HealList.Single();
+        Assert.AreEqual(1f, restored.Amount);
+        Assert.AreEqual(owner, restored.MemberIndex);
     }
 
     [Test]
@@ -120,5 +133,7 @@ public class SkillCueTests
         Assert.AreEqual(first.Position, links[0].To);
         Assert.AreEqual(links[0].To, links[1].From);
         Assert.AreSame(second, links[1].Target);
+        CollectionAssert.AreEqual(new[] { first.Id, second.Id },
+            run.CombatFeedbackModel.MonsterHitList.Where(hit => hit.SkillId == "wand").Select(hit => hit.MonsterId));
     }
 }

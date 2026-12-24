@@ -107,7 +107,9 @@ public class PartyService
         }
 
         if (healer?.CharacterId == "bolt" && source != HealSource.Bag && _passives?.Active == true) amount = _passives.Heal(member, amount, source);
+        float before = member.Hp;
         member.Hp = Mathf.Min(member.MaxHp, member.Hp + amount);
+        if (member.Hp > before) _combatFeedbackModel.AddHeal(IndexOf(member), member.Position, member.Hp - before);
     }
 
     // 쓰러진 대원은 정비에서 장비를 바꿀 수 없다(기획서 E절). 장착 목록을 바꾸는 쪽(F5)이 먼저 부른다

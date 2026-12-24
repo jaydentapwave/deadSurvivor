@@ -24,6 +24,14 @@ public class PlaceholderSpriteFactory : IDisposable
         });
     }
 
+    public Sprite CreatePlus()
+    {
+        // 숫자와 같은 7×9 격자, 아래 가운데 피벗, 획 둘레 한 픽셀 외곽선.
+        bool Stroke(int x, int y) => (x == 3 && y >= 2 && y <= 6) || (y == 4 && x >= 1 && x <= 5);
+        return CreateSprite(7, 9, Color.white, new Vector2(.5f, 0), Stroke,
+            (x, y) => Stroke(x - 1, y) || Stroke(x + 1, y) || Stroke(x, y - 1) || Stroke(x, y + 1));
+    }
+
     public Sprite CreateDiamond(int widthPixels, int heightPixels, Color color, Vector2 pivot)
     {
         var halfWidth = widthPixels * 0.5f;
@@ -75,7 +83,8 @@ public class PlaceholderSpriteFactory : IDisposable
         _boxDict.Clear();
     }
 
-    private Sprite CreateSprite(int width, int height, Color color, Vector2 pivot, Func<int, int, bool> isInside)
+    private Sprite CreateSprite(int width, int height, Color color, Vector2 pivot, Func<int, int, bool> isInside,
+        Func<int, int, bool> outline = null)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
         {
@@ -89,7 +98,8 @@ public class PlaceholderSpriteFactory : IDisposable
         {
             for (var x = 0; x < width; x++)
             {
-                pixels[y * width + x] = isInside(x, y) ? fill : clear;
+                pixels[y * width + x] = isInside(x, y) ? fill :
+                    outline != null && outline(x, y) ? new Color32(5, 4, 17, 255) : clear;
             }
         }
 

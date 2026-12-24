@@ -20,7 +20,7 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
     private readonly CompositeDisposable _disposables = new();
 
     private readonly List<MonsterHitRecord> _mergedHitList = new(256);
-    private readonly Dictionary<int, int> _mergeIndexDict = new(256);
+    private readonly Dictionary<(int, string), int> _mergeIndexDict = new(256);
 
     public DamageNumberPresenter(RunModel runModel, CombatFeedbackModel combatFeedbackModel,
         FeedbackRulesRepository feedbackRulesRepository, RunRulesData runRules, DamageNumberViewFactory damageNumberViewFactory,
@@ -62,12 +62,14 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
     {
         ReleaseAll();
         _combatFeedbackModel.ClearMonsterHits();
+        _combatFeedbackModel.ClearHeals();
     }
 
     private void OnRunStarted()
     {
         ReleaseAll();
         _combatFeedbackModel.ClearMonsterHits();
+        _combatFeedbackModel.ClearHeals();
         _combatFeedbackModel.ResetDamageNumberCounts();
     }
 
@@ -90,26 +92,30 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
     {
         DamageNumberMotion.Merge(_combatFeedbackModel.MonsterHitList, _mergedHitList, _mergeIndexDict);
         _combatFeedbackModel.ClearMonsterHits();
-        if (_mergedHitList.Count == 0)
-        {
-            return;
-        }
-
         foreach (var hit in _mergedHitList)
         {
-            var evictCount = DamageNumberMotion.GetEvictCount(_damageNumberViewRegistry.Count, _rules.MaxActive);
-            for (var i = 0; i < evictCount; i++)
-            {
-                _damageNumberViewFactory.Release(0);
-            }
-
-            var foot = IsoProjection.FloorToWorldSnapped(hit.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
-            var height = _monsterViewFactory.GetHeadHeight(hit.Data);
-            var start = _viewRules.IndicatorPosition(foot, height, _rules.OffsetPx);
-            _damageNumberViewFactory.Create(DamageNumberMotion.GetValue(hit.Amount), start, foot, hit.MonsterId, height);
+            ShowNumber(hit.Amount, hit.Position, hit.MonsterId, _monsterViewFactory.GetHeadHeight(hit.Data),
+                hit.SkillId == null ? null : hit.CharacterId, false);
         }
 
-        _combatFeedbackModel.AddDamageNumbersShown(_mergedHitList.Count, _damageNumberViewRegistry.Count);
+        var heals = _combatFeedbackModel.HealList;
+        foreach (var heal in heals)
+        {
+            // -1은 대상 없는 숫자. 대원 번호는 몬스터 번호와 별도로 쌓는다.
+            ShowNumber(heal.Amount, heal.Position, -2 - heal.MemberIndex, 1f, null, true);
+        }
+
+        _combatFeedbackModel.AddDamageNumbersShown(_mergedHitList.Count + heals.Count, _damageNumberViewRegistry.Count);
+        _combatFeedbackModel.ClearHeals();
+    }
+
+    private void ShowNumber(float amount, Vector2 floor, int targetId, float height, string characterId, bool heal)
+    {
+        var evictCount = DamageNumberMotion.GetEvictCount(_damageNumberViewRegistry.Count, _rules.MaxActive);
+        for (var i = 0; i < evictCount; i++) _damageNumberViewFactory.Release(0);
+        var foot = IsoProjection.FloorToWorldSnapped(floor, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
+        var start = _viewRules.IndicatorPosition(foot, height, _rules.OffsetPx);
+        _damageNumberViewFactory.Create(DamageNumberMotion.GetValue(amount), start, foot, targetId, height, characterId, heal);
     }
 
     private void UpdateViews()
@@ -120,11 +126,17 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
         {
             var entry = entryList[i];
             entry.StartPosition = _viewRules.IndicatorPosition(entry.AnchorPosition, entry.HeadHeight, _rules.OffsetPx);
-            var stack = DamageNumberMotion.GetStackOffsetPx(entryList, i, _rules.FontSizePx);
-            var rise = DamageNumberMotion.GetRisePx(entry.Age, _rules) + stack.y;
             var origin = DamageNumberMotion.GetStackOrigin(entryList, i);
+            float projectedFontPx = _rules.FontSizePx;
+            if (_viewRules.HasFrame)
+            {
+                var upright = TiltedViewMath.UprightOffset(_rules.FontSizePx / Const.PixelsPerUnit, _viewRules.TiltDegrees);
+                projectedFontPx = _viewRules.Frame.Direction(origin, upright).y * 540f / _viewRules.Frame.Height;
+            }
+            var stack = DamageNumberMotion.GetStackOffsetPx(entryList, i, _rules.FontSizePx, projectedFontPx);
+            var rise = DamageNumberMotion.GetRisePx(entry.Age, _rules) + stack.y;
             var offset = _viewRules.IndicatorOffset(origin, new Vector2(stack.x, rise));
-            entry.View.UpdateView(origin + offset, DamageNumberMotion.GetAlpha(entry.Age, _rules));
+            entry.View.UpdateView(origin + offset, DamageNumberMotion.GetAlpha(entry.Age, _rules), entry.Age);
         }
     }
 

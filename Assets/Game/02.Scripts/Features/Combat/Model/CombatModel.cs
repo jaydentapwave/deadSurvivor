@@ -18,13 +18,14 @@ public class CombatModel
     public IReadOnlyList<BurstState> BurstList => _burstList;
     private const int MaxSkillCues = 256;
     private readonly List<SkillCue> _skillCues = new();
+    internal event Action<SkillCue> SkillCueAdded;
     public IReadOnlyList<SkillCue> SkillCues => _skillCues;
 
     public void Cue(SkillCueKind kind, string id, Vector2 from, Vector2 to, float radius = 0f,
-        int index = 0, PartyMember member = null, Monster target = null, float duration = 0.42f)
+        int index = 0, PartyMember member = null, Monster target = null, float duration = 0.42f, BattleItemSlot slot = null)
     {
         AddCue(new SkillCue { Kind = kind, Id = id, From = from, To = to, Radius = radius,
-            Index = index, Member = member, Target = target, Duration = duration });
+            Index = index, Member = member, Target = target, Slot = slot, Duration = duration });
     }
 
     internal void AddCue(SkillCue cue)
@@ -34,6 +35,7 @@ public class CombatModel
                 (cue.Id == "markPrey" ? old.Target == cue.Target : old.Member == cue.Member));
         if (_skillCues.Count >= MaxSkillCues) _skillCues.RemoveAt(0);
         _skillCues.Add(cue);
+        SkillCueAdded?.Invoke(cue);
     }
 
     internal void StepCues(float seconds)

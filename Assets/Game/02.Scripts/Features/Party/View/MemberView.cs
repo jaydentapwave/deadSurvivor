@@ -25,6 +25,20 @@ public class MemberView : MonoBehaviour
     private Vector2 _gestureAngles;
     private Vector2 _flashGestureAngles;
     private string _heldItemId;
+    private Vector3 _baseBodyOffset;
+    private Vector2 _gestureStep;
+    private Vector2 _flashGestureStep;
+    private SkillPoseTrail _trail;
+    private float _impactHold;
+    private SpriteFacing _impactFacing;
+
+    public void ClearSkillPose()
+    {
+        _gestureStep = _flashGestureStep = Vector2.zero;
+        _gestureAngles = Vector2.zero;
+        _impactHold = 0f;
+        _trail?.Clear();
+    }
     public bool HasLayers => _motions != null;
     public SpriteRenderer WeaponRenderer => HasLayers ? _layers.Weapon : null;
 
@@ -45,7 +59,7 @@ public class MemberView : MonoBehaviour
             return;
         }
         _heldItemId = null;
-        _gestureAngles = Vector2.zero;
+        ClearSkillPose();
         _motions = motions;
         _layers ??= MemberMotionLayers.Create(bodyRenderer);
         _layers.Weapon.sprite = motions.DefaultWeapon;
@@ -156,7 +170,7 @@ public class MemberView : MonoBehaviour
     public void ResetDQVisualState()
     {
         _flashPose = null;
-        _gestureAngles = Vector2.zero;
+        ClearSkillPose();
         _dqHitSprite = null;
         _motionSprite = null;
         _dqIdleClock = _dqFallClock = 0;
@@ -172,6 +186,8 @@ public class MemberView : MonoBehaviour
 
     public void AdvanceDQClock(float delta)
     {
+        _impactHold = Mathf.Max(0f, _impactHold - delta);
+        _trail?.Advance(delta);
         _dqIdleClock += delta;
         _dqFallClock = IsDowned ? _dqFallClock + delta : 0;
     }
@@ -185,12 +201,23 @@ public class MemberView : MonoBehaviour
         _dqHitSprite = null;
         Facing = hit.Facing;
         DQAction = "attack-hit";
+        bool newHit = DQHitAttackId != hit.AttackId;
         DQHitAttackId = hit.AttackId;
         if (HasLayers)
         {
             _flashPose = null;
             _pose = _motions.Impact;
-            _gestureAngles = GestureFor(hit.SkillItemId).ImpactAngles;
+            var gesture = GestureFor(hit.SkillItemId);
+            _gestureAngles = gesture.ImpactAngles;
+            _gestureStep = gesture.ImpactStep;
+            if (gesture.Enabled && newHit)
+            {
+                _impactHold = SkillAttackGesture.ImpactHoldSeconds;
+                _impactFacing = hit.Facing;
+                _trail ??= new SkillPoseTrail(bodyRenderer);
+                _trail.Show(bodyRenderer, WeaponRenderer, _motions, gesture, Facing.IsFlipped, _baseBodyOffset);
+            }
+            else if (!gesture.Enabled) _impactHold = 0f;
             // DQFrame은 원본 전투 시계를 유지한다. 실제로 그릴 자세는 위에서 선택한다.
             DQFrame = _dq != null ? _dq.Clip("attack", Facing.Direction).eventFrame : _motions.ImpactIndex;
             ApplySprite();
@@ -248,7 +275,7 @@ public class MemberView : MonoBehaviour
     {
         if (HasLayers) bodyRenderer.transform.localRotation = Quaternion.identity;
         _heldItemId = null;
-        _gestureAngles = Vector2.zero;
+        ClearSkillPose();
         _layers?.Hide();
         _motions = null;
         _pose = _flashPose = null;
@@ -292,7 +319,8 @@ public class MemberView : MonoBehaviour
             if (HasLayers)
             {
                 _pose = _motions.Idle.Frames[0];
-                _gestureAngles = Vector2.zero;
+                ClearSkillPose();
+                bodyRenderer.transform.localPosition = _baseBodyOffset;
                 bodyRenderer.transform.localRotation = Quaternion.identity;
             }
             _dqFallClock = 0;
@@ -319,6 +347,7 @@ public class MemberView : MonoBehaviour
             {
                 _flashPose = isFlashOn ? _pose : null;
                 _flashGestureAngles = _gestureAngles;
+                _flashGestureStep = _gestureStep;
             }
         }
         else if (_dq != null)
@@ -332,9 +361,10 @@ public class MemberView : MonoBehaviour
                 _dqHitSprite = null;
             }
         }
-        Facing = facing;
+        Facing = _impactHold > 0f ? _impactFacing : facing;
+        _baseBodyOffset = SpriteMotion.ToUnits(bodyOffsetPixels);
+        bodyRenderer.transform.localPosition = _baseBodyOffset;
         ApplySprite();
-        bodyRenderer.transform.localPosition = SpriteMotion.ToUnits(bodyOffsetPixels);
         flashRenderer.enabled = isFlashOn;
     }
 
@@ -401,6 +431,10 @@ public class MemberView : MonoBehaviour
     // 프레임 선택만 한다. 공격 시계·발동은 CombatService 소유.
     public void ApplyAnimation(bool isMoving, float walkClock, MemberAttackMotion attack)
     {
+        if (_impactHold > 0f && HasLayers && !IsDowned)
+        {
+            return;
+        }
         _motionSprite = null;
         if (_dq != null || (HasLayers && !IsDowned))
         {
@@ -421,9 +455,9 @@ public class MemberView : MonoBehaviour
             if (HasLayers && !IsDowned)
             {
                 var gesture = GestureFor(attack.SkillItemId);
-                _gestureAngles = Vector2.zero;
+                _gestureAngles = _gestureStep = Vector2.zero;
                 _pose = attack.IsPlaying && gesture.Enabled
-                    ? gesture.Sample(_motions, attack, out _gestureAngles)
+                    ? gesture.Sample(_motions, attack, out _gestureAngles, out _gestureStep)
                     : _motions.Sample(isMoving, clock, attack);
             }
             else if (_h1 != null)
@@ -471,6 +505,8 @@ public class MemberView : MonoBehaviour
         {
             var pose = _flashPose ?? _pose;
             var angles = _flashPose != null ? _flashGestureAngles : _gestureAngles;
+            var step = _flashPose != null ? _flashGestureStep : _gestureStep;
+            bodyRenderer.transform.localPosition = _baseBodyOffset + new Vector3(Facing.IsFlipped ? -step.x : step.x, step.y, 0f);
             bodyRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, Facing.IsFlipped ? -angles.x : angles.x);
             _layers.Show(pose, Facing.IsFlipped, angles.y);
             sprite = pose.Body;

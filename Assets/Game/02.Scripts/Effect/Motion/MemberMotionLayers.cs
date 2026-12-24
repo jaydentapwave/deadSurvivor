@@ -46,6 +46,11 @@ public sealed class MemberMotionLayers : MonoBehaviour
         foreground.sortingOrder = body.sortingOrder + 2;
     }
 
+    public void SetTint(Color color)
+    {
+        body.color = weapon.color = foreground.color = color;
+    }
+
     public void Hide()
     {
         weapon.enabled = false;
