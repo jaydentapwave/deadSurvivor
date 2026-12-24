@@ -51,12 +51,12 @@ public sealed class LabCatalog
     }
 
     public string Text(string key, params object[] values) => string.Format(_texts[key], values);
-    public string Effect(LabPassive skill, int ownedRank)
+    public string Effect(LabPassive skill, int ownedRank, Func<string, string> formatAmount = null)
     {
         string key = _texts.ContainsKey(skill.kind + ".amount") ? skill.kind + ".amount" : "percent.amount";
         string amount = Text(key, skill.values[ownedRank]);
         if (ownedRank > 0) amount = Text("rankChange", Text(key, skill.values[ownedRank - 1]), amount);
-        return Text(skill.id + ".effect", amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold);
+        return Text(skill.id + ".effect", formatAmount?.Invoke(amount) ?? amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold);
     }
 
     public int Pending(HeroSaveData hero)

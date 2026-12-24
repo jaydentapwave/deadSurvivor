@@ -1,0 +1,48 @@
+1-1 레벨업 카드용 3×2 시트. 대원별 passives.json의 order 1~6, 왼쪽 위부터 행 우선. 원본 RGBA, 후처리 없음.
+2026-12-24 · image_gen__imagegen (내장 모델, 버전 미표시) · 세션 01a2a6b8-68f4-7821-8037-a78fb58f1037
+승인한 두 번째 목업 참조. measure.py는 동일 원화가 없는 신규 아이콘이라 미측정. sheet.py grid --props와 게임 화면 별도 확인.
+ada1ab3ec6d23e03a690e74a833868dd3c914c1eef6bf4978a56b027bc4b60dc  output/direction/skill-panel-1224/skill-panel-02.png
+7cfd5911e507b37e5050c735dd3adbe45bc62ef0b0e14d5ec8f29032ca527cf8  Assets/Game/03.Resources/Art/AIGenerated/Resources/PassiveIcons/passives_bolt.png
+b71f46850d39aaadb4626e4f282075235ebeeb98cfb0a42e56ab14eaab59db0c  Assets/Game/03.Resources/Art/AIGenerated/Resources/PassiveIcons/passives_bruno.png
+df30aaa28cfe934d06a5c9423de1d614c2f3784aed25f508be49334adeb82c5b  Assets/Game/03.Resources/Art/AIGenerated/Resources/PassiveIcons/passives_lena.png
+7f7bce512601384de5ab8589fbc5f43698cb2c06e3ae99dc779497da376158d1  Assets/Game/03.Resources/Art/AIGenerated/Resources/PassiveIcons/passives_mira.png
+
+passives_bruno.png
+Extract the ART STYLE of the central skill illustrations in this reference and make ONE standalone production-ready sprite atlas texture for Unity, with SIX different passive-skill icon sprites for the bruno character. Use the same richly colored JRPG pixel art as the shield, sword and gauntlet: chunky navy near-black outer silhouette 5-7px at 512px per cell, crisp stepped pixel edges, faceted jewel tones, 3-4 shade pixel clusters and cream glints, lively action motifs. No frames.
+EXACT regular 3 columns by 2 rows, canvas landscape 3:2, 1536 x 1024. Each square cell is invisible and contains ONE self-contained centered illustration including its effects. Centers at x=256,768,1280 y=256,768. All six centered icons equal size, each roughly 400px wide, max 408px high, with clear empty transparent margin on all four sides within its square. Ensure no bits cross into adjacent squares. Keep all silhouettes fully inside their cell. No text, no UI, no backgrounds, no cards, no rectangles, no boxes, no ground shadows, no grid lines, no panels, no words, no numbers. Genuine transparent alpha, clean sprite edges. ONLY the isolated 6 icon illustrations arranged like this:
+TOP LEFT: Iron Wall, replicate left illustration from reference: chunky silver-rimmed royal blue shield, gold four-point star on its face, cyan barrier streaks.
+TOP CENTER: Counterstrike, replicate middle illustration: diagonal silver sword with ruby and gold hilt, sweeping red-orange slash arc and gold impact star.
+TOP RIGHT: Whirling Strike, one double-headed steel battle axe spinning around a horizontal elliptical ring of turquoise wind slashes, wood handle.
+BOTTOM LEFT: Defiance, cracked large ruby-red crystal heart encased in a golden faceted protective force bubble, gold sparkles.
+BOTTOM CENTER: War Cry, curved red and gold brass war horn pointing up-right, emitting bright orange sound waves.
+BOTTOM RIGHT: Intercept, replicate right illustration: turquoise silver gauntlet blocks incoming arrow and yellow impact on right, small pink heart behind protected on left.
+
+passives_lena.png
+Extract the ART STYLE of the central skill illustrations in this reference and make ONE standalone production-ready sprite atlas texture for Unity, with SIX different passive-skill icon sprites for the lena character. Use the same richly colored JRPG pixel art as the shield, sword and gauntlet: chunky navy near-black outer silhouette 5-7px at 512px per cell, crisp stepped pixel edges, faceted jewel tones, 3-4 shade pixel clusters and cream glints, lively action motifs. No frames.
+EXACT regular 3 columns by 2 rows, canvas landscape 3:2, 1536 x 1024. Each square cell is invisible and contains ONE self-contained centered illustration including its effects. Centers at x=256,768,1280 y=256,768. All six centered icons equal size, each roughly 400px wide, max 408px high, with clear empty transparent margin on all four sides within its square. Ensure no bits cross into adjacent squares. Keep all silhouettes fully inside their cell. No text, no UI, no backgrounds, no cards, no rectangles, no boxes, no ground shadows, no grid lines, no panels, no words, no numbers. Genuine transparent alpha, clean sprite edges. ONLY the isolated 6 icon illustrations arranged like this:
+TOP LEFT: Piercing arrow, single long vivid cyan glowing arrow shooting through two thin upright silver rings, diagonal from bottom left to upper right, white piercing trail.
+TOP CENTER: Split shot, two green fletched arrows diverging into a wide V with lime green streaks from a single point.
+TOP RIGHT: Weak spot, red broken heart with a white crosshair and an orange impact spark at the crack.
+BOTTOM LEFT: Hunting momentum, a fierce green wolf head in profile facing right, gold speed streaks trailing behind.
+BOTTOM CENTER: Sniper stance, elegant golden longbow drawn taut with a bright blue magic arrow aimed diagonally up right, icy blue glint at tip.
+BOTTOM RIGHT: Mark prey, a purple monster head with two tiny horns, glowing eyes under a bright red bullseye targeting reticle and red downward chevron.
+
+passives_mira.png
+Extract the ART STYLE of the central skill illustrations in this reference and make ONE standalone production-ready sprite atlas texture for Unity, with SIX different passive-skill icon sprites for the mira character. Use the same richly colored JRPG pixel art as the shield, sword and gauntlet: chunky navy near-black outer silhouette 5-7px at 512px per cell, crisp stepped pixel edges, faceted jewel tones, 3-4 shade pixel clusters and cream glints, lively action motifs. No frames.
+EXACT regular 3 columns by 2 rows, canvas landscape 3:2, 1536 x 1024. Each square cell is invisible and contains ONE self-contained centered illustration including its effects. Centers at x=256,768,1280 y=256,768. All six centered icons equal size, each roughly 400px wide, max 408px high, with clear empty transparent margin on all four sides within its square. Ensure no bits cross into adjacent squares. Keep all silhouettes fully inside their cell. No text, no UI, no backgrounds, no cards, no rectangles, no boxes, no ground shadows, no grid lines, no panels, no words, no numbers. Genuine transparent alpha, clean sprite edges. ONLY the isolated 6 icon illustrations arranged like this:
+TOP LEFT: Spreading ember, one large orange fireball splitting into two smaller flying fireballs with a brilliant yellow forked trail.
+TOP CENTER: Chain spell, three interlinked bright amethyst crystal chain links zapping with cyan lightning.
+TOP RIGHT: Burn, crimson curled flame in the shape of a fiery angry skull, yellow eyes, red embers.
+BOTTOM LEFT: Mana surge, small gold-capped violet magic wand at an angle with a huge jagged violet lightning bolt and electric sparks.
+BOTTOM CENTER: Mana barrier, a luminous purple translucent hexagonal honeycomb dome shield over two little blue and pink gems, lavender sparks.
+BOTTOM RIGHT: Final flame, powerful radial fiery gold orange star explosion with red debris shooting out and billowing smoke underneath.
+
+passives_bolt.png
+Extract the ART STYLE of the central skill illustrations in this reference and make ONE standalone production-ready sprite atlas texture for Unity, with SIX different passive-skill icon sprites for the bolt character. Use the same richly colored JRPG pixel art as the shield, sword and gauntlet: chunky navy near-black outer silhouette 5-7px at 512px per cell, crisp stepped pixel edges, faceted jewel tones, 3-4 shade pixel clusters and cream glints, lively action motifs. No frames.
+EXACT regular 3 columns by 2 rows, canvas landscape 3:2, 1536 x 1024. Each square cell is invisible and contains ONE self-contained centered illustration including its effects. Centers at x=256,768,1280 y=256,768. All six centered icons equal size, each roughly 400px wide, max 408px high, with clear empty transparent margin on all four sides within its square. Ensure no bits cross into adjacent squares. Keep all silhouettes fully inside their cell. No text, no UI, no backgrounds, no cards, no rectangles, no boxes, no ground shadows, no grid lines, no panels, no words, no numbers. Genuine transparent alpha, clean sprite edges. ONLY the isolated 6 icon illustrations arranged like this:
+TOP LEFT: Overflow, large glowing turquoise heart with liquid golden healing energy spilling over a silver-edged turquoise shield.
+TOP CENTER: First aid, a chunky red heart wrapped in a white bandage with a bright green healing plus sign.
+TOP RIGHT: Shared light, two separate pink hearts connected by one flowing curly golden energy ribbon and sparkles.
+BOTTOM LEFT: Blessing, an upright silver sword with a golden halo and small white angel wings, golden upward rays.
+BOTTOM CENTER: Protective prayer, gold-rimmed ivory shield with a glowing cyan cross and a pair of outstretched white wings on either side.
+BOTTOM RIGHT: Retribution, glowing golden war hammer with a bright bolt of yellow lightning striking downwards in a brilliant yellow impact flash.

@@ -23,7 +23,7 @@ public sealed class LabPresenter : IInitializable, ITickable
     private readonly UI_BattleHudView _hud;
     private LabMode _selected = LabMode.Command;
     private int _lastVersion = -1;
-    private float _lastCardWidth;
+    private Vector2 _lastPanelSize;
     private string _message;
     private bool _entrance;
 
@@ -174,9 +174,9 @@ public sealed class LabPresenter : IInitializable, ITickable
         if (_backdrop.gameObject.activeSelf != cover) _backdrop.gameObject.SetActive(cover);
         if (_entrance) return;
         if (_run.Phase.CurrentValue != RunPhase.SkillChoice) { _panel.gameObject.SetActive(false); return; }
-        float width = _panel.rect.width;
-        if (_lastVersion == _flow.LabScreenVersion && _panel.gameObject.activeSelf && Mathf.Approximately(width, _lastCardWidth)) return;
-        _lastCardWidth = width;
+        var panelSize = _panel.rect.size;
+        if (_lastVersion == _flow.LabScreenVersion && _panel.gameObject.activeSelf && panelSize == _lastPanelSize) return;
+        _lastPanelSize = panelSize;
         _lastVersion = _flow.LabScreenVersion;
         Clear();
         if (_flow.LabWriteFailed)
@@ -187,30 +187,76 @@ public sealed class LabPresenter : IInitializable, ITickable
         }
         var hero = _flow.ChoosingHero;
         var character = _characters.Get(hero.characterId);
-        var portrait = Box(_panel, "Portrait", .26f, .8f, .38f, .97f).gameObject.AddComponent<Image>();
+        var portrait = Box(_panel, "Portrait", .27f, .84f, .36f, .96f).gameObject.AddComponent<Image>();
         int member = Array.FindIndex(_catalog.Rules.startExp, entry => entry.characterId == character.Id);
         portrait.sprite = _hud.MemberStatusViews[member].DisplayedPortrait ?? _sprites.LoadH1().Get(character.Id)?.Portrait ?? _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
         portrait.preserveAspect = true;
         portrait.raycastTarget = false;
-        var heading = Label(_panel,T("choose",character.Name),.39f,.79f,.87f,.975f);
+        var heading = Label(_panel,T("choose",character.Name),.39f,.83f,.75f,.97f);
         heading.alignment = TextAnchor.MiddleLeft;
         heading.font = UiTypography.Display;
         int version = _lastVersion;
-        for (int i=0;i<_flow.Choices.Length;i++)
+        var sheet = _resources.Load<Texture2D>($"PassiveIcons/passives_{hero.characterId}");
+        for (int i = 0; i < _flow.Choices.Length; i++)
         {
             var skill = _flow.Choices[i];
-            int rank = hero.passives.FirstOrDefault(p=>p.id==skill.id)?.rank ?? 0;
+            int rank = hero.passives.FirstOrDefault(p => p.id == skill.id)?.rank ?? 0;
             float x = .035f + i * .315f;
-            var card = Button(_panel, "Choice"+i, null, x,.08f,x+.30f,.76f,
-                ()=>_flow.ChooseLab(hero.characterId,skill.id,version));
-            var parent = card.transform;
-            var plate = CaravanUi.Layer(parent, "SkillTitle", CaravanUi.Teal).rectTransform;
-            plate.anchorMin = new Vector2(.035f,.695f);
-            plate.anchorMax = new Vector2(.965f,.965f);
-            FixedLabel(parent, T(skill.id+".name"), .695f,.965f,20, CaravanUi.Cream, UiTypography.Display);
-            FixedLabel(parent, rank==0 ? T("newRank",1) : T("upgrade",rank,rank+1), .55f,.69f,14, CaravanUi.Mint, UiTypography.Strong);
-            FixedLabel(parent, _catalog.Effect(skill, rank), .05f,.55f,13, CaravanUi.Cream, UiTypography.Body);
+            var card = Button(_panel, "Choice" + i, null, x, .08f, x + .30f, .79f,
+                () => _flow.ChooseLab(hero.characterId, skill.id, version));
+            DrawChoice(card, sheet, _catalog, skill, rank);
         }
+    }
+
+    internal static void DrawChoice(Button card, Texture2D sheet, LabCatalog catalog, LabPassive skill, int rank)
+    {
+        var parent = card.transform;
+        var plate = CaravanUi.Layer(parent, "SkillTitle", CaravanUi.Teal).rectTransform;
+        plate.anchorMin = new Vector2(.055f, .835f);
+        plate.anchorMax = new Vector2(.945f, .95f);
+        card.targetGraphic = CaravanUi.Layer(parent, "Face", new Color32(26, 37, 60, 255), 6);
+        CaravanUi.Layer(parent, "Frame", CaravanUi.Gold, 5);
+        foreach (float x in new[] { 5.5f, -5.5f })
+        {
+            foreach (float y in new[] { 5.5f, -5.5f })
+            {
+                var corner = Box(parent, "Corner", 0, 0, 0, 0);
+                corner.anchorMin = corner.anchorMax = new Vector2(x > 0 ? 0 : 1, y > 0 ? 0 : 1);
+                corner.anchoredPosition = new Vector2(x, y);
+                corner.sizeDelta = Vector2.one * 4;
+                corner.localRotation = Quaternion.Euler(0, 0, 45);
+                var gem = corner.gameObject.AddComponent<Image>();
+                gem.color = CaravanUi.Gold;
+                gem.raycastTarget = false;
+            }
+        }
+
+        // 시트는 위쪽 왼쪽부터 3열 2행. 추첨한 자리와 무관하게 대원별 고정 순번을 쓴다.
+        var slot = Box(parent, "Artwork", .06f, .375f, .94f, .835f);
+        var icon = Box(slot, "SkillIcon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+        int cell = skill.order - 1;
+        icon.texture = sheet;
+        icon.uvRect = new Rect(cell % 3 / 3f, (1 - cell / 3) * .5f, 1f / 3f, .5f);
+        icon.raycastTarget = false;
+        var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectRatio = 1;
+        fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+
+        string level = rank == 0 ? catalog.Text("newRank", 1) : catalog.Text("upgrade", rank, rank + 1);
+        float lineEnd = rank == 0 ? .31f : .20f;
+        foreach (float start in new[] { .12f, 1f - lineEnd })
+        {
+            var line = Box(parent, "Divider", start, .335f, start + lineEnd - .12f, .335f);
+            line.sizeDelta = Vector2.up;
+            var bar = line.gameObject.AddComponent<Image>();
+            bar.raycastTarget = false;
+            bar.color = CaravanUi.Gold;
+        }
+        string effect = catalog.Effect(skill, rank, amount =>
+            $"<color=#{ColorUtility.ToHtmlStringRGB(CaravanUi.Mint)}>{amount.Replace(" → ", "\u00a0→\u00a0")}</color>");
+        FixedLabel(parent, catalog.Text(skill.id + ".name"), .835f, .95f, 19, CaravanUi.Cream, UiTypography.Display);
+        FixedLabel(parent, level, .295f, .375f, 14, CaravanUi.Mint, UiTypography.Strong);
+        FixedLabel(parent, effect, .045f, .29f, 13, CaravanUi.Cream, UiTypography.Body);
     }
 
     private void Clear()
@@ -220,8 +266,8 @@ public sealed class LabPresenter : IInitializable, ITickable
         _scenery.texture = _resources.Load<Texture2D>(_entrance ? "Art/H1/Caravan" : "Art/H1/meadow");
         foreach (Transform child in _panel) { child.gameObject.SetActive(false); UnityEngine.Object.Destroy(child.gameObject); }
         var board = CaravanUi.Layer(_panel, "Panel", new Color32(21, 29, 49, 235)).rectTransform;
-        board.anchorMin = _entrance ? new Vector2(.155f, .006f) : new Vector2(.24f, .78f);
-        board.anchorMax = _entrance ? new Vector2(.845f, .99f) : new Vector2(.76f, .99f);
+        board.anchorMin = _entrance ? new Vector2(.155f, .006f) : new Vector2(.24f, .83f);
+        board.anchorMax = _entrance ? new Vector2(.845f, .99f) : new Vector2(.76f, .97f);
     }
 
     private static RectTransform Box(Transform parent,string name,float left,float bottom,float right,float top)
@@ -234,15 +280,27 @@ public sealed class LabPresenter : IInitializable, ITickable
         return rect;
     }
 
-    private void FixedLabel(Transform parent, string value, float bottom, float top, int size, Color color, Font font)
+    private static void FixedLabel(Transform parent, string value, float bottom, float top, int size, Color color, Font font)
     {
-        var label = Label(parent, "", .045f,bottom,.955f,top);
+        var label = Label(parent, "", .08f, bottom, .92f, top);
         label.font = font;
         label.resizeTextForBestFit = false;
         label.fontSize = size;
         label.color = color;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
-        Canvas.ForceUpdateCanvases();
+        do
+        {
+            label.text = WrapWords(label, value);
+            if (label.preferredHeight <= label.rectTransform.rect.height || label.fontSize <= 10)
+            {
+                break;
+            }
+            label.fontSize--;
+        } while (true);
+    }
+
+    private static string WrapWords(Text label, string value)
+    {
         var settings = label.GetGenerationSettings(Vector2.zero);
         float width = label.rectTransform.rect.width * label.pixelsPerUnit;
         var lines = new System.Collections.Generic.List<string>();
@@ -258,10 +316,10 @@ public sealed class LabPresenter : IInitializable, ITickable
             else line = candidate;
         }
         lines.Add(line);
-        label.text = string.Join("\n", lines);
+        return string.Join("\n", lines);
     }
 
-    private Text Label(Transform parent,string value,float x,float y,float right,float top)
+    private static Text Label(Transform parent,string value,float x,float y,float right,float top)
     {
         var label=Box(parent,"Label",x,y,right,top).gameObject.AddComponent<Text>();
         label.font = UiTypography.Body;

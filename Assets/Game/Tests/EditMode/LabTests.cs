@@ -7,6 +7,57 @@ using UnityEditor;
 using UnityEditor.Build.Player;
 using UnityEngine;
 
+public class PassiveChoiceViewTests
+{
+    [TestCase("bruno", "ironWall counter sweepingStrike defiance battleCry intercept")]
+    [TestCase("lena", "piercingArrow splitArrow weakSpot huntMomentum sniperStance markPrey")]
+    [TestCase("mira", "spreadingEmber chainSpell burn manaSurge manaBarrier finalFlame")]
+    [TestCase("bolt", "overflow firstAid sharedLight blessing protectionPrayer retribution")]
+    public void EachRankUsesItsOwnCellAndFitsTheCard(string hero, string cells)
+    {
+        var resources = new ResourceService();
+        var catalog = new LabCatalog(resources);
+        var sheet = resources.Load<Texture2D>($"PassiveIcons/passives_{hero}");
+        Assert.AreEqual(1536, sheet.width);
+        Assert.AreEqual(1024, sheet.height);
+        var ids = cells.Split(' ');
+        var skills = catalog.PassivesByOrder.Where(p => p.characterId == hero).ToArray();
+        CollectionAssert.AreEqual(ids, skills.Select(p => p.id));
+        foreach (var skill in skills)
+        {
+            int cell = Array.IndexOf(ids, skill.id);
+            for (int rank = 0; rank < catalog.Rules.maxRank; ++rank)
+            {
+                var card = new GameObject("Choice", typeof(RectTransform), typeof(UnityEngine.UI.Button));
+                try
+                {
+                    ((RectTransform)card.transform).sizeDelta = new Vector2(192, 256);
+                    LabPresenter.DrawChoice(card.GetComponent<UnityEngine.UI.Button>(), sheet, catalog, skill, rank);
+                    var art = card.GetComponentInChildren<UnityEngine.UI.RawImage>();
+                    Assert.AreSame(sheet, art.texture);
+                    Assert.IsFalse(art.raycastTarget);
+                    Assert.AreEqual(cell % 3, Mathf.FloorToInt(art.uvRect.center.x * 3));
+                    Assert.AreEqual(cell / 3, Mathf.FloorToInt((1 - art.uvRect.center.y) * 2));
+                    var labels = card.GetComponentsInChildren<UnityEngine.UI.Text>();
+                    Assert.AreEqual(3, labels.Length);
+                    StringAssert.Contains("<color=", labels[2].text);
+                    string plain = System.Text.RegularExpressions.Regex.Replace(labels[2].text, "<[^>]+>", "");
+                    Assert.AreEqual(catalog.Effect(skill, rank), plain.Replace('\n', ' ').Replace('\u00a0', ' '));
+                    foreach (var label in labels)
+                    {
+                        Assert.LessOrEqual(label.preferredHeight, label.rectTransform.rect.height + .01f, skill.id);
+                        Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + .01f, skill.id);
+                    }
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(card);
+                }
+            }
+        }
+    }
+}
+
 public class PassiveRollTests
 {
     [Test]
