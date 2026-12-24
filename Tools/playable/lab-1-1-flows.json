@@ -71,7 +71,8 @@
       "id": "Auto-mid",
       "name": "구역 1 중반",
       "do": "UnityEngine.Time.timeScale = 4f;",
-      "wait": "PlayableProbe.Wave == 3 && PlayableProbe.Kills >= 2",
+      "wait": "PlayableProbe.Wave == 3",
+      "expect": "PlayableProbe.EquippedCount(0) == 1 && PlayableProbe.FireCount(\"greatsword\") == 0",
       "timeout": 150,
       "burst": {
         "count": 2,
@@ -380,7 +381,7 @@
       "do": "UnityEngine.Time.timeScale = 4f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "timeout": 120,
-      "expect": "PlayableProbe.SoulStones == 122 && PlayableProbe.LabFieldHidden",
+      "expect": "PlayableProbe.SoulStones == 66 && !PlayableProbe.HasItem(\"greatsword\") && PlayableProbe.LabFieldHidden",
       "capture": "all",
       "per_size": {
         "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",

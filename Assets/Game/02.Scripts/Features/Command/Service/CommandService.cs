@@ -242,7 +242,20 @@ public sealed class CommandService
                 closest = distance;
             }
         }
-        return shared ?? nearby;
+        if (auto || shared != null || nearby != null) return shared ?? nearby;
+        // 치유 대원은 공격 표적을 공유하지 못해 떨어져 있으면 교착될 수 있다.
+        foreach (var enemy in _monsters.MonsterList)
+        {
+            if (!enemy.CanBeTargeted) continue;
+            var target = MonsterTargetRule.Pick(enemy, _party);
+            if (target?.CharacterId != "bolt") continue;
+            float distance = Vector2.Distance(enemy.Position, target.Position);
+            if (enemy.Behavior is MonsterBehavior.Contact or MonsterBehavior.Armored &&
+                ContactBehavior.InReach(enemy, distance)) return enemy;
+            if (enemy.Behavior == MonsterBehavior.Projectile && distance < enemy.Data.Projectile.Range) return enemy;
+            if (enemy.Behavior == MonsterBehavior.Charge && enemy.Phase == MonsterPhase.Windup) return enemy;
+        }
+        return null;
     }
 
     public bool TryTarget(MemberCommand command, out Vector2 target)

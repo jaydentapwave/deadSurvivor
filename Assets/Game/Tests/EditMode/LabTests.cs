@@ -130,6 +130,63 @@ public class LabProgressTests
         run.ChooseLab(run.ChoosingHero.characterId,run.Choices.First().id,run.LabScreenVersion);
     }
 
+    [TestCase("slime")]
+    [TestCase("mushroom")]
+    [TestCase("boar")]
+    public void FreeMembersSupportIsolatedBoltOnlyWhenThreatened(string monster)
+    {
+        _c.MonsterModel.Clear();
+        var party = _c.PartyModel.MemberList;
+        var bolt = party[3];
+        bolt.Position = party[0].Position + Vector2.right * 650;
+        var data = _c.MonsterRepository.Get(monster);
+        var enemy = new Monster(1, data, bolt.Position + Vector2.right * 500, 100, data.Damage, 0);
+        _c.MonsterModel.Add(enemy);
+        _c.Command.Step(.5f);
+        Assert.AreEqual(CommandKind.None, _c.Commands[0].Kind);
+
+        enemy.Position = bolt.Position + Vector2.right * 20;
+        if (monster == "boar") enemy.Phase = MonsterPhase.Windup;
+        if (monster == "slime") _c.AddMonster(2, bolt.Position + Vector2.up * 20);
+        Assert.True(_c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Guard, ally: 2)));
+        _c.Command.Step(.5f);
+        Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
+        Assert.AreEqual(CommandKind.Guard, _c.Commands[1].Kind);
+        _c.CombatService.Step(0f);
+        Assert.IsEmpty(_c.CombatModel.MemberStateList[0].PendingActionList);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FirstZoneKeepsBrunosStartingWeaponsThroughSettlement(bool hasGreatsword)
+    {
+        if (hasGreatsword)
+        {
+            var next = _c.Progress.Snapshot();
+            var hero = next.heroes.Single(h => h.characterId == "bruno");
+            hero.items.Add(new SavedItem { uid = next.nextUid++, itemId = "greatsword", x = 0, y = 2 });
+            Assert.AreEqual(SaveResult.Saved, _c.ProgressService.Commit(next));
+            _c = Load();
+            _c.RunService.DepartWithChoices(101, 1);
+        }
+        var expected = hasGreatsword ? new[] { "sword", "greatsword" } : new[] { "sword" };
+        int uid = _c.BagModel.NextUid;
+        Assert.AreEqual(140f, _c.TravelModel.CurrentZone.CurrentValue.waves[0].enemies[0].hpScale * 20);
+        for (int step = 0; step < 1800 && _c.RunModel.Wave.CurrentValue < 3; step++)
+        {
+            foreach (var monster in _c.MonsterModel.MonsterList) monster.Hp = 0;
+            _c.RunService.Step(_c.RunRules.SimStep);
+        }
+        Assert.AreEqual(3, _c.RunModel.Wave.CurrentValue);
+        CollectionAssert.AreEqual(expected, _c.BagModel.GetBag(0).Select(i => i.ItemId));
+        Assert.AreEqual(expected.Length, _c.CombatModel.MemberStateList[0].AutoWeapons.Count);
+        ClearZone();
+        Assert.AreEqual(uid, _c.BagModel.NextUid);
+        var gear = Load().Progress.Hero("bruno").items;
+        CollectionAssert.AreEqual(expected, gear.Select(i => i.itemId));
+        Assert.True(gear.All(item => item.grade == 0 && item.exp == 0));
+    }
+
     [Test]
     public void CommandBattleApproachesAtOneAndAHalfRangesButOnlyHitsWithinReach()
     {
@@ -315,8 +372,8 @@ public class LabProgressTests
     public void BothStagePaths(bool detour)
     {
         var route = detour ? new[]{"z1","z2","d1","z3","z4"} : new[]{"z1","z2","z3","z4"};
-        // 30개로 시작, 매번 30개 구매. 본길 46·32·33마리, 보스방 일반 27 + 보스 1, 갈림길 24 + 보물 30.
-        var balances = detour ? new[]{122,156,204,240,284} : new[]{122,156,192,236};
+        // 30개로 시작, 매번 30개 구매. 본길 18·32·33마리, 보스방 일반 27 + 보스 1, 갈림길 24 + 보물 30.
+        var balances = detour ? new[]{66,100,148,184,228} : new[]{66,100,136,180};
         _c.PartyModel.MemberList[1].Hp = 0;
         for (int i=0;i<route.Length;i++)
         {
@@ -369,8 +426,8 @@ public class LabProgressTests
         foreach (var member in _c.PartyModel.MemberList) member.Hp=0;
         _c.RunService.Step(_c.RunRules.SimStep);
         Assert.AreEqual(RunPhase.Result,_c.RunModel.Phase.CurrentValue);
-        Assert.AreEqual(125,Load().Progress.SoulStones.CurrentValue);
-        Assert.AreEqual(95, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(69,Load().Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(39, _c.RunModel.LastSoulGain);
         Assert.AreEqual(30, _c.RunModel.LastExpGain);
         Assert.AreEqual(2,Load().Progress.Hero("bruno").level);
     }
@@ -385,9 +442,9 @@ public class LabProgressTests
         _files.FailReplace=false;
         _c.RunService.RetryLab();
         _c.RunService.RetryLab();
-        Assert.AreEqual(92, _c.RunModel.LastSoulGain);
+        Assert.AreEqual(36, _c.RunModel.LastSoulGain);
         Assert.AreEqual(30, _c.RunModel.LastExpGain);
-        Assert.AreEqual(122,_c.Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(66,_c.Progress.SoulStones.CurrentValue);
         Assert.AreEqual(2,_c.Progress.Hero("bruno").level);
     }
 

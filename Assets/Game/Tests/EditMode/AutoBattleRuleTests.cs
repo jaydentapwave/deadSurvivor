@@ -40,7 +40,7 @@ public sealed class AutoBattleRuleTests
         float anchor = zone.Anchor / c.RunRules.UnitScale;
         float edge = c.Stage.laneZMin / c.RunRules.UnitScale;
         float dt = c.RunRules.SimStep;
-        CollectionAssert.AreEqual(new[] { 3, 5, 9, 9, 10, 10 }, zone.waves.Select(w => w.enemies.Sum(e => e.count)));
+        CollectionAssert.AreEqual(new[] { 3, 4, 5, 6 }, zone.waves.Select(w => w.enemies.Sum(e => e.count)));
         foreach (var wave in zone.waves)
         {
             c.MonsterService.BeginWave(wave, 1, zone, zone.entryInterval);

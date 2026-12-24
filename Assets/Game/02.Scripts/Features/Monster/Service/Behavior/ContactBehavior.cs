@@ -18,13 +18,16 @@ public class ContactBehavior : IMonsterBehavior
 
     public bool CanHandle(MonsterBehavior behavior) => behavior == MonsterBehavior.Contact || behavior == MonsterBehavior.Armored;
 
+    internal static bool InReach(Monster monster, float distance) =>
+        distance <= monster.Data.Radius + monster.Data.ContactGap + ContactTolerance;
+
     public void Tick(Monster monster, PartyMember target, float deltaSeconds)
     {
         var data = monster.Data;
         var contactDistance = data.Radius + data.ContactGap;
         var toTarget = target.Position - monster.Position;
         var distance = toTarget.magnitude;
-        if (distance > contactDistance + ContactTolerance)
+        if (!InReach(monster, distance))
         {
             monster.Position += toTarget / distance * Mathf.Min(data.Speed * deltaSeconds, distance - contactDistance);
         }

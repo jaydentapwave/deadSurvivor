@@ -598,7 +598,7 @@ def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
     kind = zone.get("kind")
     lo, hi = (1, 3) if trial else (1, 2) if kind == "deadend" else (2, 3)
     if lab:
-        lo = hi = {"z1": 6, "z2": 7, "z3": 8, "z4": 9, "d1": 8}.get(zone["id"], 0)
+        lo = hi = {"z1": 4, "z2": 7, "z3": 8, "z4": 9, "d1": 8}.get(zone["id"], 0)
     for key in ("waveGapSeconds", "entryInterval"):
         if (lab or key in zone) and (not is_num(zone.get(key)) or not 0 < zone[key] < float("inf")):
             problems.append(f"{label}: {key}는 양수여야 한다")
@@ -607,6 +607,7 @@ def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
         expected = str(lo) if lo == hi else f"{lo}~{hi}"
         problems.append(f"{label}: 웨이브 수는 {expected}개여야 한다")
         return
+    sides = ("threeSides",) if lab and zone["id"] == "z1" else ("left", "right", "both")
     for number, wave in enumerate(waves, 1):
         enemies = wave.get("enemies") if isinstance(wave, dict) else None
         if not isinstance(enemies, list) or not enemies:
@@ -615,7 +616,7 @@ def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
         count, has_boss = 0, False
         for enemy in enemies:
             if (not isinstance(enemy, dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
-                    or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left", "right", "both")
+                    or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in sides
                     or any(not is_num(enemy.get(k)) or not 0 < enemy[k] < float("inf")
                            for k in (("hpScale", "damageScale", "commandHpScale") if lab else ("hpScale", "damageScale")))):
                 problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
@@ -824,7 +825,11 @@ def check_monsters(root, monsters, problems):
         if not isinstance(data.get(group), dict):
             problems.append(f"{label}: 행동 '{data['behavior']}'에 필요한 '{group}' 칸 묶음이 없다")
             continue
-        check_fields(f"{label} {group}", data[group], groups[group], problems)
+        fields = groups[group]
+        if group == "projectile" and data.get("id") in ("mushroom", "mushroom_chief"):
+            # 두 버섯은 후퇴하지 않는다. 다른 투사체 적의 후퇴 비율은 계속 양수다.
+            fields = dict(fields, retreatRatio=(lambda v: is_num(v) and v == 0, "후퇴를 끈 0이어야 한다"))
+        check_fields(f"{label} {group}", data[group], fields, problems)
         if group == "projectile" and all(is_num(data[group].get(k)) for k in ("approachRatio", "retreatRatio")) \
                 and data[group]["retreatRatio"] >= data[group]["approachRatio"]:
             problems.append(f"{label} projectile: retreatRatio가 approachRatio보다 작아야 한다")
@@ -1220,6 +1225,11 @@ def self_test(root, art_root):
         ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),
         ("버닝 칸 남음", change_file("Run/run_rules.json", lambda d: d.update(burningSeconds=10)), "지운 칸 burningSeconds"),
         ("배포 본길 웨이브 1개", change_stage(lambda s: s["zones"][0]["waves"].pop()), "웨이브 수는 2~3"),
+        ("시험판 첫 구역 웨이브 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"].pop()), "웨이브 수는 4"),
+        ("시험판 첫 구역 아래 등장 누락", change_file("Lab/lab_rules.json",
+                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(side="both")), "waves enemy"),
+        ("버섯 후퇴 재활성화", change_file("Monster/mushroom.json",
+                                lambda m: m["projectile"].update(retreatRatio=0.5)), "retreatRatio"),
         ("시험판 구역 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
         ("등장 간격 0", change_file("Lab/lab_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
         ("명령 전투 체력 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("commandHpScale")), "waves enemy"),
