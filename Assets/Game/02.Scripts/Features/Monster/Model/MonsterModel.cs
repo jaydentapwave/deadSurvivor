@@ -89,7 +89,8 @@ public class Monster
     public int Id { get; }
     public MonsterData Data { get; }
     public bool IsWaitingForEncounter { get; set; }
-    public bool CanBeTargeted => IsAlive && !IsWaitingForEncounter;
+    public bool IsEnteringFromBottom { get; set; }
+    public bool CanBeTargeted => IsAlive && !IsWaitingForEncounter && !IsEnteringFromBottom;
     public int PlacementVersion { get; set; }
     public MonsterBehavior Behavior => Data.Behavior;
     // 바닥 평면 좌표

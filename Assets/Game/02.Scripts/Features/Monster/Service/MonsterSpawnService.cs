@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class MonsterSpawnService
 {
+    private const float BottomEntryDepthMeters = 3f;
     private readonly MonsterModel _monsterModel;
     private readonly PartyModel _partyModel;
     private readonly MonsterRepository _monsterRepository;
@@ -68,7 +69,9 @@ public class MonsterSpawnService
         float margin = _monsterRepository.SpawnRules.EntryDepthMargin / _runRules.UnitScale;
         float z = Mathf.Lerp(_lane.yMin + margin, _lane.yMax - margin, NextPositionRoll());
         var position = ResolveSideEntry(side, z, out bool constrained);
-        AddMonster(data, position, hpScale, damageScale).PlacementBoundaryConstrained = constrained;
+        var monster = AddMonster(data, position, hpScale, damageScale);
+        monster.PlacementBoundaryConstrained = constrained;
+        monster.IsEnteringFromBottom = side == "bottom";
         _monsterModel.SpawnedCount++;
     }
 
@@ -76,6 +79,15 @@ public class MonsterSpawnService
 
     public Vector2 ResolveSideEntry(string side, float z, out bool constrained)
     {
+        if (side == "bottom")
+        {
+            // 좌우 등장과 같은 난수 한 번으로 기준점 주변의 가로 위치를 고른다.
+            float anchor = _autoZone != null ? _autoZone.Anchor / _runRules.UnitScale : _partyModel.Center.x;
+            float desiredX = anchor + (z - _lane.center.y);
+            float entryX = Mathf.Clamp(desiredX, _lane.xMin, _lane.xMax);
+            constrained = entryX != desiredX;
+            return new Vector2(entryX, _lane.yMin - BottomEntryDepthMeters / _runRules.UnitScale);
+        }
         var direction = side == "right" ? Vector2.right : Vector2.left;
         var margin = _monsterRepository.SpawnRules.SpawnMargin;
         if (_autoZone != null)

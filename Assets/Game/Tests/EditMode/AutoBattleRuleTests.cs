@@ -34,6 +34,34 @@ public sealed class AutoBattleRuleTests
     }
 
     [Test]
+    public void FirstZoneWavesOpenOnBothSidesAndWalkInFromBelow()
+    {
+        var zone = c.TravelModel.CurrentZone.CurrentValue;
+        float anchor = zone.Anchor / c.RunRules.UnitScale;
+        float edge = c.Stage.laneZMin / c.RunRules.UnitScale;
+        float dt = c.RunRules.SimStep;
+        CollectionAssert.AreEqual(new[] { 3, 5, 9, 9, 10, 10 }, zone.waves.Select(w => w.enemies.Sum(e => e.count)));
+        foreach (var wave in zone.waves)
+        {
+            c.MonsterService.BeginWave(wave, 1, zone, zone.entryInterval);
+            c.SpawnWholeWave(wave);
+            var monsters = c.MonsterModel.MonsterList;
+            Assert.Greater(monsters[0].Position.x, anchor);
+            Assert.Less(monsters[1].Position.x, anchor);
+            var bottom = monsters[2];
+            Assert.IsFalse(bottom.CanBeTargeted);
+            float start = bottom.Position.y;
+            c.MonsterService.TickMove(dt);
+            Assert.Greater(bottom.Position.y, start);
+            Assert.Less(bottom.Position.y, edge);
+            int steps = Mathf.CeilToInt((edge - start) / (bottom.Data.Speed * dt));
+            for (int i = 0; i < steps; i++) c.MonsterService.TickMove(dt);
+            Assert.GreaterOrEqual(bottom.Position.y, edge);
+            Assert.IsTrue(bottom.CanBeTargeted);
+        }
+    }
+
+    [Test]
     public void ThreatHealthClusterAndLockedTargetDeath()
     {
         c.MonsterModel.Clear();

@@ -50,6 +50,16 @@ public class MonsterBehaviorService
                 continue;
             }
 
+            // 아래에서 걸어오는 동안에는 전투 구역 안으로 위치를 강제 보정하지 않는다.
+            if (monster.IsEnteringFromBottom)
+            {
+                var position = monster.Position;
+                position.y = UnityEngine.Mathf.MoveTowards(position.y, _lane.yMin, monster.Data.Speed * deltaSeconds);
+                monster.Position = position;
+                monster.IsEnteringFromBottom = position.y < _lane.yMin;
+                continue;
+            }
+
             monster.AttackClock -= deltaSeconds;
             monster.TauntSeconds = UnityEngine.Mathf.Max(0, monster.TauntSeconds - deltaSeconds);
             if (monster.AggroMember >= 0 && !_party.MemberList[monster.AggroMember].IsAlive)

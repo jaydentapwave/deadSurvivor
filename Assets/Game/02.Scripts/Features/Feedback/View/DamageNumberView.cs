@@ -31,7 +31,9 @@ public class DamageNumberView : MonoBehaviour
 
         var digits = UiArtLayout.Digits(value);
         var scale = fontSizePx / 9f;
-        var width = (digits.Length * 8 - 1) * scale;
+        float width = 0;
+        foreach (var digit in digits) width += DigitAdvance(digit);
+        float cursor = -width * .5f;
         _color = color;
         for (var i = 0; i < _digits.Length; i++)
         {
@@ -45,9 +47,14 @@ public class DamageNumberView : MonoBehaviour
             renderer.sprite = sprites[digits[i] - '0'];
             renderer.color = color;
             renderer.transform.localScale = Vector3.one * scale;
-            renderer.transform.localPosition = new Vector3((-width / 2 + (i * 8 + 3.5f) * scale) / Const.PixelsPerUnit, 0f, 0f);
+            float advance = DigitAdvance(digits[i]);
+            renderer.transform.localPosition = Vector3.right * ((cursor + advance * .5f) * scale / Const.PixelsPerUnit);
+            cursor += advance;
         }
     }
+
+    // 7×9 숫자 중 1만 양옆에 투명한 한 칸이 있다. 외곽선 사이에는 한 칸만 남긴다.
+    private static float DigitAdvance(char digit) => digit == '1' ? 6f : 8f;
 
     public void UpdateView(Vector3 worldPosition, float alpha)
     {
