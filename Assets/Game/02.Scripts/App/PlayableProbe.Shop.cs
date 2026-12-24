@@ -66,6 +66,16 @@ public static partial class PlayableProbe
     public static bool ShopHasEveryPartyRole => Resolve<PartyModel>().MemberList.All(m => Shop.Slots.Any(s => Resolve<ItemRepository>().Get(s.ItemId).Role == Resolve<CharacterRepository>().Get(m.CharacterId).Role));
     public static int ShopBonusSlotGrade => Shop.Slots.Last(s => s.Bonus).Grade;
     public static string ShopSoulText => ShopView.WalletText;
+    public static bool IsPrepInsideSafeArea
+    {
+        get
+        {
+            var prep = Resolve<UI_PrepView>();
+            return InsideSafeArea(prep.BagViews.Select(v => (RectTransform)v.transform)
+                .Concat(new[] { (RectTransform)prep.ItemInfoView.transform, (RectTransform)prep.CancelButton.transform,
+                    (RectTransform)prep.BackToMapButton.transform }));
+        }
+    }
     public static bool IsShopInsideSafeArea => InsideSafeArea(ShopView.VisibleElements);
 
     public static bool ShopElementsOverlap
@@ -100,6 +110,110 @@ public static partial class PlayableProbe
         LastBuyPrice = slot.Price;
         LastBoughtItemId = slot.ItemId;
         Click(ShopView.Buy);
+    }
+
+    private static PlayableCommandDevice _bagMouse;
+    private static int _dragUid, _sourceMember, _targetMember;
+    private static Vector2Int _sourceCell, _targetCell;
+    private static bool _weaponDrag;
+
+    public static void BuyDragSupport()
+    {
+        int slot = Enumerable.Range(0, ShopSlotCount).First(i =>
+            Resolve<ItemRepository>().Get(Shop.Slots[i].ItemId).Mode == ItemMode.Passive &&
+            Shop.Slots[i].Price <= SoulStones && !HasItem(Shop.Slots[i].ItemId));
+        TapShopTab(Enumerable.Range(0, Resolve<PartyModel>().MemberList.Count).First(i => Resolve<PartyModel>().MemberList[i].IsAlive));
+        TapShopSlot(slot);
+        PressShopBuy();
+        EquipLabSupport(Shop.Member);
+    }
+
+    private static void EquipLabSupport(int member)
+    {
+        if (Shop.LastResult != ShopResult.NewItem) return;
+        using var copy = Resolve<BagModel>().CreateCopy();
+        var held = copy.Waiting.Single(w => w.Uid == Shop.SelectedUid);
+        if (!Resolve<ShopService>().PreviewSupport(copy, member, Shop.Slots[LastBuySlot], out var sample))
+            throw new InvalidOperationException("보조품을 장착할 칸이 없습니다");
+        ShopView.Waiting.ReportPressed(held.Uid);
+        ShopView.Waiting.ReportDragStarted(held.Uid);
+        ShopView.Waiting.ReportDropped(BagTarget.Cell(member, sample.X, sample.Y));
+        if (Shop.LastResult != ShopResult.Moved) throw new InvalidOperationException("공용 보조품 장착 실패");
+    }
+
+    public static void TapPrepWeapon()
+    {
+        var view = Resolve<UI_PrepView>().BagViews[0];
+        var weapon = Resolve<ShopService>().EquippedWeapon(0);
+        var cells = new System.Collections.Generic.List<Vector2Int>();
+        BagRules.GetItemCells(weapon, Resolve<ItemRepository>(), cells);
+        var cell = view.GetCellGraphic(cells[0].y * 4 + cells[0].x).GetComponentInParent<UI_BagCellView>();
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        cell.OnPointerDown(pointer);
+        cell.OnPointerUp(pointer);
+        if (Resolve<BagPresenter>().PickedUid != weapon.Uid) throw new InvalidOperationException("정비 무기 선택 실패");
+    }
+
+    public static void BeginBagMouse(bool weapon)
+    {
+        _weaponDrag = weapon;
+        var bags = Resolve<BagModel>();
+        var party = Resolve<PartyModel>().MemberList;
+        var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+        var items = Resolve<ItemRepository>();
+        var item = Enumerable.Range(0, bags.MemberCount).Where(i => party[i].IsAlive)
+            .SelectMany(i => bags.GetBag(i)).First(v => weapon ? items.Get(v.ItemId).Mode != ItemMode.Passive : v.ItemId == LastBoughtItemId);
+        bags.FindItem(item.Uid, out _sourceMember);
+        _dragUid = item.Uid;
+        _sourceCell = new Vector2Int(item.X, item.Y);
+        _targetMember = Enumerable.Range(0, bags.MemberCount).First(i => i != _sourceMember && party[i].IsAlive);
+        var empty = Enumerable.Range(0, 16).First(i => BagRules.Fits(bags.GetBag(_targetMember), item.Uid,
+            items.Get(item.ItemId).Shape, item.Rotation, i % 4, i / 4, items, 4, 4, out _));
+        _targetCell = new Vector2Int(empty % 4, empty / 4);
+        var cells = new System.Collections.Generic.List<Vector2Int>();
+        BagRules.GetCells(items.Get(item.ItemId).Shape, item.Rotation, cells);
+        var offset = cells.Last();
+        // 칸 중앙의 그림 바깥, 오른쪽 경계 한 단위 안쪽에서 집고 놓는다.
+        Vector2 Point(int member, Vector2Int cell)
+        {
+            var graphic = views[member].GetCellGraphic(cell.y * 4 + cell.x);
+            var rect = (RectTransform)graphic.GetComponentInParent<UI_BagCellView>().transform;
+            var bounds = ScreenRect(rect);
+            return new Vector2(bounds.xMax - bounds.width / rect.rect.width, bounds.center.y);
+        }
+        _bagMouse = new GameObject("Bag mouse").AddComponent<PlayableCommandDevice>();
+        _bagMouse.HoldBeforeRelease = true;
+        _bagMouse.Begin("mouse", () => Point(_sourceMember, _sourceCell + offset),
+            () => Point(_targetMember, _targetCell + offset), null);
+    }
+
+    public static bool BagPreviewVisible
+    {
+        get
+        {
+            var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+            var mark = _weaponDrag ? BagCellMark.Invalid : BagCellMark.Valid;
+            return views[_targetMember].GetComponentsInChildren<UI_BagCellView>().Any(c => c.Mark == mark);
+        }
+    }
+
+    public static void ReleaseBagMouse() => _bagMouse.HoldBeforeRelease = false;
+    public static bool BagMouseResult()
+    {
+        if (!IsDeviceDragDone) return false;
+        var bags = Resolve<BagModel>();
+        var item = bags.FindItem(_dragUid, out int owner);
+        int expected = _weaponDrag ? _sourceMember : _targetMember;
+        var cell = _weaponDrag ? _sourceCell : _targetCell;
+        if (item == null || owner != expected || item.X != cell.x || item.Y != cell.y) return false;
+        if (_weaponDrag) return Shop.LastResult == ShopResult.WeaponOwner;
+        var root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
+        var save = Resolve<SaveService>();
+        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules)) return false;
+        string id = Resolve<PartyModel>().MemberList[owner].CharacterId;
+        var heroes = save.Load().heroes;
+        return heroes.SelectMany(h => h.items).Count(v => v.uid == _dragUid) == 1 &&
+            heroes.Single(h => h.characterId == id).items.Any(v => v.uid == _dragUid && v.x == cell.x && v.y == cell.y);
     }
 
     public static int SellTargetMember { get; private set; }

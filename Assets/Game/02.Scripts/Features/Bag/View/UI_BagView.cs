@@ -7,6 +7,10 @@ public class UI_BagView : MonoBehaviour
 {
     [SerializeField] private UI_BagCellView[] cellViews;
 
+    private readonly Subject<int> _dragStarted = new();
+    public Observable<int> DragStarted => _dragStarted;
+    public void ReportDragStarted(int uid) => _dragStarted.OnNext(uid);
+
     private readonly Subject<int> _pressed = new();
     private readonly Subject<BagTarget> _tapped = new();
     private readonly Subject<BagTarget?> _dragged = new();
@@ -23,6 +27,30 @@ public class UI_BagView : MonoBehaviour
     public int CellCount => cellViews.Length;
     public UnityEngine.UI.Graphic GetCellGraphic(int index) => cellViews[index].Background;
 
+    internal event System.Action<UI_InventoryClearView> ClearRequested;
+    private UI_InventoryClearView _clear;
+
+    public UI_BagView CreateInventory(RectTransform parent, int columns)
+    {
+        var row = parent.gameObject.AddComponent<UI_BagView>();
+        row._clear = new UI_InventoryClearView(parent, dialog => ClearRequested?.Invoke(dialog));
+        int count = BagModel.WaitingCapacity;
+        row.cellViews = new UI_BagCellView[count];
+        for (int i = 0; i < count; i++)
+        {
+            var cell = Instantiate(cellViews[0], parent, false);
+            row.cellViews[i] = cell;
+            var rect = (RectTransform)cell.transform;
+            int rows = Mathf.CeilToInt((float)count / columns);
+            int rowIndex = rows - 1 - i / columns;
+            rect.anchorMin = new Vector2((i % columns + .045f) / columns, (rowIndex + .045f) / rows);
+            rect.anchorMax = new Vector2((i % columns + .955f) / columns, (rowIndex + .955f) / rows);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+        row.Initialize(BagModel.WaitingMember, count);
+        return row;
+    }
+
     public void Initialize(int member, int width)
     {
         for (var i = 0; i < cellViews.Length; i++)
@@ -33,6 +61,7 @@ public class UI_BagView : MonoBehaviour
 
     private void OnDestroy()
     {
+        _dragStarted.Dispose();
         _pressed.Dispose();
         _tapped.Dispose();
         _dragged.Dispose();
@@ -48,11 +77,14 @@ public class UI_BagView : MonoBehaviour
     public void ReportDropped(BagTarget? target) => _dropped.OnNext(target);
 
     // cellList는 칸 순서. isDown = 쓰러진 대원(어둡게)
-    public void UpdateUI(IReadOnlyList<BagCellDisplay> cellList, bool isDown)
+    public void UpdateUI(IReadOnlyList<BagCellDisplay> cellList, bool isDown, bool caravan = false)
     {
+        bool occupied = false;
         for (var i = 0; i < cellViews.Length && i < cellList.Count; i++)
         {
-            cellViews[i].UpdateUI(cellList[i], isDown);
+            cellViews[i].UpdateUI(cellList[i], isDown, caravan);
+            occupied |= cellList[i].Uid > 0;
         }
+        _clear?.SetAvailable(occupied);
     }
 }

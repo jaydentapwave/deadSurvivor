@@ -21,6 +21,19 @@ public class MemberAttackMotion
     {
         get; private set;
     }
+    public string SkillItemId { get; private set; }
+    public float SkillJoinedAt { get; private set; }
+
+    // 여러 스킬이 같은 타격을 공유하면 먼저 예약된 스킬이 몸동작을 맡는다.
+    public void MarkSkill(string itemId)
+    {
+        if (IsPreparing && SkillItemId == null)
+        {
+            SkillItemId = itemId;
+            SkillJoinedAt = Elapsed;
+        }
+    }
+
     public bool IsPlaying => Elapsed < Duration;
     public bool IsPreparing => IsPlaying && !HasHit;
 
@@ -28,6 +41,8 @@ public class MemberAttackMotion
     {
         AttackId++;
         Facing = facing;
+        SkillItemId = null;
+        SkillJoinedAt = 0f;
         Elapsed = 0f;
         HasHit = false;
         Duration = Mathf.Min(data.AttackSeconds, shortestPeriod);
@@ -54,6 +69,8 @@ public class MemberAttackMotion
 
     public void Stop()
     {
+        SkillItemId = null;
+        SkillJoinedAt = 0f;
         Elapsed = 0f;
         Duration = 0f;
         HasHit = false;

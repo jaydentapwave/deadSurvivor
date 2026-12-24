@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // 한 판 규칙(S4, 기획서 B·C절). RunModel을 쓰는 유일한 곳.
-public class RunService
+public partial class RunService
 {
     // 걸음 단위로 모은 시간이 1에 이만큼 모자라도 한 걸음으로 친다(float 프레임 시간을 나눠 더한 오차, 0.0001걸음 ≈ 3.3µs)
     private const double StepTolerance = 1e-4;
@@ -59,12 +59,13 @@ public class RunService
     // seed 0 = 시작 시각에서 뽑는다(A11)
     public void StartRun(int seed, float enemyCountScale)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap && _runModel.Phase.CurrentValue != RunPhase.Squad)
+        if (!_labStarting && _runModel.Phase.CurrentValue != RunPhase.Lobby && _runModel.Phase.CurrentValue != RunPhase.StageMap && _runModel.Phase.CurrentValue != RunPhase.Squad)
         {
             GameLogger.LogWarning($"[RunService] StartRun in {_runModel.Phase.CurrentValue}");
             return;
         }
 
+        _combatService.EndPassiveZone();
         var runSeed = seed != 0 ? seed : Environment.TickCount;
         _runModel.ResetRewards();
         _runModel.IsReplay = _progress.IsCleared(_stage.MapStageId);
@@ -73,9 +74,15 @@ public class RunService
         _battleSeconds = 0;
         _accumulatedSteps = 0;
         _gapSteps = 0;
-        _partyService.CreateParty(_progress.LastSquadIds);
+        _settledStones = 0;
+        if (!_labStarting) _freeRunId = Guid.NewGuid().ToString("N");
+        LabFailureReason = null;
+        _firstFreeChoiceTaken = false;
+        _clearedLabZones.Clear();
+        _chosenSkillNames.Clear();
+        _partyService.CreateParty(_progress.Lab == null ? _progress.LastSquadIds : null);
         _travel.ResetForStage();
-        _command.ResetForRun();
+        _command.ResetForRun(_progress.Lab?.Rules);
         // 저장된 배낭에서 장착 목록을 복원한다. 전투 칸의 등급 배수가 가방을 읽으므로 CombatService.ResetRun보다 먼저
         _bagService.ResetRun();
         _map.ResetForStage();
@@ -144,6 +151,17 @@ public class RunService
             EndRun(RunOutcome.Lose);
             return;
         }
+        if (LabProfile.Free && !_bagService.HasAttack(_bags))
+        {
+            if (_waveOpen && _monsterService.WaveCleared && _runModel.Wave.CurrentValue == Zone.waves.Length)
+                FinishWave();
+            else
+            {
+                LabFailureReason = Lab.Text("free.noAttack");
+                EndRun(RunOutcome.Lose);
+            }
+            return;
+        }
         if (traveling && !_zones.IsTraveling)
         {
             BeginWave(1);
@@ -166,10 +184,16 @@ public class RunService
     private void StepCombat(float stepSeconds)
     {
         _combatService.Step(stepSeconds);
+        CollectKills();
+        _monsterService.TickMove(stepSeconds);
+        if (_combatService.ResolveCounters()) CollectKills();
+    }
+
+    private void CollectKills()
+    {
         int killed = _monsterService.RemoveDead(out int bosses);
         _runModel.SetKills(_runModel.Kills.CurrentValue + killed);
         _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
-        _monsterService.TickMove(stepSeconds);
     }
 
     public void OpenPrep()
@@ -198,7 +222,7 @@ public class RunService
             return;
         }
 
-        if (!_map.CanDepart(zoneId))
+        if (!CanFreeDepart || !_map.CanDepart(zoneId))
         {
             GameLogger.LogWarning($"[RunService] Zone unavailable: {zoneId}");
             return;
@@ -239,6 +263,13 @@ public class RunService
     public void OpenStageMap()
     {
         var phase = _runModel.Phase.CurrentValue;
+        if (_progress.Lab != null && (phase == RunPhase.Shop || phase == RunPhase.Result))
+        {
+            if (phase == RunPhase.Shop && _runModel.Outcome.CurrentValue == RunOutcome.None)
+                _runModel.SetPhase(RunPhase.Map);
+            else LabProfile.Switch(LabMode.Main, null, LabReloader);
+            return;
+        }
         if (phase == RunPhase.Lobby)
         {
             _runModel.SetPhase(RunPhase.StageMap);
@@ -271,6 +302,7 @@ public class RunService
 
     private void LeaveRun(RunPhase destination)
     {
+        _combatService.EndPassiveZone();
         _accumulatedSteps = 0d;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
@@ -314,7 +346,9 @@ public class RunService
         _runModel.SetWave(wave);
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave();
-        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale);
+        if (wave == 1) _combatService.BeginPassiveZone(_progress);
+        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale,
+            LabProfile.Active == LabMode.Auto ? Zone : null, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
     }
@@ -324,8 +358,13 @@ public class RunService
         _waveOpen = false;
         if (_runModel.Wave.CurrentValue < Zone.waves.Length)
         {
-            _gapSteps = Mathf.Max(1, Mathf.RoundToInt(_runRules.WaveGapSeconds * Mathf.Round(1 / _runRules.SimStep)));
+            _gapSteps = _runRules.IntervalSteps(Zone.waveGapSeconds > 0 ? Zone.waveGapSeconds : _runRules.WaveGapSeconds);
             _runModel.SetIsWaveGap(true);
+            return;
+        }
+        if (_progress.Lab != null)
+        {
+            SettleLab(true);
             return;
         }
         _map.MarkCleared(Zone);
@@ -344,16 +383,22 @@ public class RunService
 
     private void ClearBattle()
     {
+        _combatService.EndPassiveZone();
         _waveOpen = false;
         _accumulatedSteps = 0;
         _monsterService.ClearMonsters();
         _combatService.ClearProjectiles();
-        _command.ResetForRun();
+        _command.ResetForRun(_progress.Lab?.Rules);
         _runModel.SetIsWaveGap(false);
     }
 
     private void EndRun(RunOutcome outcome)
     {
+        if (_progress.Lab != null)
+        {
+            SettleLab(false);
+            return;
+        }
         ClearBattle();
         _runModel.SetPaused(false);
         _runModel.SetOutcome(outcome);
@@ -391,7 +436,8 @@ public class RunService
             GameLogger.LogWarning("[RunService] 상점을 열 수 없습니다");
             return;
         }
-        _shop.Open();
+        if (_progress.Lab != null) _shop.OpenLab(Zone);
+        else _shop.Open();
         _runModel.SetPhase(RunPhase.Shop);
     }
 }

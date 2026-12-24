@@ -10,6 +10,8 @@ node_modules/
 
 # Generated output and duplicate export archive
 /output/
+/tmp/
+/3dkit.zip
 /DeadSurvivor-UnityArt.zip
 1029.zip
 MigrationReference/

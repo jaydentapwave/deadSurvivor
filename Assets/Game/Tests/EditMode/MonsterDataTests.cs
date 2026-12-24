@@ -66,7 +66,7 @@ public class MonsterDataTests
                     Assert.Greater(entry.count, 0, zone.id);
                     Assert.Greater(entry.hpScale, 0f, zone.id);
                     Assert.Greater(entry.damageScale, 0f, zone.id);
-                    CollectionAssert.Contains(new[] { "left", "right", "both" }, entry.side);
+                    CollectionAssert.Contains(new[] { "left", "right", "both", "threeSides", "bottom" }, entry.side);
                 }
             }
         }

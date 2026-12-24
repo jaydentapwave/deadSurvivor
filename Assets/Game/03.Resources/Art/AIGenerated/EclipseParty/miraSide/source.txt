@@ -1,0 +1,1 @@
+2026-12-17 잿빛 일식 미라 시선 수정본. 원본은 output/direction/eclipse-party-1217/mira.png 및 idle3.png. imagegen으로 얼굴 방향을 교정한 output/direction/mira-gaze-1217/mira.png와 idle3.png의 가운데 행을 사용했다. 560×480 전신 및 가림 그림, 220 PPU, 발 (250,53). MiraSideActions는 원본과 같은 장비를 공유하며 시선이 가려지지 않도록 각도를 조정했다.

@@ -89,7 +89,8 @@ public class Monster
     public int Id { get; }
     public MonsterData Data { get; }
     public bool IsWaitingForEncounter { get; set; }
-    public bool CanBeTargeted => IsAlive && !IsWaitingForEncounter;
+    public bool IsEnteringFromBottom { get; set; }
+    public bool CanBeTargeted => IsAlive && !IsWaitingForEncounter && !IsEnteringFromBottom;
     public int PlacementVersion { get; set; }
     public MonsterBehavior Behavior => Data.Behavior;
     // 바닥 평면 좌표
@@ -99,6 +100,10 @@ public class Monster
     // 웨이브 피해 배수를 곱한 피해
     public float Damage { get; }
     public float AttackClock { get; set; }
+    public float AttackWindupSeconds { get; }
+    public PartyMember WindingUpAt { get; private set; }
+    public float AttackWindupElapsed { get; private set; }
+
     public MonsterPhase Phase { get; set; } = MonsterPhase.Approach;
     public float PhaseClock { get; set; }
     public Vector2 DashDirection { get; set; }
@@ -116,6 +121,31 @@ public class Monster
         MaxHp = hp;
         Damage = damage;
         AttackClock = attackClock;
+        // 시험판의 옆 방향 contact_right / shoot_right 클립에서 실제 타격까지의 길이.
+        if (LabProfile.Active != LabMode.Main && StageSelection.StageId == "stage_1_1")
+            AttackWindupSeconds = data.Id switch { "slime" => .22f, "mushroom" => .23f, _ => 0f };
+    }
+
+    public void CancelAttackWindup()
+    {
+        WindingUpAt = null;
+        AttackWindupElapsed = 0f;
+    }
+
+    public bool CanReleaseAttack(PartyMember target, float deltaSeconds)
+    {
+        if (AttackWindupSeconds <= 0f) return AttackClock <= 0f;
+        if (WindingUpAt != target)
+        {
+            CancelAttackWindup();
+            // 재공격은 남은 대기 중에 준비해 원래의 타격 간격을 유지한다.
+            if (AttackClock <= AttackWindupSeconds + deltaSeconds) WindingUpAt = target;
+            return false;
+        }
+        AttackWindupElapsed += deltaSeconds;
+        if (AttackWindupElapsed < AttackWindupSeconds || AttackClock > 0f) return false;
+        CancelAttackWindup();
+        return true;
     }
 
     public void AddDashHit(PartyMember member) => _dashHitMemberList.Add(member);
@@ -135,6 +165,7 @@ public class EnemyShot
     public float MaxTravel { get; }
     public float HitRadius { get; }
     public string Color { get; }
+    public Monster Source { get; set; }
     public string ShotSprite { get; }
     public bool IsAlive { get; set; } = true;
 

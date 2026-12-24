@@ -147,6 +147,8 @@ def normalize(answer, label):
     if not m:
         return None
     line = m.group(0).replace("**", "").replace("`", "").strip().lstrip(">#- ").rstrip()
+    # 답이 스스로 붙인 표시는 떼고 하나만 붙인다(출처: 판정 줄이 "(리뷰: Codex design-reviewer) (리뷰: Codex)"로 남았다)
+    line = re.sub(r"(\s*\(리뷰:[^()]*\))+$", "", line)
     rest = (answer[:m.start()] + answer[m.end():]).strip()
     return f"{line} (리뷰: {label})\n\n{rest}\n"
 
@@ -381,6 +383,7 @@ def selftest(_args):
             check(f"{path.name} 지시문에 지적 종류 기준이 붙는다", "## 지적 종류와 판정" in prompt and "열린 지적" in prompt
                   and prompt.index("## 지적 종류와 판정") < prompt.index("## 이번 리뷰 브리핑"))
     cases = {"VERDICT: PASS\nok": "VERDICT: PASS (리뷰: Codex)",
+             "VERDICT: FAIL (리뷰: Codex design-reviewer)\n필수 수정": "VERDICT: FAIL (리뷰: Codex)",
              "intro\n**VERDICT: FAIL** — x\nmore": "VERDICT: FAIL — x (리뷰: Codex)",
              "> VERDICT: NOT ASSESSED — diff 없음": "VERDICT: NOT ASSESSED — diff 없음 (리뷰: Codex)",
              # 고쳐도 닫히지 않는 지적만 남은 답: 판정은 PASS, 열린 지적 수는 판정 줄에 남는다

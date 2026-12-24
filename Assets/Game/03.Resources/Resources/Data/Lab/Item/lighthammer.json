@@ -1,0 +1,44 @@
+{
+  "id": "lighthammer",
+  "name": "빛의 망치",
+  "mode": "sweep",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 1
+    },
+    {
+      "x": 1,
+      "y": 1
+    }
+  ],
+  "power": 18,
+  "interval": 1.5,
+  "range": 4.5,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "lab_weapon_lighthammer",
+  "role": "사제",
+  "skill": {
+    "name": "심판의 빛",
+    "powerScale": 2.0,
+    "cooldown": 9,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "halfAngle": 180
+  }
+}

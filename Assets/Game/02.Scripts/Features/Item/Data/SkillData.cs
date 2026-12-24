@@ -16,6 +16,7 @@ public class SkillData
     [SerializeField] private bool taunt;
     [SerializeField] private float tauntRadius;
 
+    internal void SetName(string value) => name = value;
     public string Name => name;
     public float PowerScale => powerScale;
     public float Cooldown => cooldown;

@@ -2,10 +2,23 @@ using System;
 using System.Collections.Generic;
 using R3;
 
-// 출전 대원의 가방(기획서 A1). 쓰기 메서드는 BagService만 부른다. 바뀔 때마다 BagService가 Version을 1 올린다.
+// 출전 대원의 가방(기획서 A1). 대기품은 장착 목록에서 제외한다. 바뀔 때마다 BagService가 Version을 1 올린다.
 // 미리보기·자동 장착 계획은 CreateCopy로 만든 복사본에 같은 규칙을 적용해 본다
 public class BagModel : IDisposable
 {
+    public const int WaitingCapacity = 10;
+    public const int WaitingMember = -1;
+    // 공용 아이템의 X는 보관 칸 번호다. 항목을 빼도 다른 칸은 움직이지 않는다.
+    private readonly List<BagItem> _waiting = new();
+    public IReadOnlyList<BagItem> Waiting => _waiting;
+    internal void AddWaiting(BagItem item) => _waiting.Add(item);
+    internal void RemoveWaiting(BagItem item) => _waiting.Remove(item);
+    internal void ClearWaiting()
+    {
+        _waiting.Clear();
+        IncrementVersion();
+    }
+    public BagItem WaitingAt(int index) => _waiting.Find(w => w.X == index);
     private readonly List<List<BagItem>> _bagList = new();
     private readonly ReactiveProperty<int> _version = new(0);
 
@@ -35,9 +48,13 @@ public class BagModel : IDisposable
         return null;
     }
 
+    public BagItem FindGear(int uid, out int owner) =>
+        FindItem(uid, out owner) ?? _waiting.Find(w => w.Uid == uid);
+
     // 대원 수만큼 빈 가방을 만들고 다음 번호를 설정한다
     public void Reset(int memberCount, int nextUid = 1)
     {
+        _waiting.Clear();
         _bagList.Clear();
         for (var i = 0; i < memberCount; i++)
         {
@@ -84,6 +101,7 @@ public class BagModel : IDisposable
             copy._bagList.Add(bagCopy);
         }
 
+        foreach (var item in Waiting) copy.AddWaiting(item.Clone());
         copy.NextUid = NextUid;
         return copy;
     }

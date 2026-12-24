@@ -261,6 +261,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d83e43adcc0f14609af996093670ecbf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::MonsterView
+  skillFlashMaterial: {fileID: 2100000, guid: 23327267133645589903ceadb2963b10, type: 2}
   bodyRenderer: {fileID: 9163022423961619864}
   shadowMaterial: {fileID: 2100000, guid: 5334b16ef49f44cfda885416a8c12524, type: 2}
   terrainWarningMaterial: {fileID: 2100000, guid: 8fda8e8daf3fa420aac0bd5930fda467, type: 2}

@@ -57,14 +57,25 @@ public class MonsterService
         _monsterModel.Clear();
     }
 
-    public void BeginWave(ZoneWave waveData, float enemyCountScale)
+    public void BeginWave(ZoneWave waveData, float enemyCountScale, ZoneData autoZone = null, float entryInterval = 0)
     {
         _monsterModel.Clear();
-        _monsterSpawnService.BeginWave(waveData, enemyCountScale);
+        _monsterSpawnService.BeginWave(waveData, enemyCountScale, autoZone, entryInterval);
     }
 
     // 몬스터·적 투사체를 비운다. 이번 웨이브 셈은 남긴다(웨이브 끝 기록이 읽는다)
     public void ClearMonsters() => _monsterModel.Clear();
+
+#if UNITY_EDITOR
+    internal void CheatDefeatWave()
+    {
+        _monsterSpawnService.CheatSpawnRemaining();
+        foreach (var monster in _monsterModel.MonsterList)
+        {
+            monster.Hp = 0;
+        }
+    }
+#endif
 
     public int EnemiesRemaining => _monsterModel.SpawnTarget - _monsterModel.SpawnedCount + AliveCount;
     public bool WaveCleared => _monsterModel.SpawnTarget > 0 && EnemiesRemaining == 0;
@@ -89,7 +100,8 @@ public class MonsterService
         monster.TauntSeconds = seconds;
     }
 
-    public void ApplyDamage(Monster monster, float amount, int sourceMember, bool isTaunt)
+    public void ApplyDamage(Monster monster, float amount, int sourceMember, bool isTaunt,
+        string skillId = null, string characterId = null, Vector2 direction = default)
     {
         if (!monster.CanBeTargeted || amount <= 0f)
         {
@@ -102,7 +114,7 @@ public class MonsterService
             else if (monster.TauntSeconds <= 0f) monster.AggroMember = sourceMember;
         }
         monster.Hp -= amount;
-        _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data);
+        _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data, skillId, characterId, direction);
     }
 
     // 적 반지름(투사체 명중). 몬스터 종류별 값(F4)

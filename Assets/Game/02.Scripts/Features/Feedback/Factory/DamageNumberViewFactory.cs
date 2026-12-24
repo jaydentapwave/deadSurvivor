@@ -13,6 +13,7 @@ public class DamageNumberViewFactory
     private readonly Color _textColor;
     private readonly float _fontSize;
 
+    private readonly Sprite _plus;
     private readonly Sprite[] _digits = new Sprite[10];
 
     public DamageNumberViewFactory(PoolManager poolManager, PlaceholderSpriteFactory placeholderSpriteFactory,
@@ -26,18 +27,28 @@ public class DamageNumberViewFactory
         var rules = feedbackRulesRepository.Rules.DamageNumber;
         _textColor = placeholderSpriteFactory.ParseColor(rules.TextColor);
         _fontSize = rules.FontSizePx;
+        _plus = placeholderSpriteFactory.CreatePlus();
         for (var i = 0; i < _digits.Length; i++)
         {
             _digits[i] = spriteAtlasService.Get($"digit_{i}");
         }
     }
 
-    public void Create(int value, Vector3 startPosition, Vector3 anchorPosition, int monsterId, float headHeight)
+    public void Create(int value, Vector3 startPosition, Vector3 anchorPosition, int monsterId, float headHeight,
+        string characterId = null, DamageNumberKind kind = DamageNumberKind.MonsterHit)
     {
         var view = _poolManager.Get(PoolKey, _prefab, _parent);
-        view.Initialize(value, _textColor, _fontSize, _digits);
+        bool heal = kind == DamageNumberKind.Heal;
+        Color color = kind switch
+        {
+            DamageNumberKind.MemberHit => new Color32(255, 86, 90, 255),
+            DamageNumberKind.Heal => new Color32(112, 255, 161, 255),
+            _ => DamageNumberMotion.SkillColor(characterId, _textColor)
+        };
+        bool emphasized = characterId != null || kind != DamageNumberKind.MonsterHit;
+        view.Initialize(value, color, _fontSize, _digits, heal ? _plus : null, emphasized);
         view.UpdateView(startPosition, 1f);
-        _damageNumberViewRegistry.Register(new DamageNumberEntry(view, startPosition, anchorPosition, monsterId, headHeight));
+        _damageNumberViewRegistry.Register(new DamageNumberEntry(view, startPosition, anchorPosition, monsterId, headHeight, emphasized));
     }
 
     // index = 등록부 안 위치(0 = 가장 오래된 것)
@@ -48,3 +59,5 @@ public class DamageNumberViewFactory
         _poolManager.Release(PoolKey, view);
     }
 }
+
+public enum DamageNumberKind { MonsterHit, Heal, MemberHit }

@@ -1,0 +1,483 @@
+{
+ "schema": "reference-manifest/1",
+ "reference": "party-look-1219",
+ "mode": "study",
+ "retrieved": "2026-12-19",
+ "request": "웹 리서치를해서 좀 우리한테 어울릴만한것들을 더 찾아볼래",
+ "items": [
+  {
+   "id": "LC-S009",
+   "title": "Lost Castle 2",
+   "file": "output/reference/party-look-1219/LC09.jpg",
+   "local": "LC09.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2445690/b58c64056de1fef56cdd0ab1d039bd7634d2d6b2/ss_b58c64056de1fef56cdd0ab1d039bd7634d2d6b2.1920x1080.jpg?t=1797321332",
+   "source_page": "https://store.steampowered.com/app/2445690/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 258813,
+   "sha256": "cad7f84680cc34e3c3cfdc9dec1a14776f6ec8b5dbf921785600b2a176b34874"
+  },
+  {
+   "id": "LC-S012",
+   "title": "Lost Castle 2",
+   "file": "output/reference/party-look-1219/LC12.jpg",
+   "local": "LC12.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2445690/e44e5c33a03935b7b152349232f057a413f072d3/ss_e44e5c33a03935b7b152349232f057a413f072d3.1920x1080.jpg?t=1797321332",
+   "source_page": "https://store.steampowered.com/app/2445690/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 390872,
+   "sha256": "5b2d6f7968503380881a1be5a4eca0b44efbd93d857c1e4ae8c3fcec3b20490c"
+  },
+  {
+   "id": "LC-V001",
+   "title": "Lost Castle 2",
+   "file": "output/reference/party-look-1219/LC-V001.mp4",
+   "local": "LC-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2445690/1831361923/8424c465d82d327341b72fecb13862b012344f6b/1780906917/hls_264_master.m3u8?t=1782795800",
+   "source_page": "https://store.steampowered.com/app/2445690/",
+   "width": 854,
+   "height": 480,
+   "bytes": 6382290,
+   "sha256": "f61feca81f1f883e8f344c6b915f20a3d519ce548d85bd21e3b902c08c7c7efe",
+   "segment": [
+    0,
+    36
+   ],
+   "observed": [
+    17.46,
+    19.5
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "LC-G001",
+   "title": "Lost Castle 2",
+   "file": "output/reference/party-look-1219/LC-frame.png",
+   "local": "LC-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2445690/1831361923/8424c465d82d327341b72fecb13862b012344f6b/1780906917/hls_264_master.m3u8?t=1782795800",
+   "source_page": "https://store.steampowered.com/app/2445690/",
+   "width": 854,
+   "height": 480,
+   "bytes": 262921,
+   "sha256": "a3e5c78ad16fcbba1f7e65666355c803b01b2f7f222578a51fd93146b6c94082",
+   "video_id": "LC-V001",
+   "time_seconds": 18.9
+  },
+  {
+   "id": "SS-S001",
+   "title": "Swords & Souls: Neverseen",
+   "file": "output/reference/party-look-1219/SS01.jpg",
+   "local": "SS01.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/679900/ss_257bc7c8b43ce7a4f02b0ca8e38a3cb10e0a6a22.1920x1080.jpg?t=1770459008",
+   "source_page": "https://store.steampowered.com/app/679900/",
+   "width": 1920,
+   "height": 1079,
+   "bytes": 423170,
+   "sha256": "0c3beb25ff39e6de9f5bb9b6eacaf7411a4ba9e6a5434bf6ae66ad186ff69329"
+  },
+  {
+   "id": "SS-S003",
+   "title": "Swords & Souls: Neverseen",
+   "file": "output/reference/party-look-1219/SS03.jpg",
+   "local": "SS03.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/679900/ss_6609b0f771c810f6b9132fa2631d5815952382c6.1920x1080.jpg?t=1770459008",
+   "source_page": "https://store.steampowered.com/app/679900/",
+   "width": 1920,
+   "height": 1079,
+   "bytes": 324453,
+   "sha256": "efccef1b53f674f951f50763f136d7242b6b7886ee97f0914c4239a008aa5706"
+  },
+  {
+   "id": "SS-V001",
+   "title": "Swords & Souls: Neverseen",
+   "file": "output/reference/party-look-1219/SS-V001.mp4",
+   "local": "SS-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/679900/234361/f433213bcc3539b7d3ecb344493b7874919421fe/1750570295/hls_264_master.m3u8?t=1563815340",
+   "source_page": "https://store.steampowered.com/app/679900/",
+   "width": 854,
+   "height": 480,
+   "bytes": 6231641,
+   "sha256": "254315d16443024edcbd13f353009c534d1954778a51b5a6eb7d9ba2a365ded5",
+   "segment": [
+    0,
+    36
+   ],
+   "observed": [
+    9.44,
+    10.85
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "SS-G001",
+   "title": "Swords & Souls: Neverseen",
+   "file": "output/reference/party-look-1219/SS-frame.png",
+   "local": "SS-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/679900/234361/f433213bcc3539b7d3ecb344493b7874919421fe/1750570295/hls_264_master.m3u8?t=1563815340",
+   "source_page": "https://store.steampowered.com/app/679900/",
+   "width": 854,
+   "height": 480,
+   "bytes": 543767,
+   "sha256": "e4b9db074737c19dcc4d254b589e5400ff9b082a2070440d9fcc5e6d72982ceb",
+   "video_id": "SS-V001",
+   "time_seconds": 9.96
+  },
+  {
+   "id": "PK-S001",
+   "title": "Postknight 2",
+   "file": "output/reference/party-look-1219/PK01.png",
+   "local": "PK01.png",
+   "source": "https://play-lh.googleusercontent.com/OF9XzdxlS69sjq9_H2BslH12zewpd6W4R0i2ofD_5ulhTAmQENh8J-T80MKDj7a5gho72DBgaS3B_d1BJ1cWDQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.kurechii.postknight2&hl=en",
+   "width": 608,
+   "height": 1080,
+   "bytes": 730691,
+   "sha256": "53f0df24ea390b83d83d743901db5662e0e2b83f7fb6d83fc3c8fda343fe064a"
+  },
+  {
+   "id": "PK-S005",
+   "title": "Postknight 2",
+   "file": "output/reference/party-look-1219/PK05.png",
+   "local": "PK05.png",
+   "source": "https://play-lh.googleusercontent.com/U_-3_yBa1OOTeHsLBhDk5pDFJN9Hdpc2VAcOpYMAEEXe8wX0hyPO_8NSFhByee4attd4N7BFeGwiDjiJzTA2=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.kurechii.postknight2&hl=en",
+   "width": 608,
+   "height": 1080,
+   "bytes": 804389,
+   "sha256": "45cefed8cc8371649115b0d7ec8080bc448438a2142e011dcb29d15059023b3c"
+  },
+  {
+   "id": "RO-S003",
+   "title": "Rotwood",
+   "file": "output/reference/party-look-1219/RO03.jpg",
+   "local": "RO03.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2015270/ss_ffa9d9d88aeb9b205ad49e20358b425e7969f399.1920x1080.jpg?t=1793315419",
+   "source_page": "https://store.steampowered.com/app/2015270/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 638109,
+   "sha256": "79d39fbba76063f02161ae37e060c434a1a63dc50eeea5dccf94596c0b8856d8"
+  },
+  {
+   "id": "RO-S005",
+   "title": "Rotwood",
+   "file": "output/reference/party-look-1219/RO05.jpg",
+   "local": "RO05.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2015270/d3d2b98ae9892e09cb8bcaafb04d8097b2132de4/ss_d3d2b98ae9892e09cb8bcaafb04d8097b2132de4.1920x1080.jpg?t=1793315419",
+   "source_page": "https://store.steampowered.com/app/2015270/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 317980,
+   "sha256": "dc241e25dce12111ff8594ded0fb6e5376ae20bd19bf7cd86d02718ce674a785"
+  },
+  {
+   "id": "RO-V001",
+   "title": "Rotwood",
+   "file": "output/reference/party-look-1219/RO-V001.mp4",
+   "local": "RO-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2015270/512628013/a43d84b639030c51377d7b7ec5a2553a5c8ead46/1790719249/hls_264_master.m3u8?t=1790874091",
+   "source_page": "https://store.steampowered.com/app/2015270/",
+   "width": 854,
+   "height": 480,
+   "bytes": 6392872,
+   "sha256": "d60241f36b7051cdca04a9380b782d5c3eb2525fc7cd29c402c44ac535b2b628",
+   "segment": [
+    0,
+    36
+   ],
+   "observed": [
+    30.42,
+    33.4
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "RO-G001",
+   "title": "Rotwood",
+   "file": "output/reference/party-look-1219/RO-frame.png",
+   "local": "RO-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2015270/512628013/a43d84b639030c51377d7b7ec5a2553a5c8ead46/1790719249/hls_264_master.m3u8?t=1790874091",
+   "source_page": "https://store.steampowered.com/app/2015270/",
+   "width": 854,
+   "height": 480,
+   "bytes": 481708,
+   "sha256": "48782316802dd96e4d8382ed863d1c72eab5b7b781aad2001787d10fd1036e3e",
+   "video_id": "RO-V001",
+   "time_seconds": 31.5
+  },
+  {
+   "id": "BH-S001",
+   "title": "Battleheart 2",
+   "file": "output/reference/party-look-1219/BH01.png",
+   "local": "BH01.png",
+   "source": "https://www.mikamobile.com/wp-content/uploads/2018/06/combat1-730x455.png",
+   "source_page": "https://www.mikamobile.com/games/battleheart-2/",
+   "width": 730,
+   "height": 455,
+   "bytes": 408501,
+   "sha256": "478a67e0dc936e1c8f4a84f5342e519de76323d4a1e02e9b91f728d561cf12b1"
+  },
+  {
+   "id": "BH-S003",
+   "title": "Battleheart 2",
+   "file": "output/reference/party-look-1219/BH03.png",
+   "local": "BH03.png",
+   "source": "https://www.mikamobile.com/wp-content/uploads/2018/06/items-730x455.png",
+   "source_page": "https://www.mikamobile.com/games/battleheart-2/",
+   "width": 730,
+   "height": 455,
+   "bytes": 305690,
+   "sha256": "5ace8a2c76b622132dbc3f2ec816e78f89670f0b6c494c0f65d4d54b6faac93d"
+  },
+  {
+   "id": "VS-S001",
+   "title": "Viking Squad",
+   "file": "output/reference/party-look-1219/VS01.jpg",
+   "local": "VS01.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/325930/ss_7aad88597690576b7a48ebeabf282409c5224520.1920x1080.jpg?t=1660780705",
+   "source_page": "https://store.steampowered.com/app/325930/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 1678922,
+   "sha256": "b99d4a17d8a1e29ac43c68c198c5a2cb5f4e230240be75f99a2ffbad7ad2eade"
+  },
+  {
+   "id": "VS-S006",
+   "title": "Viking Squad",
+   "file": "output/reference/party-look-1219/VS06.jpg",
+   "local": "VS06.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/325930/ss_e53fab88dbbcf3cf615dd68b5369b16d42c67b5f.1920x1080.jpg?t=1660780705",
+   "source_page": "https://store.steampowered.com/app/325930/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 1649121,
+   "sha256": "da7e6db480b83a0810be312c5475f46e80658bf08642b62b9574b74894a6ca94"
+  },
+  {
+   "id": "VS-V001",
+   "title": "Viking Squad",
+   "file": "output/reference/party-look-1219/VS-V001.mp4",
+   "local": "VS-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/325930/76763/b5991b374df628c947dc828e3bbe08e985575724/1751264445/hls_264_master.m3u8?t=1476817350",
+   "source_page": "https://store.steampowered.com/app/325930/",
+   "width": 854,
+   "height": 480,
+   "bytes": 5603464,
+   "sha256": "3e5a22444642e0bca119a4e38dd7d032d9aec250453ea355dbf8bf2504dd6451",
+   "segment": [
+    0,
+    32.499
+   ],
+   "observed": [
+    13.37,
+    15.18
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "VS-G001",
+   "title": "Viking Squad",
+   "file": "output/reference/party-look-1219/VS-frame.png",
+   "local": "VS-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/325930/76763/b5991b374df628c947dc828e3bbe08e985575724/1751264445/hls_264_master.m3u8?t=1476817350",
+   "source_page": "https://store.steampowered.com/app/325930/",
+   "width": 854,
+   "height": 480,
+   "bytes": 349938,
+   "sha256": "3183a7f3e02a3efe920ec7e0a223dba866cccebba7794a146e68392d2d8b720a",
+   "video_id": "VS-V001",
+   "time_seconds": 13.68
+  },
+  {
+   "id": "AH-S006",
+   "title": "Almost a Hero",
+   "file": "output/reference/party-look-1219/AH06.png",
+   "local": "AH06.png",
+   "source": "https://play-lh.googleusercontent.com/kb3T2KyOJre45GvYOD28a9zRhQFEnlWVGRF090JXel8c3HDBVOJOUKLXnDfoWBBxbTi_-rnzC8Zku1JlPObeR2A=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.beesquare.almostahero&hl=en",
+   "width": 608,
+   "height": 1080,
+   "bytes": 973227,
+   "sha256": "2879b583a0182b3cf2114f255e69ae5b4e909e307116230641fb44e2c352778f"
+  },
+  {
+   "id": "AH-S005",
+   "title": "Almost a Hero",
+   "file": "output/reference/party-look-1219/AH05.png",
+   "local": "AH05.png",
+   "source": "https://play-lh.googleusercontent.com/myvYI3KN95BARNaj_r7gXMCw_My8gRUctUcwoJas18s8EDWnmbrw4EoVRGUy4mHBhnYKUyO5qLRNvg2O_1WU=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.beesquare.almostahero&hl=en",
+   "width": 608,
+   "height": 1080,
+   "bytes": 782719,
+   "sha256": "0d1aabc72cc35c9cae7a8ab5f773f6ba6d144b3501d6087b3108e3ba2d06860f"
+  },
+  {
+   "id": "WM-S003",
+   "title": "Wildermyth",
+   "file": "output/reference/party-look-1219/WM03.jpg",
+   "local": "WM03.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/763890/ss_13cb73afe38d7d0961360cc7ffe646fec2ab176b.1920x1080.jpg?t=1740520937",
+   "source_page": "https://store.steampowered.com/app/763890/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 687319,
+   "sha256": "573cac869a42ac2dab7032efd79a40f7a3dbbf595b47ce4840939261c590d612"
+  },
+  {
+   "id": "WM-S002",
+   "title": "Wildermyth",
+   "file": "output/reference/party-look-1219/WM02.jpg",
+   "local": "WM02.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/763890/ss_f5a6c358f0ce9366cd5372c2049fda4370085ede.1920x1080.jpg?t=1740520937",
+   "source_page": "https://store.steampowered.com/app/763890/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 544857,
+   "sha256": "2a9fdaee7e89f598578bc10481aa3d3de1be3a42cdcaa80a62c926c73c6e2767"
+  },
+  {
+   "id": "WM-V001",
+   "title": "Wildermyth",
+   "file": "output/reference/party-look-1219/WM-V001.mp4",
+   "local": "WM-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/763890/377425/972cded6a875f7f56407565c8f872a53b2b4e23f/1750581107/hls_264_master.m3u8?t=1623807106",
+   "source_page": "https://store.steampowered.com/app/763890/",
+   "width": 854,
+   "height": 480,
+   "bytes": 6552592,
+   "sha256": "a7ad967c35d285d02a75b6d67cfff2d702fe621201c82b4223544b6fac2c4a85",
+   "segment": [
+    0,
+    36
+   ],
+   "observed": [
+    27.38,
+    30.65
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "WM-G001",
+   "title": "Wildermyth",
+   "file": "output/reference/party-look-1219/WM-frame.png",
+   "local": "WM-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/763890/377425/972cded6a875f7f56407565c8f872a53b2b4e23f/1750581107/hls_264_master.m3u8?t=1623807106",
+   "source_page": "https://store.steampowered.com/app/763890/",
+   "width": 854,
+   "height": 480,
+   "bytes": 592720,
+   "sha256": "9e4a64404faea9c3851a2fc3408524c09923b8aea7210a4166474e03c75b9155",
+   "video_id": "WM-V001",
+   "time_seconds": 28.18
+  },
+  {
+   "id": "DW-S002",
+   "title": "Dwarves: Glory, Death and Loot",
+   "file": "output/reference/party-look-1219/DW02.jpg",
+   "local": "DW02.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2205850/ss_6e97f579699685078c8302564a5301bdd665e9d6.1920x1080.jpg?t=1797220268",
+   "source_page": "https://store.steampowered.com/app/2205850/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 579399,
+   "sha256": "062ff92fe446c14a458fa4b0328e4d96a040fa824f8c031f83a9c051442f496c"
+  },
+  {
+   "id": "DW-S006",
+   "title": "Dwarves: Glory, Death and Loot",
+   "file": "output/reference/party-look-1219/DW06.jpg",
+   "local": "DW06.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2205850/ss_0ba1837af34163cf156868da196b7699d5227262.1920x1080.jpg?t=1797220268",
+   "source_page": "https://store.steampowered.com/app/2205850/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 771268,
+   "sha256": "f101639b5c174313e7490547e24c72d2f967b2bbb1342cc8501c813b28c794b1"
+  },
+  {
+   "id": "BB-S001",
+   "title": "Battle Brothers",
+   "file": "output/reference/party-look-1219/BB01.jpg",
+   "local": "BB01.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/365360/ss_2ed5eff851e0562800376e4903e9bf3a2dcdde76.1920x1080.jpg?t=1797518061",
+   "source_page": "https://store.steampowered.com/app/365360/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 1836315,
+   "sha256": "9818ee141010b66cc5a096b03e239a07d45e048082f0bf944fad629e7b1c91e7"
+  },
+  {
+   "id": "BB-S003",
+   "title": "Battle Brothers",
+   "file": "output/reference/party-look-1219/BB03.jpg",
+   "local": "BB03.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/365360/ss_03699d4ce2eacbaeb5f493ae75332b586b09e1c0.1920x1080.jpg?t=1797518061",
+   "source_page": "https://store.steampowered.com/app/365360/",
+   "width": 1920,
+   "height": 1080,
+   "bytes": 932352,
+   "sha256": "bb0e1834634f61f34dd495c17d4b86c11fafffaf171337fe63a86c22c3f1c17e"
+  },
+  {
+   "id": "RA-S003",
+   "title": "Ratatan",
+   "file": "output/reference/party-look-1219/RA03.jpg",
+   "local": "RA03.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2949320/ss_a655afc172f71ecb12b130e1a3769a368b8c3c10.1920x1080.jpg?t=1792489489",
+   "source_page": "https://store.steampowered.com/app/2949320/",
+   "width": 1918,
+   "height": 1080,
+   "bytes": 541275,
+   "sha256": "eb13470df91ecbbec54d3e4f9cae9cb61abad4007f00e5e3398a287b2a03aac7"
+  },
+  {
+   "id": "RA-S001",
+   "title": "Ratatan",
+   "file": "output/reference/party-look-1219/RA01.jpg",
+   "local": "RA01.jpg",
+   "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2949320/ss_710a03005206732eb0970580e4a8b4eb35cc868c.1920x1080.jpg?t=1792489489",
+   "source_page": "https://store.steampowered.com/app/2949320/",
+   "width": 1918,
+   "height": 1080,
+   "bytes": 531640,
+   "sha256": "e086abfb030636c298f71d4dbf5899f8fa0d560ec14fccc8966b3f41600941af"
+  },
+  {
+   "id": "RA-V001",
+   "title": "Ratatan",
+   "file": "output/reference/party-look-1219/RA-V001.mp4",
+   "local": "RA-V001.mp4",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2949320/986960430/291134ba7f5aa1f3b5ae2b9ab7d4816aeb26ac50/1791986797/hls_264_master.m3u8?t=1791990117",
+   "source_page": "https://store.steampowered.com/app/2949320/",
+   "width": 854,
+   "height": 480,
+   "bytes": 6240710,
+   "sha256": "acafc145cd5a31d47150be3dc22ffa1573014a45e24810ee523598300d2c2323",
+   "segment": [
+    0,
+    36
+   ],
+   "observed": [
+    25.54,
+    28.46
+   ],
+   "note": "Steam HLS 영상 전용 854×480 앞부분, 음성 제외"
+  },
+  {
+   "id": "RA-G001",
+   "title": "Ratatan",
+   "file": "output/reference/party-look-1219/RA-frame.png",
+   "local": "RA-frame.png",
+   "source": "https://video.akamai.steamstatic.com/store_trailers/2949320/986960430/291134ba7f5aa1f3b5ae2b9ab7d4816aeb26ac50/1791986797/hls_264_master.m3u8?t=1791990117",
+   "source_page": "https://store.steampowered.com/app/2949320/",
+   "width": 854,
+   "height": 480,
+   "bytes": 589003,
+   "sha256": "39034165bd841a425b725c3c14d098ba81b28c4c62916d85caf27ee9f053c97f",
+   "video_id": "RA-V001",
+   "time_seconds": 27.45
+  }
+ ]
+}

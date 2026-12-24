@@ -1,0 +1,182 @@
+{
+  "entries": [
+    {
+      "id": "freeStrike",
+      "kind": "freeStrike",
+      "order": 2,
+      "tags": [
+        "melee"
+      ],
+      "slot": "weapon",
+      "values": [
+        20,
+        30,
+        40
+      ],
+      "iconSheet": "bruno"
+    },
+    {
+      "id": "freeSweep",
+      "kind": "freeSweep",
+      "order": 3,
+      "tags": [
+        "melee"
+      ],
+      "slot": "weapon",
+      "values": [
+        50,
+        70,
+        90
+      ],
+      "iconSheet": "bruno",
+      "everyCount": 3,
+      "radiusMeters": 2
+    },
+    {
+      "id": "freePrecision",
+      "kind": "freePrecision",
+      "order": 5,
+      "tags": [
+        "ranged"
+      ],
+      "slot": "weapon",
+      "values": [
+        20,
+        30,
+        40
+      ],
+      "iconSheet": "lena"
+    },
+    {
+      "id": "freePierce",
+      "kind": "freePierce",
+      "order": 1,
+      "tags": [
+        "projectile"
+      ],
+      "slot": "weapon",
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "iconSheet": "lena"
+    },
+    {
+      "id": "freeMagic",
+      "kind": "freeMagic",
+      "order": 4,
+      "tags": [
+        "magic"
+      ],
+      "slot": "weapon",
+      "values": [
+        20,
+        30,
+        40
+      ],
+      "iconSheet": "mira"
+    },
+    {
+      "id": "freeChain",
+      "kind": "freeChain",
+      "order": 2,
+      "tags": [
+        "magic"
+      ],
+      "slot": "weapon",
+      "values": [
+        40,
+        60,
+        80
+      ],
+      "iconSheet": "mira",
+      "everyCount": 3,
+      "radiusMeters": 3
+    },
+    {
+      "id": "freeHealing",
+      "kind": "freeHealing",
+      "order": 2,
+      "tags": [
+        "heal"
+      ],
+      "slot": "weapon",
+      "values": [
+        25,
+        35,
+        45
+      ],
+      "iconSheet": "bolt"
+    },
+    {
+      "id": "freeBless",
+      "kind": "freeBless",
+      "order": 4,
+      "tags": [
+        "heal"
+      ],
+      "slot": "weapon",
+      "values": [
+        10,
+        15,
+        20
+      ],
+      "iconSheet": "bolt",
+      "seconds": 5
+    },
+    {
+      "id": "freeHealth",
+      "kind": "freeHealth",
+      "order": 4,
+      "tags": [],
+      "slot": "self",
+      "values": [
+        15,
+        22,
+        30
+      ],
+      "iconSheet": "bruno"
+    },
+    {
+      "id": "freeWall",
+      "kind": "freeWall",
+      "order": 1,
+      "tags": [],
+      "slot": "self",
+      "values": [
+        12,
+        18,
+        24
+      ],
+      "iconSheet": "bruno",
+      "threshold": 2
+    },
+    {
+      "id": "freeHaste",
+      "kind": "freeHaste",
+      "order": 4,
+      "tags": [],
+      "slot": "any",
+      "values": [
+        10,
+        15,
+        20
+      ],
+      "iconSheet": "lena"
+    },
+    {
+      "id": "freeMastery",
+      "kind": "freeMastery",
+      "order": 5,
+      "tags": [],
+      "slot": "any",
+      "values": [
+        3,
+        4,
+        5
+      ],
+      "iconSheet": "bruno"
+    }
+  ]
+}

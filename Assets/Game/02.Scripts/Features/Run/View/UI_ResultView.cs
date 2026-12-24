@@ -21,7 +21,29 @@ public class UI_ResultView : MonoBehaviour
     public string ClearedZonesText => wavesText.text;
     public Button ToLobbyButton => toLobbyButton;
 
-    public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds, int soulGain, int expGain, string leveled, SaveResult result)
+    public void ShowLabRecord(LabCatalog lab, int downed, string skills, string failure = null)
+    {
+        transform.Find("HelpBand").gameObject.SetActive(false);
+        var box = (RectTransform)outcomeText.transform.parent;
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 390);
+        box.Find("Backdrop").gameObject.SetActive(false);
+        CaravanUi.Panel(box.GetComponent<Image>(), CaravanUi.Slate);
+        CaravanUi.Action(toLobbyButton, CaravanUi.Gold, CaravanUi.Ink);
+        CaravanUi.Action(retry, CaravanUi.Tile, CaravanUi.Cream);
+        outcomeText.font = UiTypography.Display;
+        stones.color = CaravanUi.Gold;
+        experience.color = CaravanUi.Mint;
+        levels.color = CaravanUi.Cream;
+        killsText.text += "   " + lab.Text("recordDown", downed);
+        levels.gameObject.SetActive(true);
+        levels.text = (string.IsNullOrEmpty(failure) ? "" : failure + "\n") + lab.Text("recordSkills", skills);
+        levels.rectTransform.sizeDelta = new Vector2(376, 68);
+        levels.rectTransform.anchoredPosition = new Vector2(0, -80);
+        var buttonRect = (RectTransform)toLobbyButton.transform;
+        buttonRect.anchoredPosition = new Vector2(0, -139);
+    }
+
+    public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds, int soulGain, int expGain, string leveled, SaveResult result, LabCatalog lab = null)
     {
         stones.text = $"영혼석 +{soulGain}";
         experience.text = $"경험치 +{expGain}";
@@ -45,5 +67,16 @@ public class UI_ResultView : MonoBehaviour
         killsText.text = $"처치 {kills}";
         var seconds = Mathf.FloorToInt(battleSeconds);
         timeText.text = $"전투 시간 {seconds / 60}:{seconds % 60:00}";
+        if (lab != null)
+        {
+            stones.text = lab.Text("gain", soulGain);
+            experience.text = lab.Text("expGain", expGain);
+            levels.text = leveled.Length > 0 ? lab.Text("levelGain", leveled) : "";
+            outcomeText.text = lab.Text(isWin ? "won" : abandoned ? "abandoned" : "lost");
+            wavesText.text = lab.Text("cleared", cleared, zones);
+            killsText.text = lab.Text("kills", kills);
+            timeText.text = lab.Text("duration", seconds / 60, seconds % 60);
+            toLobbyButton.GetComponentInChildren<Text>(true).text = lab.Text(isWin ? "shop" : "lab");
+        }
     }
 }

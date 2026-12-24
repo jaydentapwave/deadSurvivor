@@ -1,0 +1,40 @@
+{
+  "id": "greatsword",
+  "name": "대검",
+  "mode": "sweep",
+  "shape": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 0
+    },
+    {
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "power": 44,
+  "interval": 2.1,
+  "range": 3.0,
+  "baseEffect": "",
+  "baseValue": 0,
+  "bonusEffect": "",
+  "bonusValue": 0,
+  "bonusTarget": "",
+  "bonusNeedsAdjacent": false,
+  "effectInterval": 0,
+  "effectRadius": 0,
+  "icon": "lab_weapon_greatsword",
+  "role": "전사",
+  "skill": {
+    "name": "내려찍기",
+    "powerScale": 2.2,
+    "cooldown": 11,
+    "rangeScale": 1,
+    "radiusScale": 1,
+    "halfAngle": 45
+  }
+}

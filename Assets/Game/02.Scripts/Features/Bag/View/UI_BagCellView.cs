@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // 가방 칸 하나(기획서 C절 V3). 그리기와 입력 사실 보고만 한다: 누름(칸의 Uid, 빈 칸 −1), 드래그 없이 떼면 탭, 드래그 중·드래그 놓기는 손가락 밑 대상
-public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IPointerUpHandler
 {
     [SerializeField] private Sprite[] cellArt;
     [SerializeField] private Image background;
@@ -20,6 +20,15 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     private int _uid = -1;
     private UI_ItemIconView _iconView;
 
+    private BagCellDisplay _display;
+    private BagCellDisplay _pressed;
+    private UI_ItemIconView _ghost;
+    private Sprite _gradeBorder;
+    [SerializeField] private RectTransform anchorFlag;
+    private bool _canDrag;
+
+    public int Uid => _uid;
+    public BagCellMark Mark => _display.Mark;
     public Graphic Background => background;
 
     public BagTarget Target { get; private set; }
@@ -27,39 +36,151 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     public void Bind(UI_BagView owner, int member, int x, int y)
     {
         _owner = owner;
+        background.raycastPadding = Vector4.one * -2f;
         Target = BagTarget.Cell(member, x, y);
     }
 
-    public void UpdateUI(BagCellDisplay display, bool isDown)
+    public void UpdateUI(BagCellDisplay display, bool isDown, bool caravan = false)
     {
         // 비활성 정비 화면도 Presenter가 먼저 갱신하므로 Awake에 기대지 않는다.
         if (_iconView == null)
         {
             _iconView = ItemIconUtils.Create(transform);
+            _gradeBorder = border.sprite;
         }
 
+        if (_canDrag && !display.IsPicked) EndDrag();
+        _display = display;
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
-        background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
-        background.color = isDown ? downTint : Color.white;
-        border.gameObject.SetActive(hasItem);
-        border.color = isDown ? display.GradeColor * downTint : display.GradeColor;
+        var preview = display.Mark != BagCellMark.None;
+        if (caravan)
+        {
+            Color fill = display.IsPicked ? CaravanUi.Teal : hasItem ? CaravanUi.Tile : CaravanUi.Slate;
+            CaravanUi.Panel(background, isDown ? fill * downTint : fill);
+        }
+        else
+        {
+            background.sprite = cellArt[(int)BagCellArt.Resolve(display)];
+            background.color = isDown ? downTint : Color.white;
+        }
+        border.gameObject.SetActive(hasItem || preview);
+        border.sprite = preview ? null : _gradeBorder;
+        border.color = display.Mark switch
+        {
+            BagCellMark.Valid => caravan ? CaravanUi.Mint : validColor,
+            BagCellMark.ConditionMissing => Color.yellow,
+            BagCellMark.Merge => CaravanUi.Gold,
+            BagCellMark.Invalid => invalidColor,
+            _ => isDown ? display.GradeColor * downTint : display.GradeColor
+        };
         labelText.text = display.Label;
         labelText.enabled = display.Icon == null;
+        ShowAnchorFlag(display.IsAnchor);
         _iconView.UpdateUI(display.Icon, display.Rotation, display.IconUv,
             isDown ? downTint : Color.white);
     }
 
-    // 빈 칸이면 −1(Presenter가 이번 누름의 뜻을 새로 정한다)
-    public void OnPointerDown(PointerEventData eventData) => _owner.ReportPressed(_uid);
+    private void ShowAnchorFlag(bool visible)
+    {
+        if (visible && anchorFlag == null)
+        {
+            var badge = new GameObject("AnchorFlag", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            anchorFlag = badge.rectTransform;
+            anchorFlag.SetParent(transform, false);
+            anchorFlag.anchorMin = anchorFlag.anchorMax = anchorFlag.pivot = new Vector2(0, 1);
+            anchorFlag.anchoredPosition = new Vector2(1, -1);
+            anchorFlag.sizeDelta = new Vector2(11, 12);
+            badge.color = CaravanUi.Ink;
+            badge.raycastTarget = false;
+            Stripe("Pole", .2f, .12f, .35f, .88f, CaravanUi.Cream);
+            Stripe("Cloth", .34f, .51f, .86f, .86f, CaravanUi.Gold);
+        }
+        if (anchorFlag == null) return;
+        if (visible) anchorFlag.SetAsLastSibling();
+        anchorFlag.gameObject.SetActive(visible);
 
-    public void OnDrag(PointerEventData eventData) => _owner.ReportDragged(BagPointerUtils.FindTarget(eventData));
+        void Stripe(string id, float left, float bottom, float right, float top, Color color)
+        {
+            var image = new GameObject(id, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rect = image.rectTransform;
+            rect.SetParent(anchorFlag, false);
+            rect.anchorMin = new Vector2(left, bottom);
+            rect.anchorMax = new Vector2(right, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            image.color = color;
+            image.raycastTarget = false;
+        }
+    }
+
+    // 빈 칸이면 −1(Presenter가 이번 누름의 뜻을 새로 정한다)
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        _pressed = _display;
+        _owner.ReportPressed(_uid);
+        _canDrag = _uid >= 0 && _display.IsPicked;
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (_pressed.Uid < 0 || _pressed.Uid != _uid) return;
+        _owner.ReportDragStarted(_uid);
+        _canDrag = _display.IsPicked;
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!_canDrag) return;
+        if (_pressed.Icon != null)
+        {
+            var canvas = background.canvas.rootCanvas;
+            var parent = (RectTransform)canvas.transform;
+            if (_ghost == null)
+            {
+                _ghost = ItemIconUtils.Create(parent);
+                var size = ItemIconUtils.GetSize(_pressed.Icon, _pressed.Rotation);
+                var rect = _ghost.rectTransform;
+                rect.anchorMin = rect.anchorMax = parent.pivot;
+                rect.pivot = new Vector2((_pressed.Offset.x + .5f) / size.x, 1 - (_pressed.Offset.y + .5f) / size.y);
+                var cellSize = ((RectTransform)transform).rect.size;
+                if (Target.Member == BagModel.WaitingMember) cellSize = Vector2.one * 22f;
+                rect.sizeDelta = Vector2.Scale(cellSize, size)
+                    * (transform.lossyScale.x / parent.lossyScale.x);
+                _ghost.UpdateUI(_pressed.Icon, _pressed.Rotation, new Rect(0, 0, 1, 1), Color.white);
+            }
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, eventData.position, eventData.pressEventCamera, out var point);
+            _ghost.rectTransform.anchoredPosition = point;
+        }
+        _owner.ReportDragged(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
+    }
+
+    private void OnApplicationFocus(bool focused) { if (!focused) CancelPointer(); }
+    private void OnRectTransformDimensionsChange() => CancelPointer();
+    private void CancelPointer()
+    {
+        if (!_canDrag) return;
+        EndDrag();
+        _pressed.Uid = -1;
+        _owner?.ReportDragged(null);
+    }
+    private void OnDisable() => EndDrag();
+
+    private void EndDrag()
+    {
+        _canDrag = false;
+        if (_ghost == null) return;
+        _ghost.gameObject.SetActive(false);
+        Destroy(_ghost.gameObject);
+        _ghost = null;
+    }
 
     public void OnPointerUp(PointerEventData eventData)
     {
+        if (_pressed.Uid == -1 && _uid >= 0) return;
         if (eventData.dragging)
         {
-            _owner.ReportDropped(BagPointerUtils.FindTarget(eventData));
+            if (_canDrag) _owner.ReportDropped(BagPointerUtils.FindTarget(eventData, _pressed.Offset));
+            EndDrag();
             return;
         }
 
@@ -74,13 +195,25 @@ public enum BagCellMark
     Valid,
     // 미리보기 불가(빨강)
     Invalid,
+    ConditionMissing,
+    Merge,
 }
 
 // 칸 하나의 표시 값. IconUv는 회전한 전체 그림에서 이 칸의 영역, Label은 그림이 없을 때 첫 칸만.
 public struct BagCellDisplay
 {
+    internal static void MarkAnchor(ItemRepository items, System.Collections.Generic.IReadOnlyList<BagItem> bag, System.Collections.Generic.IList<BagCellDisplay> cells)
+    {
+        var (slot, index) = items.Anchor(bag);
+        if (slot < 0) return;
+        var cell = cells[index];
+        cell.IsAnchor = true;
+        cells[index] = cell;
+    }
     public int Uid;
+    public Vector2Int Offset;
     public string Label;
+    public bool IsAnchor;
     public Color GradeColor;
     public BagCellMark Mark;
     public bool IsPicked;

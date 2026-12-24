@@ -67,7 +67,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
 
         builder.Register<ProgressModel>(Lifetime.Scoped);
         builder.Register<ISaveFileSystem, SaveFileSystem>(Lifetime.Scoped);
-        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), SaveService.DefaultDirectory()), Lifetime.Scoped);
+        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabProfile.Active, LabProfile.Rules)), Lifetime.Scoped);
         builder.Register<HeroLevelRepository>(Lifetime.Scoped);
         builder.Register(r => r.Resolve<HeroLevelRepository>().Rules, Lifetime.Scoped);
         builder.Register<ShopRulesRepository>(Lifetime.Scoped);
@@ -107,9 +107,11 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.Register<ZoneTravelService>(Lifetime.Scoped);
         builder.Register<ZoneTravelModel>(Lifetime.Scoped);
         builder.Register<RunService>(Lifetime.Scoped);
+        builder.RegisterBuildCallback(r => r.Resolve<RunService>().LabReloader = r.Resolve<ISceneReloader>());
         builder.Register<PartyService>(Lifetime.Scoped);
         builder.Register<IItemPlacementInfo, BagPlacementInfo>(Lifetime.Scoped);
         builder.Register<EquipmentStatService>(Lifetime.Scoped);
+        builder.Register<LabPassiveCombatRules>(Lifetime.Scoped);
         builder.Register<CombatService>(Lifetime.Scoped);
         builder.Register<MonsterService>(Lifetime.Scoped);
         builder.Register<MonsterSpawnService>(Lifetime.Scoped);
@@ -155,6 +157,9 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         // 진입점(판정 진입점이 꺼낼 수 있게 자기 형으로도 등록)
         builder.RegisterEntryPoint<ScreenPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<LobbyPresenter>(Lifetime.Scoped).AsSelf();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        builder.RegisterEntryPoint<LabPresenter>(Lifetime.Scoped).AsSelf();
+#endif
 #if UNITY_EDITOR
         builder.RegisterEntryPoint<TestCheatPresenter>(Lifetime.Scoped);
 #endif
@@ -171,6 +176,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.RegisterEntryPoint<AmbientEffectsPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<SkillButtonPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleItemListPresenter>(Lifetime.Scoped).AsSelf();
+        builder.RegisterEntryPoint<SkillSoundPresenter>(Lifetime.Scoped).WithParameter(combatEffectRoot);
         builder.RegisterEntryPoint<CombatWorldPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<MonsterStatePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<EnemyShotPresenter>(Lifetime.Scoped).AsSelf();

@@ -9,9 +9,8 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
     private readonly PartyModel _party;
     private readonly SpriteAtlasService _atlas;
     private readonly RunModel _run;
-
     public SkillButtonPresenter(CommandModel commands, CombatModel combat, CombatService service,
-        UI_BattleHudView hud, PartyModel party, SpriteAtlasService atlas, RunModel run)
+        UI_BattleHudView hud, PartyModel party, SpriteAtlasService atlas, RunModel run, RunService runService)
     {
         _commands = commands;
         _combat = combat;
@@ -20,10 +19,15 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         _party = party;
         _atlas = atlas;
         _run = run;
+
     }
 
     public void Initialize()
     {
+        if (LabProfile.Active != LabMode.Main)
+        {
+            return;
+        }
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
         {
             var views = _hud.MemberStatusViews[i].SkillButtonViews;
@@ -35,11 +39,29 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         }
     }
 
-    public void OnSkillClicked(int member, int slot) => _service.TryUseSkill(member, slot, out _);
+    public void OnSkillClicked(int member, int slot)
+    {
+        if (_service.TryUseSkill(member, slot, out _))
+        {
+            _hud.MemberStatusViews[member].SkillButtonViews[slot].OnSkillQueued(
+                _combat.MemberStateList[member].SkillSlotList[slot].SkillHitCount);
+        }
+    }
 
     public void LateTick()
     {
         if (_run.Phase.CurrentValue != RunPhase.Battle) return;
+        if (_hud.UsesPortraitCards)
+        {
+            for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
+            {
+                var weapons = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].AutoWeapons : null;
+                _hud.MemberStatusViews[i].ShowAutoWeapons(weapons, _atlas,
+                    i < _party.MemberList.Count && _party.MemberList[i].IsAlive);
+            }
+            return;
+        }
+        bool inputOpen = _service.SkillInputBlock == SkillRejectReason.None;
         for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
         {
             var views = _hud.MemberStatusViews[i].SkillButtonViews;
@@ -50,7 +72,8 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
                 var icon = slot?.Item.Icon;
                 views[k].UpdateUI(string.IsNullOrEmpty(icon) ? null : _atlas.Get(icon), slot?.Item.Skill.Name,
                     slot?.IsSkillQueued == true, slot != null && _party.MemberList[i].IsAlive, slot?.SkillCooldown ?? 0,
-                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null);
+                    slot?.LastPeriod > 0 ? slot.SkillCooldown / slot.LastPeriod : 0, slot != null, inputOpen,
+                    slot?.LastReject ?? SkillRejectReason.None);
             }
         }
     }

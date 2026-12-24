@@ -1,0 +1,6 @@
+백팩 스쿼드 · H-1 · 2026-12-14 · 들판 1-1 Unity 플레이 시안
+프로젝트 자체 AI 시안과 파츠 애니메이션. 제작 승인 전. 외부 게임 원화 사용 없음.
+원본 output/h1-squad-1214/Squad-H1.zip, output/h1-field-1214/originals/Meadow.png · Faces.png · Team.png
+캐릭터별 motion.json과 같은 20fps. 544×352를 272×176으로 축소해 중복을 제외하고 위에서부터 6열로 배치.
+JSON의 idle, walk, attack은 0 기반 셀 번호. hit은 attack 안의 타격 위치. 피벗은 왼쪽 아래 (110,12.5).
+원본과 검증 범위 docs/reviews/h1-squad-20261214.md · docs/reviews/h1-unity-20261214.md

@@ -10,7 +10,9 @@ public class FeedbackDataLoadTests
 
         Assert.AreEqual(0.65f, rules.DamageNumber.Lifetime, 1e-5f);
         Assert.AreEqual(12f, rules.DamageNumber.RisePx, 1e-5f);
-        Assert.AreEqual(0.6f, rules.DamageNumber.FadeStartRatio, 1e-5f);
+        Assert.AreEqual(0.8f, rules.DamageNumber.FadeStartRatio, 1e-5f);
+        Assert.AreEqual(24f, rules.DamageNumber.OffsetPx);
+        Assert.AreEqual(16f, rules.DamageNumber.FontSizePx);
         Assert.AreEqual(40, rules.DamageNumber.MaxActive);
         Assert.AreEqual("#ffffff", rules.DamageNumber.TextColor);
         Assert.AreEqual("#000000", rules.DamageNumber.OutlineColor);
@@ -22,8 +24,9 @@ public class FeedbackDataLoadTests
         Assert.IsTrue(rules.Haptic.Enabled);
         Assert.AreEqual(0.3f, rules.Haptic.MinInterval, 1e-5f);
         Assert.AreEqual(40, rules.MonsterHp.MaxActive);
-        Assert.AreEqual(16, rules.MonsterHp.WidthPx);
-        Assert.AreEqual(2, rules.MonsterHp.HeightPx);
+        Assert.AreEqual(42, rules.MonsterHp.WidthPx);
+        Assert.AreEqual(8, rules.MonsterHp.HeightPx);
+        Assert.AreEqual("#bf1420", rules.MonsterHp.FillColor);
         CollectionAssert.AreEqual(new[] { "contact", "projectile", "charge", "armored", "bomb" }, rules.MonsterHp.AlwaysShowBehaviors);
     }
 }

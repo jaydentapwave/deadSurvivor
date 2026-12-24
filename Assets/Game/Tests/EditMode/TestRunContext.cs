@@ -26,6 +26,7 @@ internal class TestRunContext
     public readonly ZoneTravelModel TravelModel = new();
     public Rect Lane => StageLaneMath.FloorBounds(Stage, RunRules.UnitScale, MonsterRepository.SpawnRules.FieldEdgeMargin);
     public readonly CombatFeedbackModel CombatFeedbackModel = new();
+    public readonly LabPassiveCombatRules Passives;
     public readonly PartyService PartyService;
     public readonly CombatRulesRepository CombatRulesRepository;
     public readonly CommandModel Commands = new();
@@ -86,7 +87,8 @@ internal class TestRunContext
         ProgressService = new ProgressService(Progress, Save, CharacterRepository, new ItemRepository(ResourceService),
             BagRulesRepository, GradeRepository, HeroLevels, RunRules);
         ProgressService.Load();
-        PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel, Progress);
+        Passives = new LabPassiveCombatRules(PartyModel, MonsterModel, RunRules);
+        PartyService = new PartyService(PartyModel, CharacterRepository, CombatFeedbackModel, Progress, Passives);
         MonsterRepository = new MonsterRepository(ResourceService);
         if (spawnRulesOverride != null) JsonUtility.FromJsonOverwrite(spawnRulesOverride, MonsterRepository.SpawnRules);
         MonsterSpawnService = new MonsterSpawnService(MonsterModel, PartyModel, MonsterRepository, RunRules, Stage);
@@ -106,12 +108,12 @@ internal class TestRunContext
         EquipmentStatService = new EquipmentStatService(ItemRepository, CombatRulesRepository,
             placementInfo ?? new NoBagPlacementInfo());
         Command = new CommandService(Commands, PartyModel, MonsterModel, TravelModel, RunModel, Travel,
-            ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository);
+            ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"), RunRules, CombatModel, CharacterRepository, CombatRulesRepository, Passives);
         CombatService = new CombatService(CombatModel, PartyModel, PartyService, MonsterModel, MonsterService, ItemRepository,
-            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules);
+            CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules, passives: Passives);
         BagModel = bagModel ?? new BagModel();
         BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository,
-            BagRulesRepository, Progress, ProgressService);
+            BagRulesRepository, Progress, ProgressService, GradeRepository, CharacterRepository);
         ShopService = new ShopService(Shop, ShopRules, RunModel, Progress, ProgressService, PartyModel,
             CharacterRepository, BagModel, BagService, BagRulesRepository, ItemRepository, GradeRepository);
         RunService = new RunService(RunModel, TravelModel, RunRules, PartyService, CombatService, MonsterService,

@@ -276,7 +276,7 @@ namespace F19
             var shopView = ZoneMapPresenterTests.SceneView<UI_ShopView>();
             using var shopPresenter = new ShopPresenter(_c.Shop,_c.ShopService,_c.RunModel,_c.RunService,_c.Progress,
                 _c.PartyModel,_c.BagModel,_c.CharacterRepository,_c.ItemRepository,_c.GradeRepository,
-                new SpriteAtlasService(_c.ResourceService),shopView);
+                new SpriteAtlasService(_c.ResourceService),shopView, _c.CombatRulesRepository);
             shopPresenter.Initialize();
             Assert.AreEqual(2,shopView.Tabs.Count(tab => tab.gameObject.activeSelf));
             CollectionAssert.AreEqual(_c.PartyModel.MemberList.Select(m => _c.CharacterRepository.Get(m.CharacterId).Role),

@@ -9,6 +9,14 @@
 - **예전 작업물은 참고용**: `Assets/DeadSurvivor/`, `Assets/Scenes/`, 3D 장면·모델, `3dkit/`, `NewProjectKit/`, 3D 기록 문서(`docs/design`, `docs/reviews`, `docs/art`의 기존 파일)는 그대로 두고 고치지 않는다. 장비·진형·웨이브 같은 시스템은 예전 코드(`Assets/DeadSurvivor/Runtime/`)와 기획(`docs/`)을 읽어 새 구조로 옮긴다.
 - [핵심 규칙](docs/workflows/core-rules.md)의 0·3·4·5·6절(만드는 일 먼저, 검토 주제당 2회, 단계마다 새 대화, 규칙 늘리기만 하지 않기, 사용자가 먼저 본다)은 2D 작업에도 적용한다. 1·2절의 Play 실행기·증거 도구(`Tools/Harness`, `Tools/Proto`, `Tools/Verify`)는 예전 장면용이다. 2D 확인은 `.ai/rules/test-before-claim.md`, `.ai/rules/playable-check.md`, `Tools/editor_ready.py`, `Tools/playable.py`를 따른다.
 
+## 2D 확인 범위 (2026-12-20 사용자 결정)
+
+확인 횟수와 범위는 [2D 확인 범위](docs/workflows/2D-확인-범위.md)가 아래 Subagent Routing, `.ai/rules/`, studio-kit 스킬보다 우선한다.
+- 화면·수치 수정: 컴파일, 관련 테스트, 바뀐 화면 캡처 1장. 리뷰와 전체 테스트 없음. 단계 실행을 띄우지 않고 바로 고친다.
+- 새 기능: 위 확인 + 리뷰 1번. 고친 뒤에는 고친 부분만.
+- 여러 기능을 묶은 뒤: 전체 테스트와 처음부터 하는 플레이를 한 번.
+- 저장 데이터나 게임 규칙을 바꾸면 작은 수정도 리뷰 1번. 커밋했다는 이유로 같은 확인을 다시 돌리지 않는다.
+
 ## 예전 3D 작업에만 적용
 
 - [개발 워크플로우](docs/workflows/development.md)와 `docs/workflows/`의 역할 계약, 맵 하네스, 에셋 경로(`3dkit/tools/assets.py`)는 예전 3D 작업(`Assets/DeadSurvivor`)의 절차다.

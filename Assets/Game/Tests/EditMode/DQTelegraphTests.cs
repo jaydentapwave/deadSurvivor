@@ -99,8 +99,9 @@ public sealed class DQTelegraphTests
         Assert.Throws<ArgumentException>(() => tiles.Raster(3, double.NaN, 0, 0));
     }
 
-    [Test]
-    public void AllDirectionsStayInsideActualChargeCapsuleAndReachBothCaps()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AllDirectionsStayInsideActualChargeCapsuleAndReachBothCaps(bool fillPath)
     {
         var tiles = Resources.Load<DQTelegraphTiles>(DQTelegraphTiles.ResourcePath);
         Assert.That(tiles, Is.Not.Null);
@@ -108,7 +109,7 @@ public sealed class DQTelegraphTests
         {
             foreach (var angle in Enumerable.Range(0, 32).Select(d => d * 11.25f).Concat(new[] { 5.625f, 39.7f, 181.3f }))
             {
-                var image = tiles.Raster(dimensions.x, dimensions.y, angle, 3);
+                var image = tiles.Raster(dimensions.x, dimensions.y, angle, 3, fillPath);
                 var axis = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
                 var count = 0;
                 var maxAlong = float.NegativeInfinity;
@@ -120,16 +121,23 @@ public sealed class DQTelegraphTests
                     for (var x = 0; x < image.Width; x++)
                     {
                         var color = image.Pixels[y * image.Width + x];
-                        Assert.That(color.a == 0 || color.a == 255, Is.True);
-                        if (color.a == 0)
+                        if (!fillPath)
                         {
-                            continue;
+                            Assert.That(color.a == 0 || color.a == 255, Is.True);
                         }
                         var floor = new Vector2((x + .5f - image.Pivot.x * image.Width) / 48,
                             (y + .5f - image.Pivot.y * image.Height) * 2 / 48);
                         var along = Vector2.Dot(floor, axis);
                         var across = axis.x * floor.y - axis.y * floor.x;
                         var closest = axis * Mathf.Clamp(along, 0, dimensions.x);
+                        if (fillPath && Vector2.Distance(floor, closest) < dimensions.y - .00001f)
+                        {
+                            Assert.That(color.a, Is.GreaterThan(0), "Unmarked part of the damage capsule.");
+                        }
+                        if (color.a == 0)
+                        {
+                            continue;
+                        }
                         Assert.That(Vector2.Distance(floor, closest), Is.LessThanOrEqualTo(dimensions.y + .00001f), "Artwork extends beyond damage capsule.");
                         maxAlong = Mathf.Max(maxAlong, along);
                         minAlong = Mathf.Min(minAlong, along);
@@ -154,6 +162,7 @@ public sealed class DQTelegraphTests
         var sprite = cache.DQDash(3.6386, .3164, 0, 3);
         var texture = sprite.texture;
         Assert.That(cache.DQDash(3.6386, .3164, 360, 3), Is.SameAs(sprite));
+        Assert.That(cache.DQDash(3.6386, .3164, 0, 3, fillPath: true), Is.Not.SameAs(sprite));
         Assert.That(cache.DQDash(3.6386, .3165, 0, 3), Is.Not.SameAs(sprite));
         cache.Dispose();
         Assert.That(sprite == null && texture == null, Is.True);

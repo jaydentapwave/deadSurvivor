@@ -15,12 +15,39 @@ public class UI_PrepView : MonoBehaviour
     [SerializeField] private Button cancelButton;
 
     private Vector2 _layoutSize;
+    private RectTransform[] _bagPanels;
 
     public Button BackToMapButton => backToMapButton;
     // 대원 자리 순서
     public IReadOnlyList<UI_BagView> BagViews => bagViews;
     public UI_ItemInfoView ItemInfoView => itemInfoView;
     public Button CancelButton => cancelButton;
+
+    public UI_BagView CreateSharedInventory()
+    {
+        var panel = CaravanUi.Layer(transform, "SharedInventory", CaravanUi.Slate);
+        panel.transform.SetAsLastSibling();
+        var title = Instantiate(titleText, panel.transform, false);
+        title.text = "공용 인벤토리";
+        title.color = CaravanUi.Gold;
+        title.font = UiTypography.Strong;
+        title.fontSize = 12;
+        title.alignment = TextAnchor.MiddleCenter;
+        title.raycastTarget = false;
+        Layout(panel.rectTransform, .025f, .572f, .49f, .872f);
+        Layout(title.rectTransform, 0, .74f, 1, .99f);
+        var grid = CaravanUi.Layer(panel.transform, "Grid", CaravanUi.Ink);
+        Layout(grid.rectTransform, .018f, .04f, .982f, .74f);
+        Layout((RectTransform)itemInfoView.transform, .025f, .224f, .49f, .55f);
+        return bagViews[0].CreateInventory(grid.rectTransform, 5);
+    }
+
+    private static void Layout(RectTransform rect, float x, float y, float right, float top)
+    {
+        rect.anchorMin = new Vector2(x, y);
+        rect.anchorMax = new Vector2(right, top);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
 
     private void LateUpdate()
     {
@@ -31,25 +58,25 @@ public class UI_PrepView : MonoBehaviour
             return;
         }
         _layoutSize = size;
-        // A landscape notch reduces usable height. Wide headers can share the
-        // next-wave and member rows horizontally while retaining 44px hit areas.
-        bool compact = size.y < 360 && size.x >= 580;
-        var header = (RectTransform)titleText.transform.parent;
-        header.sizeDelta = new Vector2(0, compact ? 64 : 90);
-        var anchor = new Vector2(compact ? 0 : 0.5f, 1);
-        for (var i = 0; i < memberTexts.Length; i++)
+        for (int i = 0; i < memberTexts.Length; i++)
         {
-            var x = (compact ? 65 : -168) + i * 112;
-            var bag = (RectTransform)bagViews[i].transform;
-            bag.anchorMin = bag.anchorMax = anchor;
-            bag.anchoredPosition = new Vector2(x, compact ? -70 : -96);
-            var member = memberTexts[i].rectTransform;
-            member.anchorMin = member.anchorMax = anchor;
-            member.anchoredPosition = new Vector2(x - 22, compact ? -42 : -58);
-            var bar = (RectTransform)memberHpFills[i].parent;
-            bar.anchorMin = bar.anchorMax = anchor;
-            bar.anchoredPosition = new Vector2(x - 22, compact ? -60 : -79);
+            float x = .635f + i % 2 * .232f;
+            float y = size.y * (.17f + i / 2 * .41f);
+            if (_bagPanels != null)
+            {
+                y += 6;
+                PlaceAtTop(_bagPanels[i], x, y - 16);
+            }
+            PlaceAtTop((RectTransform)bagViews[i].transform, x, y + 23);
+            PlaceAtTop(memberTexts[i].rectTransform, x, y);
+            PlaceAtTop((RectTransform)memberHpFills[i].parent, x, y + 17);
         }
+    }
+
+    private static void PlaceAtTop(RectTransform rect, float x, float distance)
+    {
+        rect.anchorMin = rect.anchorMax = new Vector2(x, 1);
+        rect.anchoredPosition = new Vector2(0, -distance);
     }
 
     private static void UpdateButtonLabel(Button button)
@@ -62,6 +89,28 @@ public class UI_PrepView : MonoBehaviour
     public void UpdateUI(IReadOnlyList<string> memberLineList, IReadOnlyList<float> memberHpRatioList)
     {
         titleText.text = "정비";
+        if (_bagPanels == null && LabProfile.Active != LabMode.Main)
+        {
+            _bagPanels = new RectTransform[bagViews.Length];
+            _layoutSize = Vector2.zero;
+            var box = titleText.transform.parent;
+            box.Find("Backdrop").gameObject.SetActive(false);
+            box.GetComponent<Image>().color = Color.clear;
+            for (int i = 0; i < bagViews.Length; i++)
+            {
+                var body = CaravanUi.Layer(box, "BagBody", CaravanUi.Slate).rectTransform;
+                _bagPanels[i] = body;
+                body.pivot = new Vector2(.5f, 1);
+                body.sizeDelta = new Vector2(108, 131);
+            }
+            CaravanUi.Action(backToMapButton, CaravanUi.Gold, CaravanUi.Ink);
+            CaravanUi.Action(cancelButton, CaravanUi.Tile, CaravanUi.Cream);
+            titleText.color = CaravanUi.Gold;
+            titleText.rectTransform.anchoredPosition = new Vector2(0, -24);
+            titleText.font = UiTypography.Display;
+            titleText.fontSize = 17;
+            foreach (var fill in memberHpFills) fill.GetComponent<Image>().color = CaravanUi.Mint;
+        }
         for (var i = 0; i < memberTexts.Length; i++)
         {
             var hasMember = i < memberLineList.Count;

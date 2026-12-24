@@ -47,6 +47,17 @@ public class MonsterBehaviorService
             var monster = monsterList[i];
             if (!monster.IsAlive || monster.IsWaitingForEncounter)
             {
+                monster.CancelAttackWindup();
+                continue;
+            }
+
+            // 아래에서 걸어오는 동안에는 전투 구역 안으로 위치를 강제 보정하지 않는다.
+            if (monster.IsEnteringFromBottom)
+            {
+                var position = monster.Position;
+                position.y = UnityEngine.Mathf.MoveTowards(position.y, _lane.yMin, monster.Data.Speed * deltaSeconds);
+                monster.Position = position;
+                monster.IsEnteringFromBottom = position.y < _lane.yMin;
                 continue;
             }
 
@@ -65,6 +76,7 @@ public class MonsterBehaviorService
             var target = MonsterTargetRule.Pick(monster, _party);
             if (target == null)
             {
+                monster.CancelAttackWindup();
                 continue;
             }
 

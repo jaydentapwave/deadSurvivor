@@ -7,29 +7,105 @@ public class MonsterBehaviorTests
 {
     private const float Tolerance = 1e-3f;
 
-    [Test]
-    public void B3ProjectileRetreatStopsAtBoundaryAndSlidesAlongIt()
+    private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
+
+    [TestCase("slime", LabMode.Auto)]
+    [TestCase("slime", LabMode.Command)]
+    [TestCase("mushroom", LabMode.Command)]
+    [TestCase("mushroom", LabMode.Auto)]
+    public void LabAttackPreparesBeforeEachReleaseAndCancelsOnRangeOrDeath(string id, LabMode mode)
     {
-        // 구역의 끝과 분리된 필드 여백에서 기존 축별 미끄러짐을 검증한다.
-        var context = new TestRunContext(spawnRulesOverride: "{\"fieldEdgeMargin\":100}");
+        var reload = new Reload();
+        LabProfile.Switch(mode, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            var target = KeepOnly(c, 0);
+            c.Travel.ResetForStage();
+            target.Position = c.Travel.FloorBounds.center;
+            var m = c.CreateMonster(1, id, target.Position + Vector2.left * 10f);
+            c.MonsterModel.Add(m);
+            float dt = c.RunRules.SimStep;
+            float interval = id == "slime" ? m.Data.Contact.Interval : m.Data.Projectile.Interval;
+            float windup = id == "slime" ? .22f : .23f;
+            int windupSteps = Mathf.CeilToInt(windup / dt);
+            float startHp = target.Hp;
+            int Releases() => id == "slime" ? (target.Hp < startHp ? 1 : 0) : c.MonsterModel.EnemyShotList.Count;
+
+            for (int step = 0; step < windupSteps; step++)
+            {
+                c.MonsterBehaviorService.Tick(dt);
+                Assert.AreSame(target, m.WindingUpAt);
+                Assert.AreEqual(0, Releases());
+            }
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.IsNull(m.WindingUpAt);
+            Assert.AreEqual(1, Releases());
+            float afterFirst = target.Hp;
+            bool sawPreparation = false;
+            int repeatSteps = 0;
+            do
+            {
+                c.MonsterBehaviorService.Tick(dt);
+                sawPreparation |= m.WindingUpAt == target;
+                repeatSteps++;
+            } while (repeatSteps * dt < interval + 2 * dt && target.Hp == afterFirst
+                     && (id == "slime" || Releases() == 1));
+            Assert.IsTrue(sawPreparation);
+            Assert.AreEqual(interval, repeatSteps * dt, dt + Tolerance);
+            if (id == "slime") Assert.Less(target.Hp, afterFirst);
+            else Assert.AreEqual(2, Releases());
+
+            m.AttackClock = 0;
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.AreSame(target, m.WindingUpAt);
+            float afterRepeat = target.Hp;
+            Vector2 near = target.Position;
+            target.Position += Vector2.right * 500;
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.IsNull(m.WindingUpAt);
+            target.Position = near;
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.AreEqual(0f, m.AttackWindupElapsed);
+            Assert.AreSame(target, m.WindingUpAt);
+            target.Hp = 0;
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.IsNull(m.WindingUpAt);
+            target.Hp = afterRepeat;
+            c.MonsterBehaviorService.Tick(dt);
+            Assert.AreSame(target, m.WindingUpAt);
+            m.Hp = 0;
+            StepBehavior(c, windup + 2 * dt);
+            Assert.IsNull(m.WindingUpAt);
+            Assert.AreEqual(afterRepeat, target.Hp);
+            Assert.AreEqual(id == "slime" ? 0 : 2, c.MonsterModel.EnemyShotList.Count);
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
+    [TestCase("mushroom")]
+    [TestCase("mushroom_chief")]
+    public void ProjectileHoldsPositionAndFiresEvenWhenTargetClosesIn(string monsterId)
+    {
+        var context = new TestRunContext();
         var target = KeepOnly(context, 0);
-        var zone = context.Stage.zones[context.Stage.zones.Length - 1];
-        zone.length = context.Stage.xMax - zone.x;
-        context.TravelModel.Enter(zone);
-        var limit = context.Lane.xMax;
-        var start = new Vector2(limit - 1f, 0f);
+        context.Travel.ResetForStage();
+        var start = context.Command.FloorBounds.center;
         target.Position = start - new Vector2(40, -30);
-        var monster = context.CreateMonster(1, "mushroom", start);
+        var monster = context.CreateMonster(1, monsterId, start);
         context.MonsterModel.Add(monster);
-        context.MonsterBehaviorService.Tick(1f);
-        Assert.AreEqual(limit, monster.Position.x, .001f);
-        Assert.Less(monster.Position.y, start.y);
-        var beforeSlide = monster.Position;
-        target.Position = beforeSlide - new Vector2(40, -30);
-        context.MonsterBehaviorService.Tick(.1f);
-        Assert.AreEqual(beforeSlide.x, monster.Position.x, .001f);
-        Assert.Less(monster.Position.y, beforeSlide.y);
-        Assert.AreEqual(limit, monster.Position.x, .001f);
+        context.MonsterBehaviorService.Tick(context.RunRules.SimStep);
+        Assert.AreEqual(start, monster.Position);
+        Assert.AreEqual(1, context.MonsterModel.EnemyShotList.Count);
+        target.Position = start;
+        StepBehavior(context, monster.Data.Projectile.Interval + context.RunRules.SimStep);
+        Assert.AreEqual(start, monster.Position);
+        Assert.AreEqual(2, context.MonsterModel.EnemyShotList.Count);
     }
 
     [TestCase(-1)]
@@ -48,8 +124,7 @@ public class MonsterBehaviorTests
 
         context.MonsterBehaviorService.Tick(1f);
         var stopped = monster.Position;
-        Assert.AreEqual(edge, stopped.x, Tolerance);
-        Assert.AreEqual(start.y + .75f, stopped.y, Tolerance);
+        Assert.AreEqual(start, stopped);
         StepBehavior(context, monster.Data.Projectile.Interval + context.RunRules.SimStep);
 
         Assert.AreEqual(stopped, monster.Position);
@@ -172,7 +247,7 @@ public class MonsterBehaviorTests
     }
 
     [Test]
-    public void ProjectileKeepsDistanceBand()
+    public void ProjectileApproachesFromFarAndHoldsAtCloseRange()
     {
         var mushroom = new TestRunContext().MonsterRepository.Get("mushroom");
         var range = mushroom.Projectile.Range;
@@ -190,7 +265,10 @@ public class MonsterBehaviorTests
 
             var distance = Vector2.Distance(monster.Position, bruno.Position);
             Assert.LessOrEqual(distance, range * mushroom.Projectile.ApproachRatio + Tolerance, $"start {start}");
-            Assert.GreaterOrEqual(distance, range * mushroom.Projectile.RetreatRatio - Tolerance, $"start {start}");
+            if (start < range * mushroom.Projectile.ApproachRatio)
+            {
+                Assert.AreEqual(start, distance, Tolerance);
+            }
         }
     }
 

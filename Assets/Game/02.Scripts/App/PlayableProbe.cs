@@ -1394,6 +1394,8 @@ public sealed class PlayableCommandDevice : MonoBehaviour
     private Vector2 _from, _to;
     private float _deadline;
     private float? _resumeScale;
+    public bool HoldBeforeRelease { get; set; }
+    private int _readyFrames;
     public static string LastPreview { get; private set; }
     public static bool Finished { get; private set; }
     private int _frame;
@@ -1428,6 +1430,11 @@ public sealed class PlayableCommandDevice : MonoBehaviour
                 InputSystem.QueueStateEvent(_device, new MouseState { position = _origin() });
             return;
         }
+        if (HoldBeforeRelease && _frame == 0 && _readyFrames++ < 3)
+        {
+            InputSystem.QueueStateEvent(_device, new MouseState { position = _origin() });
+            return;
+        }
         // Let the EventSystem consume pointer-up before removing the device.
         if (_frame == 6) { _frame++; return; }
         if (_frame == 0)
@@ -1448,6 +1455,7 @@ public sealed class PlayableCommandDevice : MonoBehaviour
                 Time.timeScale = 0;
             }
         }
+        if (_frame == 5 && HoldBeforeRelease) return;
         if (_frame == 5 && _preview != null)
             LastPreview = $"{_deviceName} 명령 기대 {_expected}, 놓을 때 미리보기 {_preview(_from, _to)}";
         var pos = Vector2.Lerp(_from, _to, Mathf.Min(_frame, 4) / 4f);
@@ -1479,7 +1487,9 @@ public class PlayableBot : MonoBehaviour
 
     private PlayableProbe.BotMode _mode;
     private BalanceBotPolicy _policy;
-    private int _skillMember = -1, _skillFrame, _startingCount;
+    private int _skillMember = -1, _startingCount;
+    private float _selectedSeconds;
+    public static string SkillTrace { get; private set; }
     private bool _tapped;
     public void SetMode(PlayableProbe.BotMode mode)
     {
@@ -1503,20 +1513,24 @@ public class PlayableBot : MonoBehaviour
     private void Update()
     {
         var screen = PlayableProbe.Screen;
+        if (_skillMember >= 0 && _tapped && PlayableProbe.SkillFireCount(_skillMember, 0) > _startingCount)
+        {
+            PlayableProbe.BotSkillUseCount++;
+            _skillMember = -1;
+        }
         if (_skillMember >= 0 && (_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle))
         {
-            if (_tapped && PlayableProbe.SkillFireCount(_skillMember, 0) > _startingCount)
-            {
-                PlayableProbe.BotSkillUseCount++;
-                _skillMember = -1;
-            }
-            else if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
+            if (!_tapped && PlayableProbe.IsSkillButtonVisible(_skillMember, 0))
             {
                 if (PlayableProbe.Resolve<UI_BattleHudView>().MemberStatusViews[_skillMember].SkillButtonViews[0].Button.interactable)
+                {
                     PlayableProbe.TapSkillButton(_skillMember, 0);
-                _tapped = true;
+                    _tapped = true;
+                    SkillTrace += $" 입력 후 {PlayableProbe.LastSkillReject(_skillMember, 0)}, 발동 {PlayableProbe.SkillFireCount(_skillMember, 0)}";
+                }
+                else if (PlayableProbe.BattleSeconds - _selectedSeconds > 2f) _skillMember = -1;
             }
-            else if (Time.frameCount > _skillFrame + 3) _skillMember = -1;
+            else if (PlayableProbe.BattleSeconds - _selectedSeconds > 2f) _skillMember = -1;
         }
         if ((_mode & PlayableProbe.BotMode.Command) != 0 && screen == nameof(RunPhase.Battle) &&
             _policy.IsDue(PlayableProbe.BattleSeconds, PlayableProbe.IsTraveling))
@@ -1530,7 +1544,8 @@ public class PlayableBot : MonoBehaviour
                 {
                     PlayableProbe.TapMemberCard(i);
                     _skillMember = i;
-                    _skillFrame = Time.frameCount;
+                    _selectedSeconds = PlayableProbe.BattleSeconds;
+                    SkillTrace = $"선택 {i}, 발동 {PlayableProbe.SkillFireCount(i, 0)}";
                     _startingCount = PlayableProbe.SkillFireCount(i, 0);
                     _tapped = false;
                 }
@@ -1547,14 +1562,34 @@ public class PlayableBot : MonoBehaviour
 
     private static void GiveCommands()
     {
-        BalanceBotPolicy.GiveCommands(PlayableProbe.Resolve<PartyModel>(), PlayableProbe.Resolve<CommandModel>(),
+        var party = PlayableProbe.Resolve<PartyModel>();
+        if (LabProfile.Active == LabMode.Command)
+        {
+            int healer = Enumerable.Range(0, party.MemberList.Count)
+                .Where(i => party.MemberList[i].CharacterId == "bolt" && party.MemberList[i].IsAlive).DefaultIfEmpty(-1).First();
+            int injured = Enumerable.Range(0, party.MemberList.Count)
+                .Where(i => i != healer && party.MemberList[i].IsAlive && party.MemberList[i].Hp < .9f * party.MemberList[i].MaxHp)
+                .OrderBy(i => party.MemberList[i].Hp / party.MemberList[i].MaxHp).DefaultIfEmpty(-1).First();
+            if (healer >= 0 && injured >= 0 && PlayableProbe.CommandTargetMember(healer) != injured)
+                Issue(healer, injured, -1);
+        }
+        BalanceBotPolicy.GiveCommands(party, PlayableProbe.Resolve<CommandModel>(),
             PlayableProbe.Resolve<CommandRulesData>(), PlayableProbe.Resolve<CharacterRepository>(),
             PlayableProbe.NearestCommandableMonsterId, Issue);
     }
 
     private static void Issue(int i, int ally, int enemy)
     {
-        PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(i));
+        var origin = PlayableProbe.MemberScreenPoint(i);
+        if (LabProfile.Active == LabMode.Command)
+        {
+            // 대원이 같은 자리에 서도 선택이 바뀌지 않게 카드로 고른 뒤 빈 전장에서 선을 긋는다.
+            PlayableProbe.TapMemberCard(i);
+            float width = PlayableProbe.Resolve<ViewRulesData>().Frame.Height * PlayableProbe.Resolve<ViewRulesData>().Frame.Aspect;
+            var end = ally >= 0 ? PlayableProbe.MemberScreenPoint(ally) : PlayableProbe.MonsterScreenPointById(enemy);
+            origin = new Vector2(width * (end.x < width * .5f ? .85f : .15f), PlayableProbe.Resolve<ViewRulesData>().Frame.Height * .7f);
+        }
+        PlayableProbe.BeginCommandDrag(origin);
         if (ally >= 0) PlayableProbe.MoveCommandDragToMember(ally);
         else PlayableProbe.MoveCommandDragToMonster(enemy);
         PlayableProbe.EndCommandDrag();

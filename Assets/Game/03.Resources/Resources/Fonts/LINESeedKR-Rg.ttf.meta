@@ -1,0 +1,23 @@
+fileFormatVersion: 2
+guid: ad0e571b0f93b4ea0b001cff800cca15
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - LINE Seed Sans KR
+  - Noto Sans Symbols 2
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 86470eb69bc7b4ce3ab0fab8be0bd5cf, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

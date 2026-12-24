@@ -11,6 +11,7 @@
 | 폴더 | 무엇 |
 |---|---|
 | `AIGenerated/` | AI가 만들거나 편집·분할한 그림. 그림 옆에 `source.txt` |
+| `AIGenerated/EclipseWind/` | 1-1 분리 전장 시안. 세 PNG는 메시의 UV로 읽는 일반 2D 텍스처다. 비정방 크기 유지, Bilinear, Clamp, 무압축, 풍차에만 밉맵 사용. [레이어와 검수 순서](../../../../docs/art/reference/eclipse-wind-20261217/README.md) |
 | (프로젝트가 채움) | 디자이너 원화 폴더 |
 
 ## 프로젝트 정책
@@ -32,6 +33,9 @@
 
 | 경로 | 항목 | 값 | 이유 |
 |---|---|---|---|
+| `Art/AIGenerated/Resources/PassiveIcons/passives_*.png` (03.Resources 기준) | 종류·필터·크기·압축 | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 스킬 선택용 RawImage. 대원별 3열 2행, 512px 정사각형, 왼쪽 위부터 행 우선으로 passives.json의 order 1~6 |
+| `Resources/Art/Companions/*/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 레나·미라·볼트 분리 동작. Full Rect, PPU 88. 몸·쓰러짐 256×176 발 (100, 20), 손 192×144 발 (68, 8), 무기 128×192 손잡이 (64, 58). 같은 폴더의 source.txt 참고 |
+| `Resources/Art/H1/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 시안. H1SpriteLibrary에서 Full Rect로 분할. 대원 272×176, PPU 88, 발 (110, 12.5), 슬라임 PPU 210. 개별 그림의 출처는 같은 폴더 source.txt |
 
 | `Art/HD2D/UI/**` | 필터·PPU·border | Bilinear, PPU 100, border = slices.json | 기준서 3.13 E, 숫자로 그린 고해상 UI |
 
@@ -39,3 +43,7 @@
 
 | `Art/HD2D/DQAppliedCharacters/FootSoft.png` | 종류·필터·색 공간·경계 | Texture2D Default, Bilinear, linear, Clamp, 밉맵·압축 없음 | DQ K43 연속 alpha 발밑 얼룩. `MainSceneDQLightMigration`이 생성·임포트하며 동작 스프라이트가 아님 |
 | `Art/HD2D/DQAppliedFx/*.png` | 종류·필터·원본 크기·피벗 | Texture2D Default, Point, sRGB, Clamp, 밉맵·압축 없음. 504×72 sheet, 72×72 frame, PPU48, pivot36/8 | `MainSceneDQFinishMigration`이 원본 별도 효과를 자르고 실사용 Resources AttackFx의 Sprite subasset으로 연결. 몸과 동일한 원본 배율 |
+
+## 1-1 스킬 선택 카드
+
+시트 순서는 대원별 `order`에 맞춘다. [카드 확인](../../../../docs/reviews/skill-icons-1224.md) 때 설명의 실제 여백은 안쪽 금색 선부터 잰다. 기존 캡처에서 함께 확인한다.

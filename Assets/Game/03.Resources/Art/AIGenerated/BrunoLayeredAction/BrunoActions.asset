@@ -1,0 +1,221 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b3dbe1aa92214448861f67284e47741, type: 3}
+  m_Name: BrunoActions
+  m_EditorClassIdentifier: Game::MemberMotionSet
+  DefaultWeapon: {fileID: 21300000, guid: b8ad588688b594850ae96ce5fca82328, type: 3}
+  Idle:
+    Fps: 20
+    Frames:
+    - Body: {fileID: 21300000, guid: 43f76bc6de8f24d1499174356ae19e62, type: 3}
+      Ticks: 5
+      GripPixels: {x: -104, y: 160}
+      Angle: -65.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: d74f2c46144174af9a58892ed23634c3, type: 3}
+      Ticks: 4
+      GripPixels: {x: -104, y: 165}
+      Angle: -66.05
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 4112bbe8892a74bf4b91c222ad82d65f, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 171}
+      Angle: -66.4
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 36a6a988518cf4a7694a5a6303210250, type: 3}
+      Ticks: 3
+      GripPixels: {x: -106, y: 172}
+      Angle: -66.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 5363e3ca1c45d4590b6cb7bb3a3ddd9c, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 176}
+      Angle: -67.05
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: e7dbdbc3d073a46d88dfd6b4e2831d9a, type: 3}
+      Ticks: 3
+      GripPixels: {x: -105, y: 177}
+      Angle: -67.35
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: d38671c21e91d4be0803e93db82843c4, type: 3}
+      Ticks: 2
+      GripPixels: {x: -105, y: 178}
+      Angle: -67.4
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 95bc847b95f3c42898fd6f16f4d55651, type: 3}
+      Ticks: 3
+      GripPixels: {x: -105, y: 178}
+      Angle: -67.35
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 37ac250a6197647f6a99bd580c085c13, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 172}
+      Angle: -67.1
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 5b5d5d4642d1a4671a3fc2562b430435, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 170}
+      Angle: -66.7
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: e3f4fef408ff247acb4f118b5590c20e, type: 3}
+      Ticks: 3
+      GripPixels: {x: -104, y: 169}
+      Angle: -66.25
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 1add8da90b0954f2abd2443aeb1730c2, type: 3}
+      Ticks: 5
+      GripPixels: {x: -104, y: 167}
+      Angle: -65.98
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+  Walk:
+    Fps: 50
+    Frames:
+    - Body: {fileID: 21300000, guid: 67d1222b956984275964a971e0e77da7, type: 3}
+      Ticks: 3
+      GripPixels: {x: -26, y: 180}
+      Angle: -64
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 40ba1ecf769d94816bb4c82f9bee5e77, type: 3}
+      Ticks: 3
+      GripPixels: {x: -22, y: 171}
+      Angle: -69
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 9724fc0a16b344f898d4f2f45cf6b99b, type: 3}
+      Ticks: 3
+      GripPixels: {x: -11, y: 173}
+      Angle: -72
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 9969fc3b6634840f38da0e84e543ddb9, type: 3}
+      Ticks: 3
+      GripPixels: {x: -22, y: 186}
+      Angle: -68
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: ff25600a749fd47cd9f1366e75b00f3e, type: 3}
+      Ticks: 3
+      GripPixels: {x: -24, y: 169}
+      Angle: -63
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 0de5cb40aa0a4436680019c57f5c45b2, type: 3}
+      Ticks: 3
+      GripPixels: {x: 1, y: 167}
+      Angle: -68
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 27015c33a0ff54834832f54533521c21, type: 3}
+      Ticks: 3
+      GripPixels: {x: -3, y: 165}
+      Angle: -71
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: a1fb3d7f4a48748cf9c11d3952d494d7, type: 3}
+      Ticks: 3
+      GripPixels: {x: -19, y: 177}
+      Angle: -68
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+  Attack:
+    Fps: 20
+    Frames:
+    - Body: {fileID: 21300000, guid: 343cf16da3d944e50a7ded54bd1bf816, type: 3}
+      Ticks: 1
+      GripPixels: {x: -87, y: 163}
+      Angle: -63
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 1eec0b105d0bf4da59bc93d76dc91fa3, type: 3}
+      Ticks: 1
+      GripPixels: {x: -122, y: 145}
+      Angle: -8
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: e2c6183c9f760434893c53d578f23269, type: 3}
+      Ticks: 1
+      GripPixels: {x: -77, y: 209}
+      Angle: 42
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+    - Body: {fileID: 21300000, guid: 3f24d2f22f9a04610b07005b85e7cb9d, type: 3}
+      Ticks: 1
+      GripPixels: {x: 88, y: 242}
+      Angle: 9
+      InFront: 1
+      HideWeapon: 0
+      Foreground: {fileID: 21300000, guid: e4c8fa9d11fef479c9e1e5eed0564f7e, type: 3}
+    - Body: {fileID: 21300000, guid: 6aaf8494a6ad44667985412e395e97ff, type: 3}
+      Ticks: 2
+      GripPixels: {x: 170, y: 135}
+      Angle: -63
+      InFront: 1
+      HideWeapon: 0
+      Foreground: {fileID: 21300000, guid: 2861364d194f24e5cae4f852386b3cb5, type: 3}
+    - Body: {fileID: 21300000, guid: 337527236649b4650a10e6fa1d8725b4, type: 3}
+      Ticks: 2
+      GripPixels: {x: 115, y: 37}
+      Angle: -69
+      InFront: 1
+      HideWeapon: 0
+      Foreground: {fileID: 21300000, guid: 6668baf8c3efa46d8aeb4b109980a609, type: 3}
+    - Body: {fileID: 21300000, guid: 4591a8cee4466410499c3596490584af, type: 3}
+      Ticks: 2
+      GripPixels: {x: -6, y: 84}
+      Angle: -85
+      InFront: 1
+      HideWeapon: 0
+      Foreground: {fileID: 21300000, guid: 08e2f7c33394a46768491c21363e6801, type: 3}
+    - Body: {fileID: 21300000, guid: 4dde1764c2a3f41c6978053e250fab69, type: 3}
+      Ticks: 2
+      GripPixels: {x: -83, y: 161}
+      Angle: -68
+      InFront: 0
+      HideWeapon: 0
+      Foreground: {fileID: 0}
+  ImpactIndex: 4

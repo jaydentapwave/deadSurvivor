@@ -14,7 +14,7 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[6]
 OUT=ROOT/'output/hd2d-\uad00\ubb38/r4'
 CAP=ROOT/'output/hd2d-\uc2dc\uc548'
-KIT=Path('/Users/hyeongwoo/Desktop/Workspace/studio-kit-25d/plugins/studio-kit/skills/25d-art-setup/payload/root/.ai/25d-art/tools')
+KIT=Path('/Users/hyeongwoo/Desktop/Workspace/studio-kit/plugins/studio-kit/skills/25d-art-setup/payload/root/.ai/25d-art/tools')
 sys.path.insert(0,str(KIT))
 import gate
 gate.dependencies()

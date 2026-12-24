@@ -6,7 +6,8 @@
 
   python3 -B <유니티 프로젝트>/tools/playable.py                 경로 전체를 밟는다
   python3 -B <유니티 프로젝트>/tools/playable.py --check         경로 파일의 형식만 본다(에디터를 건드리지 않는다)
-  python3 -B <유니티 프로젝트>/tools/playable.py --until <번호>  그 단계까지만 밟는다(만드는 중에 쓴다. 통과해도 종료 코드 3)
+  python3 -B <유니티 프로젝트>/tools/playable.py --until <단계 id> 그 단계까지만 밟는다(예: --until G3. 순번 3이 아니라 경로 파일의 id다.
+                                                              만드는 중에 쓴다. 통과해도 종료 코드 3 — 전체 판정이 아니다)
   python3 -B <유니티 프로젝트>/tools/playable.py --all-sizes     묶음 마감·화면 배치를 바꾼 경우에만 모든 화면비로 찍는다
   python3 -B <유니티 프로젝트>/tools/playable.py --one-size      기본 한 크기와 같은 호환 옵션
   python3 -B <유니티 프로젝트>/tools/playable.py --self-test     에디터 응답 읽기 자체 시험(에디터를 건드리지 않는다)
@@ -26,14 +27,18 @@ route.json:
       {"id": "G1", "name": "시작 화면", "wait": "<C# bool 식>", "timeout": 20, "capture": "all"},
       {"id": "G2", "name": "한 판 시작", "do": "<C# 문장>", "wait": "<C# bool 식>"},
       {"id": "G3", "name": "점프", "key": "Space"},
+      {"id": "G3b", "name": "대원 누르기(가상 마우스)", "device": {"click": [0.5, 0.4]}, "wait": "<C# bool 식>"},
       {"id": "G4", "name": "결과 화면", "wait": "<C# bool 식>", "timeout": 120, "expect": "<C# bool 식>", "capture": true}
     ]
   }
 
 단계 하나는 적힌 것만 이 순서로 한다: do(C# 실행) → key(키 입력) → tap([가로, 세로] 0~1, 왼쪽 아래가 0,0) →
-sleep(초) → wait(식이 참이 될 때까지, timeout 초·기본 10) → expect(식이 지금 참인가) →
+device(Input System 가상 장치 입력 — 아래) → sleep(초) → wait(식이 참이 될 때까지, timeout 초·기본 10) → expect(식이 지금 참인가) →
 burst({"count": 2~60, "time_scale": 기본 0.05} — 시간을 늦추고 기본 크기로 이어서 찍는다. 발사체·휘두름처럼 짧은 움직임용) →
-capture(true 또는 "all"). per_size의 do·expect는 각 크기로 바꾼 다음 캡처 직전에 실행한다.
+capture(true 또는 "all". 찍지 않으려면 키를 뺀다 — false는 형식 오류다).
+expect는 capture가 화면 크기를 바꾸기 전에, 시작할 때의 Game 뷰 크기에서 한 번 본다. 화면비마다 달라지는 배치를 판정하려면
+그 단계에 "per_size": {"do": "<C# 문장>", "expect": "<C# bool 식>"}를 더한다 — 크기를 바꿀 때마다 do를 돌리고
+expect가 참이 되기를 기다린 뒤(PLAYABLE_VIEW_TIMEOUT 초) 찍는다. 참이 되지 않은 크기에서 그 단계가 끊긴다.
 단계가 끝날 때마다 콘솔 오류 수를 본다. 늘었으면 그 단계에서 실패한다("allow_errors": true면 넘어간다).
 오류 수를 읽지 못한 단계는 보고서 errors_unread에 남는다. 마지막 단계 뒤에도 읽지 못하면 오류 검사를 못 한 것이라
 통과로 치지 않는다(종료 코드 4).
@@ -41,7 +46,21 @@ capture(true 또는 "all"). per_size의 do·expect는 각 크기로 바꾼 다�
 C# 식과 문장은 게임이 내놓는 판정용 진입점(.ai/rules/playable-check.md)을 부른다. 화면 좌표를 누르는 tap은
 에디터 창이 OS 포커스를 잃으면 UI 버튼을 못 누르므로, 버튼은 do로 누른다.
 
-끝나면 항상 Play를 끈다. 시작할 때 이미 Play 중이면 끄고 새로 시작한다.
+device — 사람 손의 입력 길(입력 장치 → 게임의 입력 코드)을 지나는 단계. 진입점을 부르지 않고 Input System 가상 장치에
+상태를 넣는다. 게임이 받는 입력 종류마다 경로에 한 단계는 이것으로 넣는다(Input System 패키지가 있어야 한다):
+  {"device": {"click": [가로, 세로]}}                    마우스 왼쪽 누름·뗌. 0~1, 왼쪽 아래가 0,0. "button": "left|right|middle"
+  {"device": {"key": "space"}}                           키 누름·뗌. Input System의 Key 이름(대소문자 무시: space, a, enter, escape)
+  {"device": {"touch": [가로, 세로]}}                    손가락 하나 닿음·뗌
+좌표를 쓰는 click·touch는 먼저 Game 뷰를 기본 크기(size)로 바꾼다 — 같은 비율이 어느 컴퓨터에서나 같은 것을 누르게.
+옮기기 → 누름 → 뗌을 서로 다른 프레임에 넣는다(wasPressedThisFrame이 한 번 켜진다). 눌렸는지는 그 단계의 wait·expect로
+본다 — 게임이 그 입력으로 한 일(고른 대원, 열린 화면)을 확인한다. 도구는 누름이 게임 쪽 갱신에 들어갔는지만 지켜본다:
+들어가지 않았으면(에디터 갱신이 가져감) 다시 넣고, 세 번 모두 안 들어가면 그때의 창·장치 상태와 함께 그 단계가 끊긴다. 들어갔는데 그 순간 current가
+가상 장치가 아니었으면(진짜 마우스가 움직이는 중) 단계 보고의 device_notes에 남는다 — wait가 끊겼을 때 이유에 함께 나온다.
+판정 동안에는 입력이 포커스와 상관없이 게임으로 가게 Input System 설정 둘(editorInputBehaviorInPlayMode, backgroundBehavior)을
+바꿔 둔다. 넣은 장치는 판정이 끝날 때 지우고, 그 설정과 진짜 장치를 되돌린다. 꺼진 채 남은 진짜 장치가 있으면 보고서 input_devices_off에 남는다
+(사람이 플레이하기 전에 볼 것).
+
+판정이 켠 Play는 끝나면 끈다. 이미 Play 중이거나 상태를 확인하지 못하면 판정을 시작하지 않는다.
 
 종료 코드(보고서 result):
   0 pass        경로 전체를 밟았고 콘솔 오류도 확인했다. "한 판이 돈다"는 이것뿐이다
@@ -71,8 +90,8 @@ POLL = float(os.environ.get("PLAYABLE_POLL", "0.5"))
 VIEW_TIMEOUT = float(os.environ.get("PLAYABLE_VIEW_TIMEOUT", "10"))
 FRAME_TIMEOUT = float(os.environ.get("PLAYABLE_FRAME_TIMEOUT", "15"))
 DEFAULT_SIZES = [[1080, 1920], [1080, 2340], [1080, 2520], [1536, 2048]]  # 9:16, 9:19.5, 9:21, 3:4
-STEP_KEYS = {"id", "name", "do", "key", "tap", "sleep", "wait", "timeout", "expect", "capture", "burst", "allow_errors", "per_size"}
-ACTIONS = ("do", "key", "tap", "sleep", "wait", "expect", "burst", "capture")
+STEP_KEYS = {"id", "name", "do", "key", "tap", "device", "sleep", "wait", "timeout", "expect", "capture", "burst", "allow_errors", "per_size"}
+ACTIONS = ("do", "key", "tap", "device", "sleep", "wait", "expect", "burst", "capture")
 TOP_KEYS = {"schema", "scene", "size", "sizes", "time_scale", "skip_console_errors", "steps"}
 EXIT = {"pass": 0, "fail": 1, "partial": 3, "unverified": 4}
 
@@ -82,6 +101,49 @@ GAME_VIEW_TYPE = 'System.Type.GetType("UnityEditor.GameView,UnityEditor")'
 GAME_VIEW_EXPR = "UnityEngine.Resources.FindObjectsOfTypeAll(" + GAME_VIEW_TYPE + ")"
 FLAGS = ("System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public"
          " | System.Reflection.BindingFlags.NonPublic")
+
+# 가상 장치 입력(device 단계)에 쓰는 C# 조각. eval은 using 없이 돌아 이름을 끝까지 적는다
+INPUT = "UnityEngine.InputSystem."
+LOW = INPUT + "LowLevel."
+MAIN_VIEW_SIZE = ("(UnityEngine.Vector2)" + GAME_VIEW_TYPE + ".GetMethod(\"GetSizeOfMainGameView\", "
+                  "System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic"
+                  " | System.Reflection.BindingFlags.Public).Invoke(null, null)")
+DEVICES = {"click": ("Mouse", "PlayableMouse"), "key": ("Keyboard", "PlayableKeyboard"),
+           "touch": ("Touchscreen", "PlayableTouchscreen")}
+MOUSE_BUTTONS = {"left": "Left", "right": "Right", "middle": "Middle"}
+DEVICE_FRAMES = 2  # 상태를 넣은 뒤 게임이 읽도록 넘기는 프레임 수
+DEVICE_TRIES = 3   # 누름이 게임 갱신에 들어가지 않았을 때 다시 넣는 횟수(들어가지 않은 누름은 게임이 보지 못했으니 겹치지 않는다)
+DOMAIN = "System.AppDomain.CurrentDomain"
+# 누름 지켜보기: 게임 쪽 갱신(에디터 갱신이 아닌 것)에서 그 장치의 누름이 켜졌는지, 그때 그 장치가 current였는지 적는다.
+# 지켜보는 조각과 본 것은 AppDomain에 둔다(eval마다 새로 컴파일돼도 같은 것을 읽는다)
+UNWATCH = (f"var oldWatch = {DOMAIN}.GetData(\"kit.playable.watch\") as System.Action; "
+           f"if (oldWatch != null) {{ {INPUT}InputSystem.onAfterUpdate -= oldWatch; }} "
+           f"{DOMAIN}.SetData(\"kit.playable.watch\", null); ")
+PRESS_SEEN = f"(string){DOMAIN}.GetData(\"kit.playable.press\")"
+# 판정 동안 입력을 포커스에 묶지 않는다: Input System 설정 둘을 함께 바꾼다(문서의 조합 — 에디터에서 입력은 늘 게임으로 +
+# 포커스 변화 무시. 하나만 바꾸면 게임이 포커스를 잃었을 때 가상 장치의 입력이 버려진다). 원래 값은 SessionState에 두어,
+# 판정이 중간에 죽어도 다음 판정이 끝날 때 되돌린다.
+# 실제 에디터에서 본 것: Application.isFocused가 False인 동안(에디터가 뒤에 있고 Game 창이 아닌 창이 앞) 누름이 세 번 모두
+# 게임 쪽 갱신에 들어가지 않았다. Game 창을 앞으로 올리는 것만으로는 늘 돌아오지 않았다
+SETTINGS = f"{INPUT}InputSystem.settings"
+SAVED = '"kit.playable.input_settings"'
+ROUTE_TO_GAME = (
+    f"if (UnityEditor.SessionState.GetInt({SAVED}, -1) < 0) {{ UnityEditor.SessionState.SetInt({SAVED}, "
+    f"(int){SETTINGS}.editorInputBehaviorInPlayMode * 16 + (int){SETTINGS}.backgroundBehavior); }} "
+    f"{SETTINGS}.editorInputBehaviorInPlayMode = {INPUT}InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; "
+    f"{SETTINGS}.backgroundBehavior = {INPUT}InputSettings.BackgroundBehavior.IgnoreFocus;")
+RESTORE_BEHAVIOR = (
+    f"var savedInput = UnityEditor.SessionState.GetInt({SAVED}, -1); "
+    f"if (savedInput >= 0) {{ {SETTINGS}.editorInputBehaviorInPlayMode = ({INPUT}InputSettings.EditorInputBehaviorInPlayMode)(savedInput / 16); "
+    f"{SETTINGS}.backgroundBehavior = ({INPUT}InputSettings.BackgroundBehavior)(savedInput % 16); "
+    f"UnityEditor.SessionState.EraseInt({SAVED}); }} ")
+# 누름이 끝내 들어가지 않았을 때 이유에 붙이는 것: 에디터가 앞에 있는가, 어느 창이 앞인가, 가상 장치가 켜져 있는가
+INPUT_STATE = (
+    '"에디터 앱 앞=" + UnityEditorInternal.InternalEditorUtility.isApplicationActive'
+    ' + ", Application.isFocused=" + UnityEngine.Application.isFocused'
+    ' + ", 앞 창=" + (UnityEditor.EditorWindow.focusedWindow == null ? "없음" : UnityEditor.EditorWindow.focusedWindow.GetType().Name)'
+    ' + ", 가상 장치=" + string.Join("·", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where('
+    f'{INPUT}InputSystem.devices, d => d.name.StartsWith("Playable")), d => d.name + (d.enabled ? "(켜짐)" : "(꺼짐)")))')
 
 
 class CannotRun(Exception):
@@ -141,6 +203,8 @@ def check_route(route):
         if "tap" in step and not (isinstance(step["tap"], list) and len(step["tap"]) == 2
                                   and all(is_number(n) and 0 <= n <= 1 for n in step["tap"])):
             problems.append(f"{label}: tap은 [가로, 세로](0~1)여야 한다")
+        if "device" in step:
+            problems += [f"{label}: {p}" for p in check_device(step["device"])]
         for k in ("sleep", "timeout"):
             if k in step and not (is_number(step[k]) and 0 < step[k] <= 3600):
                 problems.append(f"{label}: {k}는 0보다 크고 3600 이하인 초여야 한다")
@@ -152,7 +216,7 @@ def check_route(route):
             per = step["per_size"]
             if ("capture" not in step or not isinstance(per, dict) or set(per) != {"do", "expect"}
                     or not all(isinstance(v, str) and v.strip() for v in per.values())):
-                problems.append(f"{label}: per_size는 capture와 비어 있지 않은 do·expect가 필요하다")
+                problems.append(f"{label}: per_size는 capture와 함께 쓰고 비어 있지 않은 do·expect가 필요하다")
         if "burst" in step:
             burst = step["burst"]
             if not (isinstance(burst, dict) and set(burst) <= {"count", "time_scale"}
@@ -167,6 +231,89 @@ def check_route(route):
     if not any(isinstance(s, dict) and ("wait" in s or "expect" in s) for s in steps):
         problems.append("확인(wait·expect)이 하나도 없다. 입력만 넣고 끝나는 경로는 판정이 아니다")
     return problems
+
+
+def is_point(v):
+    return isinstance(v, list) and len(v) == 2 and all(is_number(n) and 0 <= n <= 1 for n in v)
+
+
+def check_device(dev):
+    """device 단계의 형식 문제 목록."""
+    if not isinstance(dev, dict):
+        return ["device는 {\"click\": [가로, 세로]} · {\"key\": \"space\"} · {\"touch\": [가로, 세로]} 중 하나다"]
+    kinds = [k for k in DEVICES if k in dev]
+    if len(kinds) != 1:
+        return ["device에는 click·key·touch 중 하나만 적는다"]
+    kind = kinds[0]
+    problems = [f"device의 모르는 키 {k}" for k in sorted(set(dev) - {kind} - ({"button"} if kind == "click" else set()))]
+    if kind == "key":
+        if not (isinstance(dev["key"], str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", dev["key"])):
+            problems.append("device.key는 Input System의 Key 이름이다(예: space, a, enter)")
+    elif not is_point(dev[kind]):
+        problems.append(f"device.{kind}는 [가로, 세로](0~1)여야 한다")
+    if "button" in dev and (not isinstance(dev["button"], str) or dev["button"] not in MOUSE_BUTTONS):
+        problems.append("device.button은 left·right·middle이다")
+    return problems
+
+
+def device_code(dev, phase):
+    """가상 장치에 상태 하나를 넣는 C# 문장. phase: move(마우스만) · down · up."""
+    kind = next(k for k in DEVICES if k in dev)
+    layout, name = DEVICES[kind]
+    # Game 창이 에디터 안에서 앞에 있지 않으면(Scene 탭을 누른 뒤) Input System이 가상 장치의 입력도 에디터 쪽 갱신으로 보낸다.
+    # 실제 에디터에서 확인: Scene 창이 앞일 때 키 누름 6건이 전부 에디터 갱신으로 갔다. 넣기 직전에 Game 창을 앞으로 올린다
+    # 그래도 게임이 포커스를 잃은 채면(Application.isFocused == false — 에디터가 뒤에 있을 때 창 포커스가 늘 전해지지는 않았다)
+    # EventSystem이 입력을 통째로 건너뛰어 uGUI 버튼이 눌리지 않는다. Game 창이 포커스를 받을 때 에디터가 부르는 것을 직접 부른다
+    get = (f"UnityEditor.EditorWindow.FocusWindowIfItsOpen({GAME_VIEW_TYPE}); "
+           "if (!UnityEngine.Application.isFocused) { var gameFocus = typeof(UnityEditorInternal.InternalEditorUtility).GetMethod("
+           "\"OnGameViewFocus\", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public"
+           " | System.Reflection.BindingFlags.NonPublic); if (gameFocus != null) { gameFocus.Invoke(null, new object[] { true }); } } "
+           f"var device = {INPUT}InputSystem.GetDevice({cs_string(name)}) as {INPUT}{layout}"
+           f" ?? {INPUT}InputSystem.AddDevice<{INPUT}{layout}>({cs_string(name)}); "
+           f"if (!device.enabled) {{ {INPUT}InputSystem.EnableDevice(device); }} ")
+    queue = f"{INPUT}InputSystem.QueueStateEvent(device, "
+    if kind == "key":
+        key = f"({INPUT}Key)System.Enum.Parse(typeof({INPUT}Key), {cs_string(dev['key'])}, true)"
+        if phase != "down":
+            return get + queue + f"new {LOW}KeyboardState());"
+        return get + watch_code(f"device[{key}]", layout) + queue + f"new {LOW}KeyboardState({key}));"
+    x, y = (repr(float(n)) + "f" for n in dev[kind])
+    point = f"var size = {MAIN_VIEW_SIZE}; var point = new UnityEngine.Vector2(size.x * {x}, size.y * {y}); "
+    watch = ""
+    if kind == "click":
+        state = f"new {LOW}MouseState {{ position = point }}"
+        if phase == "down":
+            button = MOUSE_BUTTONS[dev.get("button", "left")]
+            state += f".WithButton({LOW}MouseButton.{button})"
+            watch = watch_code(f"device.{button.lower()}Button", layout)
+    else:
+        touch_phase = "Began" if phase == "down" else "Ended"
+        state = f"new {LOW}TouchState {{ touchId = 1, phase = {INPUT}TouchPhase.{touch_phase}, position = point }}"
+        if phase == "down":
+            watch = watch_code("device.primaryTouch.press", layout)
+    return point + get + watch + queue + state + ");"
+
+
+def watch_code(control, layout):
+    """누름을 넣기 전에 거는 조각: 게임 쪽 갱신에서 control의 누름이 켜지면 seen(그 장치가 current가 아니면 seen-not-current)."""
+    return (UNWATCH + f"{DOMAIN}.SetData(\"kit.playable.press\", \"pending\"); "
+            "System.Action watch = null; watch = () => { "
+            f"if ({LOW}InputState.currentUpdateType == {LOW}InputUpdateType.Editor || !{control}.wasPressedThisFrame) {{ return; }} "
+            f"{DOMAIN}.SetData(\"kit.playable.press\", {INPUT}{layout}.current == device ? \"seen\" : \"seen-not-current\"); "
+            f"{INPUT}InputSystem.onAfterUpdate -= watch; {DOMAIN}.SetData(\"kit.playable.watch\", null); }}; "
+            f"{INPUT}InputSystem.onAfterUpdate += watch; {DOMAIN}.SetData(\"kit.playable.watch\", watch); ")
+
+
+# 넣은 가상 장치를 지우고 진짜 장치를 다시 current로 올린다. 꺼진 채 남은 진짜 장치 이름을 쉼표로 돌려준다
+RELEASE_DEVICES = (
+    UNWATCH + RESTORE_BEHAVIOR +
+    "foreach (var name in new[] { " + ", ".join('"' + n + '"' for _, n in DEVICES.values()) + " }) { "
+    f"var added = {INPUT}InputSystem.GetDevice(name); if (added != null) {{ {INPUT}InputSystem.RemoveDevice(added); }} }} "
+    "var off = new System.Collections.Generic.List<string>(); "
+    f"foreach (var real in {INPUT}InputSystem.devices) {{ if (!real.native) {{ continue; }} "
+    "if (real.enabled) { real.MakeCurrent(); } "
+    f"else if (real is {INPUT}Pointer || real is {INPUT}Keyboard) {{ off.Add(real.displayName ?? real.name); }} }} "
+    'return string.Join(", ", off);')
 
 
 def unity(*args, timeout=60):
@@ -204,6 +351,8 @@ def command_result(out):
 class Editor:
     def __init__(self, project):
         self.project = project
+        self.routed_to_game = False  # device 단계를 위해 Input System의 에디터 보내기 설정을 바꿨는가(끝날 때 되돌린다)
+        self.device_notes = []  # device 단계에서 본 것(다시 넣음, current가 아니었음). 단계 보고에 옮긴다
 
     def command(self, group, name, *args, timeout=60):
         return unity("command", group, name, "--project-path", self.project, *args, timeout=timeout)
@@ -259,6 +408,67 @@ class Editor:
                 return True
             time.sleep(POLL)
         return False
+
+    def wait_frames(self, count):
+        """게임 프레임이 count번 넘어가기를 기다린다. Play가 멈춰 있으면(포커스 없는 에디터) False."""
+        start, _ = self.value("UnityEngine.Time.frameCount")
+        if not isinstance(start, int):
+            return False
+        end = time.monotonic() + VIEW_TIMEOUT
+        while time.monotonic() < end:
+            now, _ = self.value("UnityEngine.Time.frameCount")
+            if isinstance(now, int) and now >= start + count:
+                return True
+            time.sleep(min(POLL, 0.1))
+        return False
+
+    def device_input(self, dev, size):
+        """가상 장치로 누름·뗌을 넣는다. 못 넣으면 (False, 이유)."""
+        if "key" not in dev:
+            # 좌표는 화면 비율이라 Game 뷰가 경로의 기본 크기일 때만 같은 것을 누른다(Free Aspect면 컴퓨터마다 다르다)
+            ok, reason = self.set_game_view_resolution(size)
+            if not ok:
+                return False, "device 입력 전에 Game 뷰를 기본 크기로 바꾸지 못했다:\n" + reason
+        if not self.routed_to_game:
+            rc, out = self.eval(ROUTE_TO_GAME)
+            if rc:
+                hint = ("\nInput System 패키지(com.unity.inputsystem)가 없는 프로젝트에서는 device 단계를 쓸 수 없다"
+                        if "InputSystem" in out and ("CS0234" in out or "CS0246" in out or "does not exist" in out) else "")
+                return False, "device 입력 준비 실패:\n" + tail(out) + hint
+            self.routed_to_game = True
+        phases = ("move", "down", "up") if "click" in dev else ("down", "up")
+        seen = None
+        for attempt in range(1, DEVICE_TRIES + 1):
+            for phase in phases:
+                rc, out = self.eval(device_code(dev, phase))
+                if rc:
+                    return False, f"device 입력 실패({phase}):\n" + tail(out)
+                if not self.wait_frames(DEVICE_FRAMES):
+                    return False, f"device 입력 뒤 게임 프레임이 넘어가지 않았다({phase}). Play가 멈춰 있다"
+                if phase == "down":
+                    seen, _ = self.value(PRESS_SEEN)
+            if seen != "pending":
+                break
+            self.device_notes.append(f"누름이 게임 갱신에 들어가지 않아 다시 넣었다({attempt}번째)")
+        if seen == "pending":
+            state, _ = self.value(INPUT_STATE)
+            return False, (f"가상 장치의 누름이 {DEVICE_TRIES}번 모두 게임 쪽 갱신에 들어가지 않았다(에디터 쪽 갱신이 가져갔거나 "
+                           f"장치가 꺼졌다). 그때 상태: {state if isinstance(state, str) else '읽지 못함'}")
+        if seen == "seen-not-current":
+            # 누름은 들어갔지만 그 순간 current는 다른 장치였다(진짜 마우스가 움직이는 중). Mouse.current를 읽는 게임은 놓친다
+            self.device_notes.append("누름은 게임 갱신에 들어갔지만 그 순간 current 장치는 가상 장치가 아니었다"
+                                     "(진짜 장치가 움직이는 중). <장치>.current를 읽는 게임 코드는 이 누름을 보지 못한다")
+        elif seen != "seen":
+            self.device_notes.append("누름이 게임 갱신에 들어갔는지 읽지 못했다")
+        return True, ""
+
+    def release_devices(self):
+        """넣은 가상 장치를 지운다. 꺼진 채 남은 진짜 장치 이름 목록(읽지 못하면 None)."""
+        rc, out = self.eval(RELEASE_DEVICES)
+        result = command_result(out) if not rc else None
+        if result is None or not isinstance(result.get("result"), str):
+            return None
+        return [n for n in result["result"].split(", ") if n]
 
     def game_view_size_indexes(self):
         """Game 뷰마다 지금 해상도 칸 번호(되돌리기용). 창이 여럿일 수 있고 어느 창이 Play를 그리는지 알 수 없어 모두 다룬다."""
@@ -327,6 +537,12 @@ def cs_string(text):
 def run_step(ed, step, route, out_dir, index):
     """(통과 여부, 이유, 캡처 경로들)"""
     shots = []
+    if not ed.routed_to_game and any(call in step.get("do", "") for call in (
+            "PlayableProbe.StartDeviceDrag(", "PlayableProbe.BeginBagMouse(")):
+        rc, out = ed.eval(ROUTE_TO_GAME)
+        if rc:
+            return False, "가상 드래그 입력 준비 실패:\n" + tail(out), shots
+        ed.routed_to_game = True
     if "do" in step:
         rc, out = ed.eval(step["do"])
         if rc:
@@ -343,6 +559,10 @@ def run_step(ed, step, route, out_dir, index):
         rc, out = ed.command("runtime", "simulate_pointer", "--x", str(x), "--y", str(y))
         if rc:
             return False, "tap 입력 실패:\n" + tail(out), shots
+    if "device" in step:
+        ok, reason = ed.device_input(step["device"], route.get("size", DEFAULT_SIZES[0]))
+        if not ok:
+            return False, reason, shots
     if "sleep" in step:
         time.sleep(step["sleep"])
     if "wait" in step:
@@ -380,22 +600,20 @@ def run_step(ed, step, route, out_dir, index):
         for w, h in sizes:
             path = out_dir / f"{index:02d}-{step['id']}-{w}x{h}.png"
             if "per_size" in step:
+                # 화면비마다 달라지는 배치: 그 크기로 바꾼 뒤 do를 돌리고 expect가 참이 된 화면을 찍는다
                 ok, reason = ed.set_game_view_resolution((w, h))
                 if not ok:
-                    return False, f"{w}x{h}: {reason}", shots
+                    return False, f"캡처 실패({w}x{h}):\n{reason}", shots
                 rc, out = ed.eval(step["per_size"]["do"])
                 if rc:
-                    return False, f"{w}x{h} per_size.do: {tail(out)}", shots
-                frame, out = ed.value("UnityEngine.Time.frameCount")
-                if not isinstance(frame, int):
-                    return False, f"{w}x{h}: 프레임 번호를 읽지 못했다", shots
-                deadline = time.monotonic() + FRAME_TIMEOUT
-                while ed.value(f"UnityEngine.Time.frameCount >= {frame + 2}")[0] is not True:
-                    if time.monotonic() >= deadline:
-                        return False, f"{w}x{h}: 두 프레임 대기 만료", shots
+                    return False, f"{w}x{h} per_size.do 실패:\n" + tail(out), shots
+                if not ed.wait_frames(2):
+                    return False, f"{w}x{h}: 두 프레임 대기 실패", shots
+                end = time.monotonic() + VIEW_TIMEOUT
+                while ed.value(step["per_size"]["expect"])[0] is not True:
+                    if time.monotonic() >= end:
+                        return False, f"{w}x{h}에서 per_size.expect가 참이 아니다: {step['per_size']['expect']}", shots
                     time.sleep(POLL)
-                if ed.value(step["per_size"]["expect"])[0] is not True:
-                    return False, f"{w}x{h} per_size.expect 실패", shots
                 rc, out = ed.capture_frame(path, (w, h))
             else:
                 rc, out = ed.capture(path, (w, h))
@@ -403,6 +621,17 @@ def run_step(ed, step, route, out_dir, index):
                 return False, f"캡처 실패({w}x{h}):\n" + tail(out), shots
             shots.append(str(path))
     return True, "", shots
+
+
+def run_in_background(ed, on, report):
+    """Run In Background 덮어쓰기를 켜고 끈다. 값 이름이 CLI 판마다 다르다(1.0.1은 --enabled, 그 전은 --enable).
+    둘 다 거절되면 보고서에 남긴다 — 포커스 없는 에디터에서 Play 프레임이 멈춘 원인을 찾을 때 본다."""
+    out = ""
+    for flag in ("--enabled", "--enable"):
+        rc, out = ed.command("editor.playmode", "set_run_in_background", flag, "true" if on else "false")
+        if not rc and "has no parameter" not in out:
+            return
+    report["run_in_background"] = f"{'켜지' if on else '끄지'} 못했다: " + tail(out, 2)
 
 
 @contextmanager
@@ -457,8 +686,8 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
     try:
         original_size_indexes = ed.game_view_size_indexes()
         # 포커스가 없는 에디터는 Run In Background가 꺼져 있으면 Play 프레임이 멈춘다. CLI의 덮어쓰기를 켜고,
-        # 끝나면 --enable false(덮어쓰기를 멈추고 프로젝트 자체 값으로 되돌린다, CLI 설명)로 끈다
-        ed.command("editor.playmode", "set_run_in_background", "--enable", "true")
+        # 끝나면 false(덮어쓰기를 멈추고 프로젝트 자체 값으로 되돌린다, CLI 설명)로 끈다
+        run_in_background(ed, True, report)
         if route.get("scene"):
             rc, out = ed.eval("UnityEditor.SceneManagement.EditorSceneManager.OpenScene("
                               + cs_string(route["scene"]) + ");")
@@ -474,6 +703,16 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
         seen = None if skip_errors else ed.errors()
         if seen is None and not skip_errors:
             unread.append("(Play 진입)")
+        if seen and not ed.error_lines():
+            # 오류 수는 있는데 오류 줄이 없다: CLI가 내는 수는 조금 전에 잰 값이라 지우기 전의 수가 남아 있을 수 있다
+            # (실제 에디터에서 한 번 봤다 — 줄은 0개, 잠시 뒤 수도 0). 한 번 다시 읽고, 그때도 남아 있으면 실패다
+            time.sleep(min(1, POLL * 2))
+            report["entry_errors_reread"] = seen
+            reread = ed.errors()
+            if reread is None:
+                report.update(broke_at="(Play 진입)", reason=f"Play 진입 시 콘솔 오류 {seen}건, 오류 수 재확인 실패")
+                return report
+            seen = reread
         if seen:
             report.update(broke_at="(Play 진입)", reason="Play에 들어가자마자 콘솔 오류:\n" + "\n".join(ed.error_lines()))
             return report
@@ -490,9 +729,12 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
                 ok, reason = False, "콘솔 오류가 늘었다:\n" + "\n".join(ed.error_lines())
             seen = now if now is not None else seen
             last_read = now is not None
+            notes, ed.device_notes = ed.device_notes, []
+            if notes and not ok:
+                reason += "\ndevice: " + " / ".join(notes)
             report["steps"].append({"id": step["id"], "name": step["name"], "result": "pass" if ok else "fail",
                                     "seconds": round(time.monotonic() - t0, 1), "captures": shots,
-                                    **({"reason": reason} if reason else {})})
+                                    **({"reason": reason} if reason else {}), **({"device_notes": notes} if notes else {})})
             if not ok:
                 shot = out_dir / f"{index:02d}-{step['id']}-fail.png"
                 size = route.get("size", DEFAULT_SIZES[0])
@@ -519,9 +761,16 @@ def run_in_editor(ed, route, out_dir, until, report, began, skip_errors, unread)
         report["result"] = "partial" if report.get("partial_until") else "pass"
         return report
     finally:
+        if ed.routed_to_game or any("device" in s for s in route["steps"]):
+            # 사람이 이어서 플레이할 수 있게: 가상 장치를 지우고, 꺼진 채 남은 진짜 마우스·키보드를 보고서에 남긴다
+            off = ed.release_devices()
+            if off is None:
+                report["input_devices_off"] = "확인 못 함(가상 장치 정리 응답을 읽지 못했다)"
+            elif off:
+                report["input_devices_off"] = off
         ed.command("editor.playmode", "stop")
         ed.wait_playing(False, 30)
-        ed.command("editor.playmode", "set_run_in_background", "--enable", "false")
+        run_in_background(ed, False, report)
         if original_size_indexes:
             ed.set_game_view_size_indexes(original_size_indexes)
         report["seconds"] = round(time.monotonic() - began, 1)
@@ -548,9 +797,30 @@ def self_test():
     assert command_result("not json") is None, "JSON 아님"
     # 반례: 봉투의 마지막 줄("}")만 읽던 예전 동작은 None을 냈다
     assert command_result(eval_true.splitlines()[-1]) is None
-    step = {"id": "G1", "name": "size", "expect": "true", "capture": "all",
-            "per_size": {"do": "Draw();", "expect": "Visible"}}
+    step = {"id": "G1", "name": "크기별 배치", "expect": "true", "capture": "all", "per_size": {"do": "Draw();", "expect": "Fits"}}
     assert not check_route({"schema": 1, "steps": [step]})
+    assert check_route({"schema": 1, "steps": [dict(step, per_size={"expect": "Fits"})]}), "per_size에는 do와 expect가 다 있어야 한다"
+    assert check_route({"schema": 1, "steps": [{k: v for k, v in step.items() if k != "capture"}]}), "per_size는 capture와 함께"
+    # device 단계: 형식과 넣는 C#
+    dev = lambda d: check_route({"schema": 1, "steps": [{"id": "G1", "name": "가상 입력", "device": d, "expect": "true"}]})
+    assert not dev({"click": [0.5, 0.4]}) and not dev({"click": [0, 1], "button": "right"})
+    assert not dev({"key": "space"}) and not dev({"touch": [0.5, 0.5]})
+    assert dev({"click": [0.5, 0.4], "key": "space"}), "종류는 하나만"
+    assert dev({"click": [2, 0]}) and dev({"key": "ctrl+a"}) and dev({"touch": [0.5]}) and dev("click") and dev({})
+    assert dev({"key": "space", "button": "left"}), "button은 click에만"
+    assert dev({"click": [0.5, 0.5], "button": "x"}) and dev({"click": [0.5, 0.5], "hold": 1})
+    assert dev({"click": [0.5, 0.5], "button": []})
+    down = device_code({"click": [0.5, 0.25], "button": "right"}, "down")
+    assert "size.x * 0.5f, size.y * 0.25f" in down and "MouseButton.Right" in down and "PlayableMouse" in down
+    assert "WithButton" not in device_code({"click": [0.5, 0.25]}, "up")
+    assert 'Parse(typeof(UnityEngine.InputSystem.Key), "space", true)' in device_code({"key": "space"}, "down")
+    assert "TouchPhase.Ended" in device_code({"touch": [0.1, 0.9]}, "up")
+    assert "device.rightButton.wasPressedThisFrame" in down and "kit.playable.press" in down, "누름을 지켜본다"
+    assert "kit.playable.press" not in device_code({"click": [0.5, 0.25]}, "up") + device_code({"click": [0.5, 0.25]}, "move")
+    assert "Keyboard.current == device" in device_code({"key": "space"}, "down")
+    assert "EnableDevice(device)" in down and "SessionState" in ROUTE_TO_GAME and "EraseInt" in RELEASE_DEVICES
+    assert "OnGameViewFocus" in down
+    assert all("FocusWindowIfItsOpen" in device_code({"key": "space"}, ph) for ph in ("down", "up")), "넣기 전에 Game 창을 앞으로"
     route = {"schema": 1, "steps": [step]}
     single = capture_route(route, False)["steps"][0]
     assert single["capture"] is True and single["per_size"] == step["per_size"]
@@ -661,6 +931,10 @@ def main(argv):
         print(f"콘솔 오류 수를 읽지 못한 때: {', '.join(report['errors_unread'])}")
     if report.get("console_errors"):
         print(f"콘솔 오류: {report['console_errors']}")
+    if report.get("input_devices_off"):
+        off = report["input_devices_off"]
+        print("꺼진 채 남은 입력 장치: " + (off if isinstance(off, str) else ", ".join(off))
+              + " — 사람이 플레이하기 전에 Game 탭을 누르고 입력이 들어오는지 본다")
     if report.get("one_size"):
         print("캡처: 기본 크기 한 장씩. 여러 화면비는 확인하지 않았다")
     print(f"보고서: {out_dir / 'report.json'}")

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>두 게임의 스킬 방식</title>
+<meta name="claude:search" content="소울 나이트와 탕탕특공대의 스킬 방식을 그림과 짧은 문장으로 각각 설명한 쉬운 정리 문서.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15130d);--ink:light-dark(#1b1a17,#f5f0e2);--sun:light-dark(#ffd02e,#453500);--teal:light-dark(#0d4a52,#0a3238);--line:light-dark(#d9d4c6,#3b372c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(34px,5vw,50px)}h3{font-size:27px}p{margin:0}
+.band{padding:clamp(34px,5vw,62px) max(5vw,16px)}.in{max-width:1080px;margin:auto;display:grid;gap:26px}
+.teal{background:var(--teal);color:#f2f7f4}.sun{background:var(--sun)}
+.big{font-size:21px;max-width:40em}
+.g{display:grid;gap:18px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c{background:#fffdf6;color:#1b1a17;border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start;font-size:16.5px;line-height:1.5}
+.c b{font-size:20px;line-height:1.3}
+svg{width:60px;height:60px;border-radius:14px;padding:8px;background:var(--k,#0d6470);stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sum{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:#fffdf6;color:#1b1a17;border-radius:14px;padding:22px}
+.sum div{display:grid;justify-items:center;text-align:center;gap:3px}.sum i{font:normal 36px "Do Hyeon",sans-serif}.sum span{color:#b3570a}
+ol{margin:0;padding:0 0 0 1.5em;display:grid;gap:10px}.ex{border-top:3px solid currentColor;padding-top:16px;display:grid;gap:14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:13px 12px 13px 0}th{width:24%}
+small{font-size:14.5px;line-height:1.6}a{color:inherit}
+@media(max-width:760px){.g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}.g4 .c,.g3 .c{grid-template-columns:60px minmax(0,1fr);column-gap:14px}.c svg{grid-row:1/4}td,th{font-size:16px}}
+</style></head><body>
+<header class="band"><div class="in"><h1>두 게임의 스킬 방식, 쉬운 정리</h1>
+<p class="big"><b>소울 나이트</b>: 스킬은 고정, 무기와 능력이 매판 변화<br><b>탕탕특공대</b>: 레벨이 오를 때마다 스킬을 골라 모으는 방식</p></div></header>
+
+<section class="band teal"><div class="in"><h2>소울 나이트</h2>
+<p class="big">방을 하나씩 깨며 나아가는 던전 게임. 캐릭터 스킬 하나에, 던전에서 얻은 것을 더해 강해지는 구조.</p>
+<h3>강해지는 방법 네 가지</h3>
+<div class="g g4">
+<div class="c"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M27 5 11 26h11l-4 16 17-23H24z"/></svg><b>캐릭터 스킬</b><p>캐릭터마다 다른 고유 기술. 버튼을 눌러 사용. 한 판 동안 그대로 유지.</p><p>예: 기사의 ‘무기 두 개로 쏘기’</p></div>
+<div class="c"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M5 15h34v7H22l-3 5h-7l-3 10H4l4-15H5z"/></svg><b>무기</b><p>상자와 상점에서 무작위로 등장. 총, 활, 칼, 지팡이 등 400종 이상.</p><p>예: 상자에서 나온 산탄총으로 교체</p></div>
+<div class="c"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M23 39V8M11 20 23 7l12 13"/></svg><b>버프</b><p>그 판 동안 계속 유지되는 능력. 무작위 3개 중 1개 선택.</p><p>예: 최대 체력 증가, 산탄총 총알 증가</p></div>
+<div class="c"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M10 40h26M14 40V28h18v12M17 28V17h12v11"/><circle cx="23" cy="11" r="5"/></svg><b>석상</b><p>가끔 만나는 조각상. 코인을 내면 캐릭터 스킬에 효과 하나 추가.</p><p>예: 스킬을 쓸 때 함께 싸울 기사 등장</p></div></div>
+<h3>한 판의 순서</h3>
+<ol><li><b>캐릭터 선택</b>: 사용할 스킬 결정</li><li><b>방 전투</b>: 적을 모두 처치</li><li><b>보상 획득</b>: 상자, 상점, 석상 이용</li><li><b>다음 층 이동</b>: 정해진 층에서 버프 1개 선택</li><li><b>반복 후 보스전</b>: 모은 무기와 버프로 전투</li></ol>
+<div class="ex"><h3>플레이 예시</h3><p>기사로 시작 → 상자에서 산탄총 발견 → ‘산탄총 총알 증가’ 버프 선택 → 기사 스킬로 산탄총 두 개 동시 발사</p><p><b>다음 판에는</b> 활이나 지팡이가 나와 전혀 다른 전투 가능.</p></div>
+<p class="big"><b>재미의 핵심</b>: 무엇이 나올지 모르는 무기, 나온 무기에 맞춘 버프 선택</p></div></section>
+
+<section class="band sun"><div class="in"><h2>탕탕특공대</h2>
+<p class="big">몰려오는 적을 피하며 버티는 생존 게임. 공격은 자동, 플레이어의 역할은 이동과 스킬 선택.</p>
+<h3>스킬은 두 종류</h3>
+<div class="g g2">
+<div class="c"><svg style="--k:#d3301b" viewBox="0 0 46 46" aria-hidden="true"><path d="M38 8 24 18l4 4zM26 20 12 34"/><circle cx="10" cy="37" r="3"/></svg><b>무기 스킬: 직접 공격하는 스킬</b><p>최대 6개 보유. 자동으로 공격.</p><p>예: 쿠나이, 로켓 발사기, 번개 발사기</p></div>
+<div class="c"><svg style="--k:#217a43" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 6 38 14v17L23 40 8 31V14zM8 14l15 8 15-8M23 22v18"/></svg><b>지원품: 뒤에서 도와주는 스킬</b><p>최대 6개 보유. 공격 대신 능력 강화.</p><p>예: 에너지 큐브로 공격 대기 시간 감소</p></div></div>
+<h3>스킬이 강해지는 세 단계</h3>
+<div class="g g3">
+<div class="c"><svg style="--k:#1b1a17" viewBox="0 0 46 46" aria-hidden="true"><path d="M5 11h10v24H5zM18 11h10v24H18zM31 11h10v24H31z"/></svg><b>1. 선택</b><p>적 처치로 레벨 상승. 무작위 스킬 3개 중 1개 선택.</p></div>
+<div class="c"><svg style="--k:#b3570a" viewBox="0 0 46 46" aria-hidden="true"><path d="m23 6 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/></svg><b>2. 강화</b><p>같은 스킬을 다시 선택하면 별 1개 추가. 무기 스킬은 별 5개까지.</p></div>
+<div class="c"><svg style="--k:#8a1f7a" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 4v10M23 32v10M4 23h10M32 23h10M10 10l7 7M29 29l7 7M36 10l-7 7M17 29l-7 7"/></svg><b>3. 돌파</b><p>별 5개 무기와 짝이 맞는 지원품이 만나 최종 무기로 변신.</p></div></div>
+<h3>돌파 예시</h3>
+<div class="sum"><div><svg style="--k:#d3301b" viewBox="0 0 46 46" aria-hidden="true"><path d="M38 8 24 18l4 4zM26 20 12 34"/><circle cx="10" cy="37" r="3"/></svg><b>쿠나이</b><span>★★★★★</span></div><i>+</i><div><svg style="--k:#217a43" viewBox="0 0 46 46" aria-hidden="true"><path d="M12 9h22v26H12zM8 9h30M8 35h30M18 17h10M18 23h10"/></svg><b>닌자 스크롤</b><span>★ 1개면 충분</span></div><i>=</i><div><svg style="--k:#8a1f7a" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 4l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/><circle cx="23" cy="23" r="3"/></svg><b>유령 수리검</b><span>최종 무기</span></div></div>
+<h3>한 판의 순서</h3>
+<ol><li><b>시작</b>: 장착한 무기의 스킬 1개 보유</li><li><b>적 처치와 레벨 상승</b>: 스킬 3개 중 1개 선택</li><li><b>선택 반복</b>: 새 스킬 추가 또는 기존 스킬 강화</li><li><b>중간 보스 처치</b>: 룰렛으로 스킬 1개, 3개 또는 5개 획득</li><li><b>돌파 완성</b>: 강해진 무기로 많은 적을 한꺼번에 처치</li></ol>
+<p class="big"><b>재미의 핵심</b>: 원하는 짝이 나올지 기다리는 긴장감, 돌파 후 크게 강해지는 쾌감</p></div></section>
+
+<section class="band"><div class="in"><h2>가장 큰 차이</h2><table><thead><tr><th></th><th>소울 나이트</th><th>탕탕특공대</th></tr></thead><tbody>
+<tr><th>스킬</th><td>캐릭터 스킬 고정</td><td>판마다 새로 수집</td></tr><tr><th>선택 시점</th><td>정해진 층을 깬 뒤</td><td>레벨이 오를 때마다</td></tr><tr><th>선택 횟수</th><td>한 판에 5~7번 정도</td><td>훨씬 잦은 선택</td></tr><tr><th>같은 것 재등장</th><td>고른 버프는 제외</td><td>별 추가로 강화</td></tr><tr><th>조합</th><td>무기에 어울리는 버프</td><td>정해진 짝으로 돌파</td></tr></tbody></table>
+<small>공략 글을 바탕으로 정리한 내용이며, 직접 플레이로 확인하지는 않음. 게임 버전에 따라 횟수와 이름이 다를 수 있음.<br>
+소울 나이트: <a href="https://www.talkandroid.com/25946-soul-knight-guide-tips-codes/">Talk Android</a>, <a href="https://www.mejoress.com/soul-knight-statues-guide/">Mejoress</a>, <a href="https://spuf.org/2017/08/02/soul-knight/">SPUF</a>, <a href="https://www.chaptercheats.com/qna/android/377151/soul-knight-answers/166530">Chapter Cheats</a><br>
+탕탕특공대: <a href="https://onechilledgamer.com/survivor-io-skill-guide">One Chilled Gamer</a>, <a href="https://mturbogamer.com/2022/10/survivor-io-what-is-evo-weapon-evolutions/">mTurbo Gamer</a>, <a href="https://tali.kr/2040">tali.kr</a>, <a href="https://www.koreamobilegame.com/blog/IMIRALUEwhrB.html">코리아모바일게임</a> (뒤의 두 곳은 검색 발췌로 확인)</small></div></section>
+</body></html>

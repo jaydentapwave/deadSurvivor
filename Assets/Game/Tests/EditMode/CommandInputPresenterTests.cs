@@ -27,7 +27,7 @@ public class CommandInputPresenterTests
         var frame = new PerspectiveFrame(center - rotation * Vector3.forward * 19,rotation,38,16f/9,1080);
         c.ViewRules.SetProjection(frame,Scale,judgment,visual);
         presenter = new CommandInputPresenter(c.Command,c.Commands,c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-            c.PartyModel,c.MonsterModel,c.CharacterRepository,c.ViewRules,new JudgmentTerrain(judgment),null,null,root.GetComponent<UI_BattleHudView>());
+            c.PartyModel,c.MonsterModel,c.CharacterRepository,c.ViewRules,new JudgmentTerrain(judgment),null,null,root.GetComponent<UI_BattleHudView>(), c.RunService);
     }
 
     [TearDown] public void TearDown() => Object.DestroyImmediate(root);

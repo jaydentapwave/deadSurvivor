@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 원정대원 그림(그림 넣기 기획서 E절) + 머리 위 HP 막대. 그림이 없으면 F1 임시 도형(원).
+// 원정대원 그림. 대원 체력은 전투 HUD에서만 표시한다.
 // 쓰러지면 쓰러진 그림(좌우 반전은 쓰러질 때 방향)으로 바꾸고 downedDimSeconds 동안 downedColor까지 어두워진다(아트 기준서 3.10). 부활하면 방향 그림으로 돌아온다.
 // 몸 그림은 자식(Body)이라 대기·피격 오프셋은 몸 자식만 옮기고 HP 막대는 따라가지 않는다. 번쩍임은 몸 자식의 자식(같은 스프라이트·flipX, 흰 재질).
 public class MemberView : MonoBehaviour
@@ -18,6 +18,56 @@ public class MemberView : MonoBehaviour
 
     [SerializeField] private SpriteRenderer bodyRenderer;
     public SpriteRenderer BodyRenderer => bodyRenderer;
+    private MemberMotionLayers _layers;
+    private MemberMotionSet _motions;
+    private MemberMotionSet.Pose _pose;
+    private MemberMotionSet.Pose _flashPose;
+    private Vector2 _gestureAngles;
+    private Vector2 _flashGestureAngles;
+    private string _heldItemId;
+    private Vector3 _baseBodyOffset;
+    private Vector2 _gestureStep;
+    private Vector2 _flashGestureStep;
+    private SkillPoseTrail _trail;
+    private float _impactHold;
+    private SpriteFacing _impactFacing;
+
+    public void ClearSkillPose()
+    {
+        _gestureStep = _flashGestureStep = Vector2.zero;
+        _gestureAngles = Vector2.zero;
+        _impactHold = 0f;
+        _trail?.Clear();
+    }
+    public bool HasLayers => _motions != null;
+    public SpriteRenderer WeaponRenderer => HasLayers ? _layers.Weapon : null;
+
+    public void SetHeldWeapon(string itemId, Sprite weapon)
+    {
+        _heldItemId = itemId;
+        _layers.Weapon.sprite = weapon;
+    }
+
+    private SkillAttackGesture GestureFor(string itemId) =>
+        itemId == _heldItemId ? SkillAttackGesture.For(itemId) : default;
+
+    public void InitializeLayers(MemberMotionSet motions)
+    {
+        if (!motions.IsReady)
+        {
+            GameLogger.LogError($"[MemberView] Incomplete member motions: {motions.name}");
+            return;
+        }
+        _heldItemId = null;
+        ClearSkillPose();
+        _motions = motions;
+        _layers ??= MemberMotionLayers.Create(bodyRenderer);
+        _layers.Weapon.sprite = motions.DefaultWeapon;
+        _pose = motions.Idle.Frames[0];
+        _flashPose = null;
+        ApplySprite();
+    }
+
     [SerializeField] private Material shadowMaterial;
     [SerializeField] private Material shadowCasterMaterial;
     [SerializeField] private UprightShadowCaster shadowCaster;
@@ -42,6 +92,20 @@ public class MemberView : MonoBehaviour
     [SerializeField] private float hitFlashSeconds = 0.1f;
     [SerializeField] private float minMovePixels = 0.25f;
     [SerializeField] private float facingAxisRatio = 0.25f;
+
+    private H1MemberClips _h1;
+
+    public void InitializeH1(H1MemberClips clips, Material material)
+    {
+        _h1 = clips;
+        bodyRenderer.sharedMaterial = material;
+        var bar = hpBackRenderer.transform.localPosition;
+        bar.y = 1.63f;
+        hpBackRenderer.transform.localPosition = hpFillRenderer.transform.localPosition = bar;
+        _motionSprite = clips.Rest;
+        ApplySprite();
+        InitializeShadow(100);
+    }
 
     private DQActorClips _dq;
     private Sprite _dqHitSprite;
@@ -105,6 +169,8 @@ public class MemberView : MonoBehaviour
 
     public void ResetDQVisualState()
     {
+        _flashPose = null;
+        ClearSkillPose();
         _dqHitSprite = null;
         _motionSprite = null;
         _dqIdleClock = _dqFallClock = 0;
@@ -120,23 +186,46 @@ public class MemberView : MonoBehaviour
 
     public void AdvanceDQClock(float delta)
     {
+        _impactHold = Mathf.Max(0f, _impactHold - delta);
+        _trail?.Advance(delta);
         _dqIdleClock += delta;
         _dqFallClock = IsDowned ? _dqFallClock + delta : 0;
     }
 
     public void ApplyDQHit(DQHitRecord hit)
     {
-        if (_dq == null || IsDowned)
+        if ((_dq == null && !HasLayers) || IsDowned)
         {
             return;
         }
         _dqHitSprite = null;
         Facing = hit.Facing;
-        var clip = _dq.Clip("attack", Facing.Direction);
         DQAction = "attack-hit";
-        DQFrame = clip.eventFrame;
+        bool newHit = DQHitAttackId != hit.AttackId;
         DQHitAttackId = hit.AttackId;
-        _motionSprite = _dq.Frame(clip, DQFrame);
+        if (HasLayers)
+        {
+            _flashPose = null;
+            _pose = _motions.Impact;
+            var gesture = GestureFor(hit.SkillItemId);
+            _gestureAngles = gesture.ImpactAngles;
+            _gestureStep = gesture.ImpactStep;
+            if (gesture.Enabled && newHit)
+            {
+                _impactHold = SkillAttackGesture.ImpactHoldSeconds;
+                _impactFacing = hit.Facing;
+                _trail ??= new SkillPoseTrail(bodyRenderer);
+                _trail.Show(bodyRenderer, WeaponRenderer, _motions, gesture, Facing.IsFlipped, _baseBodyOffset);
+            }
+            else if (!gesture.Enabled) _impactHold = 0f;
+            // DQFrame은 원본 전투 시계를 유지한다. 실제로 그릴 자세는 위에서 선택한다.
+            DQFrame = _dq != null ? _dq.Clip("attack", Facing.Direction).eventFrame : _motions.ImpactIndex;
+            ApplySprite();
+            return;
+        }
+        var clip = _dq.Clip("attack", Facing.Direction);
+        DQFrame = clip.eventFrame;
+        _motionSprite = _h1?.Impact ?? _dq.Frame(clip, DQFrame);
         ApplySprite();
     }
 
@@ -184,7 +273,15 @@ public class MemberView : MonoBehaviour
     // 그림이 없으면 frontSprite = backSprite = downedSprite = 임시 원, hasArt = false. HP 틀·흰 채움: 피벗 왼쪽 가운데
     public void Initialize(Sprite frontSprite, Sprite backSprite, Sprite downedSprite, Sprite hpBarSprite, Sprite hpFillSprite, bool hasArt)
     {
+        if (HasLayers) bodyRenderer.transform.localRotation = Quaternion.identity;
+        _heldItemId = null;
+        ClearSkillPose();
+        _layers?.Hide();
+        _motions = null;
+        _pose = _flashPose = null;
         _motionSprite = null;
+        if (_h1 != null) bodyRenderer.transform.localRotation = Quaternion.identity;
+        _h1 = null;
         _dq = null;
         _dqHitSprite = null;
         _dqIdleClock = _dqFallClock = 0;
@@ -205,6 +302,7 @@ public class MemberView : MonoBehaviour
         var barX = -hpBarPixels.x * 0.5f / Const.PixelsPerUnit;
         UiBarUtils.Initialize(hpBackRenderer, hpFillRenderer, hpBarSprite, hpFillSprite,
             (Vector2)hpBarPixels / Const.PixelsPerUnit, new Vector2(barX, barY), HpBackColor, HpFillColor);
+        HideHealthBar();
         ApplyMotion(SpriteFacing.Front, Vector2Int.zero, false);
         shadowCaster.Initialize(bodyRenderer, shadowCasterMaterial, HD2DBackgroundRig.BackgroundLayer);
     }
@@ -213,13 +311,18 @@ public class MemberView : MonoBehaviour
     public void UpdateView(Vector3 worldPosition, float hpRatio, bool isAlive, float downedSeconds)
     {
         transform.localPosition = worldPosition;
-        hpFillRenderer.transform.localScale = new Vector3(Mathf.Clamp01(hpRatio), 1f, 1f);
-        hpBackRenderer.enabled = isAlive;
-        hpFillRenderer.enabled = isAlive;
         bodyRenderer.color = isAlive ? Color.white : Color.Lerp(Color.white, downedColor, downedSeconds / downedDimSeconds);
         if (IsDowned == isAlive)
         {
             IsDowned = !isAlive;
+            _flashPose = null;
+            if (HasLayers)
+            {
+                _pose = _motions.Idle.Frames[0];
+                ClearSkillPose();
+                bodyRenderer.transform.localPosition = _baseBodyOffset;
+                bodyRenderer.transform.localRotation = Quaternion.identity;
+            }
             _dqFallClock = 0;
             _dqIdleClock = 0;
             _dqHitSprite = null;
@@ -230,14 +333,24 @@ public class MemberView : MonoBehaviour
 
     public void HideHealthBar()
     {
-        hpBackRenderer.enabled = false;
-        hpFillRenderer.enabled = false;
+        // HpBack의 자식인 피격 잔상도 함께 숨긴다.
+        hpBackRenderer.gameObject.SetActive(false);
+        hpFillRenderer.gameObject.SetActive(false);
     }
 
     // 방향(앞·뒤 스프라이트, 좌우 반전)·몸 오프셋(정수 픽셀)·흰 번쩍임을 한 번에 적용
     public void ApplyMotion(SpriteFacing facing, Vector2Int bodyOffsetPixels, bool isFlashOn)
     {
-        if (_dq != null)
+        if (HasLayers)
+        {
+            if (!isFlashOn || !flashRenderer.enabled)
+            {
+                _flashPose = isFlashOn ? _pose : null;
+                _flashGestureAngles = _gestureAngles;
+                _flashGestureStep = _gestureStep;
+            }
+        }
+        else if (_dq != null)
         {
             if (isFlashOn && !flashRenderer.enabled)
             {
@@ -248,9 +361,10 @@ public class MemberView : MonoBehaviour
                 _dqHitSprite = null;
             }
         }
-        Facing = facing;
+        Facing = _impactHold > 0f ? _impactFacing : facing;
+        _baseBodyOffset = SpriteMotion.ToUnits(bodyOffsetPixels);
+        bodyRenderer.transform.localPosition = _baseBodyOffset;
         ApplySprite();
-        bodyRenderer.transform.localPosition = SpriteMotion.ToUnits(bodyOffsetPixels);
         flashRenderer.enabled = isFlashOn;
     }
 
@@ -317,8 +431,12 @@ public class MemberView : MonoBehaviour
     // 프레임 선택만 한다. 공격 시계·발동은 CombatService 소유.
     public void ApplyAnimation(bool isMoving, float walkClock, MemberAttackMotion attack)
     {
+        if (_impactHold > 0f && HasLayers && !IsDowned)
+        {
+            return;
+        }
         _motionSprite = null;
-        if (_dq != null)
+        if (_dq != null || (HasLayers && !IsDowned))
         {
             DQAction = IsDowned ? "fall" : attack.IsPlaying ? "attack" : isMoving ? "walk" : "idle";
             if (isMoving != _dqWasMoving)
@@ -326,16 +444,34 @@ public class MemberView : MonoBehaviour
                 _dqIdleClock = 0;
                 _dqWasMoving = isMoving;
             }
-            var clip = _dq.Clip(DQAction, Facing.Direction);
-            if (DQAction == "attack")
+            var clock = IsDowned ? _dqFallClock : isMoving ? walkClock : _dqIdleClock;
+            var clip = _dq?.Clip(DQAction, Facing.Direction);
+            if (_dq != null)
             {
-                DQFrame = DQClipMath.AttackFrame(clip, attack.Elapsed, attack.HitSeconds, attack.HasHit);
+                DQFrame = DQAction == "attack"
+                    ? DQClipMath.AttackFrame(clip, attack.Elapsed, attack.HitSeconds, attack.HasHit)
+                    : DQClipMath.FrameAt(clip, clock);
+            }
+            if (HasLayers && !IsDowned)
+            {
+                var gesture = GestureFor(attack.SkillItemId);
+                _gestureAngles = _gestureStep = Vector2.zero;
+                _pose = attack.IsPlaying && gesture.Enabled
+                    ? gesture.Sample(_motions, attack, out _gestureAngles, out _gestureStep)
+                    : _motions.Sample(isMoving, clock, attack);
+            }
+            else if (_h1 != null)
+            {
+                _motionSprite = IsDowned
+                    ? (_motions != null ? _motions.Idle.Frames[0].Body : _h1.Rest)
+                    : _h1.Sample(isMoving, clock, attack);
+                var fall = IsDowned ? Mathf.Clamp01(_dqFallClock / clip.Seconds) : 0;
+                bodyRenderer.transform.localRotation = Quaternion.Euler(0, 0, fall * (Facing.IsFlipped ? -72 : 72));
             }
             else
             {
-                DQFrame = DQClipMath.FrameAt(clip, IsDowned ? _dqFallClock : isMoving ? walkClock : _dqIdleClock);
+                _motionSprite = IsDowned && _dqFallClock >= clip.Seconds ? _dq.Lying : _dq.Frame(clip, DQFrame);
             }
-            _motionSprite = IsDowned && _dqFallClock >= clip.Seconds ? _dq.Lying : _dq.Frame(clip, DQFrame);
             ApplySprite();
             return;
         }
@@ -365,11 +501,27 @@ public class MemberView : MonoBehaviour
     private void ApplySprite()
     {
         var sprite = !IsDowned && _dqHitSprite != null ? _dqHitSprite : _dq != null && _motionSprite != null ? _motionSprite : IsDowned ? _downedSprite : _motionSprite != null ? _motionSprite : _directionSprites[(int)SpriteFacing.ResolveAvailable(Facing.Direction, _spriteMask)];
+        if (HasLayers && !IsDowned)
+        {
+            var pose = _flashPose ?? _pose;
+            var angles = _flashPose != null ? _flashGestureAngles : _gestureAngles;
+            var step = _flashPose != null ? _flashGestureStep : _gestureStep;
+            bodyRenderer.transform.localPosition = _baseBodyOffset + new Vector3(Facing.IsFlipped ? -step.x : step.x, step.y, 0f);
+            bodyRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, Facing.IsFlipped ? -angles.x : angles.x);
+            _layers.Show(pose, Facing.IsFlipped, angles.y);
+            sprite = pose.Body;
+        }
+        else if (HasLayers)
+        {
+            _layers.Hide();
+            // 쓰러진 첫 프레임부터 장비와 함께 숨긴 팔과 손을 온전한 자세로 대체한다.
+            sprite = _h1?.Motions.DownedBody ?? sprite;
+        }
         DQSpriteLighting.Apply(bodyRenderer, sprite, ref _dqLightingProperties);
         bodyRenderer.flipX = Facing.IsFlipped;
         if (_dqFxRenderer != null)
         {
-            var cue = _dq != null && _dqFx != null && !IsDowned && (DQAction == "attack" || DQAction == "attack-hit")
+            var cue = !HasLayers && _h1 == null && _dq != null && _dqFx != null && !IsDowned && (DQAction == "attack" || DQAction == "attack-hit")
                 ? _dqFx.GetFrame(_dq.Data.actorId, Facing.Direction, DQFrame) : null;
             _dqFxRenderer.sprite = cue;
             _dqFxRenderer.flipX = Facing.IsFlipped;

@@ -10,14 +10,17 @@ public class DamageNumberView : MonoBehaviour
 
     private SpriteRenderer[] _digits;
     private Color _color;
+    private bool _emphasized;
+    private Vector2 _printedSize;
 
-    public void Initialize(int value, Color color, float fontSizePx, Sprite[] sprites)
+    public void Initialize(int value, Color color, float fontSizePx, Sprite[] sprites, Sprite plus = null, bool emphasized = false)
     {
         text.enabled = false;
+        _emphasized = emphasized;
         if (_digits == null)
         {
-            // int 피해의 최대 10자리. 풀 인스턴스가 최초로 쓰일 때만 만들고 재사용한다.
-            _digits = new SpriteRenderer[10];
+            // 정수의 최대 10자리와 회복 기호. 풀 인스턴스가 최초로 쓰일 때만 만들고 재사용한다.
+            _digits = new SpriteRenderer[11];
             for (var i = 0; i < _digits.Length; i++)
             {
                 var child = new GameObject($"Digit{i}");
@@ -30,8 +33,12 @@ public class DamageNumberView : MonoBehaviour
         }
 
         var digits = UiArtLayout.Digits(value);
+        if (plus != null) digits = "+" + digits;
         var scale = fontSizePx / 9f;
-        var width = (digits.Length * 8 - 1) * scale;
+        float width = 0;
+        foreach (var digit in digits) width += DigitAdvance(digit);
+        _printedSize = new Vector2(width * scale, fontSizePx) / Const.PixelsPerUnit;
+        float cursor = -width * .5f;
         _color = color;
         for (var i = 0; i < _digits.Length; i++)
         {
@@ -42,16 +49,29 @@ public class DamageNumberView : MonoBehaviour
                 continue;
             }
 
-            renderer.sprite = sprites[digits[i] - '0'];
+            renderer.sprite = digits[i] == '+' ? plus : sprites[digits[i] - '0'];
             renderer.color = color;
             renderer.transform.localScale = Vector3.one * scale;
-            renderer.transform.localPosition = new Vector3((-width / 2 + (i * 8 + 3.5f) * scale) / Const.PixelsPerUnit, 0f, 0f);
+            float advance = DigitAdvance(digits[i]);
+            renderer.transform.localPosition = Vector3.right * ((cursor + advance * .5f) * scale / Const.PixelsPerUnit);
+            cursor += advance;
         }
     }
 
-    public void UpdateView(Vector3 worldPosition, float alpha)
+    public Rect ScreenBounds(PerspectiveFrame frame)
+    {
+        var bottomLeft = frame.Project(upright.TransformPoint(new Vector3(-_printedSize.x * .5f, 0f)));
+        var topRight = frame.Project(upright.TransformPoint(new Vector3(_printedSize.x * .5f, _printedSize.y)));
+        return Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+    }
+
+    // 7×9 숫자 중 1만 양옆에 투명한 한 칸이 있다. 외곽선 사이에는 한 칸만 남긴다.
+    private static float DigitAdvance(char digit) => digit == '1' ? 6f : 8f;
+
+    public void UpdateView(Vector3 worldPosition, float alpha, float age = 0f)
     {
         transform.localPosition = worldPosition;
+        upright.localScale = Vector3.one * DamageNumberMotion.Scale(_emphasized, age);
         _color.a = alpha;
         foreach (var digit in _digits)
         {

@@ -559,6 +559,11 @@ namespace F15
             c.RunService.StartRun(12, 1);
             c.RunModel.AddReward(7, 0);
             files.FailRead = false;
+            c.RunModel.SetPhase(RunPhase.Prep);
+            Assert.False(c.BagService.Drop(c.BagModel.GetBag(0)[0].Uid, 1, 0, 1, 0, out var reason));
+            Assert.AreEqual(BagFailReason.SaveFailed, reason);
+            Assert.False(c.Save.CanSave);
+            c.RunModel.SetPhase(RunPhase.Battle);
             ShopTestSetup.Abandon(c);
             Assert.AreEqual(SaveResult.ReloadedExisting, c.RunModel.SettlementResult);
             Assert.AreEqual(0, c.RunModel.LastSoulGain);
@@ -806,7 +811,7 @@ namespace F15
     public class SaveTimingTests
     {
         [Test]
-        public void NoWriteDuringBattleMapOrPrep()
+        public void OnlySuccessfulPrepDropWritesBeforeSettlement()
         {
             var files = new ShopTestFiles();
             var c = new TestRunContext(files: files);
@@ -814,11 +819,15 @@ namespace F15
             c.PrepareZoneClearStep();
             c.RunService.Step(c.RunRules.SimStep);
             c.RunService.OpenPrep();
-            Assert.IsTrue(c.BagService.Drop(c.BagModel.GetBag(0)[0].Uid, 1, 0, 1, 0, out _));
-            c.RunService.ReturnToMap();
             Assert.AreEqual(0, files.Writes);
-            c.RunService.Abandon();
+            var uid = c.BagModel.GetBag(0)[0].Uid;
+            Assert.IsTrue(c.BagService.Drop(uid, 1, 0, 1, 0, out _));
+            c.RunService.ReturnToMap();
             Assert.AreEqual(1, files.Writes);
+            var hero = c.Save.Load().heroes.Single(h => h.characterId == c.PartyModel.MemberList[1].CharacterId);
+            Assert.IsTrue(hero.items.Any(v => v.uid == uid && v.x == 0 && v.y == 1));
+            c.RunService.Abandon();
+            Assert.AreEqual(2, files.Writes);
         }
     }
 
@@ -858,7 +867,7 @@ namespace F15
             progress.heroes.Single(hero => hero.characterId == "bruno").level = 2;
             Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(progress));
             c.RunModel.LeveledHeroes.Add("bruno");
-            using var presenter = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel, c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService), view);
+            using var presenter = new ShopPresenter(c.Shop, c.ShopService, c.RunModel, c.RunService, c.Progress, c.PartyModel, c.BagModel, c.CharacterRepository, c.ItemRepository, c.GradeRepository, new SpriteAtlasService(c.ResourceService), view, c.CombatRulesRepository);
             presenter.Initialize();
             var label = view.Slots[0].GetComponentInChildren<UnityEngine.UI.Text>();
             Assert.AreEqual("영혼석 30", view.WalletText);
@@ -903,8 +912,7 @@ namespace F15
                 rect.sizeDelta = new Vector2(width, height);
                 view.gameObject.SetActive(true);
                 var cards = Enumerable.Range(0, 8).Select(i => new ShopSlotDisplay { Label = $"진열 {i}", Color = Color.white }).ToArray();
-                var cells = Enumerable.Repeat(new BagCellDisplay { Uid = -1 }, 16).ToList();
-                view.UpdateUI(120, cards, new[] { "브루노 Lv 2 ▲", "레나 Lv 2 ▲", "미라 Lv 2 ▲", "볼트 Lv 2 ▲" }, 0, cells, "장검", "새 아이템", true, false);
+                view.UpdateUI(120, cards, new[] { "브루노 Lv 2 ▲", "레나 Lv 2 ▲", "미라 Lv 2 ▲", "볼트 Lv 2 ▲" }, 0, "장검", "새 아이템", true, false);
                 Assert.AreEqual(8, view.Slots.Count(b => b.gameObject.activeSelf));
                 var elements = view.VisibleElements.ToArray();
                 var bounds = elements.Select(t =>

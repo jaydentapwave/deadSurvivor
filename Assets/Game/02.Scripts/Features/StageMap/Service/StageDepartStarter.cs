@@ -14,6 +14,6 @@ public sealed class StageDepartStarter : IStartable
     public void Start()
     {
         if (StageSelection.ConsumeDepartOnLoad())
-            _run.StartRun(_settings.Seed, _settings.EnemyCountScale);
+            _run.DepartWithChoices(_settings.Seed, _settings.EnemyCountScale);
     }
 }

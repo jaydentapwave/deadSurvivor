@@ -9,4 +9,5 @@ public enum RunPhase
     Shop,
     StageMap,
     Squad,
+    SkillChoice,
 }

@@ -57,11 +57,16 @@ public class ProjectileBehavior : IMonsterBehavior
             monster.Position = StageLaneMath.ClampToLane(monster.Position + retreat * step, bounds);
         }
 
-        if (distance < projectile.Range && monster.AttackClock <= 0f)
+        if (distance >= projectile.Range)
+        {
+            monster.CancelAttackWindup();
+            return;
+        }
+        if (monster.CanReleaseAttack(target, deltaSeconds))
         {
             _nextShotId++;
             _monsterModel.AddEnemyShot(new EnemyShot(_nextShotId, monster.Position, direction, projectile.ShotSpeed, monster.Damage,
-                projectile.Range * projectile.ShotTravelScale, projectile.ShotHitRadius, projectile.ShotColor, projectile.ShotSprite));
+                projectile.Range * projectile.ShotTravelScale, projectile.ShotHitRadius, projectile.ShotColor, projectile.ShotSprite) { Source = monster });
             monster.AttackClock = projectile.Interval;
             _eventBus?.Publish(new GameEvent.MonsterAttackEvent { MonsterId = monster.Id, Direction = direction });
         }

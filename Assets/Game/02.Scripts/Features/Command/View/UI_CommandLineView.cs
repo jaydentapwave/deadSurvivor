@@ -9,6 +9,22 @@ public sealed class UI_CommandLineView : MaskableGraphic
     private CommandPreview _preview, _commandKind, _markerKind;
     private float _height, _radius;
 
+    internal UI_DetectionRangeView CreateRanges(RectTransform top, string toggleText, UnityEngine.Events.UnityAction cycle)
+    {
+        var obj = new GameObject("DetectionRange", typeof(RectTransform), typeof(UI_DetectionRangeView));
+        var view = obj.GetComponent<UI_DetectionRangeView>();
+        var rect = view.rectTransform;
+        rect.SetParent(transform.parent, false);
+        rect.SetSiblingIndex(transform.GetSiblingIndex());
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        view.raycastTarget = false;
+        view.enabled = false;
+        view.Build(top, toggleText, cycle);
+        return view;
+    }
+
     public void UpdateUI(float height, float radius, Vector2? selected, Vector2? command, CommandPreview commandKind,
         Vector2? marker, CommandPreview markerKind, Vector2? start, Vector2 end, CommandPreview preview)
     {
@@ -58,7 +74,7 @@ public sealed class UI_CommandLineView : MaskableGraphic
         }
     }
 
-    private static void Segment(VertexHelper vh, Vector2 a, Vector2 b, float width, Color32 tint)
+    internal static void Segment(VertexHelper vh, Vector2 a, Vector2 b, float width, Color32 tint)
     {
         var normal = Vector2.Perpendicular((b - a).normalized) * (.5f * width);
         int n = vh.currentVertCount;

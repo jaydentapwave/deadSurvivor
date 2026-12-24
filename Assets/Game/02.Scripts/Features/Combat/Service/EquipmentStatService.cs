@@ -112,7 +112,7 @@ public class EquipmentStatService
 
     private static bool HasBonusCondition(ItemData item) => item.BonusTarget != ItemBonusTarget.Any || item.BonusNeedsAdjacent;
 
-    private static bool IsTargetMatched(ItemBonusTarget target, ItemMode mode)
+    internal static bool IsTargetMatched(ItemBonusTarget target, ItemMode mode)
     {
         switch (target)
         {

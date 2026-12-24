@@ -1,0 +1,1 @@
+잿빛 일식 lena · 2026-12-17. 자체 콘셉트 Eclipse.png의 SD를 바탕으로 imagegen 전신 원화와 장비를 생성했다. output/direction/eclipse-party-1217의 idle3.png, lena.png, gear3.png가 입력 원본이다. 전신과 손·효과는 560×480, 발 피벗 왼쪽 아래 (250,53), 220 PPU. 장비 두 종은 별도 이미지다. LenaActions.asset에 편집용 키가 들어 있다.

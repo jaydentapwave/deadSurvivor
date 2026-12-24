@@ -26,6 +26,9 @@ public class SpriteAtlasService : IDisposable
     private readonly Dictionary<string, Sprite> _spriteDict = new();
     private readonly Dictionary<string, SpriteAtlas> _atlasDict = new();
 
+    public H1SpriteLibrary H1 { get; private set; }
+    public H1SpriteLibrary LoadH1() => H1 ??= new H1SpriteLibrary(_resourceService);
+
     public SpriteAtlasService(ResourceService resourceService)
     {
         _resourceService = resourceService;
@@ -51,6 +54,8 @@ public class SpriteAtlasService : IDisposable
     // Missing optional directions/clips are normal while stage 5 art is being produced.
     public bool TryGet(string spriteName, out Sprite sprite, string atlasPath = CharactersAtlasPath)
     {
+        if (atlasPath == CharactersAtlasPath && spriteName.StartsWith("lab_weapon_", StringComparison.Ordinal))
+            atlasPath = "Art/LabWeapons";
         if (atlasPath == CharactersAtlasPath && DQ.TryLegacy(spriteName, out sprite))
         {
             return sprite != null;
@@ -189,6 +194,7 @@ public class SpriteAtlasService : IDisposable
             }
         }
 
+        H1?.Dispose();
         _spriteDict.Clear();
         _visibleWidthDict.Clear();
         if (_readback != null) DestroyOwned(_readback);

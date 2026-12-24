@@ -1,0 +1,224 @@
+{
+  "rows": [
+    {
+      "itemId": "sword",
+      "power": 14.0,
+      "interval": 1.0,
+      "range": 2.5,
+      "effect": "sword",
+      "tags": [
+        "melee",
+        "physical"
+      ]
+    },
+    {
+      "itemId": "axe",
+      "power": 22.0,
+      "interval": 1.6,
+      "range": 3.0,
+      "effect": "axe",
+      "tags": [
+        "melee",
+        "physical"
+      ]
+    },
+    {
+      "itemId": "greatsword",
+      "power": 30.0,
+      "interval": 2.1,
+      "range": 3.0,
+      "effect": "axe",
+      "tags": [
+        "melee",
+        "physical"
+      ]
+    },
+    {
+      "itemId": "spear",
+      "power": 13.0,
+      "interval": 1.0,
+      "range": 4.0,
+      "effect": "sword",
+      "tags": [
+        "melee",
+        "physical"
+      ]
+    },
+    {
+      "itemId": "mace",
+      "power": 17.0,
+      "interval": 1.3,
+      "range": 2.5,
+      "effect": "axe",
+      "tags": [
+        "melee",
+        "physical"
+      ]
+    },
+    {
+      "itemId": "shortbow",
+      "power": 9.0,
+      "interval": 0.7,
+      "range": 8.0,
+      "effect": "shortbow",
+      "tags": [
+        "ranged",
+        "physical",
+        "projectile"
+      ]
+    },
+    {
+      "itemId": "crossbow",
+      "power": 18.0,
+      "interval": 1.4,
+      "range": 10.0,
+      "effect": "crossbow",
+      "tags": [
+        "ranged",
+        "physical",
+        "projectile"
+      ]
+    },
+    {
+      "itemId": "longbow",
+      "power": 21.0,
+      "interval": 1.6,
+      "range": 11.0,
+      "effect": "crossbow",
+      "tags": [
+        "ranged",
+        "physical",
+        "projectile"
+      ]
+    },
+    {
+      "itemId": "repeater",
+      "power": 5.5,
+      "interval": 0.42,
+      "range": 7.0,
+      "effect": "shortbow",
+      "tags": [
+        "ranged",
+        "physical",
+        "projectile"
+      ]
+    },
+    {
+      "itemId": "throwingknife",
+      "power": 10.0,
+      "interval": 0.7,
+      "range": 5.5,
+      "effect": "shortbow",
+      "tags": [
+        "ranged",
+        "physical",
+        "projectile"
+      ]
+    },
+    {
+      "itemId": "firestaff",
+      "power": 11.0,
+      "interval": 1.3,
+      "range": 7.0,
+      "effect": "firestaff",
+      "tags": [
+        "ranged",
+        "magic"
+      ]
+    },
+    {
+      "itemId": "wand",
+      "power": 10.0,
+      "interval": 1.2,
+      "range": 7.0,
+      "effect": "wand",
+      "tags": [
+        "ranged",
+        "magic"
+      ]
+    },
+    {
+      "itemId": "meteorstaff",
+      "power": 17.0,
+      "interval": 2.0,
+      "range": 8.0,
+      "effect": "firestaff",
+      "tags": [
+        "ranged",
+        "magic"
+      ]
+    },
+    {
+      "itemId": "starorb",
+      "power": 8.0,
+      "interval": 0.9,
+      "range": 8.0,
+      "effect": "shortbow",
+      "tags": [
+        "ranged",
+        "magic"
+      ]
+    },
+    {
+      "itemId": "stormtome",
+      "power": 9.0,
+      "interval": 1.1,
+      "range": 6.0,
+      "effect": "wand",
+      "tags": [
+        "ranged",
+        "magic"
+      ]
+    },
+    {
+      "itemId": "relic",
+      "power": 6.0,
+      "interval": 1.5,
+      "range": 6.0,
+      "effect": "relic",
+      "tags": [
+        "heal"
+      ]
+    },
+    {
+      "itemId": "censer",
+      "power": 5.0,
+      "interval": 1.3,
+      "range": 5.0,
+      "effect": "censer",
+      "tags": [
+        "heal"
+      ]
+    },
+    {
+      "itemId": "chalice",
+      "power": 10.0,
+      "interval": 2.4,
+      "range": 5.0,
+      "effect": "relic",
+      "tags": [
+        "heal"
+      ]
+    },
+    {
+      "itemId": "harp",
+      "power": 5.0,
+      "interval": 1.2,
+      "range": 7.0,
+      "effect": "censer",
+      "tags": [
+        "heal"
+      ]
+    },
+    {
+      "itemId": "lighthammer",
+      "power": 5.0,
+      "interval": 1.5,
+      "range": 4.5,
+      "effect": "axe",
+      "tags": [
+        "heal"
+      ]
+    }
+  ]
+}

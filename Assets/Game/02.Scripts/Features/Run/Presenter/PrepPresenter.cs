@@ -12,23 +12,28 @@ public class PrepPresenter : IInitializable, IDisposable
     private readonly PartyModel _partyModel;
     private readonly CharacterRepository _characterRepository;
     private readonly UI_PrepView _prepView;
+    private readonly BagModel _bags;
+    private readonly ItemRepository _items;
     private readonly CompositeDisposable _disposables = new();
     private readonly List<string> _memberLineList = new();
     private readonly List<float> _memberHpRatioList = new();
 
     public PrepPresenter(RunModel runModel, RunService runService, PartyModel partyModel, CombatModel combatModel,
-        CharacterRepository characterRepository, UI_PrepView prepView)
+        CharacterRepository characterRepository, UI_PrepView prepView, BagModel bags, ItemRepository items)
     {
         _runModel = runModel;
         _runService = runService;
         _partyModel = partyModel;
         _characterRepository = characterRepository;
         _prepView = prepView;
+        _bags = bags;
+        _items = items;
     }
 
     public void Initialize()
     {
         _runModel.Phase.Where(phase => phase == RunPhase.Prep).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
+        _bags.Version.Where(_ => LabProfile.Free && _runModel.Phase.CurrentValue == RunPhase.Prep).Subscribe(_ => OnPrepEntered()).AddTo(_disposables);
         _prepView.BackToMapButton.OnClickAsObservable().Subscribe(_ => OnBackToMapClicked()).AddTo(_disposables);
     }
 
@@ -44,6 +49,7 @@ public class PrepPresenter : IInitializable, IDisposable
         foreach (var member in _partyModel.MemberList)
         {
             var characterName = _characterRepository.Get(member.CharacterId).Name;
+            if (LabProfile.Free) characterName += " · " + _items.AnchorText(_bags.GetBag(_memberLineList.Count));
             var hpLine = member.IsAlive ? $"HP {Mathf.CeilToInt(member.Hp)}/{Mathf.CeilToInt(member.MaxHp)}" : "쓰러짐";
             _memberLineList.Add($"{characterName}\n{hpLine}");
             _memberHpRatioList.Add(member.Hp / member.MaxHp);

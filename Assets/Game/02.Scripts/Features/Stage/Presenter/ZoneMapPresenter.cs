@@ -90,7 +90,8 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
                 $"HP {Mathf.CeilToInt(m.Hp)}/{Mathf.CeilToInt(m.MaxHp)}" : "쓰러짐");
             ratios[i] = m.Hp / m.MaxHp;
         }
-        _view.UpdateUI(_stage, _map, _travel.CurrentZone.CurrentValue.id, _service.CanDepart(zone?.id),
+        if (LabProfile.Free) preview += "\n" + _flow.MapPreview(id => _characters.Get(id).Name);
+        _view.UpdateUI(_stage, _map, _travel.CurrentZone.CurrentValue.id, _flow.CanFreeDepart && _service.CanDepart(zone?.id),
             preview, zone?.waves.Length ?? 0, labels, ratios);
     }
 

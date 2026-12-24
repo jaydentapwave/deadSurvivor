@@ -192,7 +192,62 @@ def check(root, art_root=None):
     check_bag(root, items, characters, problems, notes)
     check_feedback(root, problems)
     check_field_decor(root, art_root, problems, notes)
+    check_lab(root, problems, monsters)
     return problems, notes
+
+
+def check_lab(root, problems, monsters):
+    catalog = load_single(root / "Lab/passives.json", problems) or {}
+    table = load_single(root / "Localization/lab_texts.json", problems) or {}
+    rules = load_single(root / "Lab/lab_rules.json", problems) or {}
+    stage = load_single(root / "Stage/stage_1_1.json", problems) or {}
+    kinds = {z["id"]: z["kind"] for z in stage.get("zones", []) if isinstance(z, dict) and is_text(z.get("id")) and "kind" in z}
+    free = load_single(root / "Lab/classless_rules.json", problems) or {}
+    for name, config in (("lab_rules", rules), ("classless_rules", free)):
+        battles = config.get("battles")
+        if (not isinstance(battles, list) or len(battles) != len(kinds)
+                or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
+            problems.append(f"Lab/{name}: 구역별 전투 구성 누락 또는 중복")
+            continue
+        for battle in battles:
+            zone = battle["id"]
+            check_zone_waves(f"Lab/{name}/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
+    heroes = {"bruno", "lena", "mira", "bolt"}
+    texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
+    for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
+        if not texts.get(key):
+            problems.append(f"Lab/localization: 결과 화면 키 누락 {key}")
+    weapons = dict(load_kind(root, "Lab/Item", problems))
+    existing = {key for key, data in load_kind(root, "Item", problems) if data.get("mode") != "passive"}
+    rows = (load_single(root / "Lab/weapon_basics.json", problems) or {}).get("rows", [])
+    if len(weapons) != 12 or len(rows) != 20 or {row.get("itemId") for row in rows} != existing.union(weapons):
+        problems.append("Lab/weapon_basics: 무기 목록 불일치")
+    for row in rows:
+        if row.get("effect") not in existing or not all(is_num(row.get(k)) and row[k] > 0 for k in ("power", "range", "interval")):
+            problems.append("Lab/weapon_basics: 효과 키 또는 기본 공격 수치 오류")
+    for key, item in weapons.items():
+        if item.get("id") != key or not texts.get(key + ".name") or not texts.get(key + ".skill"):
+            problems.append("Lab/Item: 무기 이름 또는 스킬 키 누락")
+        check_shape("Lab/Item/" + key, item.get("shape"), problems)
+        check_item_combat("Lab/Item/" + key, item, problems)
+    ids, owners = set(), set()
+    for row in catalog.get("entries", []):
+        key = row.get("id")
+        owner = (row.get("characterId"), row.get("order"))
+        if not key or key in ids or owner in owners or row.get("kind") != key:
+            problems.append("Lab/passives: 스킬 키 또는 순서 중복")
+        ids.add(key)
+        owners.add(owner)
+        values = row.get("values")
+        if not isinstance(values, list) or len(values) != 3 or not all(type(v) in (int, float) and v > 0 for v in values):
+            problems.append("Lab/passives: 단계별 수치 오류")
+        if not texts.get(f"{key}.name") or "{0}" not in (texts.get(f"{key}.effect") or ""):
+            problems.append("Lab/localization: 이름 또는 효과 키 누락")
+    if owners != {(hero, n) for hero in heroes for n in range(1, 7)}:
+        problems.append("Lab/passives: 대원별 6종 필요")
+    if rules.get("stageId") != "stage_1_1" or not all(type(rules.get(k)) is int and rules[k] > 0 for k in
+            ("expPerLevel", "zoneExp", "choiceCount", "maxRank", "shopSupportSlots", "shopWeaponSlots")):
+        problems.append("Lab/lab_rules: 구역 또는 성장 규칙 오류")
 
 
 def check_combat_roles(root, characters, items, problems):
@@ -541,13 +596,20 @@ def check_zone_graph(label, zones, start, problems):
         problems.append(f"{label}: 시작점에서 갈 수 없는 구역 {sorted(by_id.keys() - visited)}")
 
 
-def check_zone_waves(label, zone, trial, monsters, problems):
+def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
     kind = zone.get("kind")
     lo, hi = (1, 3) if trial else (1, 2) if kind == "deadend" else (2, 3)
+    if lab:
+        lo = hi = {"z1": 4, "z2": 7, "z3": 8, "z4": 9, "d1": 8}.get(zone["id"], 0)
+    for key in ("waveGapSeconds", "entryInterval"):
+        if (lab or key in zone) and (not is_num(zone.get(key)) or not 0 < zone[key] < float("inf")):
+            problems.append(f"{label}: {key}는 양수여야 한다")
     waves = zone.get("waves")
     if not isinstance(waves, list) or not lo <= len(waves) <= hi:
-        problems.append(f"{label}: 웨이브 수는 {lo}~{hi}개여야 한다")
+        expected = str(lo) if lo == hi else f"{lo}~{hi}"
+        problems.append(f"{label}: 웨이브 수는 {expected}개여야 한다")
         return
+    sides = ("threeSides",) if lab and zone["id"] == "z1" else ("left", "right", "both")
     for number, wave in enumerate(waves, 1):
         enemies = wave.get("enemies") if isinstance(wave, dict) else None
         if not isinstance(enemies, list) or not enemies:
@@ -556,10 +618,15 @@ def check_zone_waves(label, zone, trial, monsters, problems):
         count, has_boss = 0, False
         for enemy in enemies:
             if (not isinstance(enemy, dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
-                    or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in ("left", "right", "both")
-                    or any(not is_num(enemy.get(k)) or enemy[k] <= 0 for k in ("hpScale", "damageScale"))):
+                    or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in sides
+                    or any(not is_num(enemy.get(k)) or not 0 < enemy[k] < float("inf")
+                           for k in (("hpScale", "damageScale", "commandHpScale") if lab else ("hpScale", "damageScale")))):
                 problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
                 continue
+            if lab and "commandDamageScale" in enemy:
+                scale = enemy["commandDamageScale"]
+                if not is_num(scale) or not 0 < scale < float("inf"):
+                    problems.append(f"{label} 웨이브 {number}: commandDamageScale은 양수여야 한다")
             count += enemy["count"]
             if "boss" in monsters[enemy["monster"]]:
                 has_boss = True
@@ -567,6 +634,8 @@ def check_zone_waves(label, zone, trial, monsters, problems):
             problems.append(f"{label} 웨이브 {number}: 적 수 {count} — 3~12여야 한다")
         if kind != "boss" and has_boss:
             problems.append(f"{label}: 일반 구역에 보스 몬스터가 있다")
+        if kind == "boss" and number < len(waves) and has_boss:
+            problems.append(f"{label}: 마지막 웨이브 전에 보스가 있다")
         if kind == "boss" and number == len(waves) and not has_boss:
             problems.append(f"{label}: 보스 구역 마지막 웨이브에 보스가 없다")
 
@@ -762,7 +831,11 @@ def check_monsters(root, monsters, problems):
         if not isinstance(data.get(group), dict):
             problems.append(f"{label}: 행동 '{data['behavior']}'에 필요한 '{group}' 칸 묶음이 없다")
             continue
-        check_fields(f"{label} {group}", data[group], groups[group], problems)
+        fields = groups[group]
+        if group == "projectile" and data.get("id") in ("mushroom", "mushroom_chief"):
+            # 두 버섯은 후퇴하지 않는다. 다른 투사체 적의 후퇴 비율은 계속 양수다.
+            fields = dict(fields, retreatRatio=(lambda v: is_num(v) and v == 0, "후퇴를 끈 0이어야 한다"))
+        check_fields(f"{label} {group}", data[group], fields, problems)
         if group == "projectile" and all(is_num(data[group].get(k)) for k in ("approachRatio", "retreatRatio")) \
                 and data[group]["retreatRatio"] >= data[group]["approachRatio"]:
             problems.append(f"{label} projectile: retreatRatio가 approachRatio보다 작아야 한다")
@@ -1068,7 +1141,7 @@ def self_test(root, art_root):
              ("캐릭터 수 4 아님", break_character_count, "Character: 3개"),
              ("구역 겹침", change_stage(lambda s: s["zones"][1].update(x=23)), "구역 겹침"),
              ("없는 link", change_stage(lambda s: s["zones"][0].update(links=["missing"])), "links"),
-             ("보스 없음", change_stage(lambda s: s["zones"][-1].update(kind="main")), "보스 수"),
+             ("보스 없음", change_stage(lambda s: next(z for z in s["zones"] if z["kind"] == "boss").update(kind="main")), "보스 수"),
              ("길 밖 자리", change_stage(lambda s: s["partySpots"][0].update(z=20)), "길 밖 자리"),
              ("자리 세 개", change_stage(lambda s: s["partySpots"].pop()), "partySpots"),
              ("없는 지역", change_stage(lambda s: s.update(region="missing")), "region"),
@@ -1117,11 +1190,19 @@ def self_test(root, art_root):
     def change_file(path, change):
         return lambda root: edit_json(root / path, change)
 
+    cases.extend([
+        ("스킬 단계 수치 누락", change_file("Lab/passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
+        ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
+        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "ironWall.name"])), "효과 키 누락"),
+    ])
+
     def thirteen_edges(stage):
         # 6개 구역 중 본길 5곳에서 뒤쪽을 잇는다. 보스에서 나가는 선은 없다.
         from copy import deepcopy
         zones = stage["zones"]
-        for i in range(4, 6):
+        zones[:] = [z for z in zones if z["kind"] != "deadend"]
+        for i in range(len(zones), 6):
             zone = deepcopy(zones[0])
             zone.update(id=f"extra{i}", order=i + 1, mapCol=i, x=80 + (i - 4) * 10, length=10)
             zones.append(zone)
@@ -1150,6 +1231,16 @@ def self_test(root, art_root):
         ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),
         ("버닝 칸 남음", change_file("Run/run_rules.json", lambda d: d.update(burningSeconds=10)), "지운 칸 burningSeconds"),
         ("배포 본길 웨이브 1개", change_stage(lambda s: s["zones"][0]["waves"].pop()), "웨이브 수는 2~3"),
+        ("시험판 첫 구역 웨이브 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"].pop()), "웨이브 수는 4"),
+        ("시험판 첫 구역 아래 등장 누락", change_file("Lab/lab_rules.json",
+                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(side="both")), "waves enemy"),
+        ("버섯 후퇴 재활성화", change_file("Monster/mushroom.json",
+                                lambda m: m["projectile"].update(retreatRatio=0.5)), "retreatRatio"),
+        ("시험판 구역 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
+        ("등장 간격 0", change_file("Lab/lab_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
+        ("명령 전투 체력 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("commandHpScale")), "waves enemy"),
+        ("자유 편성 반자동 피해 0", change_file("Lab/classless_rules.json",
+                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(commandDamageScale=0)), "commandDamageScale"),
         ("무방향 선 13개", change_stage(thirteen_edges), "무방향 선 13개"),
         ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
         ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),

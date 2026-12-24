@@ -191,7 +191,7 @@ public class HudUiSceneTests
             Assert.AreEqual(new Color(168f / 255, 172f / 255, 175f / 255), clone.CancelButton.GetComponentInChildren<Text>(true).color);
             var bag = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.BagViews[0].transform);
             var info = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, clone.ItemInfoView.transform);
-            Assert.GreaterOrEqual(bag.min.y + 0.001f, info.max.y);
+            Assert.GreaterOrEqual(bag.min.x + 0.001f, info.max.x);
             var serialized = new SerializedObject(clone);
             for (var i = 0; i < clone.BagViews.Count; i++)
             {
@@ -200,9 +200,15 @@ public class HudUiSceneTests
                 var fill = (RectTransform)serialized.FindProperty("memberHpFills").GetArrayElementAtIndex(i).objectReferenceValue;
                 var nameBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, member.transform);
                 var hpBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, fill.parent);
-                Assert.AreEqual(column.center.x, nameBounds.center.x + 22, 0.001f, "name column " + i);
-                Assert.AreEqual(column.center.x, hpBounds.center.x + 22, 0.001f, "HP column " + i);
-                Assert.GreaterOrEqual(column.min.y + 0.001f, info.max.y, "bag column " + i);
+                Assert.AreEqual(column.center.x, nameBounds.center.x, 0.001f, "name column " + i);
+                Assert.AreEqual(column.center.x, hpBounds.center.x, 0.001f, "HP column " + i);
+                Assert.GreaterOrEqual(column.min.x + 0.001f, info.max.x, "bag column " + i);
+                Assert.GreaterOrEqual(hpBounds.min.y + .001f, column.max.y);
+                Assert.GreaterOrEqual(nameBounds.min.y + .001f, hpBounds.max.y);
+                Assert.GreaterOrEqual(column.min.y + .001f, rect.rect.yMin);
+                Assert.LessOrEqual(column.max.x, rect.rect.xMax + .001f);
+                if (i % 2 == 1) Assert.Greater(column.min.x, bag.max.x);
+                if (i >= 2) Assert.Less(nameBounds.max.y, bag.min.y);
             }
         }
         finally

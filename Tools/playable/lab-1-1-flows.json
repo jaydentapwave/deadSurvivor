@@ -1,0 +1,828 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/Main.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      2340,
+      1080
+    ],
+    [
+      2520,
+      1080
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "time_scale": 1,
+  "steps": [
+    {
+      "id": "Lab-entry",
+      "name": "시험판 방식 선택",
+      "wait": "PlayableProbe.LabShows(\"Command\")",
+      "do": "PlayableProbe.PressLabEntry();",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabShows(\"Auto\") && PlayableProbe.LabCanDepart",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.LabCanDepart && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Lab-auto",
+      "name": "자동 전투 선택",
+      "do": "PlayableProbe.PressLab(\"Auto\");",
+      "wait": "PlayableProbe.LabCanDepart",
+      "capture": true
+    },
+    {
+      "id": "Auto-field",
+      "name": "네 대원의 무기와 자동 전투",
+      "do": "PlayableProbe.SeedNextLabRun(101); PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.IsMemberEngaged(0)",
+      "expect": "!PlayableProbe.IsSkillButtonVisible(0, 0) && !PlayableProbe.IsSkillButtonVisible(1, 0) && !PlayableProbe.IsSkillButtonVisible(2, 0) && !PlayableProbe.IsSkillButtonVisible(3, 0)",
+      "burst": {
+        "count": 3,
+        "time_scale": 0.5
+      }
+    },
+    {
+      "id": "Auto-input",
+      "name": "자동 전투 선 입력 차단",
+      "do": "PlayableProbe.BeginCommandDrag(PlayableProbe.MemberScreenPoint(0)); PlayableProbe.MoveCommandDragToMember(1);",
+      "expect": "!PlayableProbe.IsCommandLineVisible"
+    },
+    {
+      "id": "Auto-weapon",
+      "name": "교전 중 장검 자동 공격 확인",
+      "do": "PlayableProbe.EndCommandDrag();",
+      "wait": "PlayableProbe.FireCount(\"sword\") > 0"
+    },
+    {
+      "id": "Auto-mid",
+      "name": "구역 1 중반",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == 3",
+      "expect": "PlayableProbe.EquippedCount(0) == 1 && PlayableProbe.FireCount(\"greatsword\") == 0",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-late",
+      "name": "구역 1 후반",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-choice",
+      "name": "구역 1 완료와 스킬 선택",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 120,
+      "capture": true
+    },
+    {
+      "id": "Auto-lena",
+      "name": "레나의 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\"",
+      "expect": "PlayableProbe.LabShows(\"Choice2\")"
+    },
+    {
+      "id": "Auto-shop",
+      "name": "구역 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsShopInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Auto-support",
+      "name": "보조품 구매",
+      "do": "PlayableProbe.BuyDragSupport();",
+      "wait": "PlayableProbe.IsShopSlotSold(PlayableProbe.LastBuySlot)",
+      "capture": true
+    },
+    {
+      "id": "Auto-green",
+      "name": "다른 대원의 빈칸",
+      "do": "PlayableProbe.BeginBagMouse(false);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-drop",
+      "name": "다른 대원의 배낭에 저장",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()"
+    },
+    {
+      "id": "Auto-red",
+      "name": "무기 소유 제한",
+      "do": "PlayableProbe.BeginBagMouse(true);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-reject",
+      "name": "무기 이동 거절",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()",
+      "capture": true
+    },
+    {
+      "id": "Auto-map",
+      "name": "자동 전투 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "capture": "all",
+      "expect": "PlayableProbe.LabFieldHidden",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsMapInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Auto-open-prep",
+      "name": "정비 열기",
+      "do": "PlayableProbe.PressMapPrep();",
+      "wait": "PlayableProbe.Screen == \"Prep\"",
+      "capture": true
+    },
+    {
+      "id": "Auto-prep-drag",
+      "name": "정비 보조품 이동",
+      "do": "PlayableProbe.TapPrepWeapon(); PlayableProbe.BeginBagMouse(false);",
+      "wait": "PlayableProbe.BagPreviewVisible",
+      "capture": true
+    },
+    {
+      "id": "Auto-prep",
+      "name": "정비 배낭 저장",
+      "do": "PlayableProbe.ReleaseBagMouse();",
+      "wait": "PlayableProbe.BagMouseResult()",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "PlayableProbe.IsPrepInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Auto-prep-back",
+      "name": "구역 맵 복귀",
+      "do": "PlayableProbe.PressPrepToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\""
+    },
+    {
+      "id": "Auto-zone2-early",
+      "name": "구역 2 전투 재개",
+      "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.MemberSpriteCount == 4 && PlayableProbe.IsMemberEngaged(0)",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      },
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart(); new UnityEngine.GameObject(\"Wave 4 engagement\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == 4 && PlayableProbe.IsMemberEngaged(0);"
+    },
+    {
+      "id": "Auto-zone2-mid",
+      "name": "구역 2 중반",
+      "wait": "PlayableProbe.Wave == 4 && PlayableProbe.IsMemberEngaged(0)",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      },
+      "do": "UnityEngine.Time.timeScale = 4f; new UnityEngine.GameObject(\"Final wave last enemies\").AddComponent<PlayableSkillFreeze>().When = () => PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\";"
+    },
+    {
+      "id": "Auto-zone2-late",
+      "name": "구역 2 후반",
+      "do": "UnityEngine.Time.timeScale = 4f;",
+      "wait": "PlayableProbe.Wave == PlayableProbe.WaveCount && PlayableProbe.EnemiesRemaining <= 2 && PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150,
+      "burst": {
+        "count": 2,
+        "time_scale": 0.25
+      }
+    },
+    {
+      "id": "Auto-zone2-clear",
+      "name": "구역 2 정산",
+      "wait": "PlayableProbe.LabChoosing == \"mira\"",
+      "timeout": 120
+    },
+    {
+      "id": "Auto-zone2-bolt",
+      "name": "볼트 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\""
+    },
+    {
+      "id": "Auto-zone2-shop",
+      "name": "두 번째 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\""
+    },
+    {
+      "id": "Auto-zone2-map",
+      "name": "두 번째 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\" && PlayableProbe.LabFieldHidden"
+    },
+    {
+      "id": "Auto-d1",
+      "name": "구역 d1 전투와 스킬 선택",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-d1-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-d1-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-d1-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3",
+      "name": "구역 z3 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z3\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z3-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4",
+      "name": "구역 z4 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Auto-z4-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 150,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
+      }
+    },
+    {
+      "id": "Lab-longest-record",
+      "name": "최장 스킬 10종의 단계와 마지막 줄",
+      "do": "PlayableProbe.ShowLongestSkillRecord();",
+      "expect": "PlayableProbe.FullSkillRecordFits()",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed && PlayableProbe.FullSkillRecordFits()"
+      }
+    },
+    {
+      "id": "Auto-z4-shop",
+      "name": "마지막 상점",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Auto-z4-leave",
+      "name": "시험판 입구 복귀",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-command",
+      "name": "명령 전투로 전환",
+      "do": "PlayableProbe.PressLab(\"Command\"); PlayableProbe.PrepareLabCaptureSeed();",
+      "wait": "PlayableProbe.LabCanDepart"
+    },
+    {
+      "id": "Lab-depart",
+      "name": "명령 전투 출발",
+      "do": "PlayableProbe.SeedNextLabRun(58846216); PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\"",
+      "expect": "PlayableProbe.SoulStones == 30"
+    },
+    {
+      "id": "Lab-choice",
+      "name": "구역 1 완료와 브루노의 스킬 선택",
+      "do": "UnityEngine.Time.timeScale = 4f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 120,
+      "expect": "PlayableProbe.SoulStones == 66 && !PlayableProbe.HasItem(\"greatsword\") && PlayableProbe.LabFieldHidden",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Lab-lena",
+      "name": "레나의 스킬 선택",
+      "do": "PlayableProbe.StopBot(); PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\"",
+      "expect": "PlayableProbe.LabShows(\"Choice2\")"
+    },
+    {
+      "id": "Lab-shop",
+      "name": "구역 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "expect": "PlayableProbe.ShopSlotCount == 6 && PlayableProbe.LabFieldHidden",
+      "capture": true
+    },
+    {
+      "id": "Lab-map",
+      "name": "다음 구역 선택",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
+    },
+    {
+      "id": "Lab-next",
+      "name": "구역 2 전장 대원 복귀",
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.MemberSpriteCount == 4",
+      "capture": true
+    },
+    {
+      "id": "Lab-longest",
+      "name": "미라 마력 방벽 카드",
+      "do": "UnityEngine.Time.timeScale = 4f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150,
+      "expect": "PlayableProbe.LabHasBarrier && PlayableProbe.LabFieldHidden",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Lab-zone2-bolt",
+      "name": "볼트 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-zone2-shop",
+      "name": "두 번째 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-zone2-map",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
+    },
+    {
+      "id": "Lab-d1",
+      "name": "구역 d1 전투와 스킬 선택",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.TapMapCell(\"d1\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-d1-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
+    },
+    {
+      "id": "Lab-z3",
+      "name": "구역 z3 전투와 스킬 선택",
+      "do": "PlayableProbe.TapMapCell(\"z3\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z3-leave",
+      "name": "다음 구역 맵",
+      "do": "PlayableProbe.ArmShopTally(); PlayableProbe.BuyLabSupport(); PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones - PlayableProbe.LabSupportCost && PlayableProbe.LabSupportCost > 0"
+    },
+    {
+      "id": "Lab-z4",
+      "name": "구역 z4 전투와 스킬 선택",
+      "do": "UnityEngine.Time.timeScale = 2f; PlayableProbe.TapMapCell(\"z4\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z4-second",
+      "name": "두 번째 대원 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-z4-settled",
+      "name": "구역 정산",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "timeout": 150,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
+      }
+    },
+    {
+      "id": "Lab-z4-shop",
+      "name": "마지막 상점",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Lab-z4-leave",
+      "name": "시험판 입구 복귀",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-cancel-Reset",
+      "name": "Reset 취소 후 저장 비교",
+      "expect": "PlayableProbe.CancelKeepsCommandSave(\"Reset\")"
+    },
+    {
+      "id": "Lab-cancel-ClearBag",
+      "name": "ClearBag 취소 후 저장 비교",
+      "expect": "PlayableProbe.CancelKeepsCommandSave(\"ClearBag\")"
+    },
+    {
+      "id": "Lab-reset-record",
+      "name": "새 판으로 저장 복귀 검사 준비",
+      "do": "PlayableProbe.PressLab(\"Reset\"); PlayableProbe.PressLab(\"Confirm\"); PlayableProbe.PrepareLabCaptureSeed();",
+      "wait": "PlayableProbe.LabCanDepart",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-choice",
+      "name": "새 판 구역 1 선택",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-clear",
+      "name": "구역 1 전투",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-lena",
+      "name": "레나 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"lena\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-replay-shop",
+      "name": "첫 상점",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-offer-chalice",
+      "name": "chalice 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"chalice\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-chalice",
+      "name": "chalice 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-greatsword",
+      "name": "greatsword 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"greatsword\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-greatsword",
+      "name": "greatsword 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-harp",
+      "name": "harp 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"harp\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-harp",
+      "name": "harp 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-lighthammer",
+      "name": "lighthammer 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"lighthammer\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-lighthammer",
+      "name": "lighthammer 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-longbow",
+      "name": "longbow 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"longbow\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-longbow",
+      "name": "longbow 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-mace",
+      "name": "mace 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"mace\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-mace",
+      "name": "mace 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-meteorstaff",
+      "name": "meteorstaff 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"meteorstaff\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-meteorstaff",
+      "name": "meteorstaff 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-repeater",
+      "name": "repeater 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"repeater\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-repeater",
+      "name": "repeater 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-spear",
+      "name": "spear 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"spear\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-spear",
+      "name": "spear 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-starorb",
+      "name": "starorb 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"starorb\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-starorb",
+      "name": "starorb 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-stormtome",
+      "name": "stormtome 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"stormtome\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-stormtome",
+      "name": "stormtome 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-offer-throwingknife",
+      "name": "throwingknife 추가 미리보기",
+      "do": "PlayableProbe.SelectLabWeaponSample(\"throwingknife\");",
+      "capture": true
+    },
+    {
+      "id": "Lab-bag-throwingknife",
+      "name": "throwingknife 구매 후 배낭",
+      "do": "PlayableProbe.BuyAndDragLabSample();",
+      "wait": "PlayableProbe.IsDeviceDragDone && PlayableCommandDevice.Finished",
+      "expect": "PlayableProbe.LabSampleAdded",
+      "capture": true
+    },
+    {
+      "id": "Lab-replay-map",
+      "name": "구역 맵",
+      "do": "PlayableProbe.PressShopToMap();",
+      "wait": "PlayableProbe.Screen == \"Map\"",
+      "timeout": 150,
+      "expect": "PlayableProbe.SoulStones == PlayableProbe.LabSampleBalance"
+    },
+    {
+      "id": "Lab-replay-zone2",
+      "name": "구역 2 선택 전 저장",
+      "do": "PlayableProbe.TapMapCell(\"z2\"); PlayableProbe.PressMapDepart();",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "timeout": 150
+    },
+    {
+      "id": "Lab-reopen",
+      "name": "구역 저장 뒤 입구 다시 열기",
+      "do": "PlayableProbe.ReopenLabEntrance();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")"
+    },
+    {
+      "id": "Lab-pending",
+      "name": "출발 전 밀린 선택 초상화",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.LabChoosing == \"mira\" && PlayableProbe.LabShows(\"Choice2\")",
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout();",
+        "expect": "true && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132)"
+      }
+    },
+    {
+      "id": "Lab-pending-mira",
+      "name": "밀린 미라 스킬 선택",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
+      "wait": "PlayableProbe.LabChoosing == \"bolt\""
+    },
+    {
+      "id": "Lab-defeat",
+      "name": "공격 명령과 스킬 입력 없이 전멸한 결과",
+      "do": "PlayableProbe.PressLab(\"Choice0\"); UnityEngine.Time.timeScale = 6f;",
+      "wait": "PlayableProbe.AdvanceToLabDefeat()",
+      "timeout": 360,
+      "capture": "all",
+      "per_size": {
+        "do": "UI_SafeAreaPanel.EditorSafeAreaOverride = UnityEditor.Handles.GetMainGameViewSize().x == 2340 ? new UnityEngine.Rect(132, 63, 2076, 1017) : (UnityEngine.Rect?)null; PlayableProbe.RefreshLayout(); PlayableProbe.ArmResultPointer();",
+        "expect": "PlayableProbe.IsResultInsideSafeArea && (UnityEditor.Handles.GetMainGameViewSize().x != 2340 || UI_SafeAreaPanel.CurrentSafeArea.xMin == 132) && PlayableProbe.ResultPointerConfirmed"
+      }
+    },
+    {
+      "id": "Lab-defeat-return",
+      "name": "패배 뒤 입구 복귀",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.LabShows(\"Depart\")"
+    }
+  ]
+}

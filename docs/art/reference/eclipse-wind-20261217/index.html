@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잿빛 일식 · 바람이 남은 풍차</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#141315;color:#f9e7cf;font:15px/1.45 system-ui,sans-serif;display:grid;place-items:center}
+main{width:min(96vw,max(65vw,calc((100svh - 148px)*1.7778)),1600px);padding:16px 0}
+header,footer,nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding-bottom:13px}header span{font-size:11px;letter-spacing:.15em;color:#e8a079;margin-right:14px}
+h1{font-size:clamp(17px,2.2vw,26px);margin:0;font-weight:650;letter-spacing:-.025em}
+a,small{color:#c4b4a4;text-decoration:none;font-size:13px}video,img{display:block;width:100%;aspect-ratio:16/9}video[hidden],img[hidden]{display:none}
+button{font:inherit;font-size:13px;background:#282327;color:inherit;border:1px solid #53423b;border-radius:6px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#f1c295;border-color:#f1c295;color:#211711}footer{padding-top:12px}a:hover{color:white}
+@media(max-width:850px){main{width:96vw}header span{display:block}footer small{font-size:12px}}
+</style>
+<main><header><h1><span>잿빛 일식　/　1–1</span>바람이 남은 풍차</h1><a href="Wind.mp4">영상 원본 ↗</a></header>
+<video autoplay playsinline muted controls loop poster="Wind.png" src="Wind.mp4"></video>
+<img hidden src="../eclipse-20261217/Field.png" alt="풍차와 풀을 분리하기 전의 원화">
+<footer><nav><button aria-pressed="true">Unity 전장</button><button aria-pressed="false">기존 원화</button><button aria-pressed="false">0.5×</button></nav><small>풍차 한 바퀴 12초　·　네 대원 대기 동작</small></footer></main>
+<script>
+const [scene,art,slow]=document.querySelectorAll('button'),v=document.querySelector('video'),i=document.querySelector('img')
+function choose(original){
+  v.hidden=original;i.hidden=!original
+  scene.setAttribute('aria-pressed',!original);art.setAttribute('aria-pressed',original)
+  slow.hidden=original
+  if(original)v.pause();else v.play().catch(()=>{})
+}
+art.onclick=()=>choose(true);scene.onclick=()=>choose(false)
+slow.onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;slow.setAttribute('aria-pressed',v.playbackRate===.5)}
+</script></html>

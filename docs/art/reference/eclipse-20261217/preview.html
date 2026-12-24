@@ -1,0 +1,1044 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>원정대 · 동작 미리보기</title>
+<style>
+*{box-sizing:border-box}body{background:#161519;color:#fff1d9;margin:0 auto;padding:4vh 16px;max-width:1130px;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}small{letter-spacing:.13em;color:#d79b73;font-weight:bold}h1{font-size:28px;margin:4px 0 16px}main{display:grid;grid-template-columns:minmax(0,1fr) 340px;border:1px solid #4c3d3c;border-radius:20px;overflow:hidden;background:#221e22;align-items:center}canvas{display:block;width:100%;background:radial-gradient(ellipse at 50% 75%,#845949 0%,#453539 50%,#241f29 90%)}aside{padding:22px}p{color:#dfbfab;margin:0 0 8px}nav{display:flex;gap:5px;margin-bottom:24px}button{padding:10px 8px;border-radius:8px;font:inherit;color:inherit;border:1px solid #634e45;background:#31272a;flex:1;cursor:pointer;white-space:nowrap}button[aria-pressed=true]{background:#ffd09a;color:#261f1d}input{width:100%;accent-color:#ffc680;margin:14px 0}output{font-variant-numeric:tabular-nums;color:#ffce9c}footer{margin-top:15px;color:#bbaaa2;font-size:14px}@media(max-width:780px){main{grid-template-columns:1fr}body{max-width:630px;padding:12px}aside{padding:14px}nav{margin-bottom:12px}h1{font-size:21px;margin:2px 0 8px}button{padding:7px 4px}}
+</style>
+<small>잿빛 일식　 /　 ECLIPSE</small><h1>원정대 동작 미리보기</h1>
+<main><canvas width="920" height="675"></canvas><aside>
+<p>대원</p><nav id="actors"><button>레나</button><button>미라</button><button>볼트</button><button>브루노</button></nav><p>동작</p><nav id="motion"><button>대기</button><button>달리기</button><button>공격</button></nav>
+<p>장비</p><nav id="items"><button>빈손</button><button>장검</button><button>도끼</button></nav>
+<nav><button aria-pressed="false" id="mirror">좌우 반전</button></nav><p>재생 속도</p><nav id="rates"><button>0.25×</button><button>0.5×</button><button>1×</button></nav>
+<output></output><input type="range" min="1" max="8" aria-label="프레임"><nav><button id="prev">이전</button><button id="play">정지</button><button id="next">다음</button></nav>
+</aside></main><footer>스페이스로 재생·정지하고 ← → 키로 한 장씩 볼 수 있습니다. 2026-12-17 제작 견본입니다. 그림은 프로젝트의 PNG를 읽으며 시간과 손 위치는 당시 값입니다.</footer>
+<script>
+const {party,images}={
+  "party": [
+    {
+      "name": "lena",
+      "item": [
+        358,
+        264,
+        0.48
+      ],
+      "Idle": [
+        {
+          "name": "lena_idle_01",
+          "x": 64,
+          "y": 85,
+          "angle": 28,
+          "ms": 750,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_idle_02",
+          "x": 62,
+          "y": 90,
+          "angle": 26,
+          "ms": 500,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_idle_03",
+          "x": 64,
+          "y": 85,
+          "angle": 28,
+          "ms": 100,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_idle_04",
+          "x": 64,
+          "y": 85,
+          "angle": 29,
+          "ms": 650,
+          "front": true,
+          "over": true
+        }
+      ],
+      "Walk": [
+        {
+          "name": "lena_walk_01",
+          "x": 93,
+          "y": 108,
+          "angle": 34,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_02",
+          "x": 64,
+          "y": 80,
+          "angle": 40,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_03",
+          "x": 72,
+          "y": 97,
+          "angle": 36,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_04",
+          "x": 77,
+          "y": 128,
+          "angle": 31,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_05",
+          "x": 101,
+          "y": 116,
+          "angle": 32,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_06",
+          "x": 71,
+          "y": 95,
+          "angle": 39,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_07",
+          "x": 66,
+          "y": 102,
+          "angle": 38,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_walk_08",
+          "x": 74,
+          "y": 129,
+          "angle": 32,
+          "ms": 60,
+          "front": true,
+          "over": true
+        }
+      ],
+      "Attack": [
+        {
+          "name": "lena_attack_01",
+          "x": 54,
+          "y": 71,
+          "angle": 37,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_02",
+          "x": 40,
+          "y": 94,
+          "angle": 26,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_03",
+          "x": 81,
+          "y": 112,
+          "angle": 8,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_04",
+          "x": 99,
+          "y": 115,
+          "angle": 2,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_05",
+          "x": 103,
+          "y": 117,
+          "angle": -1,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_06",
+          "x": 105,
+          "y": 113,
+          "angle": 0,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_07",
+          "x": 105,
+          "y": 107,
+          "angle": 3,
+          "ms": 150,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "lena_attack_08",
+          "x": 67,
+          "y": 61,
+          "angle": 43,
+          "ms": 150,
+          "front": true,
+          "over": true
+        }
+      ],
+      "ImpactIndex": 6
+    },
+    {
+      "name": "mira",
+      "item": [
+        255,
+        326,
+        0.51
+      ],
+      "Idle": [
+        {
+          "name": "mira_idle_01",
+          "x": 63,
+          "y": 100,
+          "angle": 20,
+          "ms": 750,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_idle_02",
+          "x": 63,
+          "y": 108,
+          "angle": 19,
+          "ms": 500,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_idle_03",
+          "x": 60,
+          "y": 100,
+          "angle": 21,
+          "ms": 100,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_idle_04",
+          "x": 60,
+          "y": 100,
+          "angle": 20,
+          "ms": 650,
+          "front": true,
+          "over": true
+        }
+      ],
+      "Walk": [
+        {
+          "name": "mira_walk_01",
+          "x": 76,
+          "y": 107,
+          "angle": 38,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_02",
+          "x": 69,
+          "y": 91,
+          "angle": 46,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_03",
+          "x": 59,
+          "y": 95,
+          "angle": 53,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_04",
+          "x": 60,
+          "y": 123,
+          "angle": 56,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_05",
+          "x": 97,
+          "y": 147,
+          "angle": 41,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_06",
+          "x": 80,
+          "y": 94,
+          "angle": 45,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_07",
+          "x": 72,
+          "y": 93,
+          "angle": 48,
+          "ms": 60,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_walk_08",
+          "x": 69,
+          "y": 123,
+          "angle": 51,
+          "ms": 60,
+          "front": true,
+          "over": true
+        }
+      ],
+      "Attack": [
+        {
+          "name": "mira_attack_01",
+          "x": 55,
+          "y": 102,
+          "angle": 22,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_02",
+          "x": 63,
+          "y": 89,
+          "angle": 27,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_03",
+          "x": 75,
+          "y": 91,
+          "angle": 29,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_04",
+          "x": 70,
+          "y": 135,
+          "angle": 25,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_05",
+          "x": 68,
+          "y": 162,
+          "angle": 21,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_06",
+          "x": 78,
+          "y": 167,
+          "angle": 19,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_07",
+          "x": 99,
+          "y": 125,
+          "angle": 54,
+          "ms": 150,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "mira_attack_08",
+          "x": 64,
+          "y": 76,
+          "angle": 46,
+          "ms": 150,
+          "front": true,
+          "over": true
+        }
+      ],
+      "ImpactIndex": 6
+    },
+    {
+      "name": "bolt",
+      "item": [
+        228,
+        389,
+        0.31
+      ],
+      "Idle": [
+        {
+          "name": "bolt_idle_01",
+          "x": 115,
+          "y": 154,
+          "angle": -3,
+          "ms": 750,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_idle_02",
+          "x": 115,
+          "y": 168,
+          "angle": -5,
+          "ms": 500,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_idle_03",
+          "x": 115,
+          "y": 157,
+          "angle": -2,
+          "ms": 100,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_idle_04",
+          "x": 115,
+          "y": 157,
+          "angle": -3,
+          "ms": 650,
+          "front": true,
+          "over": false
+        }
+      ],
+      "Walk": [
+        {
+          "name": "bolt_walk_01",
+          "x": 166,
+          "y": 173,
+          "angle": -5,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_02",
+          "x": 139,
+          "y": 147,
+          "angle": -2,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_03",
+          "x": 125,
+          "y": 143,
+          "angle": 2,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_04",
+          "x": 139,
+          "y": 175,
+          "angle": -2,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_05",
+          "x": 164,
+          "y": 174,
+          "angle": -4,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_06",
+          "x": 143,
+          "y": 143,
+          "angle": 1,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_07",
+          "x": 128,
+          "y": 148,
+          "angle": 3,
+          "ms": 60,
+          "front": true,
+          "over": false
+        },
+        {
+          "name": "bolt_walk_08",
+          "x": 140,
+          "y": 187,
+          "angle": 0,
+          "ms": 60,
+          "front": true,
+          "over": false
+        }
+      ],
+      "Attack": [
+        {
+          "name": "bolt_attack_01",
+          "x": 117,
+          "y": 187,
+          "angle": 0,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_02",
+          "x": 105,
+          "y": 168,
+          "angle": 6,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_03",
+          "x": 106,
+          "y": 172,
+          "angle": 9,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_04",
+          "x": 125,
+          "y": 207,
+          "angle": -4,
+          "ms": 50,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_05",
+          "x": 137,
+          "y": 208,
+          "angle": -8,
+          "ms": 100,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_06",
+          "x": 154,
+          "y": 271,
+          "angle": -4,
+          "ms": 100,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_07",
+          "x": 131,
+          "y": 201,
+          "angle": -2,
+          "ms": 100,
+          "front": true,
+          "over": true
+        },
+        {
+          "name": "bolt_attack_08",
+          "x": 118,
+          "y": 181,
+          "angle": 2,
+          "ms": 100,
+          "front": true,
+          "over": true
+        }
+      ],
+      "ImpactIndex": 4
+    },
+    {
+      "Walk": [
+        {
+          "name": "bruno_walk_01",
+          "x": -26,
+          "y": 180,
+          "angle": 64,
+          "front": false,
+          "base": 410,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_02",
+          "x": -22,
+          "y": 171,
+          "angle": 69,
+          "front": false,
+          "base": 417,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_03",
+          "x": -11,
+          "y": 173,
+          "angle": 72,
+          "front": false,
+          "base": 417,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_04",
+          "x": -22,
+          "y": 186,
+          "angle": 68,
+          "front": false,
+          "base": 410,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_05",
+          "x": -24,
+          "y": 169,
+          "angle": 63,
+          "front": false,
+          "base": 805,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_06",
+          "x": 1,
+          "y": 167,
+          "angle": 68,
+          "front": false,
+          "base": 851,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_07",
+          "x": -3,
+          "y": 165,
+          "angle": 71,
+          "front": false,
+          "base": 856,
+          "ms": 60
+        },
+        {
+          "name": "bruno_walk_08",
+          "x": -19,
+          "y": 177,
+          "angle": 68,
+          "front": false,
+          "base": 855,
+          "ms": 60
+        }
+      ],
+      "Attack": [
+        {
+          "name": "bruno_attack_01",
+          "x": -87,
+          "y": 163,
+          "angle": 63,
+          "front": false,
+          "base": 419,
+          "ms": 50
+        },
+        {
+          "name": "bruno_attack_02",
+          "x": -122,
+          "y": 145,
+          "angle": 8,
+          "front": false,
+          "base": 421,
+          "ms": 50
+        },
+        {
+          "name": "bruno_attack_03",
+          "x": -77,
+          "y": 209,
+          "angle": -42,
+          "front": false,
+          "base": 421,
+          "ms": 50
+        },
+        {
+          "name": "bruno_attack_04",
+          "x": 88,
+          "y": 242,
+          "angle": -9,
+          "front": true,
+          "base": 421,
+          "ms": 50,
+          "over": true
+        },
+        {
+          "name": "bruno_attack_05",
+          "x": 170,
+          "y": 135,
+          "angle": 63,
+          "front": true,
+          "base": 863,
+          "ms": 100,
+          "over": true
+        },
+        {
+          "name": "bruno_attack_06",
+          "x": 115,
+          "y": 37,
+          "angle": 69,
+          "front": true,
+          "base": 860,
+          "ms": 100,
+          "over": true
+        },
+        {
+          "name": "bruno_attack_07",
+          "x": -6,
+          "y": 84,
+          "angle": 85,
+          "front": true,
+          "base": 862,
+          "ms": 100,
+          "over": true
+        },
+        {
+          "name": "bruno_attack_08",
+          "x": -83,
+          "y": 161,
+          "angle": 68,
+          "front": false,
+          "base": 863,
+          "ms": 100
+        }
+      ],
+      "ImpactIndex": 4,
+      "WalkFps": 50,
+      "AttackFps": 20,
+      "name": "bruno",
+      "Idle": [
+        {
+          "name": "Body01",
+          "x": -104,
+          "y": 160,
+          "angle": 65.7,
+          "front": false,
+          "ms": 250
+        },
+        {
+          "name": "Body02",
+          "x": -104,
+          "y": 165,
+          "angle": 66.05,
+          "front": false,
+          "ms": 200
+        },
+        {
+          "name": "Body03",
+          "x": -104,
+          "y": 171,
+          "angle": 66.4,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body04",
+          "x": -106,
+          "y": 172,
+          "angle": 66.7,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body05",
+          "x": -104,
+          "y": 176,
+          "angle": 67.05,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body06",
+          "x": -105,
+          "y": 177,
+          "angle": 67.35000000000001,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body07",
+          "x": -105,
+          "y": 178,
+          "angle": 67.4,
+          "front": false,
+          "ms": 100
+        },
+        {
+          "name": "Body08",
+          "x": -105,
+          "y": 178,
+          "angle": 67.35000000000001,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body09",
+          "x": -104,
+          "y": 172,
+          "angle": 67.10000000000001,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body10",
+          "x": -104,
+          "y": 170,
+          "angle": 66.7,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body11",
+          "x": -104,
+          "y": 169,
+          "angle": 66.25,
+          "front": false,
+          "ms": 150
+        },
+        {
+          "name": "Body12",
+          "x": -104,
+          "y": 167,
+          "angle": 65.98,
+          "front": false,
+          "ms": 250
+        }
+      ]
+    }
+  ],
+  "images": {
+    "lena_gear_0": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_gear_0.png",
+    "lena_gear_1": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_gear_1.png",
+    "lena_idle_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_01.png",
+    "lena_idle_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_01_fore.png",
+    "lena_idle_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_02.png",
+    "lena_idle_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_02_fore.png",
+    "lena_idle_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_03.png",
+    "lena_idle_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_03_fore.png",
+    "lena_idle_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_04.png",
+    "lena_idle_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_idle_04_fore.png",
+    "lena_walk_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_01.png",
+    "lena_walk_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_01_fore.png",
+    "lena_walk_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_02.png",
+    "lena_walk_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_02_fore.png",
+    "lena_walk_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_03.png",
+    "lena_walk_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_03_fore.png",
+    "lena_walk_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_04.png",
+    "lena_walk_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_04_fore.png",
+    "lena_walk_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_05.png",
+    "lena_walk_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_05_fore.png",
+    "lena_walk_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_06.png",
+    "lena_walk_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_06_fore.png",
+    "lena_walk_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_07.png",
+    "lena_walk_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_07_fore.png",
+    "lena_walk_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_08.png",
+    "lena_walk_08_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_walk_08_fore.png",
+    "lena_attack_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_01.png",
+    "lena_attack_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_01_fore.png",
+    "lena_attack_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_02.png",
+    "lena_attack_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_02_fore.png",
+    "lena_attack_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_03.png",
+    "lena_attack_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_03_fore.png",
+    "lena_attack_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_04.png",
+    "lena_attack_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_04_fore.png",
+    "lena_attack_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_05.png",
+    "lena_attack_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_05_fore.png",
+    "lena_attack_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_06.png",
+    "lena_attack_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_06_fore.png",
+    "lena_attack_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_07.png",
+    "lena_attack_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_07_fore.png",
+    "lena_attack_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_08.png",
+    "lena_attack_08_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/lena/lena_attack_08_fore.png",
+    "mira_gear_0": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/mira/mira_gear_0.png",
+    "mira_gear_1": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/mira/mira_gear_1.png",
+    "mira_idle_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_01.png",
+    "mira_idle_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_01_fore.png",
+    "mira_idle_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_02.png",
+    "mira_idle_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_02_fore.png",
+    "mira_idle_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_03.png",
+    "mira_idle_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_03_fore.png",
+    "mira_idle_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_04.png",
+    "mira_idle_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_idle_04_fore.png",
+    "mira_walk_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_01.png",
+    "mira_walk_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_01_fore.png",
+    "mira_walk_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_02.png",
+    "mira_walk_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_02_fore.png",
+    "mira_walk_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_03.png",
+    "mira_walk_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_03_fore.png",
+    "mira_walk_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_04.png",
+    "mira_walk_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_04_fore.png",
+    "mira_walk_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_05.png",
+    "mira_walk_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_05_fore.png",
+    "mira_walk_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_06.png",
+    "mira_walk_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_06_fore.png",
+    "mira_walk_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_07.png",
+    "mira_walk_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_07_fore.png",
+    "mira_walk_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_08.png",
+    "mira_walk_08_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_walk_08_fore.png",
+    "mira_attack_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_01.png",
+    "mira_attack_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_01_fore.png",
+    "mira_attack_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_02.png",
+    "mira_attack_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_02_fore.png",
+    "mira_attack_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_03.png",
+    "mira_attack_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_03_fore.png",
+    "mira_attack_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_04.png",
+    "mira_attack_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_04_fore.png",
+    "mira_attack_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_05.png",
+    "mira_attack_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_05_fore.png",
+    "mira_attack_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_06.png",
+    "mira_attack_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_06_fore.png",
+    "mira_attack_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_07.png",
+    "mira_attack_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_07_fore.png",
+    "mira_attack_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_08.png",
+    "mira_attack_08_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/miraSide/mira_side_attack_08_fore.png",
+    "bolt_gear_0": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_gear_0.png",
+    "bolt_gear_1": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_gear_1.png",
+    "bolt_idle_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_idle_01.png",
+    "bolt_idle_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_idle_02.png",
+    "bolt_idle_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_idle_03.png",
+    "bolt_idle_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_idle_04.png",
+    "bolt_walk_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_01.png",
+    "bolt_walk_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_02.png",
+    "bolt_walk_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_03.png",
+    "bolt_walk_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_04.png",
+    "bolt_walk_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_05.png",
+    "bolt_walk_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_06.png",
+    "bolt_walk_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_07.png",
+    "bolt_walk_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_walk_08.png",
+    "bolt_attack_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_01.png",
+    "bolt_attack_01_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_01_fore.png",
+    "bolt_attack_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_02.png",
+    "bolt_attack_02_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_02_fore.png",
+    "bolt_attack_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_03.png",
+    "bolt_attack_03_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_03_fore.png",
+    "bolt_attack_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_04.png",
+    "bolt_attack_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_04_fore.png",
+    "bolt_attack_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_05.png",
+    "bolt_attack_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_05_fore.png",
+    "bolt_attack_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_06.png",
+    "bolt_attack_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_06_fore.png",
+    "bolt_attack_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_07.png",
+    "bolt_attack_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_07_fore.png",
+    "bolt_attack_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_08.png",
+    "bolt_attack_08_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseParty/bolt/bolt_attack_08_fore.png",
+    "Body01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_01.png",
+    "Body02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_02.png",
+    "Body03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_03.png",
+    "Body04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_04.png",
+    "Body05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_05.png",
+    "Body06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_06.png",
+    "Body07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_07.png",
+    "Body08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_08.png",
+    "Body09": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_09.png",
+    "Body10": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_10.png",
+    "Body11": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_11.png",
+    "Body12": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_idle_empty_12.png",
+    "bruno_walk_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_01.png",
+    "bruno_walk_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_02.png",
+    "bruno_walk_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_03.png",
+    "bruno_walk_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_04.png",
+    "bruno_walk_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_05.png",
+    "bruno_walk_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_06.png",
+    "bruno_walk_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_07.png",
+    "bruno_walk_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_walk_08.png",
+    "bruno_attack_01": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_01.png",
+    "bruno_attack_02": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_02.png",
+    "bruno_attack_03": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_03.png",
+    "bruno_attack_04": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_04.png",
+    "bruno_attack_04_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_04_hand.png",
+    "bruno_attack_05": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_05.png",
+    "bruno_attack_05_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_05_hand.png",
+    "bruno_attack_06": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_06.png",
+    "bruno_attack_06_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_06_hand.png",
+    "bruno_attack_07": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_07.png",
+    "bruno_attack_07_fore": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_07_hand.png",
+    "bruno_attack_08": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredAction/bruno_attack_08.png",
+    "bruno_gear_0": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_layer_sword.png",
+    "bruno_gear_1": "../../../../Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/bruno_layer_axe.png"
+  }
+}, get=q=>document.querySelector(q),ctx=get('canvas').getContext('2d')
+let j=1,clips=[],m=1,k=1,speed=2,playing=true,t=0,index=0,last=performance.now(),sprites={}
+function choices(name,v,fn){get(name).querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===v);b.onclick=()=>{fn(i);ui()}})}
+function ui(){
+choices('#actors',j,i=>{j=i;t=0;index=0})
+let a=party[j];clips=[a.Idle,a.Walk,a.Attack]
+get('#motion button:last-child').textContent=['사격','주문','회복','공격'][j];
+get('#items button:nth-child(2)').textContent=['흑궁','홍염','성서','장검'][j]
+get('#items button:last-child').textContent=['백궁','자수정','보랏빛','도끼'][j]
+get('canvas').style.background='radial-gradient(ellipse at 50% 75%,'+['#48615f','#784b60','#876f4e','#805047'][j]+',#241f29 85%)'
+choices('#motion',m,i=>{m=i;t=0;index=0});choices('#items',k,i=>k=i);choices('#rates',speed,i=>speed=i)
+get('#play').textContent=playing?'정지':'재생';get('input').max=clips[m].length
+}
+function setFrame(i){playing=false;let frames=clips[m];index=(i+frames.length)%frames.length;t=frames.slice(0,index).reduce((a,f)=>a+f.ms,0);ui()}
+get('input').oninput=e=>setFrame(+e.target.value-1);get('#prev').onclick=()=>setFrame(index-1);get('#next').onclick=()=>setFrame(index+1)
+get('#play').onclick=()=>{playing=!playing;ui()}
+document.onkeydown=e=>{if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();get('#'+({Space:'play',ArrowRight:'next',ArrowLeft:'prev'}[e.code])).click()}}
+let mirrored=false
+get('#mirror').onclick=()=>{mirrored=!mirrored;get('#mirror').setAttribute('aria-pressed',mirrored)}
+function draw(now){
+const frames=clips[m],total=frames.reduce((a,f)=>a+f.ms,0)
+if(playing){t=(t+Math.min(80,now-last)*[.25,.5,1][speed])%(total+(0));let q=t;index=frames.findIndex(f=>(q-=f.ms)<0);if(index<0)index=0}
+last=now;let f=frames[index];ctx.clearRect(0,0,920,675);ctx.save();if(mirrored){ctx.translate(920,0);ctx.scale(-1,1)}ctx.translate(j===3?(m===2?378:410):418,j===3?603:530);if(j!==3)ctx.scale(1.22,1.22)
+ctx.save();ctx.scale(1,.12);let g=ctx.createRadialGradient(0,0,6,0,0,159);g.addColorStop(0,'#150e16ed');g.addColorStop(1,'#150e1600');ctx.fillStyle=g;ctx.fillRect(-160,-160,320,320);ctx.restore()
+const bx=j===3?-216:-250,by=j===3?-363:-427
+function body(){ctx.drawImage(sprites[f.name],bx,by)}
+if(f.front)body()
+if(k){
+const [px,py,scale]=j===3?(k===1?[161,735,.414]:[190,708,.461]):party[j].item
+ctx.save();ctx.translate(f.x,-f.y);ctx.rotate(f.angle*Math.PI/180);ctx.scale(scale,scale);ctx.imageSmoothingQuality='high'
+ctx.drawImage(sprites[party[j].name+'_gear_'+(k-1)],-px,-py);ctx.restore()
+}
+if(!f.front)body()
+if(k&&f.over)ctx.drawImage(sprites[f.name+'_fore'],bx,by)
+ctx.restore();get('input').value=index+1;get('output').textContent=(index+1)+' / '+frames.length+' 장　·　'+(total/1000).toFixed(2)+'초'+(m===2&&index===party[j].ImpactIndex?'　발동':'')
+requestAnimationFrame(draw)}
+Promise.all(Object.keys(images).map(async key=>{let a=new Image();a.src=images[key];await a.decode();sprites[key]=a})).then(()=>{ui();requestAnimationFrame(draw)}).catch(()=>{get('output').textContent='그림을 열지 못했습니다. 프로젝트 안에서 이 파일을 열어 주세요.'})
+</script></html>

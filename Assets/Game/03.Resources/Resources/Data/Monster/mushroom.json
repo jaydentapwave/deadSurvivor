@@ -13,7 +13,7 @@
   "projectile": {
     "range": 252,
     "approachRatio": 0.92,
-    "retreatRatio": 0.65,
+    "retreatRatio": 0,
     "interval": 2,
     "shotSpeed": 180,
     "shotTravelScale": 1.5,

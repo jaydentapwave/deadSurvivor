@@ -25,7 +25,7 @@ public class BattleItemListPresenter : ILateTickable
 
     public void LateTick()
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Battle)
+        if (_runModel.Phase.CurrentValue != RunPhase.Battle || _battleHudView.UsesPortraitCards)
         {
             return;
         }

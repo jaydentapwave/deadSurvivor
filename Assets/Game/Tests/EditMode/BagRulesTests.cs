@@ -10,6 +10,19 @@ public class BagRulesTests
     [SetUp]
     public void SetUp() => _repository = new ItemRepository(BagTestItems.CreateCatalog());
 
+    [TestCase(0, 0), TestCase(0, 2), TestCase(1, 0), TestCase(1, 2)]
+    public void DropKeepsGrabbedBowCellUnderPointer(int rotation, int index)
+    {
+        var cells = new List<Vector2Int>();
+        BagRules.GetCells(_repository.Get("b_bow").Shape, rotation, cells);
+        var offset = cells[index];
+        var pointer = BagTarget.Cell(2, 3, 3);
+        var origin = BagPointerUtils.Origin(pointer, offset);
+        BagRules.GetPlacedCells(_repository.Get("b_bow").Shape, rotation, origin.X, origin.Y, cells);
+        Assert.AreEqual(new Vector2Int(pointer.X, pointer.Y), cells[index]);
+        Assert.AreEqual(2, origin.Member);
+    }
+
     [Test]
     public void RotateRowOnceBecomesColumnAndFourTimesIsSame()
     {

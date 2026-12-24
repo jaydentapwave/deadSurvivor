@@ -45,6 +45,7 @@ public class LobbyPresenter : IInitializable, IDisposable
 
     private void Render()
     {
+        if (LabProfile.Active != LabMode.Main) return;
         var characterDataList = _characterRepository.CharacterDataList;
         if (characterDataList.Count > _lobbyView.CardSlotCount)
         {

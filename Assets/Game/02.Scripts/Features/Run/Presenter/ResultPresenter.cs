@@ -40,8 +40,10 @@ public class ResultPresenter : IInitializable, IDisposable
 
     private void OnResultEntered()
     {
+        var lab = _runService.Lab;
         _resultView.UpdateUI(_runModel.Outcome.CurrentValue, _runModel.IsAbandoned.CurrentValue, _runModel.ClearedZoneCount.CurrentValue,
             _stage.zones.Length, _runModel.Kills.CurrentValue, _runModel.TotalBattleSeconds.CurrentValue, _runModel.LastSoulGain, _runModel.LastExpGain,
-            string.Join("·", _runModel.LeveledHeroes.Select(id => _characters.Get(id).Name)), _runModel.SettlementResult);
+            string.Join("·", _runModel.LeveledHeroes.Select(id => _characters.Get(id).Name)), _runModel.SettlementResult, lab);
+        if (lab != null) _resultView.ShowLabRecord(lab, _runService.DownedMembers, _runService.ChosenSkillNames, _runService.LabFailureReason);
     }
 }

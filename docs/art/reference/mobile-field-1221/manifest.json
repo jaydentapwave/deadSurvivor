@@ -1,0 +1,409 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "mobile-field-1221",
+  "mode": "study",
+  "retrieved": "2026-12-21",
+  "request": "너무 디테일하지않게 했으면 하는데 비슷한 장르의 게임들의 모바일게임들중에 몇개를 한번 분석해서 해당 배경들은 어떻게 되어있는지 나한테 보고해줘",
+  "selection": "비슷한 모바일 게임을 직접 골라줘",
+  "items": [
+    {
+      "id": "BH-S001",
+      "title": "Battleheart",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2014/09/battlheart1.jpg",
+      "source_page": "https://www.mikamobile.com/games/battleheart/",
+      "file": "output/reference/mobile-field-1221/BH1.jpeg",
+      "width": 1136,
+      "height": 640,
+      "bytes": 319251,
+      "sha256": "9d743dc7d7528e79eb2df1f994085ea91721e1cb9668296b3f1b2480b7b4a649",
+      "selected": true,
+      "sample": {
+        "x": 390,
+        "y": 478,
+        "side": 32,
+        "mode": "#273E38",
+        "pixels": 538,
+        "S": 37,
+        "V": 24
+      }
+    },
+    {
+      "id": "BH-S002",
+      "title": "Battleheart",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2014/09/battleheart2.jpg",
+      "source_page": "https://www.mikamobile.com/games/battleheart/",
+      "file": "output/reference/mobile-field-1221/BH2.jpeg",
+      "width": 1136,
+      "height": 640,
+      "bytes": 327149,
+      "sha256": "f1dbee43a5f678b4fc213cede123e638816c1dbfcb3fda4c68a6117db2d3fae6",
+      "selected": true
+    },
+    {
+      "id": "BH-S003",
+      "title": "Battleheart",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2014/09/battleheart3.jpg",
+      "source_page": "https://www.mikamobile.com/games/battleheart/",
+      "file": "output/reference/mobile-field-1221/BH3.jpeg",
+      "width": 1136,
+      "height": 640,
+      "bytes": 425133,
+      "sha256": "2402af39b216111b18e18f0f87c285f380abebc4c84f09958dcc1dfc5133e451",
+      "selected": true
+    },
+    {
+      "id": "BH-S004",
+      "title": "Battleheart",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2014/09/battleheart4.jpg",
+      "source_page": "https://www.mikamobile.com/games/battleheart/",
+      "file": "output/reference/mobile-field-1221/BH4.jpeg",
+      "width": 1136,
+      "height": 640,
+      "bytes": 430824,
+      "sha256": "11e95632e0fe53ba810d0eb362d3877cbcadb7dc4bf78362a82774734dd9bb4a",
+      "selected": false
+    },
+    {
+      "id": "BH-S005",
+      "title": "Battleheart",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2014/09/battleheart5.jpg",
+      "source_page": "https://www.mikamobile.com/games/battleheart/",
+      "file": "output/reference/mobile-field-1221/BH5.jpeg",
+      "width": 1136,
+      "height": 640,
+      "bytes": 418686,
+      "sha256": "63cb1d693e27a7733319b2e56a6784d9517e9360a93ec387d2915f58edbee485",
+      "selected": false
+    },
+    {
+      "id": "BT-S001",
+      "title": "Battleheart 2",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2018/06/combat1-730x455.png",
+      "source_page": "https://www.mikamobile.com/games/battleheart-2/",
+      "file": "output/reference/mobile-field-1221/BT1.png",
+      "width": 730,
+      "height": 455,
+      "bytes": 408501,
+      "sha256": "478a67e0dc936e1c8f4a84f5342e519de76323d4a1e02e9b91f728d561cf12b1",
+      "selected": true,
+      "sample": {
+        "x": 360,
+        "y": 320,
+        "side": 32,
+        "mode": "#9C6B2E",
+        "pixels": 35,
+        "S": 71,
+        "V": 61
+      }
+    },
+    {
+      "id": "BT-S002",
+      "title": "Battleheart 2",
+      "source": "https://www.mikamobile.com/wp-content/uploads/2018/06/combat2-730x455.png",
+      "source_page": "https://www.mikamobile.com/games/battleheart-2/",
+      "file": "output/reference/mobile-field-1221/BT2.png",
+      "width": 730,
+      "height": 455,
+      "bytes": 448137,
+      "sha256": "5b526d491814664ea6b0acb22f33134b7d3661a803733ef65d3a377d886df339",
+      "selected": true
+    },
+    {
+      "id": "CK-S001",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/LSGAB-LN-nXzuz0db-Kzh6dxm9K8k70g60iYpFltxzr0bzq1i7-QzgneUbFa9U5t6JsMduOsDH-eCSqqyDENL1U=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK1.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 988446,
+      "sha256": "b6ca5e5e8d28546e930d038bf86f67b3d97bbec729010fe8a18cfc2abcf4ad4e",
+      "selected": false
+    },
+    {
+      "id": "CK-S002",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/FeDJ5h0qXSTUAbNgYX-DD7pzwKksL-uZxvT4CliRG7hnog_IGqd93At8-EEL8qQJ0MlSAx7dXT2HXxZfZYhShw=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK2.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 951561,
+      "sha256": "0fcb1f5647af04748da9971eae77e7b669c1e76cb0ca2a417430fc6b6d64ebbe",
+      "selected": false
+    },
+    {
+      "id": "CK-S003",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/pEuOsgCyjN-MWdrY-gDCmddavE96w-itPRnjr-sjgGJpnGdH2JofpkvRe-YX_Zyeg0CFRu950_nyMyJmWZqTR74=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK3.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 1071292,
+      "sha256": "35c60c68aaccbbd0d87165c92ccfcc06758125d0ab4ef90ddc8eda6f4427428f",
+      "selected": false
+    },
+    {
+      "id": "CK-S004",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/rc7g8PfBqI0bZrNNJJr3fOGtKiZm4r-qQDdlbHOO-m6Y3RLWNix6NuxT-pqKJoDVhnHyBMADJsEBeUx3hG_hp7E=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK4.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 912415,
+      "sha256": "63d44b2bc7c0c8520fd707b831a3db5c10ce68852eab667e26e4954a77548c88",
+      "selected": false
+    },
+    {
+      "id": "CK-S005",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/0GMWo22SaR5gY9eX9uqZ00RyJ-6jNTIyd1GnqC_IHOUJh2MfflFpksgDUm1oYC2FhmMuE86j8meZdV4_BHKx=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK5.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 1148457,
+      "sha256": "1726bbbfcfdaf304ab40267066153ba574dc08938c9c3df6bee07f1f099f7e6c",
+      "selected": false
+    },
+    {
+      "id": "CK-S006",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/Jc0zddyI7x3iZ_4UqiduFlKQWJZAyvy9VuSEtL-ocpGWF9Qnyh5YW-X0JCydGwBx_P9gGAiXPDm-p_N6HlEfz10=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK6.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 851692,
+      "sha256": "46893ebdbdbf7025f1586f1590e7f00b9647430b490b4cfb0871aa508c9eb1c0",
+      "selected": false
+    },
+    {
+      "id": "CK-S007",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/fi32VmzbnbA1wsufY20GMWjlZPGZK-MZAGlQD6jXR4k4XrrFTDKR80d3jzdlQqW5-SV-RZeqv2B5HrK3cDCd3e8=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK7.jpeg",
+      "width": 947,
+      "height": 592,
+      "bytes": 130541,
+      "sha256": "5fcf690a2cb481a61bd2936de16fd2ec4b4ad3c58b5d2f68e1b68f5a3a241d32",
+      "selected": true,
+      "sample": {
+        "x": 90,
+        "y": 270,
+        "side": 32,
+        "mode": "#2B3831",
+        "pixels": 284,
+        "S": 23,
+        "V": 22
+      }
+    },
+    {
+      "id": "CK-S008",
+      "title": "쿠키런 킹덤",
+      "source": "https://play-lh.googleusercontent.com/l7JPvHAV8aagE1r-7uIS8UnctQoxEHmDHwiKznUEvqBdDNW3ynyMrq6_H0a2jTU9sYZ2qFTpi1Tz5eJ5P88j8w=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.devsisters.ck&hl=en",
+      "file": "output/reference/mobile-field-1221/CK8.png",
+      "width": 947,
+      "height": 592,
+      "bytes": 954018,
+      "sha256": "efc9fe30725ce74444c01aacc18b93c16bd750e824fe152d65b38101bbd13d6d",
+      "selected": false
+    },
+    {
+      "id": "CQ-S001",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/MSzFTbrG9JjM1W7XrfnL2aFr4lDfHU_dG0_GwKK4FEG9KRQ2B79_w0jiC8GOBKoi9kx6TEEvmcTIciiSFm7y3Q8=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ1.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 200556,
+      "sha256": "fbbd51e118afc4ed757006bd13cc5c48ca67879006ecef3ad3d457c5c728e06e",
+      "selected": false
+    },
+    {
+      "id": "CQ-S002",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/NNSDFBncIH4YRGEjOJ-8A6QFVORbGSTWzGcvlTWkqPHx7l1XD2Ao8jhQ2Tm3m_UYLAI7Ps8t5wYqC7IMpMD6ZJM=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ2.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 197169,
+      "sha256": "d63247af7ae5f53fabae48d87eec2e245227ff8e2c01f0c77137be766113c4a6",
+      "selected": false
+    },
+    {
+      "id": "CQ-S003",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/PR204o4O5xg7mmauv269FPMm0-jfwa991E6mWVlUQYgj8HGJfMM9b8cAj0cpt5oJfybPPa2-6A3FZRoDkVWv=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ3.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 233796,
+      "sha256": "1336b0159727652f84cdb6832eb38e9a95df56a5293a2115740a0c8da09aef54",
+      "selected": false
+    },
+    {
+      "id": "CQ-S004",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/0xCstfdRbr_KjyH7sQS0_2u6X5-Lz8qA0YaNBenmFFU0fHsL_dFA9DCIw19oI4WFr79wl3rhla03w6PVOYkO0A=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ4.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 223192,
+      "sha256": "e2a36906d691be928afbb6e3035ddab8255c4fa600ecdd55aa05327e56217620",
+      "selected": false
+    },
+    {
+      "id": "CQ-S005",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/zf10YJlb1sD_3sNlONM2jE1jaIepzH68oiid7DuaE1pzAE-ucEuHXDAL740g6mgrClJlQBNxF6XNm3WBiBNzFQA=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ5.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 171456,
+      "sha256": "5aa3e45ab8d4d49daa1bd4efef441bb328f1479d732ea4e58e120e051f86db1b",
+      "selected": false
+    },
+    {
+      "id": "CQ-S006",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/II2Z4Vnupv9OnFek6owxlLOr2ZURqCnVHdmm6pBHfeGRJZfj0tTsKrAFWb48YutdZqJ0T-uNKY9DSrXLQwkrnw=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ6.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 190773,
+      "sha256": "b328b50e50dbabd4fe178098408fdb9e7e4e683cc38010812c62148f2016f26f",
+      "selected": false
+    },
+    {
+      "id": "CQ-S007",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/alcz7RqMilKvzcz0uU35KZaznm6YcxlzDti0r3arJm-5MHLLrj0Flogb57iGbythD0kti7NOwCNhriPl8bJ_Eg=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ7.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 189171,
+      "sha256": "6ee5b31fa1ccf120682f7eb67d15db58ee079f08c38c8e96835d81cb9564321f",
+      "selected": true,
+      "sample": {
+        "x": 90,
+        "y": 252,
+        "side": 32,
+        "mode": "#235497",
+        "pixels": 154,
+        "S": 77,
+        "V": 59
+      }
+    },
+    {
+      "id": "CQ-S008",
+      "title": "크루세이더 퀘스트",
+      "source": "https://play-lh.googleusercontent.com/rj4Y-e08FSzbgDK3WMm-h5kvSz-J9HKm2FlR1T6c9h8LPT4yKPnEevTeEgFIKl_8G4rxohVmbDvxUVhwl4LnvW8=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "file": "output/reference/mobile-field-1221/CQ8.jpeg",
+      "width": 1052,
+      "height": 592,
+      "bytes": 153563,
+      "sha256": "15eb3f627f90fdf3a95313e7a2adf37e7c1e350d3b693fef4950ddf0356f4c22",
+      "selected": false
+    }
+  ],
+  "local_comparison": [
+    {
+      "file": "Assets/Game/03.Resources/Resources/Art/H1/meadow.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2063529,
+      "sha256": "5df1d14568324ca852ba7c708658fb6843af88b7e21f7d1b08fb9ba25a0df66e"
+    },
+    {
+      "file": "output/balance-1221/play/06-Auto-mid-burst01-1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2057231,
+      "sha256": "4601c42a740e1f42b7f1b4147929c07a31e2f6070e88440a46e63566c42eefb0"
+    },
+    {
+      "file": "output/direction/eclipse-fields-1221/originals/01-Harvest.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2449319,
+      "sha256": "c63e5b68f1cf8ecc24382499d72090c7bd81f42d644f7c9f49008f6a8d8571c7"
+    },
+    {
+      "file": "output/direction/eclipse-fields-1221/originals/02-River.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2643590,
+      "sha256": "e715b3cc6e77cc0c4f1071a64da17bcea7d94c0b664617e290ce0c44b3a10cf0"
+    },
+    {
+      "file": "output/direction/eclipse-fields-1221/originals/03-Maples.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2494658,
+      "sha256": "8f25a452bfa336a8dc6f04ca6cdd2ccaa173706e52d129f3dac56733e439094a"
+    },
+    {
+      "file": "output/direction/eclipse-fields-1221/originals/04-Bells.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2742802,
+      "sha256": "7f41490f6188c0699e241b1c8c09e8c28953beb52aff14339536b3fb4a6c60a1"
+    }
+  ],
+  "sheets": [
+    {
+      "file": "output/reference/mobile-field-1221/pair-1.png",
+      "width": 1528,
+      "height": 574,
+      "bytes": 632327,
+      "sha256": "e2398aecf2074ecf566da56cc2c341620dff70caff9783259ef44b41211e2936",
+      "inputs": [
+        "BH-S001",
+        "BT-S001"
+      ],
+      "height_per_image": 420,
+      "tool": "sheet.py grid --unverified"
+    },
+    {
+      "file": "output/reference/mobile-field-1221/pair-2.png",
+      "width": 1528,
+      "height": 574,
+      "bytes": 876695,
+      "sha256": "8bc2efaf61a1a2e370f4ac5ad74b5f4f8eef7f92a40f58d4af8ab2b1bd3d6439",
+      "inputs": [
+        "CK-S007",
+        "CQ-S007"
+      ],
+      "height_per_image": 420,
+      "tool": "sheet.py grid --unverified"
+    },
+    {
+      "file": "output/reference/mobile-field-1221/study.png",
+      "width": 2292,
+      "height": 468,
+      "bytes": 878971,
+      "sha256": "5e4a81fd39f972b00e3985a5d8272accaf89db77ee267e0c98e4f9fe11d230c9",
+      "inputs": [
+        "BH-S002",
+        "BH-S003",
+        "BT-S002",
+        "output/balance-1221/play/06-Auto-mid-burst01-1920x1080.png"
+      ],
+      "height_per_image": 314,
+      "tool": "sheet.py grid --unverified"
+    }
+  ]
+}

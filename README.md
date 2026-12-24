@@ -1,3 +1,7 @@
+> **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
+
+> **백팩 스쿼드 · 2026-12-14**　[현재 상태](docs/현재상태.md) · [대원 원화 C3 산들바람](docs/art/아트-기준서-C3-산들바람.md) · [네 대원 비교](docs/art/reference/c3-squad-20261214/Party.png). [1-1 Unity 시험](docs/reviews/h1-unity-20261214.md)은 [H-1 클래식 애니 SD와 2D 전투 맵](docs/art/direction/H1-2D-전환.md)을 유지한다. 다른 스테이지는 기존 HD-2D를 유지한다. 아래는 과거 기록이다.
+
 > 2026-11-02 작업 정리: [024~038 완료 범위와 남은 일](docs/reviews/checkpoint-024-038-20261102.md). 최신 미술 확인 장면은 **Map038_TripoPair_r003/Map038_TripoPair**이며, 관목·부서진 석재를 배치한 대표 구역 후보다.
 
 > 2026-11-01 문서 점검: [8개 대표 문서의 문제와 수정](docs/reviews/workflow-docs-audit-033-review.md). 현재 범위는 [현재 상태](docs/현재상태.md)의 요약을 따른다. 아래 누적 진행 문구는 각 실행 당시 기록이며 최신 소스의 재실행 결과가 아니다.

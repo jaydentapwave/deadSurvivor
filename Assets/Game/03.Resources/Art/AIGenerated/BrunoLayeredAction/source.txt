@@ -1,0 +1,2 @@
+브루노 Walk·Attack 전신 시안 2026-12-17. 브루노 Idle 예제의 첫 장을 원본으로 imagegen으로 새 전신 자세를 생성했다. output/direction/bruno-action-1217 아래의 run.png, stride_clean.png, attack.png가 원본 시트다. 각 전신의 위치와 각도는 keys.json에 기록했다. 캐릭터 전신은 432×400 투명 그림, 발은 왼쪽 위에서 (216,363), 220 PPU. 공격 04~07의 hand는 손 위쪽을 덮는 가림 그림이며 몸과 동일한 피벗이다. 전투 장비는 별도 Sprite다.
+BrunoActions.asset은 Idle 12장, Walk 8장(0.48초), Attack 8장(0.60초, 0부터 센 타격 번호 4)을 담는다. 프리팹의 State를 Walk 또는 Attack으로 선택한다. 기존 대원 등록은 그대로 뒀다.

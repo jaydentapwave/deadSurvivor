@@ -30,7 +30,7 @@ public class EnemyShotService
             {
                 if (member.IsAlive && SegmentMath.Distance(from, shot.Position, member.Position) < shot.HitRadius)
                 {
-                    _partyService.ApplyDamage(member, shot.Damage);
+                    _partyService.ApplyDamage(member, shot.Damage, shot.Source, IncomingHit.Shot);
                     shot.IsAlive = false;
                     break;
                 }

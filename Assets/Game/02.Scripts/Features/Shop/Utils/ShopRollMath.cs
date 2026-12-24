@@ -19,7 +19,7 @@ public static class ShopRollMath
         throw new ArgumentOutOfRangeException(nameof(value));
     }
 
-    public static List<ShopSlot> Roll(int seed, ShopRulesData rules, int bonus, IEnumerable<string> roles, IEnumerable<ItemData> catalog, HashSet<string> legendary)
+    public static List<ShopSlot> Roll(int seed, ShopRulesData rules, int bonus, IEnumerable<string> roles, IEnumerable<ItemData> catalog, HashSet<string> legendary, int? slotCount = null)
     {
         var random = new Random(unchecked(seed * 31 + 17));
         var pool = catalog.Where(i => !legendary.Contains(i.Id)).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
@@ -40,13 +40,13 @@ public static class ShopRollMath
         foreach (string role in roles)
         {
             var eligible = pool.Where(i => i.Role == role).ToList();
-            if (eligible.Count > 0 && slots.Count < rules.slotCount)
+            if (eligible.Count > 0 && slots.Count < (slotCount ?? rules.slotCount))
             {
                 Pick(eligible);
             }
         }
 
-        while (slots.Count < rules.slotCount && pool.Count > 0)
+        while (slots.Count < (slotCount ?? rules.slotCount) && pool.Count > 0)
         {
             Pick(pool);
         }

@@ -1,0 +1,128 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "knights-1219",
+  "mode": "study",
+  "retrieved": "2026-12-19",
+  "request": "드래곤 나이트 키우기에서 동료 캐릭터들 컨셉이 좀 괜찮아보이는데 혹시 좀 더 찾아봐줄래",
+  "items": [
+    {
+      "id": "DK-S001",
+      "file": "output/reference/knights-1219/roster.png",
+      "source": "https://play-lh.googleusercontent.com/kN_UHARbsOTcarchsmTZColG6j4ohDbdft-bYQvTB3rHL5ULJcwEqjAGHj-g8TYGr43CWsVjMq-C6MJOtdXpndk=s0",
+      "source_page": "https://play.google.com/store/apps/details?id=com.ryonggame.dragonknightidle&hl=ko&gl=KR",
+      "width": 1392,
+      "height": 2475,
+      "sha256": "618f4b2a465542a8920ce8eb5b9f3d882b40b3bf5f983fbcfbdab7e1aba098bf"
+    },
+    {
+      "id": "DK-V001",
+      "file": "output/reference/knights-1219/BB.mp4",
+      "source": "https://www.youtube.com/watch?v=GX9UCPiTJAg",
+      "source_page": "https://www.youtube.com/watch?v=GX9UCPiTJAg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "c308c2d4639e66b9e640ebea50e36952a05299e45fb48be0d368f76de037a60a",
+      "channel": "코드아이 TV",
+      "published": "2026-12-02"
+    },
+    {
+      "id": "DK-G001",
+      "file": "output/reference/knights-1219/BB1.png",
+      "source": "https://www.youtube.com/watch?v=GX9UCPiTJAg&t=406s",
+      "source_page": "https://www.youtube.com/watch?v=GX9UCPiTJAg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "2cbd40f3030515a12fa1bcbadb3a0fddb5492a1ba1e69c14da0caa97ea379076",
+      "video_id": "DK-V001",
+      "time_seconds": 406.2
+    },
+    {
+      "id": "DK-G002",
+      "file": "output/reference/knights-1219/BB2.png",
+      "source": "https://www.youtube.com/watch?v=GX9UCPiTJAg&t=414s",
+      "source_page": "https://www.youtube.com/watch?v=GX9UCPiTJAg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "dbbb6507b05c3ecea1d482ce26e016a95cd597b70e0d18dad9ec924e5044d475",
+      "video_id": "DK-V001",
+      "time_seconds": 414.9
+    },
+    {
+      "id": "DK-G003",
+      "file": "output/reference/knights-1219/BB3.png",
+      "source": "https://www.youtube.com/watch?v=GX9UCPiTJAg&t=405s",
+      "source_page": "https://www.youtube.com/watch?v=GX9UCPiTJAg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "1451cd77f545c0185bf6ee4cfeed1675b99c5b97f4f8f6c893003789b8d72224",
+      "video_id": "DK-V001",
+      "time_seconds": 405.1
+    },
+    {
+      "id": "DK-V002",
+      "file": "output/reference/knights-1219/II.mp4",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "5544d991f3bcd2d68619c58feb960504ce7391a82eaace12f04a6eefeaa161c4",
+      "channel": "깜돈",
+      "published": "2026-12-05"
+    },
+    {
+      "id": "DK-G004",
+      "file": "output/reference/knights-1219/II1.png",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk&t=524s",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "ec18527886b67c8ada3f6e749735b3cda2de077071b50fd568c06df74f3ba8ea",
+      "video_id": "DK-V002",
+      "time_seconds": 524.5
+    },
+    {
+      "id": "DK-G005",
+      "file": "output/reference/knights-1219/II2.png",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk&t=528s",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "895a05d940d37e54dcb1e18ce0212ce7c40d764835c6e991462ba319c631afd8",
+      "video_id": "DK-V002",
+      "time_seconds": 528.55
+    },
+    {
+      "id": "DK-G006",
+      "file": "output/reference/knights-1219/II3.png",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk&t=530s",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "f822cbae76db10286195450d710cfc65a0e23cd8911d83ea58293b31cbb7a4c6",
+      "video_id": "DK-V002",
+      "time_seconds": 530.96
+    },
+    {
+      "id": "DK-G007",
+      "file": "output/reference/knights-1219/II4.png",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk&t=537s",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "c03e8b79c093dda77709e1fdf5a9dddeecf1e85fbab7ceb55ef89e66648c113e",
+      "video_id": "DK-V002",
+      "time_seconds": 537.9
+    },
+    {
+      "id": "DK-G008",
+      "file": "output/reference/knights-1219/II5.png",
+      "source": "https://www.youtube.com/watch?v=pSoOZLWXNGk&t=539s",
+      "source_page": "https://www.youtube.com/watch?v=pSoOZLWXNGk",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "bb1bf34b826de8a02033268d09f3660ab6dccb073b9879ab7a9b3cadf7387ca4",
+      "video_id": "DK-V002",
+      "time_seconds": 539.11
+    }
+  ]
+}

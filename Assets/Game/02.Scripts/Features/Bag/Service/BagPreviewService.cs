@@ -49,6 +49,12 @@ public class BagPreviewService
         result.Reason = reason;
         if (result.IsSuccess)
         {
+            if (LabProfile.Free && target.Member >= 0)
+            {
+                var bag = copy.GetBag(target.Member);
+                int first = _itemRepository.Anchor(bag).slot;
+                if (first >= 0) result.LineList.Add(_itemRepository.AnchorText(bag[first].ItemId));
+            }
             AddChangeLines(context, before, CalculateSheet(copy, context), result.LineList);
         }
 
@@ -74,7 +80,10 @@ public class BagPreviewService
                 equippedIdList.Add(bagItem.ItemId);
             }
 
-            var sheet = new MemberStatSheet { Stats = statService.Calculate(member, character, equippedIdList, -1, level) };
+            var stats = statService.Calculate(member, character, equippedIdList, -1, level);
+            if (LabProfile.Free)
+                stats.MaxHp += HeroStatMath.Resolve(character, level).hp * _itemRepository.PassiveValue(_bagService.SavedHero(character.Id), "freeHealth") * .01f;
+            var sheet = new MemberStatSheet { Stats = stats };
             for (var slot = 0; slot < bag.Count; slot++)
             {
                 var item = _itemRepository.Get(bag[slot].ItemId);
@@ -85,10 +94,31 @@ public class BagPreviewService
 
                 var actionStats = statService.Calculate(member, character, equippedIdList, slot, level);
                 var multiplier = placementInfo.GetGradeMultiplier(member, slot);
+                if (_itemRepository.UsesAutoWeapons)
+                {
+                    var basic = _itemRepository.BasicAttack(character, item);
+                    float power = BasicAttackMath.Power(basic, character, actionStats, level) * multiplier;
+                    float period = BasicAttackMath.Period(basic, actionStats);
+                    if (LabProfile.Free)
+                    {
+                        var saved = _bagService.SavedHero(character.Id);
+                        power = _itemRepository.FreePower(saved, basic, item.Id, multiplier, actionStats.Attack,
+                            HeroStatMath.Resolve(character, level).atk, equippedIdList);
+                        period = basic.Interval / (1 + actionStats.Haste + _itemRepository.PassiveValue(saved, "freeHaste") * .01f);
+                    }
+                    sheet.ActionList.Add(new ActionStat
+                    {
+                        Uid = bag[slot].Uid, Item = item, IsHeal = basic.Mode == "heal",
+                        Power = power, Period = period,
+                        Range = BasicAttackMath.Range(basic, actionStats, 1f),
+                        Pierce = actionStats.Pierce, ExtraShots = actionStats.ExtraShots
+                    });
+                    continue;
+                }
                 sheet.ActionList.Add(new ActionStat
                 {
                     Uid = bag[slot].Uid,
-                    Item = item,
+                    Item = item, IsHeal = item.IsHealMode,
                     Power = statService.GetPower(item, multiplier, character, actionStats, level),
                     Period = statService.GetPeriod(item, actionStats),
                     Range = statService.GetRange(item, actionStats),
@@ -107,13 +137,15 @@ public class BagPreviewService
     // 드래그한 모양이 차지할 가방 안쪽 칸
     private void CollectTargetCells(BagModel model, int uid, int rotation, BagTarget target, List<Vector2Int> cellList)
     {
-        var item = model.FindItem(uid, out _);
+        var item = model.FindGear(uid, out _);
         if (item == null || target.Member < 0 || target.Member >= model.MemberCount)
         {
             return;
         }
 
-        BagRules.GetPlacedCells(_itemRepository.Get(item.ItemId).Shape, rotation, target.X, target.Y, cellList);
+        var merge = _bagService.MergeTarget(model, item, target);
+        if (merge != null) BagRules.GetItemCells(merge, _itemRepository, cellList);
+        else BagRules.GetPlacedCells(_itemRepository.Get(item.ItemId).Shape, rotation, target.X, target.Y, cellList);
         cellList.RemoveAll(cell => cell.x < 0 || cell.y < 0 || cell.x >= _bagRules.BagWidth || cell.y >= _bagRules.BagHeight);
     }
 
@@ -138,7 +170,7 @@ public class BagPreviewService
                     continue;
                 }
 
-                var powerName = action.Item.IsHealMode ? "회복량" : "피해";
+                var powerName = action.IsHeal ? "회복량" : "피해";
                 AddLine(lineList, $"{label} {powerName}", old.Power, action.Power, true, false);
                 AddLine(lineList, $"{label} 주기", old.Period, action.Period, false, false);
                 AddLine(lineList, $"{label} 사거리", old.Range, action.Range, true, false);
@@ -214,6 +246,7 @@ public struct ActionStat
 {
     public int Uid;
     public ItemData Item;
+    public bool IsHeal;
     // 피해(공격 방식) 또는 회복량(회복 방식)
     public float Power;
     public float Period;

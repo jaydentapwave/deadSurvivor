@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using R3;
+using UnityEngine;
 
 // 전투 실행 상태(기획서 데이터 스키마 "실행 중 상태", 저장 안 함). 1/30초마다 바뀌는 값이라 R3로 감싸지 않고
 // Presenter가 프레임마다 읽는다. 부활 수만 정비 화면이 다시 그리도록 R3로 노출한다. 쓰는 쪽: CombatService만.
@@ -15,6 +16,36 @@ public class CombatModel
     public IReadOnlyList<MemberCombatState> MemberStateList => _memberStateList;
     public IReadOnlyList<ProjectileState> ProjectileList => _projectileList;
     public IReadOnlyList<BurstState> BurstList => _burstList;
+    private const int MaxSkillCues = 256;
+    private readonly List<SkillCue> _skillCues = new();
+    internal event Action<SkillCue> SkillCueAdded;
+    public IReadOnlyList<SkillCue> SkillCues => _skillCues;
+
+    public void Cue(SkillCueKind kind, string id, Vector2 from, Vector2 to, float radius = 0f,
+        int index = 0, PartyMember member = null, Monster target = null, float duration = 0.42f, BattleItemSlot slot = null)
+    {
+        AddCue(new SkillCue { Kind = kind, Id = id, From = from, To = to, Radius = radius,
+            Index = index, Member = member, Target = target, Slot = slot, Duration = duration });
+    }
+
+    internal void AddCue(SkillCue cue)
+    {
+        if (cue.Kind == SkillCueKind.Passive && (cue.Id == "markPrey" || cue.Id == "manaSurge"))
+            _skillCues.RemoveAll(old => old.Kind == cue.Kind && old.Id == cue.Id &&
+                (cue.Id == "markPrey" ? old.Target == cue.Target : old.Member == cue.Member));
+        if (_skillCues.Count >= MaxSkillCues) _skillCues.RemoveAt(0);
+        _skillCues.Add(cue);
+        SkillCueAdded?.Invoke(cue);
+    }
+
+    internal void StepCues(float seconds)
+    {
+        foreach (var cue in _skillCues) cue.Age += seconds;
+        _skillCues.RemoveAll(cue => cue.Age + 0.00001f >= cue.Duration ||
+            ((cue.Kind == SkillCueKind.Cast || cue.Id == "manaSurge") && cue.Member != null && !cue.Member.IsAlive) ||
+            (cue.Id == "markPrey" && cue.Target != null && !cue.Target.CanBeTargeted));
+    }
+
     // 마지막으로 부활한 대원 번호, 없으면 −1
     public int CounterAttackCount { get; internal set; }
     public int NextVisualId { get; private set; }
@@ -45,10 +76,14 @@ public class CombatModel
 
     public void RemoveEndedBursts() => _burstList.RemoveAll(burst => burst.RemainingSeconds <= 0f);
 
-    public void ClearProjectiles()
+    public void ClearProjectiles(bool betweenWaves = false)
     {
         _projectileList.Clear();
         _burstList.Clear();
+        if (betweenWaves)
+            _skillCues.RemoveAll(cue => cue.Id != "manaSurge" || cue.Duration < float.MaxValue);
+        else
+            _skillCues.Clear();
     }
 
 }
@@ -61,7 +96,54 @@ public class MemberCombatState
 
     // 대원 전체 능력치(B3, 발동 아이템 없음)
     public List<BattleItemSlot> SkillSlotList { get; } = new();
-    public float BasicAttackCooldown { get; set; }
+    public BasicAttackData BasicAttack { get; internal set; }
+    public List<BattleItemSlot> AutoWeapons { get; } = new();
+    private float _basicCooldown;
+
+    // 기존 합류 판단은 마지막으로 발동한 공격의 대기 중에도 표적을 공유한다.
+    public float BasicAttackCooldown
+    {
+        get
+        {
+            if (AutoWeapons.Count == 0)
+            {
+                return _basicCooldown;
+            }
+            float remaining = 0;
+            foreach (var weapon in AutoWeapons)
+            {
+                remaining = UnityEngine.Mathf.Max(remaining, weapon.AttackCooldown);
+            }
+            return remaining;
+        }
+        set
+        {
+            _basicCooldown = value;
+            foreach (var weapon in AutoWeapons)
+            {
+                weapon.AttackCooldown = value;
+            }
+        }
+    }
+
+    internal CombatStats AnchorStats;
+    public float WeaponRange(float unit, bool shortest = false)
+    {
+        if (LabProfile.Free) return BasicAttack == null ? 0 : BasicAttackMath.Range(BasicAttack, AnchorStats, unit);
+        if (AutoWeapons.Count == 0)
+        {
+            return BasicAttackMath.Range(BasicAttack, Stats, unit);
+        }
+        float range = shortest ? float.PositiveInfinity : 0f;
+        foreach (var weapon in AutoWeapons)
+        {
+            float current = BasicAttackMath.Range(weapon.Basic, weapon.Stats, unit);
+            range = shortest ? UnityEngine.Mathf.Min(range, current) : UnityEngine.Mathf.Max(range, current);
+        }
+        return range;
+    }
+    public MemberCommand LastBasicTarget { get; internal set; }
+    public MemberCommand PendingAssistTarget { get; internal set; }
     public string LastSkillHitItem { get; set; }
     public long LastSkillHitStep { get; set; }
     public List<int> LastSkillHit { get; } = new();
@@ -95,6 +177,8 @@ public class MemberCombatState
     public void ResetClocks()
     {
         BasicAttackCooldown = 0;
+        LastBasicTarget = default;
+        PendingAssistTarget = default;
         AttackMotion.Stop();
         PendingActionList.Clear();
         HealClock = 0f;
@@ -109,6 +193,9 @@ public class MemberCombatState
 public class BattleItemSlot
 {
     public ItemData Item { get; }
+    public BasicAttackData Basic { get; internal set; }
+    public float AttackCooldown { get; internal set; }
+    public int AttackCount { get; internal set; }
     // 발동 쿨(발동 아이템)
     public float SkillCooldown { get; set; }
     public bool IsSkillQueued { get; set; }
@@ -128,6 +215,8 @@ public class BattleItemSlot
     public float LastPeriod { get; set; }
     // "발동!" 표시 남은 초
     public float FiredSeconds { get; set; }
+    // 부유 무기 연출에 쓰는 타격 시점의 표적 상대 위치.
+    public Vector2 ReleaseOffset { get; internal set; }
     // 이 발동 아이템을 위한 능력치(B3). 지속 아이템은 대원 전체 값
     public CombatStats Stats { get; set; }
     // 등급 배수(B2)
@@ -145,16 +234,21 @@ public class BattleItemSlot
     public void ResetCooldown()
     {
         CancelQueue();
+        AttackCooldown = 0f;
         SkillCooldown = 0f;
         PulseCooldown = 0f;
         LastPeriod = 0f;
         FiredSeconds = 0f;
+        ReleaseOffset = default;
     }
 }
 
 // 발동 때 확정한 능력치·방향·대상. 타격 전 쓰러지거나 웨이브가 끝나면 취소한다.
 public class PendingCombatAction
 {
+    public BattleItemSlot Weapon { get; internal set; }
+    internal bool HasWeaponHit;
+    internal bool ChainReady;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }
@@ -163,7 +257,7 @@ public class PendingCombatAction
     public float Range { get; }
     public float Power { get; }
     public UnityEngine.Vector2 Direction { get; }
-    public Monster Target { get; }
+    public Monster Target { get; internal set; }
     public List<PartyMember> HealTargetList { get; }
 
     public PendingCombatAction(int owner, ItemMode mode, string effect, bool isTaunt, BattleItemSlot slot, float range, float power, UnityEngine.Vector2 direction,

@@ -34,6 +34,50 @@ BASE_HOOKS = {
 BLANK = re.compile(r'^\s*-\s+(?:`<[^`>]*[가-힣][^`>]*>`|[^:]{1,40}:\s*\([^()]*(?:확정 후 기술|한 줄 요약)\)\s*$)')
 
 
+# harness-apply의 PLACEHOLDER·SECTION과 같은 모양. 이 파일도 프로젝트에 깔리므로 표식 글자를 그대로 적지 않는다(설치 검사가 남은 표식으로 본다)
+TEMPLATE_VALUE = re.compile(rb'\{' + rb'\{[A-Z][A-Z0-9_]*\}' + rb'\}|<!-' + rb'- if:[a-z0-9-]+ -->')
+FRAGMENT_TARGETS = {'.claude/settings.json', '.ai/inject.tsv', '.gitignore', '.director/capabilities.yaml'}
+
+
+def stale_packs(installed):
+    """킷에서 돌 때만: 프로젝트에 깐 뒤 킷 쪽에서 바뀐 파일을 팩별로 낸다. [{pack, setup, installed, files}]
+
+    출처: 킷에서 고친 도구(run_tests.py, playable.py)를 프로젝트가 다시 적용하지 않아, 고친 문제를 다음 실행이 또 겪었다.
+    설치 기록의 candidate_sha256(그때 킷이 내놓은 내용)과 지금 킷의 틀 파일을 견준다. 값 자리(중괄호 두 겹의 KEY)나 조건 절이 있는
+    틀은 프로젝트 값 없이는 같은 내용을 만들 수 없어 건너뛴다(도구·훅·대부분의 규칙은 값 자리가 없다)."""
+    skills = Path(__file__).resolve().parents[2]
+    if not installed or not (skills / 'base-setup' / 'template').is_dir():
+        return []      # 프로젝트에 깔린 사본(.ai/studio-kit)은 킷의 지금 내용을 모른다
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from install_state import comparable, digest
+    found = []
+    for key, pack in sorted((installed.get('packs') or {}).items()):
+        source, _, area = key.partition(':')
+        template = skills / source
+        if not template.is_dir():
+            continue
+        changed = []
+        for rel, entry in sorted((pack.get('files') or {}).items()):
+            if rel in FRAGMENT_TARGETS or not entry.get('candidate_sha256'):
+                continue
+            inside = rel[len(area) + 1:] if area not in ('', '.') and rel.startswith(area + '/') else rel
+            for base in (template / 'area' / inside, template / 'root' / rel):
+                candidate = next((c for c in (base, base.with_name(base.name + '.tmpl')) if c.is_file()), None)
+                if candidate is None:
+                    continue
+                data = candidate.read_bytes()
+                if TEMPLATE_VALUE.search(data):
+                    break
+                if rel.endswith('.md'):      # harness-apply의 tidy와 같다(빈 줄 묶음 줄이기)
+                    data = re.sub(rb'\n{3,}', b'\n\n', data)
+                if digest(comparable(data)) != entry['candidate_sha256']:
+                    changed.append(rel)
+                break
+        if changed:
+            found.append({'pack': key, 'setup': source.split('/')[0], 'installed': pack.get('kit_version_seen'), 'files': changed})
+    return found
+
+
 def blanks(root, areas):
     found = []
     for rel in ['AGENTS.md', 'CLAUDE.md'] + [f'{a}/CLAUDE.md' for a in areas if a not in ('', '.')]:
@@ -196,7 +240,7 @@ def audit(root, host='claude', required=()):
             'execution': {'automatic_runner': 'claude', 'runner_available': bool(shutil.which('claude')),
                           'native_automatic_runner_supported': host == 'claude',
                           'claude_hooks_applicable': host == 'claude', 'hook_execution_verified': False},
-            'last_setup': installed}
+            'stale': stale_packs(installed), 'last_setup': installed}
 
 
 def main():
@@ -217,6 +261,9 @@ def main():
         print(f"DOCTOR: {result['status']}" + (f" — {result['error']}" if 'error' in result else ''))
         for f in result.get('findings', []):
             print(f"  finding  {f['code']}: {f['path']} — {f['message']}")
+        for st in result.get('stale', []):
+            names = ', '.join(st['files'][:3]) + (f" (+{len(st['files']) - 3})" if len(st['files']) > 3 else '')
+            print(f"  stale    {st['setup']} (installed {st['installed']}): kit changed {names} — re-apply /{st['setup']}")
         for r in result.get('reminders', []):
             print(f"  reminder unfilled blank: {r['path']}:{r['line']} — {r['text']}")
     else:

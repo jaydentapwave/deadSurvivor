@@ -9,7 +9,7 @@ public class EffectSpriteCache : IDisposable
     private readonly Dictionary<(string, int, double, int, int), Sprite> _spriteDict = new();
     private readonly Dictionary<(int, int, uint, int), Sprite> _chainDict = new();
     private readonly List<Object> _createdList = new();
-    private readonly Dictionary<(int, double, double, float, int), Sprite> _dqDashDict = new();
+    private readonly Dictionary<(int, double, double, float, int, bool), Sprite> _dqDashDict = new();
     private DQTelegraphTiles _dqTelegraph;
     private bool _dqTelegraphLoaded;
 
@@ -33,17 +33,18 @@ public class EffectSpriteCache : IDisposable
         }
     }
 
-    public Sprite DQDash(double lengthMetres, double radiusMetres, float floorAngle, int stage, int ownerId = 0)
+    public Sprite DQDash(double lengthMetres, double radiusMetres, float floorAngle, int stage, int ownerId = 0,
+        bool fillPath = false)
     {
         if (!HasDQTelegraph)
         {
             return Dash(lengthMetres, floorAngle, Mathf.Min(stage, 2));
         }
         var angle = Mathf.Repeat(floorAngle, 360);
-        var key = (ownerId, lengthMetres, radiusMetres, angle, stage);
+        var key = (ownerId, lengthMetres, radiusMetres, angle, stage, fillPath);
         if (!_dqDashDict.TryGetValue(key, out var sprite))
         {
-            sprite = Create(_dqTelegraph.Raster(lengthMetres, radiusMetres, angle, stage), $"dq_dash_line_{stage + 1}");
+            sprite = Create(_dqTelegraph.Raster(lengthMetres, radiusMetres, angle, stage, fillPath), $"dq_dash_line_{stage + 1}");
             _dqDashDict.Add(key, sprite);
         }
         return sprite;
@@ -55,7 +56,7 @@ public class EffectSpriteCache : IDisposable
         {
             return;
         }
-        var keys = new List<(int, double, double, float, int)>();
+        var keys = new List<(int, double, double, float, int, bool)>();
         foreach (var pair in _dqDashDict)
         {
             if (pair.Key.Item1 == ownerId)

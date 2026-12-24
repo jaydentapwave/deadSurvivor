@@ -140,6 +140,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             _dqHits[i].Clear("dispose");
             _appliedHitIds[i] = 0;
         }
+        _meadow?.Dispose();
         _phaseSubscription?.Dispose();
         _hitSubscription?.Dispose();
         _monsterHitSubscription?.Dispose();
@@ -160,6 +161,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    private H1MeadowView _meadow;
     private Texture2D _terrainHeightTexture;
     private readonly StageData _stage;
     private readonly RegionData _region;
@@ -220,6 +222,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     public int IdleOffsetsSeen => (_idleOffsetSeenMask & 1) + ((_idleOffsetSeenMask >> 1) & 1);
 
     private readonly DQAttackFxLibrary _attackFx;
+    private readonly ResourceService _resources;
+    private readonly SeolhwaEquipment[] _equipment;
+
 
     public WorldPresenter(CombatModel combatModel, StageData stage, RegionData region, ZoneTravelModel travel, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
         CharacterRepository characterRepository, RunRulesData runRules, GroundPathData groundPath, FieldLayoutData fieldLayout, PlaceholderCombatData combatData,
@@ -227,6 +232,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         MonsterViewRegistry monsterViewRegistry, SpriteAtlasService spriteAtlasService, RunModel runModel, FieldView fieldView,
         Camera camera, IReadOnlyList<MemberView> memberViewList, ViewRulesData viewRules, TiltedCameraRig rig, TerrainHeightGrid terrain, JudgmentTerrain judgmentTerrain, ResourceService resources, EventBus eventBus = null)
     {
+        _resources = resources;
+        _equipment = new SeolhwaEquipment[memberViewList.Count];
         _attackFx = resources.Load<DQAttackFxLibrary>(DQAttackFxLibrary.ResourcePath);
         _combatModel = combatModel;
         _eventBus = eventBus;
@@ -288,7 +295,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         var backdrop = _camera.transform.Find("DQ Far Backdrop");
         if (_region.background != "meadow_far")
             throw new System.InvalidOperationException("Unsupported region background: " + _region.background);
-        backdrop.gameObject.SetActive(true);
+        bool useH1 = _stage.MapStageId == "stage_1_1";
+        if (backdrop != null) backdrop.gameObject.SetActive(!useH1);
         _fieldView.Initialize(_viewRules.TiltDegrees);
         // Camera focus, movement input and spawn projection stay on the judgment grid; drawn things use _terrain.
         _rig.SetFocus(CameraFocus());
@@ -298,6 +306,12 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         _terrainHeightTexture = TerrainHeightTexture.Create(_terrain);
         Shader.SetGlobalTexture("_HD2DTerrainHeight", _terrainHeightTexture);
         Shader.SetGlobalVector("_HD2DTerrainGrid", TerrainHeightTexture.Parameters(_terrain));
+        if (useH1)
+        {
+            _meadow = new H1MeadowView(_camera, _spriteAtlasService.LoadH1());
+            InitializeMemberViews();
+            return;
+        }
         BuildField();
         _fieldView.BuildLandscape(_fieldLayout, _terrain, true);
         foreach (var placement in _fieldLayout.placements)
@@ -332,7 +346,10 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         VisibleFloor = new FloorViewBounds(_rig.Frame, center.y);
         var isRunning = _runModel.Phase.CurrentValue == RunPhase.Battle && !_runModel.IsPaused.CurrentValue;
         var lastClock = _motionClock;
-        _motionClock = SpriteMotion.Advance(_motionClock, Time.deltaTime, isRunning);
+        float frameScale = _runModel.SkillCutIn.FrameScale;
+        float frameSeconds = Time.deltaTime * frameScale;
+        _motionClock = SpriteMotion.Advance(_motionClock, frameSeconds, isRunning);
+        _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id, _motionClock);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
         var hasStepped = _runModel.TotalBattleSeconds.CurrentValue != _lastTotalBattleSeconds;
         _lastTotalBattleSeconds = _runModel.TotalBattleSeconds.CurrentValue;
@@ -363,7 +380,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 _dqHits[i].Clear(member.IsDowned ? "suppressed-by-death" : "inactive");
                 _appliedHitIds[i] = 0;
             }
-            else if (_dqHits[i].Count > 0 && member.HasDQ)
+            else if (_dqHits[i].Count > 0 && (member.HasDQ || member.HasLayers))
             {
                 var hit = _dqHits[i].Latest;
                 member.ApplyDQHit(hit);
@@ -371,10 +388,11 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             }
             if (member.gameObject.activeInHierarchy)
             {
+                _equipment[i]?.Show(_motionClock, _motionClock - lastClock);
                 member.ApplyProjection(_viewRules.Frame, _terrain);
             }
         }
-        SyncMonsterViews(isRunning, hasStepped);
+        SyncMonsterViews(isRunning, hasStepped, frameSeconds, Time.unscaledDeltaTime * frameScale);
     }
 
     private void BuildField()
@@ -451,6 +469,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
 
     private void BindCharacter(int index, string characterId)
     {
+        _equipment[index]?.Reset();
         _visibleCharacterIds[index] = characterId;
         var view = _memberViewList[index];
         var data = _characterRepository.Get(characterId);
@@ -487,12 +506,33 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         if (hasArt && dq != null)
         {
             view.InitializeDQ(dq, _attackFx);
+            var h1 = _spriteAtlasService.H1;
+            if (h1?.Get(characterId) is H1MemberClips clips)
+            {
+                view.InitializeH1(clips, h1.Material);
+                if (_stage.id == "stage_1_1")
+                {
+                    if (_equipment[index] == null)
+                    {
+                        _equipment[index] = new SeolhwaEquipment(view, clips.Motions);
+                    }
+                    else
+                    {
+                        _equipment[index].Bind(clips.Motions);
+                    }
+                }
+            }
         }
         else if (hasArt && motion != null)
         {
             view.InitializeClips(motion,
                 _spriteAtlasService.GetDirectionFrames(key, "walk", motion.WalkFrames),
                 _spriteAtlasService.GetDirectionFrames(key, "attack", motion.AttackFrames));
+        }
+        var motions = _resources.LoadOptional<MemberMotionSet>("Art/MemberMotions/" + characterId);
+        if (motions != null)
+        {
+            view.InitializeLayers(motions);
         }
     }
 
@@ -557,6 +597,14 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         for (var i = 0; i < _memberViewList.Count; i++)
         {
             var view = _memberViewList[i];
+            if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue is RunPhase.SkillChoice or RunPhase.Shop or RunPhase.Map or RunPhase.Result)
+            {
+                _hitFlashes[i].Stop();
+                if (view.IsFlashOn) view.ApplyMotion(view.Facing, Vector2Int.zero, false);
+                if (i < count) _lastHps[i] = memberList[i].Hp;
+                view.SetVisible(false);
+                continue;
+            }
             if (i >= count)
             {
                 view.SetVisible(false);
@@ -570,17 +618,20 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 BindCharacter(i, member.CharacterId);
             }
 
+            _equipment[i]?.Equip(_combatModel.MemberStateList[i],
+                LabProfile.Active != LabMode.Main && _runModel.FloatingWeapons, _viewRules, member.Position);
+
             var position = IsoProjection.FloorToWorldSnapped(member.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
             var delta = member.Position - _lastMemberFloors[i];
             _lastMemberFloors[i] = member.Position;
             view.SetVisible(true);
-            _downedSeconds[i] = member.IsAlive ? 0f : _downedSeconds[i] + Time.deltaTime;
+            _downedSeconds[i] = member.IsAlive ? 0f : _downedSeconds[i] + (isRunning ? deltaSeconds : Time.deltaTime);
             var canFinishFall = !member.IsAlive && !_runModel.IsPaused.CurrentValue
                 && _runModel.Phase.CurrentValue == RunPhase.Result;
             if (isRunStarted) view.ResetDQVisualState();
             view.AdvanceDQClock(isRunStarted ? 0 : isRunning ? deltaSeconds : canFinishFall ? Time.deltaTime : 0f);
             view.UpdateView(position, member.Hp / member.MaxHp, member.IsAlive, _downedSeconds[i]);
-            view.SetGround(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _fieldView.TerrainShadowMaterial);
+            view.SetGround(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _spriteAtlasService.H1?.Shadow ?? _fieldView.TerrainShadowMaterial);
             if (isRunStarted || didCharacterChange)
             {
 
@@ -610,6 +661,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 _lastHps[i] = member.Hp;
                 if (_runModel.Phase.CurrentValue != RunPhase.Battle)
                 {
+                    view.ClearSkillPose();
                     view.ApplyAnimation(false, 0f, _combatModel.MemberStateList[i].AttackMotion);
                 }
 
@@ -677,7 +729,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         }
 
         var offset = new Vector2Int(SpriteMotion.GetHitOffsetX(flash.IsOn, facing.IsFlipped), idleOffsetY);
-        if (view.HasDQ)
+        if (view.HasDQ || view.HasLayers)
         {
             offset.y = 0;
         }
@@ -688,8 +740,9 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private void RecordFlashSeconds(float seconds) => MemberFlashMaxSeconds = Mathf.Max(MemberFlashMaxSeconds, seconds);
 
     // 모델의 산 적마다 그림 하나. 새 적은 풀에서 꺼내고 사라진 적의 그림은 풀로 돌린다
-    private void SyncMonsterViews(bool isRunning, bool hasStepped)
+    private void SyncMonsterViews(bool isRunning, bool hasStepped, float frameSeconds, float unscaledSeconds)
     {
+        float animationSeconds = isRunning ? frameSeconds * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0f;
         _aliveMonsterIdSet.Clear();
         foreach (var monster in _monsterModel.MonsterList)
         {
@@ -712,7 +765,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             _lastMonsterDict[monster.Id] = monster;
             view.UpdateView(position);
             view.UpdateState(monster.Phase, monster.DashDirection, DQPhaseElapsed(monster), monster.ActivePattern >= 0);
-            view.SetTerrain(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _fieldView.TerrainShadowMaterial);
+            view.SetTerrain(_terrain, TerrainHeightMath.Normal(_terrain, position.x, position.z), _spriteAtlasService.H1?.Shadow ?? _fieldView.TerrainShadowMaterial);
             if (isRunning)
             {
                 UpdateMonsterMotion(view, monster, hasStepped, delta);
@@ -722,16 +775,26 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                 if (_monsterHitDict.Remove(monster.Id, out var hitDirection))
                 {
                     var hitFacing = SideFacingMath.Facing(view.Facing, hitDirection.x, .001f);
-                    view.BeginDQAttack(hitFacing);
+                    view.BeginDQAttack(hitFacing, monster.AttackWindupSeconds > 0f);
                 }
-                view.ApplyDQAnimation(isRunning ? Time.deltaTime * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0,
+                else if (monster.WindingUpAt != null)
+                {
+                    float dx = monster.WindingUpAt.Position.x - monster.Position.x;
+                    view.SetDQAttackWindup(SideFacingMath.Facing(view.Facing, dx, .001f),
+                        monster.AttackWindupElapsed / monster.AttackWindupSeconds);
+                }
+                else
+                {
+                    view.SetDQAttackWindup(view.Facing, -1f);
+                }
+                view.ApplyDQAnimation(animationSeconds,
                     _movingMonsterIdSet.Contains(monster.Id),
                     isRunning && hasStepped && monster.Data.Speed > 0 ? delta.magnitude / monster.Data.Speed : 0,
                     DQPhaseElapsed(monster));
             }
             view.ApplyProjection(_viewRules.Frame, _terrain);
             ObservePlacement(monster, view);
-            view.AdvanceAppearance(isRunning ? Time.unscaledDeltaTime : 0f);
+            view.AdvanceAppearance(isRunning ? unscaledSeconds : 0f);
         }
 
         _releaseIdList.Clear();
@@ -777,7 +840,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
                     _dqDeathList.RemoveAt(i);
                     continue;
                 }
-                view.ApplyDQAnimation(isRunning ? Time.deltaTime * _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue] : 0, false);
+                view.ApplyDQAnimation(animationSeconds, false);
                 view.ApplyProjection(_viewRules.Frame, _terrain);
             }
         }

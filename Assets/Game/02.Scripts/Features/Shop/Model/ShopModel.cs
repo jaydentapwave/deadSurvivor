@@ -14,6 +14,9 @@ public sealed class ShopSlot
 public enum ShopResult
 {
     NewItem,
+    WaitingFull,
+    Merged,
+    Stored,
     LevelUp,
     SoldItem,
     Moved,
@@ -23,12 +26,20 @@ public enum ShopResult
     NoSpace,
     NotFound,
     SaveFailed,
-    ReloadedExisting
+    Locked,
+    ReloadedExisting,
+    WeaponOwner,
+    LastAttack,
+    OutOfBag,
+    Overlap,
+    Rerolled,
+    NoNewOffers
 }
 
 public sealed class ShopModel : IDisposable
 {
     public List<ShopSlot> Slots { get; internal set; } = new();
+    public int RerollCount { get; internal set; }
     public int Member { get; internal set; }
     public int SelectedSlot { get; internal set; } = -1;
     public int SelectedUid { get; internal set; } = -1;

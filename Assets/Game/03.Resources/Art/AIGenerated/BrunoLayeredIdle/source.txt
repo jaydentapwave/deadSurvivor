@@ -1,0 +1,3 @@
+브루노 분리형 Idle 제작 샘플 · 2026-12-17
+원본은 이 프로젝트의 output/direction/bruno-idle-swap-1217/cells/Body01~12.png, Sword.png, Axe.png와 attachment.json. 자체 캐릭터를 바탕으로 imagegen으로 생성·편집한 시안에서 가져옴. 이전 합성 GIF 및 리깅 시트는 사용하지 않음.
+키 432×400, 원화 220 PPU, 발 (216,363), 손은 발 기준 오른쪽·위 양수. 기본 검 각도 -65.7도. 도끼의 원본 보정을 재현하려면 Weapon 자식의 Z에 -3.7도. 기존 합성본과 각도 차이를 허용하면 Sprite만 교체.

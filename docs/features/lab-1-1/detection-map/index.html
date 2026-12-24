@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1-1 전투 화면에서 보는 탐지 범위</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#faf8ef;background:#0e1421;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+main{width:min(97vw,calc((100svh - 160px)*16/9),1660px);min-width:min(97vw,800px);margin:1.6vh auto}
+header,nav,footer,section{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+header,footer{justify-content:space-between}header{margin-bottom:13px}h1{font-size:20px;letter-spacing:-.6px;margin:0 10px 0 0}
+small{color:#afbed6;font-size:13px}button{font:inherit;font-weight:650;cursor:pointer;border:1px solid #37455c;border-radius:8px;background:#1e293e;color:#cbd7ec;padding:6px 14px}
+button:hover{border-color:#93cabb}button[aria-pressed=true]{background:#75efd2;color:#122f39;border-color:#75efd2}#people button[aria-pressed=true]{background:#fbf4e2;border-color:#fbf4e2;color:#1d3040}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;box-shadow:0 5px 25px #0003}footer{margin-top:12px;gap:12px}p{margin:7px 0 0;color:#c9d6e8}b{color:#75efd2}strong{color:#ffcd69}a{color:inherit}
+@media(max-width:900px){body{font-size:13px}main{margin:12px auto;width:96vw;min-width:0}button{padding:6px 9px}header{gap:10px}h1{font-size:17px}}
+</style></head><body>
+<main>
+<header><section><h1>1-1 전투 · 탐지 범위</h1><small>첫 구역에서 촬영한 게임 화면</small></section>
+<nav aria-label="전투 방식" id="mode"><button data-value="Command" aria-pressed="true">반자동</button><button data-value="Auto" aria-pressed="false">자동</button></nav></header>
+<a id="original" href="CommandLena.png" target="_blank" rel="noopener"><img id="shot" alt="반자동 전투 레나의 탐지와 타격 범위" width="1920" height="1080" src="CommandLena.png"></a>
+<footer><nav id="people" aria-label="표시할 대원"><button data-value="Bruno">브루노</button><button data-value="Lena" aria-pressed="true">레나</button><button data-value="Mira">미라</button><button data-value="Bolt">볼트</button><button data-value="Off">선 끄기</button></nav><small>화면을 누르면 원본 크기로 열립니다.</small></footer>
+<p id="info" aria-live="polite"></p>
+</main>
+<script>
+const el=id=>document.getElementById(id),state={mode:'Command',people:'Lena'};
+function render(){
+ const {mode,people}=state,auto=mode==='Auto',img=mode+people+'.png';
+ for(const group in state) for(const button of el(group).children)button.setAttribute('aria-pressed',button.dataset.value===state[group]);
+ const name=el('people').querySelector('[aria-pressed="true"]').textContent;
+ el('shot').alt=(auto?'자동':'반자동')+' 전투 · '+name;
+ el('shot').src=el('original').href=img;
+ el('info').innerHTML=people==='Off'?'게임에서는 오른쪽 위 <b>범위</b> 버튼으로 선을 켜거나 끌 수 있습니다.':people==='Bolt'?'<strong>금색 원</strong>은 볼트가 아군을 회복할 수 있는 거리입니다. 볼트는 적을 탐지하지 않습니다.':(auto?'<b>민트색 구역</b>은 처음 적을 찾는 범위입니다. 적의 몸 전체가 안에 들어와야 합니다.':'<b>민트색 원</b>에 적이 들어오면 접근하고 <strong>금색 원</strong> 안에서 기본 공격을 합니다.')+(auto?' <strong>금색 원</strong>은 '+name+'의 기본 공격 거리입니다.':'')+' 동료가 공격 중이면 탐지선 밖에서도 합류할 수 있습니다.';
+}
+for(const id in state)el(id).onclick=e=>{if(e.target.dataset.value){state[id]=e.target.dataset.value;render()}};
+render();
+</script></body></html>

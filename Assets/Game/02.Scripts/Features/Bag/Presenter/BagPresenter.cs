@@ -14,8 +14,11 @@ public class BagPresenter : IInitializable, IDisposable
     private const int SummaryLineCount = 3;
 
     private readonly BagContext _prep;
+    private readonly UI_PrepView _prepView;
+    private UI_BagView _inventory;
     private BagContext _squad;
     private BagContext Context => _runModel.Phase.CurrentValue == RunPhase.Squad ? _squad : _prep;
+    private readonly ProgressService _progress;
     private readonly BagPreviewService _bagPreviewService;
     private readonly RunModel _runModel;
     private readonly ItemRepository _itemRepository;
@@ -50,8 +53,10 @@ public class BagPresenter : IInitializable, IDisposable
         PartyModel partyModel, ItemRepository itemRepository, GradeRepository gradeRepository,
         CharacterRepository characterRepository, CombatRulesRepository combatRulesRepository,
         EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository,
-        UI_PrepView prepView, SpriteAtlasService spriteAtlasService)
+        UI_PrepView prepView, SpriteAtlasService spriteAtlasService, ProgressService progress = null)
     {
+        _prepView = prepView;
+        _progress = progress;
         _bagPreviewService = bagPreviewService;
         _runModel = runModel;
         _itemRepository = itemRepository;
@@ -101,6 +106,11 @@ public class BagPresenter : IInitializable, IDisposable
             }
 
             bagView.Initialize(member, _bagRules.BagWidth);
+            bagView.DragStarted.Subscribe(uid =>
+            {
+                if (_pickedUid != uid) OnItemPressed(uid);
+                _isDragPress = _pickedUid == uid;
+            }).AddTo(_disposables);
             SubscribeInput(bagView.Pressed, bagView.Tapped, bagView.Dragged, bagView.Dropped);
         }
 
@@ -118,7 +128,7 @@ public class BagPresenter : IInitializable, IDisposable
     // 아이템을 집는다(설명 표시, 회전 = 그 아이템 회전). 쓰러진 대원의 아이템은 집지 않는다
     public void OnItemPressed(int uid)
     {
-        var item = Context.Model.FindItem(uid, out var owner);
+        var item = Context.Model.FindGear(uid, out var owner);
         if (item == null)
         {
             GameLogger.LogWarning($"[BagPresenter] No bag item {uid} to pick");
@@ -189,7 +199,9 @@ public class BagPresenter : IInitializable, IDisposable
 
         if (!target.HasValue)
         {
-            OnCancelClicked();
+            ClearPick();
+            _resultLine = GetReasonText(BagFailReason.OutOfBag);
+            Render();
             return;
         }
 
@@ -229,6 +241,16 @@ public class BagPresenter : IInitializable, IDisposable
 
     private void OnPrepEntered()
     {
+        if (Context == _prep && _itemRepository.UsesAutoWeapons && _inventory == null)
+        {
+            _inventory = _prepView.CreateSharedInventory();
+            _inventory.DragStarted.Subscribe(uid =>
+            {
+                if (_pickedUid != uid) OnItemPressed(uid);
+                _isDragPress = _pickedUid == uid;
+            }).AddTo(_disposables);
+            SubscribeInput(_inventory.Pressed, _inventory.Tapped, _inventory.Dragged, _inventory.Dropped);
+        }
         ClearPick();
         _infoUid = -1;
         _resultLine = "";
@@ -341,6 +363,23 @@ public class BagPresenter : IInitializable, IDisposable
 
     private void RenderBags()
     {
+        if (Context == _prep && _inventory != null)
+        {
+            var slots = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
+            foreach (var item in Context.Model.Waiting)
+            {
+                var data = _itemRepository.Get(item.ItemId);
+                slots[item.X] = new BagCellDisplay
+                {
+                    Uid = item.Uid, Label = data.Name, Icon = GetIcon(data), GradeColor = GetGradeColor(item.Grade),
+                    IconUv = new Rect(0, 0, 1, 1), Rotation = item.Rotation, IsPicked = item.Uid == _pickedUid
+                };
+            }
+            if (_previewTarget is BagTarget place && place.Member == BagModel.WaitingMember &&
+                place.X >= 0 && place.X < slots.Length && _previewResult != null)
+                slots[place.X].Mark = _previewResult.IsSuccess ? BagCellMark.Valid : BagCellMark.Invalid;
+            _inventory.UpdateUI(slots, false, true);
+        }
         var bagViews = Context.Views;
         var cellCount = _bagRules.BagWidth * _bagRules.BagHeight;
         for (var member = 0; member < bagViews.Count; member++)
@@ -373,8 +412,9 @@ public class BagPresenter : IInitializable, IDisposable
                 }
             }
 
+            if (hasBag && LabProfile.Free) BagCellDisplay.MarkAnchor(_itemRepository, Context.Model.GetBag(member), _cellDisplayList);
             var isDown = hasBag && !Context.CanChange(member);
-            bagViews[member].UpdateUI(_cellDisplayList, isDown);
+            bagViews[member].UpdateUI(_cellDisplayList, isDown, LabProfile.Active != LabMode.Main);
         }
     }
 
@@ -399,6 +439,7 @@ public class BagPresenter : IInitializable, IDisposable
                 Uid = item.Uid,
                 Label = i == 0 ? GetShortName(itemData) : "",
                 Icon = icon,
+                Offset = cell - new Vector2Int(item.X, item.Y),
                 IconUv = ItemIconUtils.GetCellUv(new Vector2Int(cell.x - item.X, cell.y - item.Y), size),
                 Rotation = item.Rotation,
                 GradeColor = GetGradeColor(item.Grade),
@@ -440,7 +481,7 @@ public class BagPresenter : IInitializable, IDisposable
             }
         }
 
-        var infoItem = Context.Model.FindItem(_infoUid, out _);
+        var infoItem = Context.Model.FindGear(_infoUid, out _);
         var icon = infoItem != null ? GetIcon(_itemRepository.Get(infoItem.ItemId)) : null;
         var rotation = infoItem != null ? infoItem.Uid == _pickedUid ? _pickedRotation : infoItem.Rotation : 0;
         Context.Info.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, rotation);
@@ -454,7 +495,7 @@ public class BagPresenter : IInitializable, IDisposable
             return "";
         }
 
-        var item = Context.Model.FindItem(_infoUid, out var owner);
+        var item = Context.Model.FindGear(_infoUid, out var owner);
         if (item == null)
         {
             return "";
@@ -462,8 +503,16 @@ public class BagPresenter : IInitializable, IDisposable
 
         var itemData = _itemRepository.Get(item.ItemId);
         var grade = _gradeRepository.Get(item.Grade);
+        if (owner < 0) return $"{itemData.Name} · {grade.Name} · 공용 인벤토리\n배낭에 끌어 놓으면 장착됩니다.";
+        if (_itemRepository.UsesAutoWeapons && itemData.Mode != ItemMode.Passive)
+        {
+            var sheet = _bagPreviewService.CalculateSheet(Context.Model, Context)[owner];
+            var action = sheet.ActionList.Find(a => a.Uid == item.Uid);
+            return _progress.Lab.Text(action.IsHeal ? "weaponHeal" : "weaponAttack", itemData.Name, grade.Name,
+                action.Power, action.Period, action.Range);
+        }
         var builder = new StringBuilder();
-        builder.Append($"{itemData.Name}  [{grade.Name}]  {GetModeText(itemData.Mode)}");
+        builder.Append($"{itemData.Name}  [{grade.Name}]  {ItemEffectText.GetModeText(itemData.Mode)}");
         if (itemData.Mode != ItemMode.Passive)
         {
             var powerName = itemData.IsHealMode ? "회복량" : "피해";
@@ -473,16 +522,16 @@ public class BagPresenter : IInitializable, IDisposable
 
         if (itemData.BaseEffect != ItemEffectKind.None)
         {
-            builder.Append($"\n기본: {GetEffectText(itemData.BaseEffect, itemData.BaseValue * grade.Mult)}");
+            builder.Append($"\n기본: {ItemEffectText.GetEffectText(itemData.BaseEffect, itemData.BaseValue * grade.Mult)}");
         }
 
         if (itemData.BonusEffect != ItemEffectKind.None)
         {
             var bonusValue = _equipmentStatService.GetBonusValue(itemData, grade.Mult);
-            builder.Append($"\n추가: {GetEffectText(itemData.BonusEffect, bonusValue)}");
+            builder.Append($"\n추가: {ItemEffectText.GetEffectText(itemData.BonusEffect, bonusValue)}");
             if (itemData.BonusTarget != ItemBonusTarget.Any || itemData.BonusNeedsAdjacent)
             {
-                builder.Append($" (대상 {GetTargetText(itemData.BonusTarget)}{(itemData.BonusNeedsAdjacent ? ", 인접 필요" : "")})");
+                builder.Append($" (대상 {ItemEffectText.GetTargetText(itemData.BonusTarget)}{(itemData.BonusNeedsAdjacent ? ", 인접 필요" : "")})");
             }
 
             builder.Append($"\n상태: {GetBonusStateText(item, owner)}");
@@ -532,16 +581,21 @@ public class BagPresenter : IInitializable, IDisposable
 
     private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static string GetReasonText(BagFailReason reason)
+    private string GetReasonText(BagFailReason reason)
     {
         switch (reason)
         {
+            case BagFailReason.SaveFailed:
+                return _progress.BagText("saveError");
+            case BagFailReason.WeaponOwner:
+                return _progress.Lab.Text("weaponOwner");
+            case BagFailReason.LastAttack: return _progress.BagText("free.noAttack");
             case BagFailReason.Locked:
-                return "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
+                return _progress?.BagText("locked") ?? "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
             case BagFailReason.OutOfBag:
-                return "가방 밖";
+                return _progress?.BagText("bagOutside") ?? "가방 밖";
             case BagFailReason.Overlap:
-                return "다른 아이템과 겹침";
+                return _progress?.BagText("bagOverlap") ?? "다른 아이템과 겹침";
             case BagFailReason.NotPrep:
                 return "정비 화면이 아니다";
             case BagFailReason.NotFound:
@@ -551,7 +605,25 @@ public class BagPresenter : IInitializable, IDisposable
         }
     }
 
-    private static string GetModeText(ItemMode mode)
+    // 설명의 "인접 필요" 판정용: 등급 배수는 가방 그대로, 모든 칸이 붙어 있다고 친다
+    private class AdjacentAssumedPlacementInfo : IItemPlacementInfo
+    {
+        private readonly IItemPlacementInfo _placementInfo;
+
+        public AdjacentAssumedPlacementInfo(IItemPlacementInfo placementInfo)
+        {
+            _placementInfo = placementInfo;
+        }
+
+        public float GetGradeMultiplier(int memberIndex, int slotIndex) => _placementInfo.GetGradeMultiplier(memberIndex, slotIndex);
+
+        public bool IsAdjacent(int memberIndex, int slotA, int slotB) => true;
+    }
+}
+
+internal static class ItemEffectText
+{
+    internal static string GetModeText(ItemMode mode)
     {
         switch (mode)
         {
@@ -574,7 +646,7 @@ public class BagPresenter : IInitializable, IDisposable
         }
     }
 
-    private static string GetTargetText(ItemBonusTarget target)
+    internal static string GetTargetText(ItemBonusTarget target)
     {
         switch (target)
         {
@@ -600,7 +672,7 @@ public class BagPresenter : IInitializable, IDisposable
     }
 
     // 비율 효과(공격·방어·가속·사거리·반경)는 %, 그 밖은 값
-    private static string GetEffectText(ItemEffectKind kind, float value)
+    internal static string GetEffectText(ItemEffectKind kind, float value)
     {
         switch (kind)
         {
@@ -639,18 +711,5 @@ public class BagPresenter : IInitializable, IDisposable
 
     private static string P(float value) => (value * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
-    // 설명의 "인접 필요" 판정용: 등급 배수는 가방 그대로, 모든 칸이 붙어 있다고 친다
-    private class AdjacentAssumedPlacementInfo : IItemPlacementInfo
-    {
-        private readonly IItemPlacementInfo _placementInfo;
-
-        public AdjacentAssumedPlacementInfo(IItemPlacementInfo placementInfo)
-        {
-            _placementInfo = placementInfo;
-        }
-
-        public float GetGradeMultiplier(int memberIndex, int slotIndex) => _placementInfo.GetGradeMultiplier(memberIndex, slotIndex);
-
-        public bool IsAdjacent(int memberIndex, int slotA, int slotB) => true;
-    }
+    private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

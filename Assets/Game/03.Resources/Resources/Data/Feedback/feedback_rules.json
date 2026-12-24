@@ -2,9 +2,9 @@
   "damageNumber": {
     "lifetime": 0.65,
     "risePx": 12,
-    "fadeStartRatio": 0.6,
-    "offsetPx": 80,
-    "fontSizePx": 8,
+    "fadeStartRatio": 0.8,
+    "offsetPx": 24,
+    "fontSizePx": 16,
     "maxActive": 40,
     "textColor": "#ffffff",
     "outlineColor": "#000000"
@@ -33,10 +33,10 @@
     ],
     "lingerSeconds": 1,
     "maxActive": 40,
-    "widthPx": 16,
-    "heightPx": 2,
+    "widthPx": 42,
+    "heightPx": 8,
     "offsetPx": 2,
-    "fillColor": "#f0b43c",
+    "fillColor": "#bf1420",
     "backColor": "#2a1f1f"
   }
 }

@@ -1,0 +1,26 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "h1-20261214",
+  "kind": "백팩 스쿼드 자체 제작 AI 비교 시안",
+  "retrieved": "2026-12-14",
+  "mode": "H-1의 그림체와 2D 전투 배경 방향. 배치, UI, 규격은 미확정.",
+  "items": [
+    {
+      "id": "BS-S001",
+      "title": "별빛 길드 H-1 클래식 애니 SD",
+      "file": "output/h-art-1214/originals/H1.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2643413,
+      "sha256": "64186ce6813f2adf063a74ac51ae47fbe86f3c6f1cce589bd5b7eee9a9db0be5",
+      "source": "output/h-art-1214/Star-Guild.html",
+      "source_page": "백팩 스쿼드 내부 H 비교판, H-1",
+      "input": "output/mobile-art-1214/originals/H.png",
+      "input_sha256": "111463ac4cd566de801e859facea914dbf7152643694a939c172d58744d2f90c",
+      "prompt": "Create ONE finished 16:9 full-bleed landscape game screenshot concept image by editing the provided original image from our own project. It is important to preserve the exact wide side-view gameplay composition and the same four characters at the same positions in this frame. The change common to this study: CLEAR MIDDAY SUNLIGHT, rich blue daylight sky with a few puffy white clouds, NO night, no moon, NO stars in sky, no sunset. Warm sunlight from upper left, soft shadows on a light earthen path, fresh grassy meadow and small daisies. Keep the exact scene landmarks: large overhanging tree with gold star pendants upper left, distant castle and long stone viaduct on hills at center horizon, windmill right. Maintain excellent battlefield clarity and variation of value between characters and ground.\nExactly FOUR distinct chibi adult adventurers with big visible adventure backpacks, same designs as source: blue wizard and green archer in the back row, ivory healer with bell pack at lower left and dynamic spiky red-haired knight with star shield lower center-left in front. Show ALL heroes fully, keep their actions, clothes colors and facial expressions identifiable. Small and large grumpy red cap mushroom creature facing them at right. Golden sparkling arc from knight in center. Preserve six short floating turquoise health strips and one selection ellipse, 4 face portrait buttons bottom center (in order white, blue, green, red) corresponding to this art style and small pause in upper right. No extra characters, text, title, logo, captions, panels, numbers, or device frame. Accurate 16:9 game screenshot.\nDIRECTION 1 — cheerful classic 2D TV animation fantasy. Completely REDRAW all characters and scene in this distinct, SIMPLIFIED hand-inked style. Ultra cute TWO heads tall with oversized round heads, plump cheeks with little blush streaks, chubby little limbs and HUGE sparkling eyes. Delicate yet legible dark cocoa outlines with strong width variation. SIMPLE outfits with big flat shapes, only one star and one bag charm each. Two-tone clean cel shadows only, no rendered metallic textures, bold enamel primary colors and delightful pastel sherbet accents. Playful explosive facial expressions. Background light pastel, puffy white clouds and stylized hand-painted lime trees. Candy rounded, cream and sky blue with little golden wings portrait frames. Think of a sunny, lovable, animated comedy show for mobile. No 3D, no pixels, no airbrushed realism.",
+      "preview": "docs/art/reference/h1-20261214/H1-sheet.webp",
+      "preview_sha256": "2149f523bb9417e29fbf487937233d0d0d24e8655398ab5924cf91f04dec724f",
+      "preview_method": "sheet.py grid --candidates, cwebp -q 95 -m 5 -sharp_yuv"
+    }
+  ]
+}

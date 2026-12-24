@@ -6,11 +6,22 @@ using VContainer.Unity;
 public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 {
     private readonly CommandModel _commands;
+    private readonly BagModel _bags;
+    private readonly ItemRepository _items;
+    private readonly GradeRepository _grades;
+    private readonly BagRulesData _bagRules;
+    private UI_PortraitInventoryView _inventory;
+    private int _inspectedMember = -1;
+    private int _displayedVersion = -1;
     private int _selected;
+    private bool _h1Initialized;
+    private UI_SkillCutIn _cutIn;
+    private SkillCue _shownCast;
     private readonly RunModel _runModel;
     private readonly RunService _runService;
     private readonly RunRulesData _runRules;
     private readonly PartyModel _partyModel;
+    private readonly CombatModel _combatModel;
     private readonly CharacterRepository _characterRepository;
     private readonly SpriteAtlasService _spriteAtlasService;
     private readonly UI_BattleHudView _battleHudView;
@@ -18,8 +29,14 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     public BattleHudPresenter(RunModel runModel, RunService runService, RunRulesData runRules,
         PartyModel partyModel, CharacterRepository characterRepository,
-        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands)
+        SpriteAtlasService spriteAtlasService, UI_BattleHudView battleHudView, CommandModel commands, CombatModel combatModel,
+        BagModel bags, ItemRepository items, GradeRepository grades, BagRulesRepository bagRules)
     {
+        _bags = bags;
+        _items = items;
+        _grades = grades;
+        _bagRules = bagRules.Rules;
+        _combatModel = combatModel;
         _commands = commands;
         _runModel = runModel;
         _runService = runService;
@@ -38,6 +55,14 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             GameLogger.LogError($"[BattleHudPresenter] characters {_characterRepository.CharacterDataList.Count} > status views {_battleHudView.MemberStatusViews.Count}");
         }
 
+        for (int i = 0; i < _battleHudView.MemberStatusViews.Count; i++)
+        {
+            int member = i;
+            _battleHudView.MemberStatusViews[i].CardButton.OnClickAsObservable()
+                .Subscribe(_ => ToggleInventory(member)).AddTo(_disposables);
+        }
+        _runModel.Phase.Where(phase => phase != RunPhase.Battle)
+            .Subscribe(_ => CloseInventory()).AddTo(_disposables);
         _battleHudView.AbandonButton.OnClickAsObservable().Subscribe(_ => _runService.Abandon()).AddTo(_disposables);
         _battleHudView.SpeedButton.OnClickAsObservable().Subscribe(_ => OnSpeedClicked()).AddTo(_disposables);
         _battleHudView.PauseButton.OnClickAsObservable().Subscribe(_ => OnPauseClicked()).AddTo(_disposables);
@@ -47,13 +72,93 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     {
         if (_runModel.Phase.CurrentValue != RunPhase.Battle)
         {
+            _cutIn?.Hide();
+            _shownCast = null;
             return;
         }
 
+        if (!_h1Initialized && _spriteAtlasService.H1 != null)
+        {
+            _battleHudView.InitializeH1();
+            if (_battleHudView.UsesPortraitCards)
+            {
+                _battleHudView.WeaponToggle.OnClickAsObservable().Subscribe(_ => _runService.ToggleWeaponDisplay()).AddTo(_disposables);
+                _battleHudView.SetWeaponLabels(_runService.Lab.Text("weaponDisplay.basic"),
+                    _runService.Lab.Text("weaponDisplay.floating"));
+            }
+            _h1Initialized = true;
+        }
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
-            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
+            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, _runModel.FloatingWeapons);
         UpdateMemberStatusViews();
+        if (_inspectedMember >= 0) RefreshInventory();
+        var cutIn = _runModel.SkillCutIn;
+        if (cutIn.Cast == null)
+        {
+            _cutIn?.Hide();
+            _shownCast = null;
+        }
+        else
+        {
+            var characterId = cutIn.Cast.Member.CharacterId;
+            var portrait = _spriteAtlasService.H1?.Get(characterId)?.Portrait;
+            if (portrait != null)
+            {
+                _cutIn ??= new UI_SkillCutIn(_battleHudView.transform);
+                if (_shownCast != cutIn.Cast)
+                {
+                    _shownCast = cutIn.Cast;
+                    var character = _characterRepository.Get(characterId);
+                    UnityEngine.ColorUtility.TryParseHtmlString(character.Color, out var tint);
+                    _cutIn.Bind(portrait, character.Name, cutIn.Cast.Slot.Item.Skill.Name,
+                        UnityEngine.Color.Lerp(tint, UnityEngine.Color.white, .45f));
+                }
+                _cutIn.Show(cutIn.Elapsed);
+            }
+        }
+    }
+
+    private void ToggleInventory(int member)
+    {
+        if (_runModel.Phase.CurrentValue != RunPhase.Battle) return;
+        if (member == _inspectedMember || member >= _bags.MemberCount || member >= _partyModel.MemberList.Count)
+        {
+            CloseInventory();
+            return;
+        }
+
+        if (_inventory == null)
+        {
+            _inventory = new UI_PortraitInventoryView(_battleHudView, _bagRules);
+            _inventory.Close.OnClickAsObservable().Subscribe(_ => CloseInventory()).AddTo(_disposables);
+        }
+        _inspectedMember = member;
+        _displayedVersion = -1;
+        RefreshInventory();
+    }
+
+    private void RefreshInventory()
+    {
+        if (_inspectedMember >= _bags.MemberCount || _inspectedMember >= _partyModel.MemberList.Count)
+        {
+            CloseInventory();
+            return;
+        }
+
+        _inventory.Position();
+        if (_displayedVersion == _bags.Version.CurrentValue) return;
+        var character = _partyModel.MemberList[_inspectedMember].CharacterId;
+        var title = _runService.Lab.Text("portraitInventory.title", _characterRepository.Get(character).Name);
+        _inventory.Show(title, _bags.GetBag(_inspectedMember),
+            _items, _grades, _spriteAtlasService);
+        _displayedVersion = _bags.Version.CurrentValue;
+    }
+
+    private void CloseInventory()
+    {
+        _inspectedMember = -1;
+        _inventory?.Hide();
     }
 
     public void Dispose() => _disposables.Dispose();
@@ -77,9 +182,24 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
             var member = memberList[i];
             var data = _characterRepository.Get(member.CharacterId);
-            var portraitSprite = string.IsNullOrEmpty(data.Sprite) ? null
+            var face = _spriteAtlasService.H1?.Get(member.CharacterId)?.Portrait;
+            var portraitSprite = face != null ? face : string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
-            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i);
+            float healFrom = 0, healTo = 0, healAlpha = 0;
+            for (int k = _combatModel.SkillCues.Count - 1; k >= 0; k--)
+            {
+                var cue = _combatModel.SkillCues[k];
+                if (cue.Kind == SkillCueKind.Heal && cue.Member == member && cue.Duration > 0)
+                {
+                    healFrom = cue.HealthBefore;
+                    healTo = cue.HealthAfter;
+                    healAlpha = UnityEngine.Mathf.Clamp01(1 - cue.Age / cue.Duration);
+                    break;
+                }
+            }
+            statusViews[i].UpdateUI(data.Name, member.Hp, member.MaxHp, member.IsAlive, portraitSprite, _selected == i, face != null,
+                healFrom, healTo, healAlpha);
+            statusViews[i].ShowPassiveStatus(member.SkillShield > 0 ? _runService.Lab?.Text("shieldAmount", UnityEngine.Mathf.CeilToInt(member.SkillShield)) : null, member.PassiveNotice);
         }
     }
 }

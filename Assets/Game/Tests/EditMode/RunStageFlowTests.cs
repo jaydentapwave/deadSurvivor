@@ -53,6 +53,36 @@ public class RunStageFlowTests
     }
 
     [Test]
+    public void ZoneIntervalsApplyToTheNextWaveAndResetOnDefaultZones()
+    {
+        var c = Start();
+        var zone = c.Stage.zones[0];
+        zone.waveGapSeconds = .8f;
+        zone.entryInterval = .3f;
+        CloseFirstWave(c);
+        Step(c, 23);
+        Assert.IsTrue(c.RunModel.IsWaveGap.CurrentValue);
+        Step(c);
+        Assert.AreEqual(2, c.RunModel.Wave.CurrentValue);
+        Assert.AreEqual(0, c.MonsterModel.SpawnedCount);
+        Step(c, 9);
+        Assert.AreEqual(1, c.MonsterModel.SpawnedCount);
+        Step(c);
+        Assert.AreEqual(2, c.MonsterModel.SpawnedCount);
+        ClearZone(c);
+        c.RunService.Depart("z2");
+        for (int i = 0; i < 1500 && c.TravelModel.IsTraveling; i++)
+        {
+            Step(c);
+        }
+        Assert.IsFalse(c.TravelModel.IsTraveling);
+        Step(c, 18);
+        Assert.AreEqual(1, c.MonsterModel.SpawnedCount);
+        Step(c);
+        Assert.AreEqual(2, c.MonsterModel.SpawnedCount);
+    }
+
+    [Test]
     public void TinyGapOpensNextStep()
     {
         var c = Start();

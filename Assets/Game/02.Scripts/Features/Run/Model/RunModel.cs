@@ -23,7 +23,19 @@ public class RunModel : IDisposable
     public ReadOnlyReactiveProperty<int> RunCount => _runCount;
 
 
-    public void SetPhase(RunPhase phase) => _phase.Value = phase;
+    // 시험판의 표시 선택은 구역을 넘어 유지하고 새 장면에서 초기화한다.
+    public bool FloatingWeapons { get; internal set; } = true;
+
+    public SkillCutIn SkillCutIn { get; } = new();
+
+    public void SetPhase(RunPhase phase)
+    {
+        if (phase != RunPhase.Battle)
+        {
+            SkillCutIn.Cancel(phase == RunPhase.Result || phase == RunPhase.Lobby);
+        }
+        _phase.Value = phase;
+    }
 
     public void SetWave(int wave) => _wave.Value = wave;
 

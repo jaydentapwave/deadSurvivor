@@ -22,12 +22,17 @@ public class PartyMember
 {
     private readonly List<string> _equippedItemIdList = new();
 
-    public int Level { get; }
+    public int Level { get; internal set; }
+    internal int AnchorSlot = -1;
     public string CharacterId { get; }
     public float MaxHp { get; set; }
     public float Hp { get; set; }
     // 유효 방어(기획서 B3)
     public float Defense { get; set; }
+    public string PassiveNotice { get; internal set; }
+    internal float PassiveNoticeEnd;
+    public float SkillShield { get; internal set; }
+    internal float OverflowShield { get; set; }
     public float Shield { get; set; }
     // 바닥 평면 좌표
     public Vector2 Position { get; set; }

@@ -1,0 +1,589 @@
+{
+  "entries": [
+    {"key": "weaponDisplay.basic", "ko": "무기 A\n기본"},
+    {"key": "weaponDisplay.floating", "ko": "무기 B\n부유"},
+    {"key": "portraitInventory.title", "ko": "{0} 배낭"},
+    {"key": "range.toggle", "ko": "범위"},
+    {"key": "range.next", "ko": "{0} >"},
+    {"key": "range.attack", "ko": "타격 {0:F2}m"},
+    {"key": "range.heal", "ko": "회복 {0:F2}m"},
+    {"key": "range.none", "ko": "적 탐지 없음"},
+    {"key": "range.zone", "ko": "탐지 폭 {0:0.##}m"},
+    {"key": "range.radius", "ko": "탐지 {0:F2}m"},
+    {"key": "weaponAttack", "ko": "{0} [{1}] · 자동 공격\n피해 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
+    {"key": "weaponHeal", "ko": "{0} [{1}] · 자동 치유\n회복 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
+    {"key": "weaponAdd", "ko": "{0}의 배낭에 추가 · 모든 무기가 함께 발동합니다"},
+    {"key": "weaponKeep", "ko": "마지막 무기는 판매할 수 없습니다"},
+    {"key": "weaponExclusive", "ko": "전용"},
+    {"key": "weaponShots", "ko": " · {0}발 · 관통 {1}"},
+    {"key": "weaponGradeUp", "ko": "등급 상승"},
+    {"key": "weaponExpUp", "ko": "경험치 증가"},
+    {"key": "weaponUnchanged", "ko": "변화 없음"},
+    {"key": "weaponRow", "ko": "{0}  {1:0.##} · {2:0.##}초 · {3:0.##}m"},
+    {"key": "weaponStats", "ko": "자동 공격 · 피해 / 간격 / 사거리"},
+    {"key": "healingStats", "ko": "자동 치유 · 회복 / 간격 / 사거리"},
+    {"key": "skillUse", "ko": "스킬 사용"},
+    {"key": "skillCasting", "ko": "시전 중"},
+    {"key": "skillFired", "ko": "발동!"},
+    {"key": "skillCharging", "ko": "충전 중"},
+    {"key": "skillNoTarget", "ko": "대상 없음"},
+    {"key": "bagOutside", "ko": "배낭 밖입니다"},
+    {"key": "bagOverlap", "ko": "다른 아이템과 겹칩니다"},
+    {
+      "key": "ironWall.name",
+      "ko": "철벽"
+    },
+    {
+      "key": "ironWall.effect",
+      "ko": "적 {4}명 이상이 노리면 받는 피해 {0} 감소"
+    },
+    {
+      "key": "counter.name",
+      "ko": "되받아치기"
+    },
+    {
+      "key": "counter.effect",
+      "ko": "접촉·돌진한 적에게 기본 공격 피해의 {0}로 반격. {2}초마다 한 번"
+    },
+    {
+      "key": "sweepingStrike.name",
+      "ko": "회전 타격"
+    },
+    {
+      "key": "sweepingStrike.effect",
+      "ko": "기본 공격 {1}번째마다 둘레의 적을 기본 피해의 {0}로 타격"
+    },
+    {
+      "key": "defiance.name",
+      "ko": "불굴"
+    },
+    {
+      "key": "defiance.effect",
+      "ko": "체력 {4:0%} 이하에서 최대 체력의 {0} 보호막. 구역당 한 번"
+    },
+    {
+      "key": "battleCry.name",
+      "ko": "전투의 함성"
+    },
+    {
+      "key": "battleCry.effect",
+      "ko": "적 {4}명 이상이 노릴 때 적중하면 {2}초간 전원 공격 피해 +{0} ({5}초마다)"
+    },
+    {
+      "key": "intercept.name",
+      "ko": "대신 맞기"
+    },
+    {
+      "key": "intercept.effect",
+      "ko": "{3}m 안 동료가 받을 피해의 {0}를 대신 받음"
+    },
+    {
+      "key": "piercingArrow.name",
+      "ko": "꿰뚫는 화살"
+    },
+    {
+      "key": "piercingArrow.effect",
+      "ko": "기본 공격 {1}번째마다 화살이 {0} 추가 관통"
+    },
+    {
+      "key": "splitArrow.name",
+      "ko": "갈래 화살"
+    },
+    {
+      "key": "splitArrow.effect",
+      "ko": "기본 공격 {0}마다 화살 한 발 추가"
+    },
+    {
+      "key": "weakSpot.name",
+      "ko": "약점 노리기"
+    },
+    {
+      "key": "weakSpot.effect",
+      "ko": "체력 {4:0%} 이하인 적에게 피해 {0} 증가"
+    },
+    {
+      "key": "huntMomentum.name",
+      "ko": "사냥의 기세"
+    },
+    {
+      "key": "huntMomentum.effect",
+      "ko": "처치하면 {2}초 동안 공격 속도 {0} 증가"
+    },
+    {
+      "key": "sniperStance.name",
+      "ko": "저격 자세"
+    },
+    {
+      "key": "sniperStance.effect",
+      "ko": "{2}초간 정지하면 사거리와 피해 {0} 증가"
+    },
+    {
+      "key": "markPrey.name",
+      "ko": "사냥감 표시"
+    },
+    {
+      "key": "markPrey.effect",
+      "ko": "같은 적을 연속 {1}회 맞히면 {2}초간 받는 피해 +{0}"
+    },
+    {
+      "key": "spreadingEmber.name",
+      "ko": "번지는 불씨"
+    },
+    {
+      "key": "spreadingEmber.effect",
+      "ko": "기본 공격 명중 시 둘레 {3}m의 다른 적에게 기본 피해의 {0}"
+    },
+    {
+      "key": "chainSpell.name",
+      "ko": "연쇄 주문"
+    },
+    {
+      "key": "chainSpell.effect",
+      "ko": "공격 {1}회마다 {3}m 안의 다른 적 하나에게 피해의 {0}"
+    },
+    {
+      "key": "burn.name",
+      "ko": "화상"
+    },
+    {
+      "key": "burn.effect",
+      "ko": "적중하면 {2}초간 공격 피해의 {0}만큼 화상. 중첩 불가"
+    },
+    {
+      "key": "manaSurge.name",
+      "ko": "마력 폭주"
+    },
+    {
+      "key": "manaSurge.effect",
+      "ko": "공격 {1}회마다 다음 {0} 공격 간격 절반"
+    },
+    {
+      "key": "manaBarrier.name",
+      "ko": "마력 방벽"
+    },
+    {
+      "key": "manaBarrier.effect",
+      "ko": "피격 후 체력 50% 이하인 아군이 있으면 미라와 위급한 동료에게 {0} 보호막 ({5}초마다)"
+    },
+    {
+      "key": "finalFlame.name",
+      "ko": "마지막 불꽃"
+    },
+    {
+      "key": "finalFlame.effect",
+      "ko": "처치한 적 둘레 {3}m에 기본 공격 피해의 {0}"
+    },
+    {
+      "key": "overflow.name",
+      "ko": "넘치는 빛"
+    },
+    {
+      "key": "overflow.effect",
+      "ko": "초과 치유량의 {0}를 보호막으로 전환. 최대 체력의 {4:0%}까지"
+    },
+    {
+      "key": "firstAid.name",
+      "ko": "응급 처치"
+    },
+    {
+      "key": "firstAid.effect",
+      "ko": "체력 {4:0%} 이하인 동료에게 치유량 {0} 증가"
+    },
+    {
+      "key": "sharedLight.name",
+      "ko": "나누는 빛"
+    },
+    {
+      "key": "sharedLight.effect",
+      "ko": "기본 치유 {1}번째마다 다친 다른 동료에게 기본 치유량의 {0}"
+    },
+    {
+      "key": "blessing.name",
+      "ko": "축복"
+    },
+    {
+      "key": "blessing.effect",
+      "ko": "무기로 회복한 아군의 공격 피해가 {2}초간 {0} 증가"
+    },
+    {
+      "key": "protectionPrayer.name",
+      "ko": "보호의 기도"
+    },
+    {
+      "key": "protectionPrayer.effect",
+      "ko": "구역 시작 시 전원에게 각자 최대 체력의 {0} 보호막"
+    },
+    {
+      "key": "retribution.name",
+      "ko": "빛의 응징"
+    },
+    {
+      "key": "retribution.effect",
+      "ko": "치유 대상이 없으면 가장 가까운 적에게 치유량의 {0} 피해"
+    },
+    {
+      "key": "lab",
+      "ko": "시험판"
+    },
+    {
+      "key": "command",
+      "ko": "명령 전투"
+    },
+    {
+      "key": "auto",
+      "ko": "자동 전투"
+    },
+    {
+      "key": "depart",
+      "ko": "출발"
+    },
+    {
+      "key": "pending",
+      "ko": "준비 중"
+    },
+    {
+      "key": "clearBag",
+      "ko": "배낭 비우기"
+    },
+    {
+      "key": "reset",
+      "ko": "처음부터 다시"
+    },
+    {
+      "key": "confirm",
+      "ko": "확인"
+    },
+    {
+      "key": "cancel",
+      "ko": "취소"
+    },
+    {
+      "key": "back",
+      "ko": "돌아가기"
+    },
+    {
+      "key": "retry",
+      "ko": "다시 저장"
+    },
+    {
+      "key": "saveError",
+      "ko": "저장하지 못했습니다."
+    },
+    {
+      "key": "choose",
+      "ko": "{0}의 스킬 선택"
+    },
+    {
+      "key": "newRank",
+      "ko": "{0}단계"
+    },
+    {
+      "key": "upgrade",
+      "ko": "{0}단계 → {1}단계"
+    },
+    {
+      "key": "stones",
+      "ko": "영혼석 {0}"
+    },
+    {
+      "key": "hero",
+      "ko": "{0} · 레벨 {1}"
+    },
+    {
+      "key": "ask",
+      "ko": "{0} — 진행할까요?"
+    },
+    {
+      "key": "locked",
+      "ko": "쓰러진 대원의 배낭은 바꿀 수 없습니다."
+    },
+    {
+      "key": "shop",
+      "ko": "상점으로"
+    },
+    {
+      "key": "map",
+      "ko": "구역 맵으로"
+    },
+    {
+      "key": "buy",
+      "ko": "구매"
+    },
+    {
+      "key": "sell",
+      "ko": "판매"
+    },
+    {
+      "key": "won",
+      "ko": "승리"
+    },
+    {
+      "key": "lost",
+      "ko": "패배"
+    },
+    {
+      "key": "abandoned",
+      "ko": "원정 포기"
+    },
+    {
+      "key": "cleared",
+      "ko": "깬 구역 {0}/{1}"
+    },
+    {
+      "key": "kills",
+      "ko": "처치 {0}"
+    },
+    {
+      "key": "duration",
+      "ko": "전투 시간 {0}:{1:00}"
+    },
+    {
+      "key": "gain",
+      "ko": "영혼석 +{0}"
+    },
+    {
+      "key": "expGain",
+      "ko": "경험치 +{0}"
+    },
+    {
+      "key": "levelGain",
+      "ko": "레벨 업 {0}"
+    },
+    {
+      "key": "sold",
+      "ko": "구매함"
+    },
+    {
+      "key": "bonus",
+      "ko": "보너스 "
+    },
+    {
+      "key": "offer",
+      "ko": "{0}\n{1}{2}"
+    },
+    {
+      "key": "price",
+      "ko": "◆ {0}"
+    },
+    {
+      "key": "newItem",
+      "ko": "새 아이템"
+    },
+    {
+      "key": "gradeUp",
+      "ko": "{0} → {1}"
+    },
+    {
+      "key": "itemExp",
+      "ko": "경험치 {0}/{1}"
+    },
+    {
+      "key": "sale",
+      "ko": "판매 {0}"
+    },
+    {
+      "key": "poor",
+      "ko": "영혼석이 모자랍니다"
+    },
+    {
+      "key": "full",
+      "ko": "빈칸이 없습니다"
+    },
+    {
+      "key": "reloaded",
+      "ko": "저장된 진행을 다시 불러왔습니다"
+    },
+    {
+      "key": "greatsword.name",
+      "ko": "대검"
+    },
+    {
+      "key": "greatsword.skill",
+      "ko": "내려찍기"
+    },
+    {
+      "key": "spear.name",
+      "ko": "장창"
+    },
+    {
+      "key": "spear.skill",
+      "ko": "꿰뚫기"
+    },
+    {
+      "key": "mace.name",
+      "ko": "철퇴"
+    },
+    {
+      "key": "mace.skill",
+      "ko": "지면 강타"
+    },
+    {
+      "key": "longbow.name",
+      "ko": "장궁"
+    },
+    {
+      "key": "longbow.skill",
+      "ko": "저격 화살"
+    },
+    {
+      "key": "repeater.name",
+      "ko": "연발 석궁"
+    },
+    {
+      "key": "repeater.skill",
+      "ko": "화살 세례"
+    },
+    {
+      "key": "throwingknife.name",
+      "ko": "투척 단검"
+    },
+    {
+      "key": "throwingknife.skill",
+      "ko": "칼날 부채"
+    },
+    {
+      "key": "meteorstaff.name",
+      "ko": "운석 지팡이"
+    },
+    {
+      "key": "meteorstaff.skill",
+      "ko": "운석 낙하"
+    },
+    {
+      "key": "starorb.name",
+      "ko": "별빛 구슬"
+    },
+    {
+      "key": "starorb.skill",
+      "ko": "별똥별"
+    },
+    {
+      "key": "stormtome.name",
+      "ko": "폭풍 마도서"
+    },
+    {
+      "key": "stormtome.skill",
+      "ko": "폭풍 사슬"
+    },
+    {
+      "key": "chalice.name",
+      "ko": "은빛 성배"
+    },
+    {
+      "key": "chalice.skill",
+      "ko": "생명의 물"
+    },
+    {
+      "key": "harp.name",
+      "ko": "치유의 하프"
+    },
+    {
+      "key": "harp.skill",
+      "ko": "치유의 노래"
+    },
+    {
+      "key": "lighthammer.name",
+      "ko": "빛의 망치"
+    },
+    {
+      "key": "lighthammer.skill",
+      "ko": "심판의 빛"
+    },
+    {
+      "key": "swapPreview",
+      "ko": "{0} ({1}) → {2} ({3}) · 환급 ◆ {4}"
+    },
+    {
+      "key": "percent.amount",
+      "ko": "{0:0.##}%"
+    },
+    {
+      "key": "piercingArrow.amount",
+      "ko": "{0}명"
+    },
+    {
+      "key": "splitArrow.amount",
+      "ko": "{0}번째"
+    },
+    {
+      "key": "chainSpell.amount",
+      "ko": "{0}%"
+    },
+    {
+      "key": "manaSurge.amount",
+      "ko": "{0}회"
+    },
+    {
+      "key": "rankChange",
+      "ko": "{0} → {1}"
+    },
+    {
+      "key": "recordRank",
+      "ko": "{0} {1}단계"
+    },
+    {
+      "key": "recordSkills",
+      "ko": "고른 스킬  {0}"
+    },
+    {
+      "key": "recordDown",
+      "ko": "쓰러진 대원 {0}명"
+    },
+    {
+      "key": "noneChosen",
+      "ko": "없음"
+    },
+    {
+      "key": "shieldAmount",
+      "ko": "방패{0}"
+    },
+    {
+      "key": "itemLevelUp",
+      "ko": "{0} 레벨 업 ({1})"
+    },
+    {
+      "key": "weaponOwner",
+      "ko": "다른 대원의 무기는 들 수 없습니다"
+    },
+    {"key": "freeRules", "ko": "자유 장비"},
+    {"key": "legacyRules", "ko": "기존 직업"},
+    {"key": "freePierce.amount", "ko": "{0}"},
+    {"key": "free.noAttack", "ko": "공격 가능한 대원이 없습니다. 공격 무기를 장착하세요."},
+    {"key": "free.offer", "ko": "{0} 입고 예정 · {1}석 / 잔액 {2}석"},
+    {"key": "free.applies", "ko": "적용 {0}개"},
+    {"key": "free.self", "ko": "자신"},
+    {"key": "free.next", "ko": "다음 패시브 · {0} 레벨 {1}"},
+    {"key": "free.growth", "ko": "경험치 {0}/{1} · 다음 패시브 레벨 {2}"},
+    {"key": "free.learnedAll", "ko": "경험치 {0}/{1} · 패시브 학습 완료"},
+    {"key": "free.learn", "ko": "{0} Lv.{1} · 패시브"},
+    {"key": "free.resume", "ko": "{0} · 보류한 패시브 선택"},
+    {"key": "free.anchor", "ko": "선두 {0}m"},
+    {"key": "free.need", "ko": "장착 필요"},
+    {"key": "free.stored", "ko": "보관 중"},
+    {"key": "freeStrike.name", "ko": "강력한 일격"},
+    {"key": "freeStrike.effect", "ko": "근접 피해 +{0}"},
+    {"key": "freeSweep.name", "ko": "휩쓸기"},
+    {"key": "freeSweep.effect", "ko": "근접 3회 명중마다 2m 안의 다른 적에게 피해 {0}"},
+    {"key": "freePrecision.name", "ko": "정밀 사격"},
+    {"key": "freePrecision.effect", "ko": "원거리 피해 +{0}"},
+    {"key": "freePierce.name", "ko": "관통"},
+    {"key": "freePierce.effect", "ko": "직선 투사체가 적 {0}명 추가 관통"},
+    {"key": "freeMagic.name", "ko": "마력 증폭"},
+    {"key": "freeMagic.effect", "ko": "마법 피해 +{0}"},
+    {"key": "freeChain.name", "ko": "연쇄 주문"},
+    {"key": "freeChain.effect", "ko": "마법 3회 명중마다 3m 안의 다른 적 하나에게 피해 {0}"},
+    {"key": "freeHealing.name", "ko": "치유의 손길"},
+    {"key": "freeHealing.effect", "ko": "치유량 +{0}"},
+    {"key": "freeBless.name", "ko": "축복"},
+    {"key": "freeBless.effect", "ko": "회복한 아군의 공격 피해 5초간 +{0}"},
+    {"key": "freeHealth.name", "ko": "강인함"},
+    {"key": "freeHealth.effect", "ko": "기본 최대 체력 +{0}"},
+    {"key": "freeWall.name", "ko": "철벽"},
+    {"key": "freeWall.effect", "ko": "적 둘 이상에게 겨냥되면 받는 피해 −{0}"},
+    {"key": "freeHaste.name", "ko": "민첩함"},
+    {"key": "freeHaste.effect", "ko": "공격·치유 속도 +{0}"},
+    {"key": "freeMastery.name", "ko": "무기 숙련"},
+    {"key": "freeMastery.effect", "ko": "장착한 무기 종류마다 위력 +{0} (최대 4종)"},
+    {"key": "free.unarmed", "ko": "선두 없음"}
+  ]
+}

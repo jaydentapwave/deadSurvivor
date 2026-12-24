@@ -1,0 +1,614 @@
+{
+ "schema": "reference-manifest/1",
+ "reference": "kr-mobile-1219",
+ "mode": "study",
+ "retrieved": "2026-12-19",
+ "request": "모바일게임 다른거 래퍼런스를 좀 찾아볼래, 요즘 유행하는 게임들위주로",
+ "rank_metrics": [
+  "Google Play KR RPG top free",
+  "Google Play KR RPG top grossing",
+  "iPhone KR RPG top free"
+ ],
+ "rank_sources": [
+  "https://www.appbrain.com/stats/google-play-rankings/top_free/role_playing/kr",
+  "https://www.appbrain.com/stats/google-play-rankings/top_grossing/role_playing/kr",
+  "https://apps.apple.com/kr/iphone/charts/7014"
+ ],
+ "items": [
+  {
+   "id": "DK-S004",
+   "title": "도깨비의세계",
+   "file": "output/reference/kr-mobile-1219/DK4.jpeg",
+   "local": "DK4.jpeg",
+   "source": "https://play-lh.googleusercontent.com/1MPaa7CrhrMidnc0XJM1Tb1iSu90fCP8RsYjmgIjdTCqQtI2o1-71jCAFIhJE76-hE3QiQEyv1h7FeE1xYom=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.kakaogames.dokkaebi&hl=ko&gl=KR",
+   "sha256": "75c001e42a42c1fdfb6c6f8495e1e2f147b3e4c656eae252cc419d0375481135",
+   "width": 1440,
+   "height": 810,
+   "bytes": 286330,
+   "ranks": [
+    18,
+    1,
+    18
+   ]
+  },
+  {
+   "id": "DK-S001",
+   "title": "도깨비의세계",
+   "file": "output/reference/kr-mobile-1219/DK1.png",
+   "local": "DK1.png",
+   "source": "https://play-lh.googleusercontent.com/pcsb/AEecphYxXnuB0z7YkSVZSVRo3Z7wBq1j4EXOe-W3iUuiccTnQrIIBUlPnS3xCiBrcDHi4EJRKcrrm5HQ79_bpWgfaFhE-vLLZ3I=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.kakaogames.dokkaebi&hl=ko&gl=KR",
+   "sha256": "db658c632118c9f1edc0cd7a183f837ed10c74a0f78e01856bb60dc0aee8cabf",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1158992,
+   "ranks": [
+    18,
+    1,
+    18
+   ]
+  },
+  {
+   "id": "DK-S003",
+   "title": "도깨비의세계",
+   "file": "output/reference/kr-mobile-1219/DK3.jpeg",
+   "local": "DK3.jpeg",
+   "source": "https://play-lh.googleusercontent.com/g49ZJutqXhdftB_tBPAIE-veItQx1WUPoVfBioMp3eXSU3c0p5RT1rwHLNjnt7PUHeZMLx8hLewn7lXwvMUT1Q=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.kakaogames.dokkaebi&hl=ko&gl=KR",
+   "sha256": "d1d453b4ba03faa50c819593d6a57e69a1785fc328b4bd6541b29563aa5a1c27",
+   "width": 1440,
+   "height": 810,
+   "bytes": 290821,
+   "ranks": [
+    18,
+    1,
+    18
+   ]
+  },
+  {
+   "id": "JT-S006",
+   "title": "참마도 키우기",
+   "file": "output/reference/kr-mobile-1219/JT6.jpeg",
+   "local": "JT6.jpeg",
+   "source": "https://play-lh.googleusercontent.com/sPDpf8S4rfI5gUYV4fDoaJq_kog3Kb9ghJdpjaN2kqSkUohayxnUti67C2hpzY6NhrTWdUmPJQkbdwKC7tUSX9o=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.jt&hl=ko&gl=KR",
+   "sha256": "38c3c948b0e28d2ed1eb0881517b1baa7c3241d1f2f1827c9054b322f1b1343b",
+   "width": 608,
+   "height": 1080,
+   "bytes": 170721,
+   "ranks": [
+    null,
+    70,
+    21
+   ]
+  },
+  {
+   "id": "JT-S005",
+   "title": "참마도 키우기",
+   "file": "output/reference/kr-mobile-1219/JT5.jpeg",
+   "local": "JT5.jpeg",
+   "source": "https://play-lh.googleusercontent.com/Jeed_puNBO-17NtUG6T6MYNwv2ZvL_qKrSTh7WkE61c2ARXJOv0bXw_OAuwwwCtBMaffOj0IV3Vecq7wBPc=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.jt&hl=ko&gl=KR",
+   "sha256": "9df33471e87082478f6c9e62586da0bbea6534a9f8e834cd78b5276e8ded1d32",
+   "width": 608,
+   "height": 1080,
+   "bytes": 213889,
+   "ranks": [
+    null,
+    70,
+    21
+   ]
+  },
+  {
+   "id": "JT-S003",
+   "title": "참마도 키우기",
+   "file": "output/reference/kr-mobile-1219/JT3.jpeg",
+   "local": "JT3.jpeg",
+   "source": "https://play-lh.googleusercontent.com/RFRNaMvUfF0duIG4maev_R9cB6w9MCZzcH8NTHItmfAUBtQ_jLaePWcoI3Q45eOYb-9akfU6ufJQpjVPkIoi=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.jt&hl=ko&gl=KR",
+   "sha256": "71f482107c23b047561c4fb67319f3ac15a32fa2a7febd620c1d99f5c7ce51ec",
+   "width": 608,
+   "height": 1080,
+   "bytes": 101500,
+   "ranks": [
+    null,
+    70,
+    21
+   ]
+  },
+  {
+   "id": "TR-S003",
+   "title": "트릭컬 리바이브",
+   "file": "output/reference/kr-mobile-1219/TR3.png",
+   "local": "TR3.png",
+   "source": "https://play-lh.googleusercontent.com/ZhYtZJT0G9KgsE7k4jVqZAf-dnlyrdPOuymNutI11T7AA0VmoZC8mn7Fzgf0ZVJ9dDvYgRHPGwIoeUQBKJmenqs=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.epidgames.trickcalrevive&hl=ko&gl=KR",
+   "sha256": "d00edfcacbd85c495cab4577735c26110e612c4b29285b3d1b66dc12cf1976e0",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1228559,
+   "ranks": [
+    53,
+    34,
+    null
+   ]
+  },
+  {
+   "id": "TR-S002",
+   "title": "트릭컬 리바이브",
+   "file": "output/reference/kr-mobile-1219/TR2.png",
+   "local": "TR2.png",
+   "source": "https://play-lh.googleusercontent.com/hKNlnhnplTzkOOD8SHB5UTZK-YYclEW_xhSKE0WYFLi3CQ4JLsfcPaeRMsD1MGREc-SRiSXayuXMHYlw_9Q0nQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.epidgames.trickcalrevive&hl=ko&gl=KR",
+   "sha256": "cd6ea0aa322a907bc7c0e8bd07f460fdadd3d4c5df293d0cb334f7c0c80bf6a2",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1517610,
+   "ranks": [
+    53,
+    34,
+    null
+   ]
+  },
+  {
+   "id": "TR-S001",
+   "title": "트릭컬 리바이브",
+   "file": "output/reference/kr-mobile-1219/TR1.png",
+   "local": "TR1.png",
+   "source": "https://play-lh.googleusercontent.com/zdUWin6HhMQAdG84xDhobQCOsY7Nxzkye7T4QdfnvFBleiXul2FWZvQZdwO-Nqc2aeIX__mGqPKXCIzHg5o-4g=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.epidgames.trickcalrevive&hl=ko&gl=KR",
+   "sha256": "1e4e4fac71fd6ed77475202fcb2de0505ad4fa1767deee2c41d887834c0340b5",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1197031,
+   "ranks": [
+    53,
+    34,
+    null
+   ]
+  },
+  {
+   "id": "GS-S002",
+   "title": "대검키우기",
+   "file": "output/reference/kr-mobile-1219/GS2.jpeg",
+   "local": "GS2.jpeg",
+   "source": "https://play-lh.googleusercontent.com/pcsb/AEecphZdYyn3Se4lWaH0pVVdfaRCjwxT6TIXWJGkc5dlsja9xXzqksw952eb91w9KwrYuCQKSY0DPRxHpNahGkOwEDvRyz8WpQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.chopchop.greatSwordRPG&hl=ko&gl=KR",
+   "sha256": "f76d149d2d7bbfcb26397348804d0f537b1287f7301ec056b3ec8640954ac532",
+   "width": 608,
+   "height": 1080,
+   "bytes": 176525,
+   "ranks": [
+    3,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "GS-S006",
+   "title": "대검키우기",
+   "file": "output/reference/kr-mobile-1219/GS6.jpeg",
+   "local": "GS6.jpeg",
+   "source": "https://play-lh.googleusercontent.com/pcsb/AEecphZflcgyEux0K-CfVY690Le5V-alpUYslg1J35Y9uDr4lBmAc9YsNPCHMCSclbjQ6ONZ8z5cF4zfug7Qw_onrq7hrtvzaw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.chopchop.greatSwordRPG&hl=ko&gl=KR",
+   "sha256": "29b32a5c6d853bdba44631ca796b377531be0bc2db94befc5103ebd3d5c155a2",
+   "width": 608,
+   "height": 1080,
+   "bytes": 160484,
+   "ranks": [
+    3,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "GS-S005",
+   "title": "대검키우기",
+   "file": "output/reference/kr-mobile-1219/GS5.jpeg",
+   "local": "GS5.jpeg",
+   "source": "https://play-lh.googleusercontent.com/pcsb/AEecphaY0qwG17QJNIyC5ep_g1_W4IUZDIRUR4PtGvDolThjCG6e_iBYRcGDIv7tP8S0R_4kojeYXtpNvVOdQ4cAyAhpJR4qkA=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.chopchop.greatSwordRPG&hl=ko&gl=KR",
+   "sha256": "79621fd0824d8c67a578ef6a612a2f12bf3d9c745fdb263f2b50cc8a8d18fcf9",
+   "width": 608,
+   "height": 1080,
+   "bytes": 164056,
+   "ranks": [
+    3,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "EM-S006",
+   "title": "잔불의 기사 키우기",
+   "file": "output/reference/kr-mobile-1219/EM6.png",
+   "local": "EM6.png",
+   "source": "https://play-lh.googleusercontent.com/8eEBhNHp8aTaTLSAGiUHlLULE0V7PRfHV0AySaIEXBakOD3XPRqttib1hBh7vNmj1xpk-NY549F06wJvADXeGg=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.blackhammer.ember&hl=ko&gl=KR",
+   "sha256": "244974882a502c738d35300587f17111f60adc22579391b3756492f173816879",
+   "width": 608,
+   "height": 1080,
+   "bytes": 795223,
+   "ranks": [
+    4,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "EM-S002",
+   "title": "잔불의 기사 키우기",
+   "file": "output/reference/kr-mobile-1219/EM2.png",
+   "local": "EM2.png",
+   "source": "https://play-lh.googleusercontent.com/dABgu55zIVD_6rmrokUNhiboZTmQ-Xy4IkuSPYOODczbLE6W5bHBPzsxcTx_Ih2ciqFxVcPdNDlRJDv1OWS17lw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.blackhammer.ember&hl=ko&gl=KR",
+   "sha256": "3d620c239ab8d1c1784041c7d4e0862f1ce85c2b84acaa3eaf44c337771eb3f2",
+   "width": 608,
+   "height": 1080,
+   "bytes": 833039,
+   "ranks": [
+    4,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "EM-S005",
+   "title": "잔불의 기사 키우기",
+   "file": "output/reference/kr-mobile-1219/EM5.png",
+   "local": "EM5.png",
+   "source": "https://play-lh.googleusercontent.com/QhgbOQflZYsX23sQ4S-wNyIh9H1JvANMSgDRY-SKsjr7PoK52_syhLz2t8h_ClGbQB_yJxvT0zjkzz7zvqh3AQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.blackhammer.ember&hl=ko&gl=KR",
+   "sha256": "818d43d1ba8ec28ac4d89312da33caf7125c5b6591cc14aba0b5d384586bb366",
+   "width": 608,
+   "height": 1080,
+   "bytes": 801786,
+   "ranks": [
+    4,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "EL-S001",
+   "title": "일랜시아 모바일",
+   "file": "output/reference/kr-mobile-1219/EL1.jpeg",
+   "local": "EL1.jpeg",
+   "source": "https://play-lh.googleusercontent.com/d25OVHUy-jBtMH28TEYm9fVleeSTgat4JyjjDv_-DovG0MimmxZuMCdCIZRgObHJW1_wbTHz2lVu31Cj5HhGeQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.el&hl=ko&gl=KR",
+   "sha256": "7df6cd784d5591ec8d6dc041f6d761aea3065e88fd7908e359678d8265a8c4d9",
+   "width": 1440,
+   "height": 810,
+   "bytes": 397533,
+   "ranks": [
+    15,
+    8,
+    13
+   ]
+  },
+  {
+   "id": "EL-S004",
+   "title": "일랜시아 모바일",
+   "file": "output/reference/kr-mobile-1219/EL4.jpeg",
+   "local": "EL4.jpeg",
+   "source": "https://play-lh.googleusercontent.com/czO-A-XhujaAWgVIjdW_TynZ7IipIk1PWS8nDDQI7opN0PpBlfNebVRl1mi9IlCdFVoJX67KD7A-G1sDG-ee_g=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.el&hl=ko&gl=KR",
+   "sha256": "2c2fb80980965af5d62c3ed9034cef4d1d5544f56506d0b07843897921f1d352",
+   "width": 1440,
+   "height": 810,
+   "bytes": 338520,
+   "ranks": [
+    15,
+    8,
+    13
+   ]
+  },
+  {
+   "id": "EL-S006",
+   "title": "일랜시아 모바일",
+   "file": "output/reference/kr-mobile-1219/EL6.jpeg",
+   "local": "EL6.jpeg",
+   "source": "https://play-lh.googleusercontent.com/lpsNEt8p6l0wzx2-f98bKAW9EWBZlRfdch16ssr3-JoM7gUNauj9teGUUTNrmAiE24UJePDgV59VJgYEnORkng=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=net.gameduo.el&hl=ko&gl=KR",
+   "sha256": "dccd949c95fe4706399cbfb694f948b0c319e1fc4942f7a454b2b40375f5569f",
+   "width": 1440,
+   "height": 810,
+   "bytes": 379723,
+   "ranks": [
+    15,
+    8,
+    13
+   ]
+  },
+  {
+   "id": "SK-S006",
+   "title": "스텔라 나이츠",
+   "file": "output/reference/kr-mobile-1219/SK6.jpeg",
+   "local": "SK6.jpeg",
+   "source": "https://play-lh.googleusercontent.com/K5JlncuWLqNqrZkXUpjPQ3Az5zKgVUGM-q2WVb1NbHerOYpwrLBnjvcJxs3S4BcSVCQy35kGtG1p3iP_oqCDfCI=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=io.burgermonster.outpick.stk&hl=ko&gl=KR",
+   "sha256": "72a4cb0e01282218a10d866c7861e80d1bfaaa0a9d5b723cd0f9aaf28a001521",
+   "width": 1440,
+   "height": 810,
+   "bytes": 262273,
+   "ranks": [
+    16,
+    58,
+    16
+   ]
+  },
+  {
+   "id": "SK-S002",
+   "title": "스텔라 나이츠",
+   "file": "output/reference/kr-mobile-1219/SK2.jpeg",
+   "local": "SK2.jpeg",
+   "source": "https://play-lh.googleusercontent.com/osl4dmHE5bhjdOHLFaNhgTUHQ_bMizHxMPzsNO8FAH-lowgiO_DJ0e5uZjxgZwkpYVBDVxoK8Db6PX9ZQpk4Hw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=io.burgermonster.outpick.stk&hl=ko&gl=KR",
+   "sha256": "ef5a3c3af724462cad1950d8613bd1e78e180e42e412cf6e89c867121e656f3c",
+   "width": 1440,
+   "height": 810,
+   "bytes": 324497,
+   "ranks": [
+    16,
+    58,
+    16
+   ]
+  },
+  {
+   "id": "FE-S002",
+   "title": "응발로 키우기",
+   "file": "output/reference/kr-mobile-1219/FE2.png",
+   "local": "FE2.png",
+   "source": "https://play-lh.googleusercontent.com/QHV0Th15imo-eC4AiSW-GJy9rZYK0WiGGAD1TQyVYKKoAJrKElZ-O14A82rNu3rg_aiEv4omOMOA2WPWmuWGPg8=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=kr.co.plgames.yeahfootcrasheridle&hl=ko&gl=KR",
+   "sha256": "001d441b4c1a80563fe5cb96626f96d2468d7bf9b2703a1ed46411fce027f6f9",
+   "width": 1440,
+   "height": 665,
+   "bytes": 1191514,
+   "ranks": [
+    null,
+    null,
+    4
+   ]
+  },
+  {
+   "id": "FE-S003",
+   "title": "응발로 키우기",
+   "file": "output/reference/kr-mobile-1219/FE3.png",
+   "local": "FE3.png",
+   "source": "https://play-lh.googleusercontent.com/ARyrEu52qgjLmRZM20Rz2Z2zI6Ju_jf7s347FveLksgqsrBTLcZhRPlrhWQL2IttKJ9DIgZKI0blUJjwIL8uzlc=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=kr.co.plgames.yeahfootcrasheridle&hl=ko&gl=KR",
+   "sha256": "b5df40b21a201ac0f72e6da0df06d959e30b22b0b977b3c10224c35c97c6dbf9",
+   "width": 1440,
+   "height": 665,
+   "bytes": 1228444,
+   "ranks": [
+    null,
+    null,
+    4
+   ]
+  },
+  {
+   "id": "FE-S004",
+   "title": "응발로 키우기",
+   "file": "output/reference/kr-mobile-1219/FE4.png",
+   "local": "FE4.png",
+   "source": "https://play-lh.googleusercontent.com/-lc6CVgc55RafB1ov3NNOxKYk90C7oAPkdFIo4POhf3iMEeCmeH-OqMSYRI8YLkjPoK1DxYfz4xBRN1BgkHq1ts=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=kr.co.plgames.yeahfootcrasheridle&hl=ko&gl=KR",
+   "sha256": "614b3cf9fc1e28649921b104bc6d16ef21f3803eeb15537c1d49e7fdc984673f",
+   "width": 1440,
+   "height": 665,
+   "bytes": 1491595,
+   "ranks": [
+    null,
+    null,
+    4
+   ]
+  },
+  {
+   "id": "BU-S003",
+   "title": "Butcher Hero",
+   "file": "output/reference/kr-mobile-1219/BU3.png",
+   "local": "BU3.png",
+   "source": "https://play-lh.googleusercontent.com/Z1Eclz6q0qz5bcLsk08t5U_2KOAkkkCJit6R_xNpRBXwf9WwVqCGBFoLB_W48iKQzao8oL88n_RgYsE4gagedw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.multicastgames.butcher&hl=ko&gl=KR",
+   "sha256": "6be20a500c58c2d375e75a2a0506aef36aba2a90d6cef04c9a8484ca3749772f",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1375051,
+   "ranks": [
+    13,
+    25,
+    11
+   ]
+  },
+  {
+   "id": "BU-S002",
+   "title": "Butcher Hero",
+   "file": "output/reference/kr-mobile-1219/BU2.png",
+   "local": "BU2.png",
+   "source": "https://play-lh.googleusercontent.com/voqmKwuCFZHMnxfofXeNybqsjXNE65aezfyGtBn023m87siaD-Y_-d81WwFEBkNiMZVw5Rp8cQpZWlLLYODOCA=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.multicastgames.butcher&hl=ko&gl=KR",
+   "sha256": "3cdc91c36b50fd4feca41e9fc88a4cd0e042abd4e1a283801274cbe5a878e754",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1422165,
+   "ranks": [
+    13,
+    25,
+    11
+   ]
+  },
+  {
+   "id": "BU-S006",
+   "title": "Butcher Hero",
+   "file": "output/reference/kr-mobile-1219/BU6.png",
+   "local": "BU6.png",
+   "source": "https://play-lh.googleusercontent.com/NxBHGC2ZPJQBpR6nRkt1mg1d7YuAemFYCXIbpqB7F8_biXazkNVyzVYxP3-np1Pf9oFnOA4Tz8vMqfkpWgDJCA=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.multicastgames.butcher&hl=ko&gl=KR",
+   "sha256": "a1b0bdbdb1c18663d84841b14b9633daf0c463fe17dffe5f632641baab308afc",
+   "width": 1440,
+   "height": 810,
+   "bytes": 1304872,
+   "ranks": [
+    13,
+    25,
+    11
+   ]
+  },
+  {
+   "id": "DN-S004",
+   "title": "드래곤 나이트 키우기",
+   "file": "output/reference/kr-mobile-1219/DN4.png",
+   "local": "DN4.png",
+   "source": "https://play-lh.googleusercontent.com/kN_UHARbsOTcarchsmTZColG6j4ohDbdft-bYQvTB3rHL5ULJcwEqjAGHj-g8TYGr43CWsVjMq-C6MJOtdXpndk=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.ryonggame.dragonknightidle&hl=ko&gl=KR",
+   "sha256": "115a6ab045da7691fe2abc8a3df9deac42c36a5a7d9a9bfbe1230f2ca4228ac1",
+   "width": 608,
+   "height": 1080,
+   "bytes": 1091771,
+   "ranks": [
+    null,
+    null,
+    2
+   ]
+  },
+  {
+   "id": "DN-S002",
+   "title": "드래곤 나이트 키우기",
+   "file": "output/reference/kr-mobile-1219/DN2.png",
+   "local": "DN2.png",
+   "source": "https://play-lh.googleusercontent.com/4KN94oBOYwlICGMNZJuXEwoP5li8CYBYv-GRL327IhXqW1OtQUy18TDRGHhAbptFz-qbTtqNmhfiHtmU8XZoTQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.ryonggame.dragonknightidle&hl=ko&gl=KR",
+   "sha256": "aa16ba0cc01e49dbb7d72b8ca023353bce182990b108c5aea482bbaf5ba3fbb8",
+   "width": 608,
+   "height": 1080,
+   "bytes": 1108303,
+   "ranks": [
+    null,
+    null,
+    2
+   ]
+  },
+  {
+   "id": "DN-S006",
+   "title": "드래곤 나이트 키우기",
+   "file": "output/reference/kr-mobile-1219/DN6.png",
+   "local": "DN6.png",
+   "source": "https://play-lh.googleusercontent.com/a2oi01Mhc_MbF6T4QOj1GsITrjLcAww5L8MaHE87Fl5-NDU5iLINU0SJobHP_PVec_SzErZ6TG439qJxeHegpw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=com.ryonggame.dragonknightidle&hl=ko&gl=KR",
+   "sha256": "a6a3d39461e4befdccbac850e80cac663fb8fb1218c05a149204538990e5fda4",
+   "width": 528,
+   "height": 1080,
+   "bytes": 892623,
+   "ranks": [
+    null,
+    null,
+    2
+   ]
+  },
+  {
+   "id": "CK-S004",
+   "title": "먼작귀 포켓",
+   "file": "output/reference/kr-mobile-1219/CK4.png",
+   "local": "CK4.png",
+   "source": "https://play-lh.googleusercontent.com/wdc8HbjkEBclQTwqyrThGUdfIuVeqtE0oil8co5LO16GKH8Wcq3cBJNScE2kO8K9OSgJgngYiUtlkRi8fNlauw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=jp.co.applibot.chiikawapocketgl&hl=ko&gl=KR",
+   "sha256": "93e290d6d810db717792837fc9ad56c3c447f8830fe3d6dea805ed4f4418bab1",
+   "width": 498,
+   "height": 1080,
+   "bytes": 209748,
+   "ranks": [
+    24,
+    null,
+    8
+   ]
+  },
+  {
+   "id": "CK-S006",
+   "title": "먼작귀 포켓",
+   "file": "output/reference/kr-mobile-1219/CK6.png",
+   "local": "CK6.png",
+   "source": "https://play-lh.googleusercontent.com/rYYPpjHUY1yB7C1Pid46XsQiFdTUxeYJrAYLOV8ina2pQEEIUcID2XbMt6mIfd1RsWEfGs7_3rTNzUyjLpUBkA=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=jp.co.applibot.chiikawapocketgl&hl=ko&gl=KR",
+   "sha256": "da3dc0f6e0b81bfdbb69fc11250461c0cb32b14d3f38208355ed59ad3e20f7d6",
+   "width": 498,
+   "height": 1080,
+   "bytes": 314140,
+   "ranks": [
+    24,
+    null,
+    8
+   ]
+  },
+  {
+   "id": "CK-S003",
+   "title": "먼작귀 포켓",
+   "file": "output/reference/kr-mobile-1219/CK3.png",
+   "local": "CK3.png",
+   "source": "https://play-lh.googleusercontent.com/g1bBB7bK86fHoV9bqgYu4OFg7EQKxAui5UWxPvTcYOHCWW0bjksbkHUsMtK-wzZ3gm9GR1R-zcO_7Skkv_u6=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=jp.co.applibot.chiikawapocketgl&hl=ko&gl=KR",
+   "sha256": "c435fb985fdd858daecad5832eb2b6d6e4daa1de606d1f413a4bf5c0ce5f0a82",
+   "width": 498,
+   "height": 1080,
+   "bytes": 199712,
+   "ranks": [
+    24,
+    null,
+    8
+   ]
+  },
+  {
+   "id": "XP-S006",
+   "title": "XP 히어로",
+   "file": "output/reference/kr-mobile-1219/XP6.png",
+   "local": "XP6.png",
+   "source": "https://play-lh.googleusercontent.com/GexU4lPibP1FZQ1xiw9Wzo8Fxhg1YQxO-iKZcq_nFi75M2AoHp-aVnPXRxRH2XueuBhfb0_FsNmbq2hmagL3uQ=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=io.supercent.weaponrpg&hl=ko&gl=KR",
+   "sha256": "5a15de0aa4823c5d557cd7c6ae26201caef6080f9962466171ac7f01fd0f63f1",
+   "width": 1440,
+   "height": 743,
+   "bytes": 1172174,
+   "ranks": [
+    14,
+    69,
+    null
+   ]
+  },
+  {
+   "id": "XP-S005",
+   "title": "XP 히어로",
+   "file": "output/reference/kr-mobile-1219/XP5.png",
+   "local": "XP5.png",
+   "source": "https://play-lh.googleusercontent.com/L2dhvHriifQhZWNpzoSAsfzXY45qBbUr70pMPgU6D3asDx7KJzde_Yzvqtu1FWUNJFBKXfAiY2QKV5h0Ls1FRw=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=io.supercent.weaponrpg&hl=ko&gl=KR",
+   "sha256": "7ace96bd2bf8c2014feab324917147921a779bc2cd2b7f2e38078ac907778270",
+   "width": 1440,
+   "height": 743,
+   "bytes": 1229106,
+   "ranks": [
+    14,
+    69,
+    null
+   ]
+  },
+  {
+   "id": "XP-S004",
+   "title": "XP 히어로",
+   "file": "output/reference/kr-mobile-1219/XP4.png",
+   "local": "XP4.png",
+   "source": "https://play-lh.googleusercontent.com/M1SJP4GC0OCI9CWkzLftvzk61MjEDaUrKP_idmDmpDCvIYcLyMYh8tqzF79LstZVf2yn7iyBfAS_yMGOFJ7w=w1440-h1080",
+   "source_page": "https://play.google.com/store/apps/details?id=io.supercent.weaponrpg&hl=ko&gl=KR",
+   "sha256": "4417ac4aff4c7a320173a43b4068bb71ff0de84b740f17be5e228ad9b1a53963",
+   "width": 1440,
+   "height": 743,
+   "bytes": 1466845,
+   "ranks": [
+    14,
+    69,
+    null
+   ]
+  }
+ ]
+}

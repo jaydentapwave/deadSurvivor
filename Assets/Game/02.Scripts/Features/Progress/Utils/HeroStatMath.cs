@@ -2,6 +2,13 @@ public static class HeroStatMath
 {
     public static (int hp, float atk, float def) Resolve(CharacterData data, int level)
     {
+        if (LabProfile.Free)
+        {
+            var rules = LabProfile.FreeRules;
+            int n = level - 1;
+            return (rules.baseStats.hp + n * rules.growth.hp, rules.baseStats.atk + n * rules.growth.atk,
+                rules.baseStats.defense + n * rules.growth.defense);
+        }
         if (level == 1)
         {
             return (data.Hp, data.Atk, data.Def);
