@@ -433,6 +433,41 @@ public class CombatService
         return true;
     }
 
+    // 입력은 기존대로 받되, 이번 걸음에서 쓸 수 있는 버튼만 밝게 표시한다.
+    public bool HasSkillTarget(int index, BattleItemSlot slot)
+    {
+        if (slot.Item.Skill.TauntRadius > 0)
+        {
+            return true;
+        }
+        var member = _partyModel.MemberList[index];
+        float range = AttackRange(member, _combatModel.MemberStateList[index], slot);
+        if (!slot.Item.IsHealMode)
+        {
+            return CombatTargetRule.AttackTarget(member, _commands[index], _monsterModel.MonsterList,
+                _partyModel, range, true) != null;
+        }
+        var allies = _partyModel.MemberList;
+        for (int i = 0; i < allies.Count; i++)
+        {
+            if (CanHeal(allies[i], member.Position, range))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private float AttackRange(PartyMember member, MemberCombatState state, BattleItemSlot slot)
+    {
+        float range = slot == null ? BasicAttackMath.Range(state.BasicAttack, state.Stats, _rules.RangeUnit)
+            : _equipmentStatService.GetRange(slot.Item, slot.Stats) * slot.Item.Skill.RangeScale;
+        return _passives?.Active == true ? _passives.Range(member, range) : range;
+    }
+
+    private static bool CanHeal(PartyMember member, Vector2 position, float range) =>
+        member.IsAlive && member.Hp < member.MaxHp && Vector2.Distance(member.Position, position) <= range;
+
     private bool Reserve(int i, PartyMember member, MemberCombatState state, BattleItemSlot slot)
     {
         var character = _characterRepository.Get(member.CharacterId);
@@ -444,9 +479,7 @@ public class CombatService
             "melee" => ItemMode.Melee, "projectile" => ItemMode.Projectile, "heal" => ItemMode.Heal,
             _ => throw new System.InvalidOperationException(basic.Mode)
         };
-        var range = item == null ? BasicAttackMath.Range(basic, state.Stats, _rules.RangeUnit)
-            : _equipmentStatService.GetRange(item, slot.Stats) * skill.RangeScale;
-        if (_passives?.Active == true) range = _passives.Range(member, range);
+        var range = AttackRange(member, state, slot);
         var command = _commands[i];
         Monster nearest = null;
         List<PartyMember> healTargetList = null;
@@ -684,7 +717,7 @@ public class CombatService
         _healTargetList.Clear();
         foreach (var member in _partyModel.MemberList)
         {
-            if (!member.IsAlive || member.Hp >= member.MaxHp || Vector2.Distance(member.Position, position) > range)
+            if (!CanHeal(member, position, range))
             {
                 continue;
             }

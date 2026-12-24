@@ -1,5 +1,9 @@
 {
   "entries": [
+    {"key": "skillUse", "ko": "스킬 사용"},
+    {"key": "skillCasting", "ko": "시전 중"},
+    {"key": "skillFired", "ko": "발동!"},
+    {"key": "skillCharging", "ko": "충전 중"},
     {"key": "skillNoTarget", "ko": "대상 없음"},
     {"key": "bagOutside", "ko": "배낭 밖입니다"},
     {"key": "bagOverlap", "ko": "다른 아이템과 겹칩니다"},

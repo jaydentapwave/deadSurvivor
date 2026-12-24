@@ -32,6 +32,18 @@ public class SkillButtonPresenterTests
                 Assert.IsFalse(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
             }
 
+            var text = c.RunService.Lab;
+            var healer = hud.MemberStatusViews[3].SkillButtonViews[0];
+            var action = healer.transform.Find("SkillAction/ActionLabel").GetComponent<Text>();
+            Assert.AreEqual(text.Text("skillNoTarget"), action.text);
+            Assert.IsFalse(action.raycastTarget);
+            Assert.IsTrue(healer.Button.interactable);
+            c.PartyModel.MemberList[3].Hp -= 1;
+            presenter.LateTick();
+            Assert.AreEqual(text.Text("skillUse"), action.text);
+            Assert.IsNotNull(healer.transform.Find("SkillAction/SkillWeapon").GetComponent<Image>().sprite);
+            c.PartyModel.MemberList[3].Hp = c.PartyModel.MemberList[3].MaxHp;
+
             var view = hud.MemberStatusViews[1].SkillButtonViews[0];
             var rim = view.transform.Find("Icon").GetComponent<Image>();
             var slot = c.CombatModel.MemberStateList[1].SkillSlotList[0];
@@ -52,9 +64,19 @@ public class SkillButtonPresenterTests
             CheckReady(false);
             Assert.AreEqual("4", view.GetComponentInChildren<Text>(true).text);
             Assert.AreEqual(.7f, view.Fill, .001f);
+            var state = view.transform.Find("SkillAction/ActionLabel").GetComponent<Text>();
+            Assert.AreEqual(text.Text("skillCasting"), state.text);
+            Assert.IsFalse(view.ShowingSkillName);
+            slot.SkillHitCount++;
+            CheckReady(false);
+            Assert.AreEqual(text.Text("skillFired"), state.text);
+            Assert.IsTrue(view.ShowingSkillName);
+            Assert.AreEqual(slot.Item.Skill.Name, view.transform.Find("SkillNotice/SkillName").GetComponent<Text>().text);
+            Assert.IsFalse(healer.ShowingSkillName);
             slot.SkillCooldown = 0;
             CheckReady(true);
             Assert.IsEmpty(view.GetComponentInChildren<Text>(true).text);
+            Assert.IsFalse(view.ShowingSkillName);
             c.RunModel.SetPaused(true);
             CheckReady(false);
             c.RunModel.SetPaused(false);

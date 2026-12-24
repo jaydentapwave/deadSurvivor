@@ -60,7 +60,7 @@ public class UI_MemberStatusView : MonoBehaviour
 
     private void InitializePortraitCard()
     {
-        ((RectTransform)transform).sizeDelta = new Vector2(56, 60);
+        ((RectTransform)transform).sizeDelta = new Vector2(56, 60 + UI_SkillButtonView.ActionHeight);
         _card.color = CaravanUi.Ink;
         CaravanUi.Layer(transform, "IdleRim", new Color32(117, 143, 172, 255), -1.5f);
         if (battleItemViews.Length > 0) battleItemViews[0].transform.parent.gameObject.SetActive(false);
@@ -70,20 +70,20 @@ public class UI_MemberStatusView : MonoBehaviour
         face.sizeDelta = new Vector2(40, 40);
         portraitFrame.preserveAspect = true;
 
-        PlaceRow(hpText.rectTransform, 5, 12);
+        PlaceRow(hpText.rectTransform, 5 + UI_SkillButtonView.ActionHeight, 12);
         hpText.alignment = TextAnchor.MiddleCenter;
         hpText.color = Color.white;
         hpText.resizeTextForBestFit = true;
         hpText.resizeTextMinSize = 6;
         hpText.resizeTextMaxSize = hpText.fontSize = 9;
-        PlaceRow((RectTransform)hpFill.parent, 3, 3);
+        PlaceRow((RectTransform)hpFill.parent, 3 + UI_SkillButtonView.ActionHeight, 3);
         _healGain = CaravanUi.Layer(hpFill.parent, "HealGain", Color.white);
         _healGain.sprite = null;
         _healGain.transform.SetAsLastSibling();
         _healGain.enabled = false;
 
         // 이름 자리는 패시브가 발동한 동안만 카드 위에 표시한다.
-        PlaceRow(nameText.rectTransform, 61, 13);
+        PlaceRow(nameText.rectTransform, 61 + UI_SkillButtonView.ActionHeight, 13);
         nameText.alignment = TextAnchor.MiddleCenter;
         nameText.enabled = false;
         nameText.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.6f, -.6f);
@@ -154,7 +154,15 @@ public class UI_MemberStatusView : MonoBehaviour
 
     public void ShowPassiveStatus(string shield, string activeSkill)
     {
-        if (_compact) nameText.enabled = !string.IsNullOrEmpty(activeSkill);
+        if (_compact)
+        {
+            nameText.enabled = !string.IsNullOrEmpty(activeSkill);
+            if (nameText.enabled)
+            {
+                float lift = skillButtonViews[0].ShowingSkillName ? 18f : 0f;
+                nameText.rectTransform.anchoredPosition = new Vector2(0, 61 + UI_SkillButtonView.ActionHeight + lift);
+            }
+        }
         if (activeSkill != null) nameText.text = activeSkill;
         if (shield != null) hpText.text += " " + shield;
     }

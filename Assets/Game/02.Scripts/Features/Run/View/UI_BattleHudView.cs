@@ -70,7 +70,7 @@ public class UI_BattleHudView : MonoBehaviour
             layout.childAlignment = TextAnchor.LowerCenter;
             layout.padding = new RectOffset(0, 0, 0, 9);
             layout.spacing = 6;
-            bottomPanel.sizeDelta = new Vector2(0, 69);
+            bottomPanel.sizeDelta = new Vector2(0, 69 + UI_SkillButtonView.ActionHeight);
             bottomPanel.GetComponent<Image>().raycastTarget = false;
         }
         foreach (var card in memberStatusViews)
