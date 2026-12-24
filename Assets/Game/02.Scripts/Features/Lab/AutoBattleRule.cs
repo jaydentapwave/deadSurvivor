@@ -4,16 +4,20 @@ using System.Linq;
 // 대상만 고른다. 이동과 공격은 기존 명령 경로가 처리한다.
 public static class AutoBattleRule
 {
+    public static UnityEngine.Rect DetectionBounds(UnityEngine.Rect zone, float anchor, float halfWidth) =>
+        UnityEngine.Rect.MinMaxRect(UnityEngine.Mathf.Max(zone.xMin, anchor - halfWidth), zone.yMin,
+            UnityEngine.Mathf.Min(zone.xMax, anchor + halfWidth), zone.yMax);
+
     public static IReadOnlyList<Monster> Candidates(IReadOnlyList<Monster> monsters, PartyModel party,
         UnityEngine.Rect zone, float anchor, float halfWidth)
     {
         var available = monsters.Where(m => m.CanBeTargeted).ToList();
+        var area = DetectionBounds(zone, anchor, halfWidth);
         var inside = available.Where(m =>
         {
             float r = m.Data.Radius;
-            return m.Position.x - r >= UnityEngine.Mathf.Max(zone.xMin, anchor - halfWidth)
-                && m.Position.x + r <= UnityEngine.Mathf.Min(zone.xMax, anchor + halfWidth)
-                && m.Position.y - r >= zone.yMin && m.Position.y + r <= zone.yMax;
+            return m.Position.x - r >= area.xMin && m.Position.x + r <= area.xMax
+                && m.Position.y - r >= area.yMin && m.Position.y + r <= area.yMax;
         }).ToList();
         if (inside.Count > 0 || available.Any(m => m.Behavior != MonsterBehavior.Projectile)) return inside;
         // 구역 안에 들어와 사거리 유지 행동을 하는 적에게만 예외를 준다.

@@ -1,5 +1,12 @@
 {
   "entries": [
+    {"key": "range.toggle", "ko": "범위"},
+    {"key": "range.next", "ko": "{0} >"},
+    {"key": "range.attack", "ko": "타격 {0:F2}m"},
+    {"key": "range.heal", "ko": "회복 {0:F2}m"},
+    {"key": "range.none", "ko": "적 탐지 없음"},
+    {"key": "range.zone", "ko": "탐지 폭 {0:0.##}m"},
+    {"key": "range.radius", "ko": "탐지 {0:F2}m"},
     {"key": "skillUse", "ko": "스킬 사용"},
     {"key": "skillCasting", "ko": "시전 중"},
     {"key": "skillFired", "ko": "발동!"},

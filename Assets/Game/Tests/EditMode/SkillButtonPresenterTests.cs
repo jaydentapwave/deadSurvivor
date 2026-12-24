@@ -116,7 +116,7 @@ public class SkillButtonPresenterTests
                 c.PartyModel, atlas, c.RunModel, c.RunService);
             var commands = new CommandInputPresenter(c.Command, c.Commands,
                 c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
             commands.Initialize();
             skills.Initialize();
             hud.gameObject.SetActive(true);
