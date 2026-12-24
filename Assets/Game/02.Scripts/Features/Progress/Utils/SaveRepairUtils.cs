@@ -154,14 +154,17 @@ public static class SaveRepairUtils
         {
             foreach (var entry in stored.waitingWeapons)
             {
-                if (entry?.itemId == null || !knownItems.TryGetValue(entry.itemId, out var weapon)
-                    || weapon.Mode == ItemMode.Passive || data.waitingWeapons.Count >= BagModel.WaitingCapacity)
+                if (entry?.itemId == null || !knownItems.TryGetValue(entry.itemId, out var definition)
+                    || data.waitingWeapons.Count >= BagModel.WaitingCapacity
+                    || (definition.Mode == ItemMode.Passive && !owned.Add(entry.itemId)))
                 {
-                    warnings.Add("잘못된 대기 무기");
+                    warnings.Add("잘못된 공용 아이템");
                     continue;
                 }
                 var copy = new SavedItem { uid = entry.uid, itemId = entry.itemId,
                     grade = Mathf.Clamp(entry.grade, 0, lastGrade), rotation = Mathf.Clamp(entry.rotation, 0, 3) };
+                if (definition.Mode == ItemMode.Passive && copy.grade < lastGrade)
+                    copy.exp = Math.Max(0, entry.exp);
                 copy.x = entry.x;
                 if (copy.x < 0 || copy.x >= BagModel.WaitingCapacity || data.waitingWeapons.Any(w => w.x == copy.x))
                     copy.x = Enumerable.Range(0, BagModel.WaitingCapacity).First(i => !data.waitingWeapons.Any(w => w.x == i));

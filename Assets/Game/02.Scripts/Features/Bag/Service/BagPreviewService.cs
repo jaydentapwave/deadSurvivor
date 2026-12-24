@@ -120,7 +120,7 @@ public class BagPreviewService
     // 드래그한 모양이 차지할 가방 안쪽 칸
     private void CollectTargetCells(BagModel model, int uid, int rotation, BagTarget target, List<Vector2Int> cellList)
     {
-        var item = model.FindItem(uid, out _);
+        var item = model.FindGear(uid, out _);
         if (item == null || target.Member < 0 || target.Member >= model.MemberCount)
         {
             return;

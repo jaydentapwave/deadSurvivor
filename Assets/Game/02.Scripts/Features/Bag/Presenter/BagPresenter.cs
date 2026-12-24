@@ -14,6 +14,8 @@ public class BagPresenter : IInitializable, IDisposable
     private const int SummaryLineCount = 3;
 
     private readonly BagContext _prep;
+    private readonly UI_PrepView _prepView;
+    private UI_BagView _inventory;
     private BagContext _squad;
     private BagContext Context => _runModel.Phase.CurrentValue == RunPhase.Squad ? _squad : _prep;
     private readonly ProgressService _progress;
@@ -53,6 +55,7 @@ public class BagPresenter : IInitializable, IDisposable
         EquipmentStatService equipmentStatService, BagRulesRepository bagRulesRepository,
         UI_PrepView prepView, SpriteAtlasService spriteAtlasService, ProgressService progress = null)
     {
+        _prepView = prepView;
         _progress = progress;
         _bagPreviewService = bagPreviewService;
         _runModel = runModel;
@@ -125,7 +128,7 @@ public class BagPresenter : IInitializable, IDisposable
     // 아이템을 집는다(설명 표시, 회전 = 그 아이템 회전). 쓰러진 대원의 아이템은 집지 않는다
     public void OnItemPressed(int uid)
     {
-        var item = Context.Model.FindItem(uid, out var owner);
+        var item = Context.Model.FindGear(uid, out var owner);
         if (item == null)
         {
             GameLogger.LogWarning($"[BagPresenter] No bag item {uid} to pick");
@@ -238,6 +241,16 @@ public class BagPresenter : IInitializable, IDisposable
 
     private void OnPrepEntered()
     {
+        if (Context == _prep && _itemRepository.UsesAutoWeapons && _inventory == null)
+        {
+            _inventory = _prepView.CreateSharedInventory();
+            _inventory.DragStarted.Subscribe(uid =>
+            {
+                if (_pickedUid != uid) OnItemPressed(uid);
+                _isDragPress = _pickedUid == uid;
+            }).AddTo(_disposables);
+            SubscribeInput(_inventory.Pressed, _inventory.Tapped, _inventory.Dragged, _inventory.Dropped);
+        }
         ClearPick();
         _infoUid = -1;
         _resultLine = "";
@@ -350,6 +363,23 @@ public class BagPresenter : IInitializable, IDisposable
 
     private void RenderBags()
     {
+        if (Context == _prep && _inventory != null)
+        {
+            var slots = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
+            foreach (var item in Context.Model.Waiting)
+            {
+                var data = _itemRepository.Get(item.ItemId);
+                slots[item.X] = new BagCellDisplay
+                {
+                    Uid = item.Uid, Label = data.Name, Icon = GetIcon(data), GradeColor = GetGradeColor(item.Grade),
+                    IconUv = new Rect(0, 0, 1, 1), Rotation = item.Rotation, IsPicked = item.Uid == _pickedUid
+                };
+            }
+            if (_previewTarget is BagTarget place && place.Member == BagModel.WaitingMember &&
+                place.X >= 0 && place.X < slots.Length && _previewResult != null)
+                slots[place.X].Mark = _previewResult.IsSuccess ? BagCellMark.Valid : BagCellMark.Invalid;
+            _inventory.UpdateUI(slots, false, true);
+        }
         var bagViews = Context.Views;
         var cellCount = _bagRules.BagWidth * _bagRules.BagHeight;
         for (var member = 0; member < bagViews.Count; member++)
@@ -450,7 +480,7 @@ public class BagPresenter : IInitializable, IDisposable
             }
         }
 
-        var infoItem = Context.Model.FindItem(_infoUid, out _);
+        var infoItem = Context.Model.FindGear(_infoUid, out _);
         var icon = infoItem != null ? GetIcon(_itemRepository.Get(infoItem.ItemId)) : null;
         var rotation = infoItem != null ? infoItem.Uid == _pickedUid ? _pickedRotation : infoItem.Rotation : 0;
         Context.Info.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, rotation);
@@ -464,7 +494,7 @@ public class BagPresenter : IInitializable, IDisposable
             return "";
         }
 
-        var item = Context.Model.FindItem(_infoUid, out var owner);
+        var item = Context.Model.FindGear(_infoUid, out var owner);
         if (item == null)
         {
             return "";
@@ -472,6 +502,7 @@ public class BagPresenter : IInitializable, IDisposable
 
         var itemData = _itemRepository.Get(item.ItemId);
         var grade = _gradeRepository.Get(item.Grade);
+        if (owner < 0) return $"{itemData.Name} · {grade.Name} · 공용 인벤토리\n배낭에 끌어 놓으면 장착됩니다.";
         if (_itemRepository.UsesAutoWeapons && itemData.Mode != ItemMode.Passive)
         {
             var sheet = _bagPreviewService.CalculateSheet(Context.Model, Context)[owner];

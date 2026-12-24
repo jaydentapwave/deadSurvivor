@@ -6,9 +6,9 @@ using R3;
 // 미리보기·자동 장착 계획은 CreateCopy로 만든 복사본에 같은 규칙을 적용해 본다
 public class BagModel : IDisposable
 {
-    public const int WaitingCapacity = 6;
+    public const int WaitingCapacity = 10;
     public const int WaitingMember = -1;
-    // 대기 무기의 X는 대기칸 번호다. 항목을 빼도 다른 칸은 움직이지 않는다.
+    // 공용 아이템의 X는 보관 칸 번호다. 항목을 빼도 다른 칸은 움직이지 않는다.
     private readonly List<BagItem> _waiting = new();
     public IReadOnlyList<BagItem> Waiting => _waiting;
     internal void AddWaiting(BagItem item) => _waiting.Add(item);
@@ -42,6 +42,9 @@ public class BagModel : IDisposable
         member = -1;
         return null;
     }
+
+    public BagItem FindGear(int uid, out int owner) =>
+        FindItem(uid, out owner) ?? _waiting.Find(w => w.Uid == uid);
 
     // 대원 수만큼 빈 가방을 만들고 다음 번호를 설정한다
     public void Reset(int memberCount, int nextUid = 1)

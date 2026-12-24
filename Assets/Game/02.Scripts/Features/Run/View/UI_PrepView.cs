@@ -23,6 +23,32 @@ public class UI_PrepView : MonoBehaviour
     public UI_ItemInfoView ItemInfoView => itemInfoView;
     public Button CancelButton => cancelButton;
 
+    public UI_BagView CreateSharedInventory()
+    {
+        var panel = CaravanUi.Layer(transform, "SharedInventory", CaravanUi.Slate);
+        panel.transform.SetAsLastSibling();
+        var title = Instantiate(titleText, panel.transform, false);
+        title.text = "공용 인벤토리";
+        title.color = CaravanUi.Gold;
+        title.font = UiTypography.Strong;
+        title.fontSize = 12;
+        title.alignment = TextAnchor.MiddleCenter;
+        title.raycastTarget = false;
+        Layout(panel.rectTransform, .025f, .572f, .49f, .872f);
+        Layout(title.rectTransform, 0, .74f, 1, .99f);
+        var grid = CaravanUi.Layer(panel.transform, "Grid", CaravanUi.Ink);
+        Layout(grid.rectTransform, .018f, .04f, .982f, .74f);
+        Layout((RectTransform)itemInfoView.transform, .025f, .224f, .49f, .55f);
+        return bagViews[0].CreateInventory(grid.rectTransform, 5);
+    }
+
+    private static void Layout(RectTransform rect, float x, float y, float right, float top)
+    {
+        rect.anchorMin = new Vector2(x, y);
+        rect.anchorMax = new Vector2(right, top);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
     private void LateUpdate()
     {
         UpdateButtonLabel(cancelButton);

@@ -187,6 +187,7 @@ public static partial class PlayableProbe
                 PressShopBuy();
                 if (!IsShopSlotSold(slot) || LastBuyPrice <= 0 || before - SoulStones != LastBuyPrice)
                     throw new InvalidOperationException("보조품 결제 금액 불일치");
+                EquipLabSupport(member);
                 LabSupportCost += LastBuyPrice;
                 break;
             }

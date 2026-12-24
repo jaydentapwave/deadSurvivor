@@ -69,6 +69,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         {
             BagCellMark.Valid => caravan ? CaravanUi.Mint : validColor,
             BagCellMark.ConditionMissing => Color.yellow,
+            BagCellMark.Merge => CaravanUi.Gold,
             BagCellMark.Invalid => invalidColor,
             _ => isDown ? display.GradeColor * downTint : display.GradeColor
         };
@@ -107,7 +108,9 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
                 var rect = _ghost.rectTransform;
                 rect.anchorMin = rect.anchorMax = parent.pivot;
                 rect.pivot = new Vector2((_pressed.Offset.x + .5f) / size.x, 1 - (_pressed.Offset.y + .5f) / size.y);
-                rect.sizeDelta = Vector2.Scale(((RectTransform)transform).rect.size, size)
+                var cellSize = ((RectTransform)transform).rect.size;
+                if (Target.Member == BagModel.WaitingMember) cellSize = Vector2.one * 22f;
+                rect.sizeDelta = Vector2.Scale(cellSize, size)
                     * (transform.lossyScale.x / parent.lossyScale.x);
                 _ghost.UpdateUI(_pressed.Icon, _pressed.Rotation, new Rect(0, 0, 1, 1), Color.white);
             }
@@ -149,6 +152,7 @@ public enum BagCellMark
     // 미리보기 불가(빨강)
     Invalid,
     ConditionMissing,
+    Merge,
 }
 
 // 칸 하나의 표시 값. IconUv는 회전한 전체 그림에서 이 칸의 영역, Label은 그림이 없을 때 첫 칸만.

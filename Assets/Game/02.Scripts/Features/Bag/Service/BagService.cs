@@ -14,10 +14,12 @@ public class BagService
     private readonly ItemRepository _itemRepository;
     private readonly BagRulesData _rules;
     private readonly GradeRepository _grades;
+    private readonly CharacterRepository _characters;
 
     public BagService(BagModel bagModel, RunModel runModel, PartyModel partyModel, PartyService partyService,
-        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService, GradeRepository grades)
+        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService, GradeRepository grades, CharacterRepository characters)
     {
+        _characters = characters;
         _grades = grades;
         _progress = progress;
         _progressService = progressService;
@@ -109,11 +111,14 @@ public class BagService
     // 빈 칸에 놓을 수 있으면 원래 자리에서 빼고 가방 끝에 붙인다.
     public bool TryDrop(BagModel model, int uid, int member, int x, int y, int rotation, out BagFailReason reason, int? hoverUid = null)
     {
-        var item = model.FindItem(uid, out var owner);
+        var item = model.FindGear(uid, out var owner);
         if (item == null)
         {
             return NotFound(uid, out reason);
         }
+
+        if (member == BagModel.WaitingMember && _itemRepository.UsesAutoWeapons)
+            return Store(model, item, owner, x, y, out reason);
 
         if (member < 0 || member >= model.MemberCount)
         {
@@ -125,7 +130,7 @@ public class BagService
         var bag = model.GetBag(member);
         if (!CanMove(item, owner, member))
         {
-            reason = CanChange(owner) && CanChange(member) ? BagFailReason.WeaponOwner : BagFailReason.Locked;
+            reason = (owner < 0 || CanChange(owner)) && CanChange(member) ? BagFailReason.WeaponOwner : BagFailReason.Locked;
             return false;
         }
 
@@ -133,7 +138,7 @@ public class BagService
         var merge = MergeTarget(model, item, hoverUid.HasValue ? place.Hover(hoverUid.Value) : place);
         if (merge != null)
         {
-            model.RemoveItem(item);
+            RemoveSource(model, item, owner);
             merge.Grade++;
             merge.Exp = 0;
             reason = BagFailReason.None;
@@ -146,7 +151,7 @@ public class BagService
             return false;
         }
 
-        model.RemoveItem(item);
+        RemoveSource(model, item, owner);
         item.Rotation = ((rotation % 4) + 4) % 4;
         item.X = x;
         item.Y = y;
@@ -162,6 +167,11 @@ public class BagService
     // 가방 칸에 놓을 수 있는지 원본을 그대로 두고 확인한다
     public bool CanPlace(BagModel model, int uid, int member, int x, int y, int rotation)
     {
+        if (member == BagModel.WaitingMember || model.Waiting.Any(w => w.Uid == uid))
+        {
+            using var copy = model.CreateCopy();
+            return TryDrop(copy, uid, member, x, y, rotation, out _);
+        }
         var item = model.FindItem(uid, out var owner);
         if (item == null || !CanMove(item, owner, member))
         {
@@ -174,9 +184,43 @@ public class BagService
             BagRules.Fits(bag, uid, shape, rotation, x, y, _itemRepository, _rules.BagWidth, _rules.BagHeight, out _);
     }
 
-    private bool CanMove(BagItem item, int owner, int member) =>
-        CanChange(owner) && CanChange(member) && (LabProfile.Active == LabMode.Main ||
-        owner == member || _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive);
+    private static void RemoveSource(BagModel model, BagItem item, int owner)
+    {
+        if (owner < 0) model.RemoveWaiting(item);
+        else model.RemoveItem(item);
+    }
+
+    private bool Store(BagModel model, BagItem item, int owner, int index, int y, out BagFailReason reason)
+    {
+        reason = BagFailReason.OutOfBag;
+        if (index < 0 || index >= BagModel.WaitingCapacity || y != 0) return false;
+        reason = BagFailReason.Locked;
+        if (owner >= 0 && (!CanChange(owner) || (_itemRepository.Get(item.ItemId).Mode != ItemMode.Passive &&
+            !model.GetBag(owner).Any(w => w.Uid != item.Uid && _itemRepository.Get(w.ItemId).Mode != ItemMode.Passive))))
+            return false;
+        var other = model.WaitingAt(index);
+        reason = BagFailReason.Overlap;
+        if (other != null && !CanMerge(item, other)) return false;
+        RemoveSource(model, item, owner);
+        if (other != null) other.Grade++;
+        else
+        {
+            item.X = index;
+            item.Y = 0;
+            model.AddWaiting(item);
+        }
+        reason = BagFailReason.None;
+        return true;
+    }
+
+    private bool CanMove(BagItem item, int owner, int member)
+    {
+        if (!CanChange(member) || (owner >= 0 && !CanChange(owner))) return false;
+        if (LabProfile.Active == LabMode.Main || owner == member) return true;
+        var data = _itemRepository.Get(item.ItemId);
+        return data.Mode == ItemMode.Passive || (owner < 0 &&
+            _characters.Get(_partyModel.MemberList[member].CharacterId).Role == data.Role);
+    }
 
     // 본 게임 상점과 시험판 승리 뒤 마지막 상점에서는 모두 복귀한다.
     internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && (LabProfile.Active == LabMode.Main || _runModel.Outcome.CurrentValue == RunOutcome.Win)) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);

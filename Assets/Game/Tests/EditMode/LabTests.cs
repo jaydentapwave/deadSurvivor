@@ -455,6 +455,7 @@ public class LabProgressTests
         Choose();
         int slot = _c.Shop.Slots.FindIndex(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive);
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(slot));
+        EquipWaiting();
         return _c.BagModel.GetBag(0).Single(i => i.ItemId == _c.Shop.Slots[slot].ItemId);
     }
 
@@ -472,17 +473,16 @@ public class LabProgressTests
         var before = JsonUtility.ToJson(_c.BagService.WriteBack(_c.BagModel));
         var writes = _files.Writes;
         var weapon = _c.ShopService.EquippedWeapon(0);
-        _c.ShopService.ChoosePlacement(BagTarget.Cell(0, weapon.X, weapon.Y));
-        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryBuy(0));
-        _c.ShopService.ChoosePlacement(BagTarget.Cell(0, 3, 3));
+        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryBuy(0, BagTarget.Cell(0, weapon.X, weapon.Y)));
+        var destination = BagTarget.Cell(0, 3, 3);
         using var preview = _c.BagModel.CreateCopy();
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.PrepareLab(preview, slot, 0,
-            _c.ShopService.Placement, out _, out var expected, out _));
+            destination, out _, out var expected));
         Assert.AreEqual(before, JsonUtility.ToJson(_c.BagService.WriteBack(_c.BagModel)));
         Assert.AreEqual(wallet, _c.Progress.SoulStones.CurrentValue);
         Assert.AreEqual(writes, _files.Writes);
         Assert.IsFalse(slot.Sold);
-        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0, destination));
         var actual = _c.ShopService.Owned("ring");
         Assert.AreEqual((3, 3, expected.Rotation, expected.Uid), (actual.X, actual.Y, actual.Rotation, actual.Uid));
         Assert.AreEqual(wallet - 1, _c.Progress.SoulStones.CurrentValue);
@@ -504,9 +504,8 @@ public class LabProgressTests
         var original = (existing.Grade, existing.Exp);
         using var copy = _c.BagModel.CreateCopy();
         Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.PrepareLab(copy, slot, 2, null,
-            out int owner, out var preview, out int refund));
+            out int owner, out var preview));
         Assert.AreEqual(0, owner);
-        Assert.AreEqual(0, refund);
         Assert.AreEqual(original, (existing.Grade, existing.Exp));
         Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.TryBuy(0));
         var actual = _c.BagModel.FindItem(existing.Uid, out int recipient);
@@ -565,10 +564,9 @@ public class LabProgressTests
         _c.ShopService.SelectSlot(0);
         _c.ShopService.SelectMember(owner);
         using var copy = _c.BagModel.CreateCopy();
-        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.PrepareLab(copy, slot, owner, null,
-            out _, out var item, out _));
+        Assert.True(_c.ShopService.PreviewSupport(copy, owner, slot, out var item));
         Assert.True(BagRules.IsAdjacent(item, _c.ShopService.EquippedWeapon(owner), _c.ItemRepository));
-        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0, BagTarget.Cell(owner, item.X, item.Y)));
         var bought = _c.ShopService.Owned("quiver");
         Assert.AreEqual((item.X, item.Y, item.Rotation), (bought.X, bought.Y, bought.Rotation));
     }
@@ -1016,6 +1014,61 @@ public class LabProgressTests
             return actions.Sum(action => action.Power);
         }
         Assert.AreEqual(Volley(false) * .9f, Volley(true), .0001f);
+    }
+
+    [Test]
+    public void SharedSupportKeepsUpgradeAndCanMoveToAnotherHeroAndBack()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        _c.Shop.Slots[0] = new ShopSlot { ItemId = "ring", Price = 1 };
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        var item = _c.BagModel.Waiting.Single();
+        Assert.AreEqual(item.Uid, Load().Progress.WaitingWeapons.Single().uid);
+        _c.Shop.Slots[1] = new ShopSlot { ItemId = "ring", Price = 1 };
+        Assert.AreEqual(ShopResult.LevelUp, _c.ShopService.TryBuy(1));
+        var upgraded = Load().Progress.WaitingWeapons.Single();
+        Assert.AreEqual(item.Uid, upgraded.uid);
+        Assert.Greater(upgraded.grade + upgraded.exp, 0);
+        Assert.True(BagRules.FindFirstPlace(_c.BagModel.GetBag(1), item.Uid, _c.ItemRepository.Get(item.ItemId).Shape,
+            _c.ItemRepository, _c.BagRulesRepository.Rules, out var p));
+        Assert.AreEqual(ShopResult.Moved, _c.ShopService.TryDrop(item.Uid, 1, p.x, p.y, p.rotation));
+        Assert.IsEmpty(Load().Progress.WaitingWeapons);
+        _c.ShopService.SelectItem(item.Uid);
+        Assert.AreEqual(ShopResult.Stored, _c.ShopService.TryDrop(item.Uid, BagModel.WaitingMember, 9, 0, 0));
+        var stored = Load().Progress.WaitingWeapons.Single();
+        Assert.AreEqual((upgraded.uid, upgraded.grade, upgraded.exp, 9), (stored.uid, stored.grade, stored.exp, stored.x));
+        Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(item.Uid));
+        Assert.IsEmpty(Load().Progress.WaitingWeapons);
+    }
+
+    [Test]
+    public void DirectPurchaseMergesEvenWhenFullAndOnlyChargesOnSuccessfulSave()
+    {
+        ClearZone();
+        Choose();
+        Choose();
+        for (int i = 0; i < BagModel.WaitingCapacity; i++)
+            _c.BagModel.AddWaiting(new BagItem(_c.BagModel.TakeUid(), "sword", 0, 0, i, 0));
+        var weapon = _c.ShopService.EquippedWeapon(0);
+        var target = BagTarget.Cell(0, weapon.X, weapon.Y).Hover(weapon.Uid);
+        _c.Shop.Slots[4] = new ShopSlot { ItemId = "sword", Price = 30 };
+        int wallet = _c.Progress.SoulStones.CurrentValue;
+        Assert.AreEqual(ShopResult.WeaponOwner, _c.ShopService.TryBuy(4, BagTarget.Cell(1, 0, 0)));
+        _files.FailReplace = true;
+        F15.ShopTestSetup.ExpectWriteFailure();
+        Assert.AreEqual(ShopResult.SaveFailed, _c.ShopService.TryBuy(4, target));
+        Assert.AreEqual(wallet, _c.Progress.SoulStones.CurrentValue);
+        Assert.False(_c.Shop.Slots[4].Sold);
+        Assert.Zero(_c.ShopService.EquippedWeapon(0).Grade);
+        _files.FailReplace = false;
+        Assert.AreEqual(ShopResult.Merged, _c.ShopService.TryBuy(4, target));
+        Assert.AreEqual(wallet - 30, _c.Progress.SoulStones.CurrentValue);
+        Assert.True(_c.Shop.Slots[4].Sold);
+        var saved = Load().Progress;
+        Assert.AreEqual(BagModel.WaitingCapacity, saved.WaitingWeapons.Count);
+        Assert.AreEqual(1, saved.Hero("bruno").items.Single(w => w.uid == weapon.Uid).grade);
     }
 
     [Test]

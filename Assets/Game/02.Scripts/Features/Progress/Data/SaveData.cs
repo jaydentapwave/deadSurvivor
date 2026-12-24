@@ -9,6 +9,7 @@ public sealed class SaveData
     public int passiveSeed;
     public int soulStones;
     public int nextUid;
+    // 기존 저장 키를 유지한다. 공용 인벤토리에는 보조품도 보관한다.
     public List<SavedItem> waitingWeapons = new();
     public List<HeroSaveData> heroes = new();
     public List<string> lastSquadIdList = new();

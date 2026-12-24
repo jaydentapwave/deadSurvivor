@@ -57,7 +57,10 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             bag.Initialize(member, 4);
             BindBag(bag);
         }
-        _view.Buy.OnClickAsObservable().Subscribe(_ => _service.TryBuy(_shop.SelectedSlot)).AddTo(_subscriptions);
+        _view.Dismiss += _service.ClearInspection;
+        _view.OfferDragged += PreviewOffer;
+        _view.OfferDropped += DropOffer;
+        _view.Buy.OnClickAsObservable().Subscribe(_ => Buy(_shop.SelectedSlot, null)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
@@ -66,15 +69,24 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     private void BindBag(UI_BagView bag)
     {
-        bag.Pressed.Where(uid => uid > 0 && (_flow.Lab == null || _shop.SelectedSlot < 0)).Subscribe(_service.SelectItem).AddTo(_subscriptions);
-        bag.Pressed.Where(uid => uid < 0 && _flow.Lab != null && _shop.SelectedSlot < 0)
-            .Subscribe(_ => _service.ClearInspection()).AddTo(_subscriptions);
-        bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(_service.SelectItem).AddTo(_subscriptions);
-        bag.Tapped.Where(_ => _flow.Lab != null && _shop.SelectedSlot >= 0)
-            .Subscribe(_service.ChoosePlacement).AddTo(_subscriptions);
+        bag.Pressed.Subscribe(uid =>
+        {
+            if (uid > 0)
+            {
+                _view.ClearArrival();
+                _service.SelectItem(uid);
+            }
+            else if (_flow.Lab != null) _service.ClearInspection();
+        }).AddTo(_subscriptions);
+        bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(uid =>
+        {
+            _service.SelectItem(uid);
+            _view.HideTooltip();
+        }).AddTo(_subscriptions);
         bag.Dragged.Subscribe(target =>
         {
             _preview = target;
+            if (_flow.Lab != null) ShowDropHint(_service.FindGear(_shop.SelectedUid, out _), target);
             RenderBags();
         }).AddTo(_subscriptions);
         bag.Dropped.Subscribe(target =>
@@ -93,10 +105,84 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     }
 
     private BagTarget? _preview;
+    private int _dragSlot = -1;
+
+    private void Buy(int index, BagTarget? destination)
+    {
+        if (_flow.Lab != null) _view.ClearArrival();
+        var result = _service.TryBuy(index, destination);
+        if (_flow.Lab == null || result != ShopResult.NewItem) return;
+        var received = _bags.Waiting.FirstOrDefault(w => w.Uid == _shop.SelectedUid);
+        if (received != null) _view.Deliver(index, received.X, destination.HasValue);
+    }
+
+    private void PreviewOffer(int index, BagTarget? target)
+    {
+        if (_dragSlot < 0)
+        {
+            _view.ClearArrival();
+            if (_shop.SelectedSlot != index) _service.SelectSlot(index);
+            _view.HideTooltip();
+        }
+        _dragSlot = index;
+        _preview = target;
+        ShowDropHint(DraggedItem(), target);
+        RenderBags();
+    }
+
+    private void DropOffer(int index, BagTarget? target)
+    {
+        _dragSlot = -1;
+        _preview = null;
+        if (target.HasValue) Buy(index, target);
+        else _service.ClearInspection();
+    }
+
+    private BagItem DraggedItem()
+    {
+        if (_dragSlot < 0) return _service.FindGear(_shop.SelectedUid, out _);
+        var slot = _shop.Slots[_dragSlot];
+        return new BagItem(_bags.NextUid, slot.ItemId, slot.Grade, 0, 0, 0);
+    }
+
+    private BagCellMark DropMark(BagItem picked, BagTarget target)
+    {
+        if (_dragSlot >= 0)
+            return _service.PreviewBuy(_dragSlot, target) switch
+            {
+                ShopResult.Merged or ShopResult.LevelUp => BagCellMark.Merge,
+                ShopResult.NewItem => BagCellMark.Valid,
+                _ => BagCellMark.Invalid
+            };
+        if (!_service.CanPlace(picked.Uid, target, picked.Rotation)) return BagCellMark.Invalid;
+        var merge = target.Member < 0 ? _bags.WaitingAt(target.X) : _service.MergeTarget(picked, target);
+        return merge != null ? BagCellMark.Merge : BagCellMark.Valid;
+    }
+
+    private void ShowDropHint(BagItem picked, BagTarget? target)
+    {
+        if (picked == null) return;
+        if (!target.HasValue)
+        {
+            _view.ShowHint("빈칸에 장착 · 금색 무기에 겹쳐 합성", CaravanUi.Cream);
+            return;
+        }
+        var place = target.Value;
+        var mark = DropMark(picked, place);
+        var item = _items.Get(picked.ItemId);
+        string cost = _dragSlot < 0 ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
+        if (mark == BagCellMark.Merge)
+            _view.ShowHint(cost + (item.Mode == ItemMode.Passive ? $"{item.Name} 강화" :
+                $"{_grades.Get(picked.Grade + 1).Name} {item.Name} 합성"), CaravanUi.Gold);
+        else if (mark == BagCellMark.Invalid)
+            _view.ShowHint("여기에는 놓을 수 없습니다", CaravanUi.Coral);
+        else _view.ShowHint(cost + (place.Member < 0 ? "공용 인벤토리에 보관" : $"{Hero(place.Member)}에게 장착"), CaravanUi.Mint);
+    }
 
     private void RenderSelection()
     {
         _preview = null;
+        _dragSlot = -1;
         Render();
     }
 
@@ -121,6 +207,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             return new ShopSlotDisplay
             {
                 PriceLabel = suffix,
+                Role = lab == null ? "" : Role(data),
                 Selected = i == _shop.SelectedSlot,
                 Label = lab != null ? (s.Bonus ? "★ " : "") + data.Name : $"{(i == _shop.SelectedSlot ? "✓ " : "")}{data.Name}\n{(s.Bonus ? "보너스 " : "")}{suffix}",
                 Color = GradeColor(s.Grade),
@@ -180,7 +267,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     private void RenderBags()
     {
-        var picked = _service.FindGear(_shop.SelectedUid, out _);
+        var picked = DraggedItem();
         if (_flow.Lab != null)
         {
             var waiting = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
@@ -192,11 +279,11 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                 {
                     Uid = item.Uid, Label = data.Name, Icon = Icon(data), GradeColor = GradeColor(item.Grade),
                     IconUv = new Rect(0, 0, 1, 1), Rotation = item.Rotation, IsPicked = item.Uid == _shop.SelectedUid,
-                    Mark = _service.CanMerge(picked, item) ? BagCellMark.Valid : BagCellMark.None
+                    Mark = _service.CanMerge(picked, item) ? BagCellMark.Merge : BagCellMark.None
                 };
             }
             if (_preview is BagTarget hover && hover.Member == BagModel.WaitingMember && hover.X >= 0 && hover.X < waiting.Length && picked != null)
-                waiting[hover.X].Mark = _service.CanPlace(picked.Uid, hover, picked.Rotation) ? BagCellMark.Valid : BagCellMark.Invalid;
+                waiting[hover.X].Mark = DropMark(picked, hover);
             _view.ShowWaiting(waiting, _bags.Waiting.Count);
         }
         for (int member = 0; member < _view.Bags.Count; member++)
@@ -219,7 +306,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                         Uid = item.Uid,
                         GradeColor = GradeColor(item.Grade),
                         IsPicked = item.Uid == _shop.SelectedUid,
-                        Mark = _service.CanMerge(picked, item) ? BagCellMark.Valid : BagCellMark.None,
+                        Mark = _service.CanMerge(picked, item) ? BagCellMark.Merge : BagCellMark.None,
                         Icon = icon,
                         Rotation = item.Rotation,
                         Offset = pos - new Vector2Int(item.X, item.Y),
@@ -228,41 +315,17 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                     };
                 }
             }
-            if (_preview is BagTarget target && target.Member == member && _shop.SelectedUid > 0)
+            if (_preview is BagTarget target && target.Member == member && picked != null)
             {
                 var merge = _service.MergeTarget(picked, target);
                 if (merge != null) BagRules.GetItemCells(merge, _items, occupied);
                 else BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
-                var mark = _service.CanPlace(picked.Uid, target, picked.Rotation) ? BagCellMark.Valid : BagCellMark.Invalid;
+                var mark = DropMark(picked, target);
                 foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
                 {
                     int index = pos.y * 4 + pos.x;
                     var cell = cells[index];
                     cell.Mark = mark;
-                    cells[index] = cell;
-                }
-            }
-            if (_purchaseMark != null && member == _purchaseMember && _flow.Lab != null)
-            {
-                BagRules.GetItemCells(_purchaseMark, _items, occupied);
-                var previewIcon = _purchaseValid ? Icon(_items.Get(_purchaseMark.ItemId)) : null;
-                var previewSize = previewIcon == null ? Vector2Int.one : ItemIconUtils.GetSize(previewIcon, _purchaseMark.Rotation);
-                foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
-                {
-                    int index = pos.y * 4 + pos.x;
-                    var cell = cells[index];
-                    if (cell.Uid < 0)
-                    {
-                        cell.Label = !_purchaseValid ? "불가" : _purchaseBonus ? "배치" : "미발동";
-                        if (previewIcon != null && _purchaseBonus)
-                        {
-                            var offset = pos - new Vector2Int(_purchaseMark.X, _purchaseMark.Y);
-                            cell.Icon = previewIcon;
-                            cell.IconUv = ItemIconUtils.GetCellUv(offset, previewSize);
-                            cell.Rotation = _purchaseMark.Rotation;
-                        }
-                    }
-                    cell.Mark = !_purchaseValid ? BagCellMark.Invalid : _purchaseBonus ? BagCellMark.Valid : BagCellMark.ConditionMissing;
                     cells[index] = cell;
                 }
             }
@@ -272,5 +335,11 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
 
     public void OnToMapClicked() => _flow.OpenStageMap();
 
-    public void Dispose() => _subscriptions.Dispose();
+    public void Dispose()
+    {
+        _view.Dismiss -= _service.ClearInspection;
+        _view.OfferDragged -= PreviewOffer;
+        _view.OfferDropped -= DropOffer;
+        _subscriptions.Dispose();
+    }
 }
