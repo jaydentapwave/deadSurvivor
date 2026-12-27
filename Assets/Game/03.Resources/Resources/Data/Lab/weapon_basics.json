@@ -2,7 +2,6 @@
   "rows": [
     {
       "itemId": "sword",
-      "weights": {"str": 60, "dex": 40, "int": 0, "wis": 0, "vit": 0},
       "power": 14.0,
       "interval": 1.0,
       "range": 2.5,
@@ -14,7 +13,6 @@
     },
     {
       "itemId": "axe",
-      "weights": {"str": 80, "dex": 20, "int": 0, "wis": 0, "vit": 0},
       "power": 22.0,
       "interval": 1.6,
       "range": 3.0,
@@ -26,7 +24,6 @@
     },
     {
       "itemId": "greatsword",
-      "weights": {"str": 100, "dex": 0, "int": 0, "wis": 0, "vit": 0},
       "power": 30.0,
       "interval": 2.1,
       "range": 3.0,
@@ -38,7 +35,6 @@
     },
     {
       "itemId": "spear",
-      "weights": {"str": 40, "dex": 60, "int": 0, "wis": 0, "vit": 0},
       "power": 13.0,
       "interval": 1.0,
       "range": 4.0,
@@ -50,7 +46,6 @@
     },
     {
       "itemId": "mace",
-      "weights": {"str": 70, "dex": 0, "int": 0, "wis": 0, "vit": 30},
       "power": 17.0,
       "interval": 1.3,
       "range": 2.5,
@@ -62,7 +57,6 @@
     },
     {
       "itemId": "shortbow",
-      "weights": {"str": 0, "dex": 100, "int": 0, "wis": 0, "vit": 0},
       "power": 9.0,
       "interval": 0.7,
       "range": 8.0,
@@ -75,7 +69,6 @@
     },
     {
       "itemId": "crossbow",
-      "weights": {"str": 50, "dex": 50, "int": 0, "wis": 0, "vit": 0},
       "power": 18.0,
       "interval": 1.4,
       "range": 10.0,
@@ -88,7 +81,6 @@
     },
     {
       "itemId": "longbow",
-      "weights": {"str": 30, "dex": 70, "int": 0, "wis": 0, "vit": 0},
       "power": 21.0,
       "interval": 1.6,
       "range": 11.0,
@@ -101,7 +93,6 @@
     },
     {
       "itemId": "repeater",
-      "weights": {"str": 0, "dex": 80, "int": 20, "wis": 0, "vit": 0},
       "power": 5.5,
       "interval": 0.42,
       "range": 7.0,
@@ -114,7 +105,6 @@
     },
     {
       "itemId": "throwingknife",
-      "weights": {"str": 0, "dex": 100, "int": 0, "wis": 0, "vit": 0},
       "power": 10.0,
       "interval": 0.7,
       "range": 5.5,
@@ -127,7 +117,6 @@
     },
     {
       "itemId": "firestaff",
-      "weights": {"str": 0, "dex": 0, "int": 100, "wis": 0, "vit": 0},
       "power": 11.0,
       "interval": 1.3,
       "range": 7.0,
@@ -139,7 +128,6 @@
     },
     {
       "itemId": "wand",
-      "weights": {"str": 0, "dex": 30, "int": 70, "wis": 0, "vit": 0},
       "power": 10.0,
       "interval": 1.2,
       "range": 7.0,
@@ -151,7 +139,6 @@
     },
     {
       "itemId": "meteorstaff",
-      "weights": {"str": 20, "dex": 0, "int": 80, "wis": 0, "vit": 0},
       "power": 17.0,
       "interval": 2.0,
       "range": 8.0,
@@ -163,7 +150,6 @@
     },
     {
       "itemId": "starorb",
-      "weights": {"str": 0, "dex": 0, "int": 60, "wis": 40, "vit": 0},
       "power": 8.0,
       "interval": 0.9,
       "range": 8.0,
@@ -175,7 +161,6 @@
     },
     {
       "itemId": "stormtome",
-      "weights": {"str": 0, "dex": 0, "int": 80, "wis": 20, "vit": 0},
       "power": 9.0,
       "interval": 1.1,
       "range": 6.0,
@@ -187,7 +172,6 @@
     },
     {
       "itemId": "relic",
-      "weights": {"str": 0, "dex": 0, "int": 0, "wis": 100, "vit": 0},
       "power": 6.0,
       "interval": 1.5,
       "range": 6.0,
@@ -198,7 +182,6 @@
     },
     {
       "itemId": "censer",
-      "weights": {"str": 0, "dex": 0, "int": 30, "wis": 70, "vit": 0},
       "power": 5.0,
       "interval": 1.3,
       "range": 5.0,
@@ -209,7 +192,6 @@
     },
     {
       "itemId": "chalice",
-      "weights": {"str": 0, "dex": 0, "int": 0, "wis": 70, "vit": 30},
       "power": 10.0,
       "interval": 2.4,
       "range": 5.0,
@@ -220,7 +202,6 @@
     },
     {
       "itemId": "harp",
-      "weights": {"str": 0, "dex": 20, "int": 0, "wis": 80, "vit": 0},
       "power": 5.0,
       "interval": 1.2,
       "range": 7.0,
@@ -231,7 +212,6 @@
     },
     {
       "itemId": "lighthammer",
-      "weights": {"str": 40, "dex": 0, "int": 0, "wis": 60, "vit": 0},
       "power": 5.0,
       "interval": 1.5,
       "range": 4.5,

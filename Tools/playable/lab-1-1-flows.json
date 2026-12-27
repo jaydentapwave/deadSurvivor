@@ -64,17 +64,17 @@
     },
     {
       "id": "Lab-shop",
-      "name": "정밀 사격 선택 후 바로 상점",
-      "do": "PlayableProbe.PressLab(\"Choice2\");",
+      "name": "연속 공격 선택 후 투척 단검 진열",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.LabChoosing == null && PlayableProbe.ShopSlotCount == 6",
       "capture": true
     },
     {
       "id": "Gear-buy",
-      "name": "장궁이 공용함에 도착",
-      "do": "PlayableProbe.FreeBuyBow();",
-      "expect": "PlayableProbe.LastBuyResult == \"NewItem\" && PlayableProbe.SoulStones == 36 && !PlayableProbe.HasItem(\"longbow\")"
+      "name": "투척 단검이 공용함에 도착",
+      "do": "PlayableProbe.FreeInspectKnife(); PlayableProbe.PressShopBuy();",
+      "expect": "PlayableProbe.LastBuyResult == \"NewItem\" && PlayableProbe.SoulStones == 36 && !PlayableProbe.HasItem(\"throwingknife\")"
     },
     {
       "id": "Gear-transfer",
@@ -84,16 +84,16 @@
     },
     {
       "id": "Gear-equip",
-      "name": "브루노의 첫 칸에 장궁 장착",
-      "do": "PlayableProbe.FreeMove(\"longbow\", -1, 0, 0);",
-      "expect": "PlayableProbe.FreeOwns(0, \"longbow\")",
+      "name": "브루노의 첫 칸에 투척 단검 장착",
+      "do": "PlayableProbe.FreeMove(\"throwingknife\", -1, 0, 0);",
+      "expect": "PlayableProbe.FreeOwns(0, \"throwingknife\")",
       "capture": true
     },
     {
       "id": "Gear-last-attack",
       "name": "공용함에서 마지막 공격 무기 보호",
-      "do": "PlayableProbe.FreeMove(\"shortbow\", 1, -1, 0); PlayableProbe.FreeMove(\"sword\", 1, -1, 1); PlayableProbe.FreeMove(\"firestaff\", 2, -1, 2); PlayableProbe.FreeMove(\"longbow\", 0, -1, 3);",
-      "expect": "PlayableProbe.LastBuyResult == \"LastAttack\" && PlayableProbe.FreeOwns(0, \"longbow\")"
+      "do": "PlayableProbe.FreeMove(\"shortbow\", 1, -1, 0); PlayableProbe.FreeMove(\"sword\", 1, -1, 1); PlayableProbe.FreeMove(\"firestaff\", 2, -1, 2); PlayableProbe.FreeMove(\"throwingknife\", 0, -1, 3);",
+      "expect": "PlayableProbe.LastBuyResult == \"LastAttack\" && PlayableProbe.FreeOwns(0, \"throwingknife\")"
     },
     {
       "id": "Gear-rearm",

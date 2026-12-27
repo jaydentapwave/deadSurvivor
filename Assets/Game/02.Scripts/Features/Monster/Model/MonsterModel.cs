@@ -95,6 +95,7 @@ public class Monster
     public MonsterBehavior Behavior => Data.Behavior;
     // 바닥 평면 좌표
     public Vector2 Position { get; set; }
+    internal int BurningOwners, BleedingOwners;
     public float Hp { get; set; }
     public float MaxHp { get; }
     // 웨이브 피해 배수를 곱한 피해

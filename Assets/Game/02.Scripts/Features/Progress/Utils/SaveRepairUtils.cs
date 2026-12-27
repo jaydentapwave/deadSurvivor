@@ -16,7 +16,7 @@ public static class SaveRepairUtils
         };
         if (lab != null)
         {
-            data.choice = stored?.choice ?? new FreeChoiceState();
+            data.choice = stored?.Copy().choice ?? new FreeChoiceState();
             data.choice.reservations ??= new List<FreeReservation>();
             data.choice.reservations.RemoveAll(r => string.IsNullOrEmpty(r?.itemId));
             if (string.IsNullOrEmpty(data.choice.pending?.key)) data.choice.pending = null;
@@ -64,7 +64,13 @@ public static class SaveRepairUtils
                 warnings.Add(character.Id + " 레벨·경험치 복구");
             }
 
-            if (lab != null) lab.RestoreRanks(hero, saved?.passives, warnings);
+            if (lab != null)
+            {
+                lab.RestoreRanks(hero, saved?.passives, warnings);
+                var learned = hero.passives.Select(p => p.id).ToHashSet();
+                hero.activeCards = (saved?.activeCards ?? new List<string>()).Where(learned.Contains).Distinct().Take(3).ToList();
+                while (hero.activeCards.RemoveAll(id => !lab.MeetsRequirements(id, hero.activeCards)) > 0) { }
+            }
             data.heroes.Add(hero);
             var placed = new List<BagItem>();
             var candidates = saved?.items;
@@ -194,18 +200,35 @@ public static class SaveRepairUtils
             var choice = data.choice;
             choice.serial = Math.Max(0, choice.serial);
             choice.reservations = choice.reservations.Where(r => !string.IsNullOrEmpty(r.key) &&
-                knownItems.TryGetValue(r.itemId, out var gear) && gear.Mode != ItemMode.Passive).Take(1).ToList();
+                knownItems.TryGetValue(r.itemId, out var gear) && gear.Mode != ItemMode.Passive).ToList();
             var offer = choice.pending;
             choice.grants = (choice.grants ?? new List<FreeSkillGrant>())
                 .Where(g => g != null && knownHeroes.Contains(g.heroId) && g.level > 0 && !string.IsNullOrEmpty(g.key)
                     && !(offer?.key == g.key && offer.heroId == g.heroId && offer.level == g.level))
                 .GroupBy(g => (g.heroId, g.level, g.key)).Select(group => group.First()).ToList();
+            if (choice.buildVersion == 0)
+            {
+                var legacyIds = new HashSet<string> { "freeStrike", "freeSweep", "freePrecision", "freeMagic",
+                    "freeHealing", "freeMastery", "freeBless", "freeWall", "freeHealth", "freeChain", "freeHaste", "freePierce" };
+                foreach (var old in byId.Values)
+                {
+                    var legacy = (old.passives ?? new List<PassiveRank>()).Where(p => p != null && legacyIds.Contains(p.id));
+                    foreach (var group in legacy.GroupBy(p => p.id))
+                    {
+                        int count = (int)Math.Min(3L, group.Sum(p => (long)Math.Clamp(p.rank, 1, 3)));
+                        for (int i = 0; i < count; ++i)
+                            choice.grants.Add(new FreeSkillGrant { key = $"reselect/{old.characterId}/{group.Key}/{i}",
+                                heroId = old.characterId, level = Math.Max(1, old.level) });
+                    }
+                }
+                choice.buildVersion = 1;
+            }
             if (offer != null && (!knownHeroes.Contains(offer.heroId) || offer.candidateIds == null ||
                 offer.offerIds == null || offer.candidateIds.Length != offer.offerIds.Length ||
                 offer.candidateIds.Length < 1 || offer.candidateIds.Length > lab.Rules.choiceCount ||
                 offer.candidateIds.Distinct().Count() != offer.candidateIds.Length ||
                 offer.candidateIds.Any(id => !lab.PassivesByOrder.Any(p => p.id == id)) ||
-                offer.offerIds.Any(id => !string.IsNullOrEmpty(id) && !knownItems.ContainsKey(id))))
+                offer.offerIds.Any(id => string.IsNullOrEmpty(id) || !knownItems.TryGetValue(id, out var weapon) || weapon.Mode == ItemMode.Passive)))
             {
                 choice.pending = null;
                 if (knownHeroes.Contains(offer.heroId))

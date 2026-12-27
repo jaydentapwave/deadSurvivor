@@ -11,7 +11,7 @@ public partial class RunService
     private LabNext _labNext;
     private string _freeRunId;
     private bool _firstFreeChoiceTaken;
-    private bool _savingDisplay, _savingDeparture;
+    private bool _savingDisplay, _savingDeparture, _savingRefund;
     internal string LabFailureReason { get; private set; }
     internal bool CanFreeDepart => !LabProfile.Free || _bagService.HasAttack(_bags);
     internal string MapPreview(Func<string,string> name)
@@ -38,10 +38,7 @@ public partial class RunService
         var saved = _progress.SetLabSnapshot();
         var pending = saved.choice.pending;
         string offer = pending.offerIds[Array.IndexOf(pending.candidateIds, skill.id)];
-        int equipped = ClasslessChoices.Count(_bagService.Items, skill, ChoosingHero);
-        string count = skill.slot == "self" ? Lab.Text("free.self") : Lab.Text("free.applies", equipped);
-        if (skill.slot != "self" && equipped == 0) count += " · " + Lab.Text("free.need");
-        return string.IsNullOrEmpty(offer) ? count : count + " · " + Lab.Text("free.offer", _bagService.Items.Get(offer).Name, _rules.buyPrices[0], saved.soulStones);
+        return Lab.Text("free.offer", _bagService.Items.Get(offer).Name, _rules.buyPrices[0], saved.soulStones);
     }
     private readonly HashSet<string> _clearedLabZones = new();
     private int _settledStones, _departSeed;
@@ -129,7 +126,11 @@ public partial class RunService
         var next = _progress.SetLabSnapshot();
         var hero = next.heroes.First(h => h.characterId == character);
         var entry = hero.passives.FirstOrDefault(p => p.id == id);
-        if (entry == null) hero.passives.Add(new PassiveRank { id = id, rank = 1 });
+        if (entry == null)
+        {
+            if (hero.passives.Count < 3 && Lab.MeetsRequirements(id, hero.activeCards)) hero.activeCards.Add(id);
+            hero.passives.Add(new PassiveRank { id = id, rank = 1 });
+        }
         else ++entry.rank;
         _pendingLab = next;
         ClasslessChoices.Accept(next, id);
@@ -157,6 +158,12 @@ public partial class RunService
             return;
         }
         _pendingLab = null;
+        if (_savingRefund)
+        {
+            _savingRefund = false;
+            ContinueLab();
+            return;
+        }
         if (_savingDeparture)
         {
             _savingDeparture = false;
@@ -187,12 +194,6 @@ public partial class RunService
         else if (_labNext != LabNext.Depart)
             _chosenSkillNames[(ChoosingHero.characterId, _pendingSkillId)] = _progress.SetLabHero(ChoosingHero.characterId).passives.First(p => p.id == _pendingSkillId).rank;
         if (_pendingCard && _labNext != LabNext.Depart && _clearedLabZones.Count == 1) _firstFreeChoiceTaken = true;
-        if (_pendingCard && _labNext != LabNext.Depart &&
-            (_pendingSkillId == "freeHealth" || Lab.PassivesByOrder.First(p => p.id == _pendingSkillId).gain.vit > 0))
-        {
-            int i = _party.MemberList.ToList().FindIndex(m => m.CharacterId == ChoosingHero.characterId);
-            _combatService.ApplyLabLevel(i, ChoosingHero.level);
-        }
         _pendingCard = false;
         ContinueLab();
     }
@@ -219,6 +220,18 @@ public partial class RunService
         }
         if (_labNext == LabNext.Depart)
         {
+            var refund = saved.choice.grants.FirstOrDefault(g => g.key.StartsWith("reselect/", StringComparison.Ordinal));
+            if (refund != null)
+            {
+                saved.choice.grants.Remove(refund);
+                saved.choice.grants.Insert(0, refund);
+                ClasslessChoices.Propose(saved, Lab, _bagService.Items);
+                _savingRefund = true;
+                _pendingLab = saved;
+                _runModel.SetPhase(RunPhase.SkillChoice);
+                RetryLab();
+                return;
+            }
             if (!_progress.HasFreeAttacker(saved))
             {
                 LabFailureReason = Lab.Text("free.noAttack");
@@ -236,9 +249,12 @@ public partial class RunService
         else if (_labNext == LabNext.MapShop)
         {
             _shop.OpenLab(Zone);
-            saved.choice.displayKey = saved.settlement.lastAppliedKey;
-            saved.choice.displayedWeapons = _shop.DisplayedWeapons();
-            saved.choice.reservations.Clear();
+            if (saved.choice.displayKey != saved.settlement.lastAppliedKey)
+            {
+                saved.choice.displayKey = saved.settlement.lastAppliedKey;
+                saved.choice.displayedWeapons = _shop.DisplayedWeapons();
+                if (saved.choice.reservations.Count > 0) saved.choice.reservations.RemoveAt(0);
+            }
             _savingDisplay = true;
             _pendingLab = saved;
             _runModel.SetPhase(RunPhase.SkillChoice);

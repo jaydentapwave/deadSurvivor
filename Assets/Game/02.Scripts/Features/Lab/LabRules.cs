@@ -11,7 +11,7 @@ public sealed class LabRules
     public float autoDecisionSeconds;
     public float commandDetectionMultiplier;
     public StartExperience[] startExp;
-    public string[] heroOrder;
+    public string[] heroOrder, offerItems;
     public Stats baseStats, growth;
     [Serializable] public sealed class Stats { public int hp; public float atk, defense; }
     public ZoneBattle[] battles;
@@ -36,35 +36,13 @@ public sealed class LabRules
     public StartExperience GrowthFor(string id) => Array.Find(startExp, row => row.characterId == id);
 }
 
-// 패시브 행은 단계당 점수, 무기 행은 전체 100 중 반영할 비율이다.
-[Serializable]
-public struct HeroAttributes
-{
-    public int str, dex, @int, wis, vit;
-
-    internal bool ValidTotal(int expected) =>
-        str >= 0 && dex >= 0 && @int >= 0 && wis >= 0 && vit >= 0 &&
-        (long)str + dex + @int + wis + vit == expected;
-
-    internal void Add(HeroAttributes gain, int rank)
-    {
-        str += gain.str * rank;
-        dex += gain.dex * rank;
-        @int += gain.@int * rank;
-        wis += gain.wis * rank;
-        vit += gain.vit * rank;
-    }
-
-    internal float BonusPercent(HeroAttributes weights) =>
-        (str * weights.str + dex * weights.dex + @int * weights.@int + wis * weights.wis + vit * weights.vit) / 100f;
-}
-
 [Serializable]
 public sealed class LabPassive
 {
     public string id, characterId, kind, slot, iconSheet;
-    public HeroAttributes gain;
-    public string[] tags;
+    public string weapon;
+    public int family;
+    public string[] tags, requires, links;
     public int order, everyCount;
     public float threshold, seconds, radiusMeters, retriggerSeconds;
     public float[] values;
@@ -72,10 +50,13 @@ public sealed class LabPassive
 
 public sealed class LabCatalog
 {
-    [Serializable] private sealed class Passives { public LabPassive[] entries; }
+    [Serializable] private sealed class Passives { public LabPassive[] entries; public Hand[] hands; }
     [Serializable] private sealed class Texts { public TextEntry[] entries; }
     [Serializable] private sealed class TextEntry { public string key, ko; }
 
+    [Serializable] private sealed class Hand { public string path; public string[] cards; }
+    internal readonly Dictionary<string, string[]> Hands;
+    internal readonly Dictionary<string, LabPassive> Cards;
     public readonly LabRules Rules;
     public readonly LabPassive[] PassivesByOrder;
     private readonly Dictionary<string, string> _texts;
@@ -83,30 +64,14 @@ public sealed class LabCatalog
     public LabCatalog(ResourceService resources)
     {
         Rules = resources.LoadJson<LabRules>("Data/Lab/classless_rules");
-        PassivesByOrder = resources.LoadJson<Passives>("Data/Lab/classless_passives").entries.OrderBy(p => p.order).ToArray();
+        var table = resources.LoadJson<Passives>("Data/Lab/classless_passives");
+        Hands = table.hands.ToDictionary(h => h.path, h => h.cards);
+        Cards = table.entries.ToDictionary(p => p.id);
+        PassivesByOrder = table.entries.OrderBy(p => p.order).ToArray();
         _texts = resources.LoadJson<Texts>("Data/Localization/lab_texts").entries.ToDictionary(t => t.key, t => t.ko);
     }
 
     public string Text(string key, params object[] values) => string.Format(_texts[key], values);
-
-    internal string AttributeText(HeroAttributes stats, string format)
-    {
-        var parts = new List<string>(5);
-        void Append(string key, int points)
-        {
-            if (points > 0 || format == "stats.total")
-            {
-                parts.Add(Text(format, Text(key), points));
-            }
-        }
-        Append("stats.str", stats.str);
-        Append("stats.dex", stats.dex);
-        Append("stats.int", stats.@int);
-        Append("stats.wis", stats.wis);
-        Append("stats.vit", stats.vit);
-        return string.Join("  ", parts);
-    }
-
     public string Effect(LabPassive skill, int ownedRank, Func<string, string> formatAmount = null)
     {
         string key = _texts.ContainsKey(skill.kind + ".amount") ? skill.kind + ".amount" : "percent.amount";
@@ -114,6 +79,13 @@ public sealed class LabCatalog
         if (ownedRank > 0) amount = Text("rankChange", Text(key, skill.values[ownedRank - 1]), amount);
         return Text(skill.id + ".effect", formatAmount?.Invoke(amount) ?? amount, skill.everyCount, skill.seconds, skill.radiusMeters, skill.threshold, skill.retriggerSeconds);
     }
+
+    internal bool ValidLoadout(HeroSaveData hero, IReadOnlyList<string> cards) =>
+        cards.Count == Math.Min(3, hero.passives.Count) && cards.Distinct().Count() == cards.Count &&
+        cards.All(id => hero.passives.Any(p => p.id == id) && MeetsRequirements(id, cards));
+
+    internal bool MeetsRequirements(string id, IReadOnlyList<string> cards) =>
+        Cards[id].requires.Length == 0 || Cards[id].requires.Any(cards.Contains);
 
     internal bool HasLearnablePassive(HeroSaveData hero) => PassivesByOrder.Any(p =>
         !hero.passives.Any(rank => rank.id == p.id && rank.rank >= Rules.maxRank));

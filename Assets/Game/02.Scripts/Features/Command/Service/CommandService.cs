@@ -149,7 +149,8 @@ public sealed class CommandService
                 }
                 var target = current.Kind == CommandKind.Attack ? current.FindTarget(monsters) : null;
                 if (target == null) target = FindSupportOrNearbyTarget(i, _combat.MemberStateList[i]);
-                if (target != null) Assign(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
+                if (target != null) Assign(i, new MemberCommand(CommandKind.Attack,
+                    monsterId: target.Id, version: target.PlacementVersion, automatic: true));
                 continue;
             }
             if (!member.IsAlive || (current.Kind == CommandKind.Attack && current.FindTarget(monsters) != null))

@@ -503,19 +503,13 @@ public class BagPresenter : IInitializable, IDisposable
 
         var itemData = _itemRepository.Get(item.ItemId);
         var grade = _gradeRepository.Get(item.Grade);
-        bool weapon = _itemRepository.UsesAutoWeapons && itemData.Mode != ItemMode.Passive;
-        string scaling = weapon ? "\n" + _progress.Lab.Text("stats.scale",
-            _progress.Lab.AttributeText(_itemRepository.Weights(itemData.Id), "stats.weight")) : "";
-        if (owner < 0)
-        {
-            return $"{itemData.Name} · {grade.Name} · 공용 인벤토리{scaling}\n배낭에 끌어 놓으면 장착됩니다.";
-        }
-        if (weapon)
+        if (owner < 0) return $"{itemData.Name} · {grade.Name} · 공용 인벤토리\n배낭에 끌어 놓으면 장착됩니다.";
+        if (_itemRepository.UsesAutoWeapons && itemData.Mode != ItemMode.Passive)
         {
             var sheet = _bagPreviewService.CalculateSheet(Context.Model, Context)[owner];
             var action = sheet.ActionList.Find(a => a.Uid == item.Uid);
             return _progress.Lab.Text(action.IsHeal ? "weaponHeal" : "weaponAttack", itemData.Name, grade.Name,
-                action.Power, action.Period, action.Range) + scaling;
+                action.Power, action.Period, action.Range);
         }
         var builder = new StringBuilder();
         builder.Append($"{itemData.Name}  [{grade.Name}]  {ItemEffectText.GetModeText(itemData.Mode)}");

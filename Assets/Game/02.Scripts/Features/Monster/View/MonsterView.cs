@@ -609,6 +609,15 @@ public class MonsterView : MonoBehaviour
         _shadow.SetWidth((max - min) * _shadowSprite.pixelsPerUnit);
     }
 
+    internal void ShowAilments(bool burning, bool bleeding)
+    {
+        if (_impactFlashing || bodyRenderer == null) return;
+        bool ember = burning && (!bleeding || Mathf.Repeat(Time.time, .6f) < .3f);
+        var tint = ember ? new Color(1f, .60f, .25f) : bleeding ? new Color(1f, .42f, .52f) : Color.white;
+        tint.a = bodyRenderer.color.a;
+        bodyRenderer.color = tint;
+    }
+
     // dashDirection: 바닥 평면 단위 벡터(Windup일 때만 쓴다)
     public void UpdateState(MonsterPhase phase, Vector2 dashDirection, float phaseSeconds = -1, bool patternWarning = false)
     {

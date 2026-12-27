@@ -40,6 +40,7 @@ public class CombatService
         EquipmentStatService equipmentStatService, CombatRulesRepository combatRulesRepository, ViewRulesData viewRules, CommandModel commands, ZoneTravelModel travel, RunModel run, RunRulesData runRules, EventBus eventBus = null, LabPassiveCombatRules passives = null)
     {
         _passives = passives;
+        passives?.Connect(monsterService, partyService);
         _combatModel = combatModel;
         _commands = commands;
         _travel = travel;
@@ -99,7 +100,7 @@ public class CombatService
     }
 
     // 웨이브를 열 때(B7): 장착 목록이 바뀐 대원만 칸을 새로, 능력치 다시 계산, 산 대원 보호막 = 시작 보호막, 시계 0
-    public void PrepareWave()
+    public void PrepareWave(bool firstWave = false)
     {
         _eventBus?.Publish(new GameEvent.MemberVisualResetEvent { MemberIndex = -1, Reason = "wave-start" });
         var memberList = _partyModel.MemberList;
@@ -111,9 +112,18 @@ public class CombatService
             state.LastSkillTaunt.Clear();
             state.LastSkillHitItem = null;
             foreach (var skill in state.SkillSlotList) skill.CancelQueue();
-            if (LabProfile.Free || !IsSameItems(state.EquippedItemIdList, member.EquippedItemIdList))
+            if ((LabProfile.Free && firstWave) || !IsSameItems(state.EquippedItemIdList, member.EquippedItemIdList))
             {
                 RebuildSlots(state, member);
+            }
+            else if (LabProfile.Free)
+            {
+                foreach (var slot in state.SlotList)
+                {
+                    slot.PulseCooldown = 0f;
+                    slot.FiredSeconds = 0f;
+                    slot.ReleaseOffset = default;
+                }
             }
 
             RefreshStats(i);
@@ -135,8 +145,7 @@ public class CombatService
         foreach (var state in _combatModel.MemberStateList)
         {
             foreach (var skill in state.SkillSlotList) skill.CancelQueue();
-            state.AttackMotion.Stop();
-            state.PendingActionList.Clear();
+            state.CancelPendingActions();
         }
     }
 
@@ -156,8 +165,7 @@ public class CombatService
             if (!member.IsAlive)
             {
                 foreach (var skill in state.SkillSlotList) skill.CancelQueue();
-                state.AttackMotion.Stop();
-                state.PendingActionList.Clear();
+                state.CancelPendingActions();
                 continue;
             }
 
@@ -193,8 +201,9 @@ public class CombatService
             }
             if (_itemRepository.UsesAutoWeapons)
             {
-                foreach (var weapon in state.AutoWeapons)
+                for (int w = 0; w < state.AutoWeapons.Count; w++)
                 {
+                    var weapon = LabProfile.Free ? state.DisplayWeapon(w) : state.AutoWeapons[w];
                     float previous = weapon.AttackCooldown;
                     weapon.AttackCooldown = Mathf.Max(0f, previous - deltaSeconds);
                     if (weapon.AttackCooldown <= ClockTolerance && !_commands.HasMovedThisStep[i] && !_travel.IsTraveling
@@ -202,6 +211,19 @@ public class CombatService
                     {
                         // 고정 시간 간격의 나머지만 넘긴다. 표적이 없던 시간은 누적하지 않는다.
                         weapon.AttackCooldown -= Mathf.Min(weapon.AttackCooldown, Mathf.Max(0, deltaSeconds - previous));
+                    }
+                }
+                if (LabProfile.Free && SkillInputBlock == SkillRejectReason.None)
+                {
+                    foreach (var weapon in state.AutoWeapons)
+                    {
+                        float previous = weapon.SkillCooldown;
+                        weapon.SkillCooldown = Mathf.Max(0f, previous - deltaSeconds);
+                        if (weapon.SkillCooldown <= ClockTolerance && !_commands.HasMovedThisStep[i] &&
+                            Reserve(i, member, state, weapon) && previous > 0f)
+                        {
+                            weapon.SkillCooldown = Mathf.Max(0f, weapon.SkillCooldown - Mathf.Max(0f, deltaSeconds - previous));
+                        }
                     }
                 }
                 continue;
@@ -247,14 +269,7 @@ public class CombatService
                 state.SkillSlotList.Count < _rules.MaxSkillSlots;
             if (slot.IsSkillSlot) state.SkillSlotList.Add(slot);
         }
-        state.HeldWeaponIndex = 0;
-        if (LabProfile.Free)
-        {
-            var anchor = member.AnchorSlot >= 0 ? slotList[member.AnchorSlot] : null;
-            state.BasicAttack = anchor?.Basic;
-            if (anchor != null) state.HeldWeaponIndex = state.AutoWeapons.IndexOf(anchor);
-        }
-        else state.BasicAttack = _characterRepository.Get(member.CharacterId).BasicAttack;
+        state.BasicAttack = _characterRepository.Get(member.CharacterId).BasicAttack;
         state.SetSlots(member.EquippedItemIdList, slotList);
     }
 
@@ -298,18 +313,16 @@ public class CombatService
             }
         }
 
-        if (LabProfile.Free && member.AnchorSlot >= 0) state.AnchorStats = state.SlotList[member.AnchorSlot].Stats;
-        member.MaxHp = state.Stats.MaxHp;
         if (LabProfile.Free)
         {
-            member.MaxHp += _itemRepository.BonusHp(_partyService.SavedHero(member.CharacterId),
-                HeroStatMath.Resolve(character, member.Level).hp);
+            var anchor = member.AnchorSlot >= 0 ? state.SlotList[member.AnchorSlot] : null;
+            state.BasicAttack = anchor?.Basic;
+            state.HeldWeaponIndex = anchor == null ? 0 : state.AutoWeapons.IndexOf(anchor);
+            state.AnchorStats = anchor?.Stats ?? default;
         }
+        member.MaxHp = state.Stats.MaxHp;
         member.Defense = state.Stats.Defense;
     }
-
-    private float FreeValue(PartyMember member, string id) =>
-        _itemRepository.PassiveValue(_partyService.SavedHero(member.CharacterId), id);
 
     private static bool IsSameItems(IReadOnlyList<string> a, IReadOnlyList<string> b)
     {
@@ -498,6 +511,10 @@ public class CombatService
 
     private float AttackRange(PartyMember member, MemberCombatState state, BattleItemSlot slot, BattleItemSlot weapon = null)
     {
+        if (LabProfile.Free && slot?.Basic != null)
+        {
+            return BasicAttackMath.Range(slot.Basic, slot.Stats, 1f / _unitScale) * slot.Item.Skill.RangeScale;
+        }
         float range = slot == null ? BasicAttackMath.Range(weapon?.Basic ?? state.BasicAttack, weapon?.Stats ?? state.Stats, LabProfile.Free ? 1f / _unitScale : _rules.RangeUnit)
             : _equipmentStatService.GetRange(slot.Item, slot.Stats) * slot.Item.Skill.RangeScale;
         return range;
@@ -509,7 +526,8 @@ public class CombatService
     private bool Reserve(int i, PartyMember member, MemberCombatState state, BattleItemSlot slot, BattleItemSlot weapon = null)
     {
         var character = _characterRepository.Get(member.CharacterId);
-        var basic = weapon?.Basic ?? state.BasicAttack;
+        bool autoSkill = LabProfile.Free && slot?.Basic != null;
+        var basic = weapon?.Basic ?? slot?.Basic ?? state.BasicAttack;
         var item = slot?.Item;
         var skill = item?.Skill;
         var mode = item != null ? item.Mode : basic.Mode switch
@@ -541,10 +559,12 @@ public class CombatService
         }
         else
         {
-            nearest = CombatTargetRule.AttackTarget(member, command, _monsterModel.MonsterList, _partyModel,
-                range, item != null || (LabProfile.Free && command.Kind != CommandKind.Guard), canAttackNearby: LabProfile.Active == LabMode.Command);
-            if (LabProfile.Free && nearest == null) nearest = FindNearestMonster(member.Position, range, null);
-            if (nearest == null && (skill == null || skill.TauntRadius <= 0)) return false;
+            nearest = LabProfile.Free && (weapon != null || autoSkill)
+                ? CombatTargetRule.WeaponTarget(member, command, _monsterModel.MonsterList, _partyModel, range, (weapon ?? slot).Item.Id)
+                : CombatTargetRule.AttackTarget(member, command, _monsterModel.MonsterList, _partyModel,
+                    range, item != null || (LabProfile.Free && command.Kind != CommandKind.Guard), canAttackNearby: LabProfile.Active == LabMode.Command);
+            if (LabProfile.Free && !autoSkill && nearest == null) nearest = FindNearestMonster(member.Position, range, null);
+            if (nearest == null && (autoSkill || skill == null || skill.TauntRadius <= 0)) return false;
             direction = nearest != null ? (nearest.Position - member.Position).normalized :
                 (state.AttackMotion.Facing.IsFlipped ? Vector2.left : Vector2.right);
         }
@@ -557,10 +577,8 @@ public class CombatService
             float period = BasicAttackMath.Period(basic, stats);
             if (LabProfile.Free && weapon != null)
             {
-                var hero = _partyService.SavedHero(member.CharacterId);
-                power = _itemRepository.FreePower(hero, basic, weapon.Item.Id, weapon.GradeMultiplier, stats.Attack,
-                    HeroStatMath.Resolve(character, member.Level).atk, member.EquippedItemIdList, _passives?.Blessing(member) ?? 0);
-                period = basic.Interval / (1 + stats.Haste + FreeValue(member, "freeHaste") * .01f);
+                power = FreeWeaponPower(member, character, weapon);
+                period = basic.Interval / (1 + stats.Haste + (_passives?.Speed(member) ?? 0));
             }
             if (weapon == null)
             {
@@ -578,13 +596,18 @@ public class CombatService
         }
         else
         {
-            power = _equipmentStatService.GetPower(item, slot.GradeMultiplier, character, slot.Stats, member.Level) * skill.PowerScale;
-            slot.LastPeriod = slot.SkillCooldown = skill.Cooldown / (1 + slot.Stats.Haste);
-            slot.FiredSeconds = _rules.FiredSeconds;
-            _combatModel.AddFireCount("skill:" + item.Id);
+            power = (autoSkill ? FreeWeaponPower(member, character, slot) :
+                _equipmentStatService.GetPower(item, slot.GradeMultiplier, character, slot.Stats, member.Level)) * skill.PowerScale;
+            slot.SkillCooldown = skill.Cooldown / (1 + slot.Stats.Haste);
+            if (!autoSkill)
+            {
+                slot.LastPeriod = slot.SkillCooldown;
+                slot.FiredSeconds = _rules.FiredSeconds;
+                _combatModel.AddFireCount("skill:" + item.Id);
+            }
         }
         // 이동 명령이나 단순 추격은 합류 신호가 아니다. 공격이 실제로 시작된 표적만 공유한다.
-        if (nearest != null && LabProfile.Active != LabMode.Main)
+        if (nearest != null && !autoSkill && LabProfile.Active != LabMode.Main)
         {
             state.PendingAssistTarget = new MemberCommand(CommandKind.Attack,
                 monsterId: nearest.Id, version: nearest.PlacementVersion);
@@ -597,6 +620,8 @@ public class CombatService
         if (item == null && basic.Mode == "heal" && nearest != null) effect = "firestaff";
         var action = new PendingCombatAction(i, mode, effect, skill?.Taunt ?? (basic.Taunt && (!LabProfile.Free || state.BasicAttack?.Mode == "melee")),
             slot, range, power, direction, nearest, healTargetList) { Weapon = weapon };
+        if (LabProfile.Free && weapon != null)
+            action.UnmodifiedPower = basic.Power * weapon.GradeMultiplier * HeroStatMath.Resolve(character, member.Level).atk;
         // 그림 키가 없는 임시 도형은 종전처럼 즉시 실행한다.
         if (character.Motion == null)
         {
@@ -629,6 +654,10 @@ public class CombatService
         return true;
     }
 
+    private float FreeWeaponPower(PartyMember member, CharacterData character, BattleItemSlot slot) =>
+        _itemRepository.FreePower(_partyService.SavedHero(member.CharacterId), slot.Basic, slot.Item.Id,
+            slot.GradeMultiplier, slot.Stats.Attack, HeroStatMath.Resolve(character, member.Level).atk, member.EquippedItemIdList);
+
     private void RecordBasicAttack(string owner, BattleItemSlot weapon)
     {
         if (weapon != null)
@@ -660,10 +689,40 @@ public class CombatService
             }
             if (action.Mode != ItemMode.Heal)
             {
-                action.Target = CombatTargetRule.AttackTarget(member, _commands[action.OwnerMember], _monsterModel.MonsterList,
-                    _partyModel, action.Range, true);
+                action.Target = CombatTargetRule.WeaponTarget(member, _commands[action.OwnerMember], _monsterModel.MonsterList,
+                    _partyModel, action.Range, action.Weapon.Item.Id);
                 if (action.Target == null) { action.Weapon.AttackCooldown = 0; return false; }
             }
+        }
+        if (LabProfile.Free && slot?.Basic != null)
+        {
+            if (SkillInputBlock != SkillRejectReason.None || _commands.HasMovedThisStep[action.OwnerMember])
+            {
+                slot.SkillCooldown = 0;
+                return false;
+            }
+            if (action.HealTargetList != null)
+            {
+                FindHealTargets(member.Position, action.Range);
+                if (_healTargetList.Count == 0)
+                {
+                    slot.SkillCooldown = 0;
+                    return false;
+                }
+                action.HealTargetList.Clear();
+                action.HealTargetList.AddRange(_healTargetList);
+            }
+            else
+            {
+                action.Target = CombatTargetRule.WeaponTarget(member, _commands[action.OwnerMember],
+                    _monsterModel.MonsterList, _partyModel, action.Range, slot.Item.Id);
+                if (action.Target == null)
+                {
+                    slot.SkillCooldown = 0;
+                    return false;
+                }
+            }
+            _combatModel.AddFireCount("skill:" + slot.Item.Id);
         }
         if (skill != null)
         {
@@ -776,6 +835,11 @@ public class CombatService
             case ItemMode.Melee:
                 if (LabProfile.Free && action.Weapon != null)
                 {
+                    if (action.Weapon.Item.Id == "axe")
+                    {
+                        HitCone(member.Position, direction, range, _rules.SweepHalfAngle, action);
+                        break;
+                    }
                     Hit(nearest, power, action.OwnerMember, action.IsTaunt, action, direction);
                     AddBurst(member.Position, range, action.Effect, BurstEffectKind.Melee, direction);
                     break;
@@ -792,9 +856,14 @@ public class CombatService
                 }
                 break;
             case ItemMode.Projectile:
+                if (LabProfile.Free && action.Weapon?.Item.Id == "firestaff")
+                {
+                    _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), member.Position, direction,
+                        _rules.ProjectileSpeed, power, range, 0, true, _rules.ExplosionRadius, nearest.Position,
+                        action.Effect, action.OwnerMember, action.IsTaunt) { Action = action });
+                    break;
+                }
                 var stats = action.Weapon?.Stats ?? slot?.Stats ?? default;
-                if (LabProfile.Free && action.Weapon != null && _itemRepository.Tagged(action.Weapon.Item.Id, "projectile"))
-                    stats.Pierce += (int)FreeValue(member, "freePierce");
                 stats.ExtraShots += skill?.ExtraShots ?? 0;
                 stats.Pierce += skill?.Pierce ?? 0;
                 ShootProjectiles(member.Position, direction, stats, power, range, action.Effect, action.OwnerMember, action.IsTaunt, nearest, action);
@@ -928,25 +997,9 @@ public class CombatService
         if (LabProfile.Free && action?.Weapon != null)
         {
             var source = _partyModel.MemberList[owner];
-            _monsterService.ApplyDamage(target, power, owner, taunt, action.Weapon.Item.Id, source.CharacterId, direction);
-            if (!action.HasWeaponHit)
-            {
-                action.HasWeaponHit = true;
-                string id = _itemRepository.Tagged(action.Weapon.Item.Id, "magic") ? "freeChain" :
-                    _itemRepository.Tagged(action.Weapon.Item.Id, "melee") ? "freeSweep" : null;
-                if (id != null && FreeValue(source, id) > 0 && _passives.CountHit(source, _itemRepository.Passive(id)))
-                {
-                    bool chain = id == "freeChain";
-                    var others = _monsterModel.MonsterList.Where(m => m != target && m.CanBeTargeted &&
-                        Vector2.Distance(m.Position, target.Position) <= _itemRepository.Passive(id).radiusMeters / _unitScale)
-                        .OrderBy(m => (m.Position - target.Position).sqrMagnitude).ThenBy(m => m.Id);
-                    foreach (var other in others)
-                    {
-                        _monsterService.ApplyDamage(other, power * FreeValue(source, id) * .01f, -1, false);
-                        if (chain) break;
-                    }
-                }
-            }
+            if (_passives != null) _passives.Hit(source, target, action, power, taunt, direction);
+            else if (target?.CanBeTargeted == true)
+                _monsterService.ApplyDamage(target, power, owner, taunt, action.Weapon.Item.Id, source.CharacterId, direction);
             return;
         }
         _monsterService.ApplyDamage(target, power, owner, taunt, weaponId, characterId, direction);
@@ -984,6 +1037,9 @@ public class CombatService
                 if (Vector2.Distance(projectile.Position, projectile.TargetPosition) < travel + _rules.ExplosionTriggerGap
                     || projectile.Traveled >= projectile.Range)
                 {
+                    // 도착 허용 거리만큼 일찍 터져도 화염 지팡이의 피해와 연출 중심을 일치시킨다.
+                    if (projectile.Action?.Weapon?.Item.Id == "firestaff")
+                        projectile.Position = projectile.TargetPosition;
                     Explode(projectile);
                 }
 
@@ -999,6 +1055,12 @@ public class CombatService
 
                 if (GetSegmentDistance(from, projectile.Position, monster.Position) < _monsterService.GetRadius(monster))
                 {
+                    if (LabProfile.Free && projectile.Action?.Weapon?.Item.Id == "wand")
+                    {
+                        HitChain(from, monster, 3 - _rules.ChainBaseHits, "wand", projectile.Action);
+                        projectile.IsDone = true;
+                        break;
+                    }
                     Hit(monster, projectile.Damage, projectile.OwnerMember, projectile.IsTaunt, projectile.Action, projectile.Direction);
                     projectile.HitMonsterIdSet.Add(monster.Id);
                     if (projectile.SkillId != null)

@@ -64,8 +64,8 @@
     },
     {
       "id": "Lab-shop",
-      "name": "정밀 사격 선택 후 바로 상점",
-      "do": "PlayableProbe.PressLab(\"Choice2\");",
+      "name": "연속 공격 선택 후 투척 단검 진열",
+      "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.LabChoosing == null && PlayableProbe.ShopSlotCount == 6",
       "capture": true

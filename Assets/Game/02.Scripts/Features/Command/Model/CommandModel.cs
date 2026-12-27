@@ -32,9 +32,10 @@ public readonly struct MemberCommand
     public readonly Vector2 DestinationFloor;
     public readonly int TargetMonsterId, TargetPlacementVersion, TargetMember;
     public readonly CommandEndReason EndReason;
+    public readonly bool Automatic;
 
     public MemberCommand(CommandKind kind, Vector2 destination = default, int monsterId = -1,
-        int version = -1, int ally = -1, CommandEndReason reason = CommandEndReason.None)
+        int version = -1, int ally = -1, CommandEndReason reason = CommandEndReason.None, bool automatic = false)
     {
         Kind = kind;
         DestinationFloor = destination;
@@ -42,6 +43,7 @@ public readonly struct MemberCommand
         TargetPlacementVersion = version;
         TargetMember = ally;
         EndReason = reason;
+        Automatic = automatic;
     }
 
     public Monster FindTarget(IReadOnlyList<Monster> monsters)

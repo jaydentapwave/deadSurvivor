@@ -143,15 +143,87 @@ internal sealed class ClasslessChoiceTests : ClasslessFixture
 {
     [TestCase("")]
     [TestCase("firestaff")]
-    public void FirstMigratedOfferHonorsLenasPreview(string advertised)
+    public void MigrationKeepsPendingOwnerAndRefundsRanksOnlyOnce(string advertised)
     {
         var save = c.Progress.Snapshot();
+        save.choice.buildVersion = 0;
+        var hero = save.heroes.Single(h => h.characterId == "lena");
+        hero.passives.Add(new PassiveRank { id = "freeMagic", rank = 3 });
         save.choice.pending = new FreeOffer { heroId = "lena", key = "old/card", level = 3,
             candidateIds = new[] { "freeMagic" }, offerIds = new[] { advertised } };
-        ClasslessChoices.Accept(save, "freeMagic");
-        CollectionAssert.AreEqual(string.IsNullOrEmpty(advertised) ? Array.Empty<string>() : new[] { advertised },
-            save.choice.reservations.Select(r => r.itemId));
-        Assert.False(save.choice.reservations.Any(r => r.opening));
+        save.choice.reservations.Add(new FreeReservation { key = "prior", itemId = "firestaff" });
+        var catalog = c.ProgressService.Lab;
+        var first = c.ProgressService.LabSnapshot(save, catalog);
+        var second = c.ProgressService.LabSnapshot(first, catalog);
+        Assert.AreEqual(0, save.choice.buildVersion);
+        Assert.AreEqual(3, second.choice.grants.Select(g => g.key).Distinct().Count());
+        Assert.AreEqual(3, second.choice.grants.Count);
+        Assert.True(second.choice.grants.All(g => g.heroId == "lena"));
+        Assert.AreEqual("old/card", second.choice.pending.key);
+        CollectionAssert.AreEqual(new[] { "combo", "ignite", "execute" }, second.choice.pending.candidateIds);
+        Assert.AreEqual("firestaff", second.choice.reservations.Single().itemId);
+        Assert.AreEqual(save.soulStones, second.soulStones);
+        Assert.AreEqual(hero.items.Single().uid, second.heroes.Single(h => h.characterId == "lena").items.Single().uid);
+    }
+
+    [Test]
+    public void RuntimeOffersFollowAll108OpeningPaths()
+    {
+        var lab = c.ProgressService.Lab;
+        int paths = 0;
+        void Visit(SaveData save, int member, string path, int depth)
+        {
+            var hero = save.heroes.Single(h => h.characterId == lab.Rules.heroOrder[member]);
+            save.choice.grants.Add(new FreeSkillGrant { heroId = hero.characterId, key = path, level = depth + 2 });
+            ClasslessChoices.Propose(save, lab, c.ItemRepository);
+            var offer = save.choice.pending;
+            CollectionAssert.AreEqual(lab.Hands[path], offer.candidateIds);
+            for (int slot = 0; slot < offer.candidateIds.Length; slot++)
+            {
+                var card = lab.Cards[offer.candidateIds[slot]];
+                var expected = card.id == "blastRadius" && hero.activeCards.Contains("detonate") ? "shortbow" : card.weapon;
+                Assert.AreEqual(expected, offer.offerIds[slot]);
+                if (depth == 2) { paths++; continue; }
+                var next = save.Copy();
+                var owner = next.heroes.Single(h => h.characterId == hero.characterId);
+                owner.passives.Add(new PassiveRank { id = card.id, rank = 1 });
+                owner.activeCards.Add(card.id);
+                ClasslessChoices.Accept(next, card.id);
+                Assert.AreEqual(depth + 1, next.choice.reservations.Count);
+                Visit(next, member, path + "-" + (card.order - 1), depth + 1);
+            }
+        }
+        for (int member = 0; member < 4; member++) Visit(c.Progress.Snapshot(), member, member.ToString(), 0);
+        Assert.AreEqual(108, paths);
+    }
+
+    [Test]
+    public void ReopeningBossDisplayKeepsSecondReservation()
+    {
+        var save = c.Progress.Snapshot();
+        save.choice.reservations.Add(new FreeReservation { key = "a", itemId = "wand" });
+        save.choice.reservations.Add(new FreeReservation { key = "b", itemId = "axe" });
+        c.ProgressService.Commit(save);
+        Start();
+        foreach (var zone in new[] { "z1", "z2", "z3", "z4" })
+        {
+            if (zone != "z1") c.RunService.Depart(zone);
+            ClearZone();
+            if (c.RunService.ChoosingHero != null) Choose();
+            if (zone != "z4") c.RunService.OpenStageMap();
+        }
+        save = c.Progress.Snapshot();
+        save.choice.reservations.Add(new FreeReservation { key = "extra1", itemId = "axe" });
+        save.choice.reservations.Add(new FreeReservation { key = "extra2", itemId = "wand" });
+        c.ProgressService.Commit(save);
+        int count = save.choice.reservations.Count;
+        c.RunService.OpenShop();
+        Assert.AreEqual(count - 1, c.Progress.Snapshot().choice.reservations.Count);
+        var displayed = c.ShopService.DisplayedWeapons();
+        c.RunModel.SetPhase(RunPhase.Result);
+        c.RunService.OpenShop();
+        CollectionAssert.AreEqual(displayed, c.ShopService.DisplayedWeapons());
+        Assert.AreEqual(count - 1, Load().Progress.Snapshot().choice.reservations.Count);
     }
 
     [Test]
@@ -166,20 +238,20 @@ internal sealed class ClasslessChoiceTests : ClasslessFixture
             ClasslessChoices.Propose(save, lab, c.ItemRepository);
         }
         ProposeBruno("a");
-        CollectionAssert.AreEqual(new[] { "freeSweep", "freeHaste", "freePrecision" }, save.choice.pending.candidateIds);
-        Assert.AreEqual("longbow", save.choice.pending.offerIds[2]);
-        ClasslessChoices.Accept(save, "freePrecision");
+        CollectionAssert.AreEqual(new[] { "combo", "heavy", "instinct" }, save.choice.pending.candidateIds);
+        Assert.AreEqual("throwingknife", save.choice.pending.offerIds[0]);
+        ClasslessChoices.Accept(save, "combo");
         Assert.AreEqual(1, save.choice.reservations.Count);
-        foreach (var row in lab.PassivesByOrder.Where(p => p.id != "freeSweep" && p.id != "freeHealth"))
+        foreach (var row in lab.PassivesByOrder.Where(p => p.id != "shock" && p.id != "instinct"))
             hero.passives.Add(new PassiveRank { id = row.id, rank = 3 });
         ProposeBruno("b");
-        CollectionAssert.AreEquivalent(new[] { "freeSweep", "freeHealth" }, save.choice.pending.candidateIds);
-        Assert.True(save.choice.pending.offerIds.All(string.IsNullOrEmpty));
-        hero.passives.Add(new PassiveRank { id = "freeSweep", rank = 3 });
+        CollectionAssert.AreEquivalent(new[] { "shock", "instinct" }, save.choice.pending.candidateIds);
+        CollectionAssert.AreEqual(new[] { "sword", "sword" }, save.choice.pending.offerIds);
+        hero.passives.Add(new PassiveRank { id = "shock", rank = 3 });
         save.choice.pending = null;
         ProposeBruno("c");
-        CollectionAssert.AreEqual(new[] { "freeHealth" }, save.choice.pending.candidateIds);
-        hero.passives.Add(new PassiveRank { id = "freeHealth", rank = 3 });
+        CollectionAssert.AreEqual(new[] { "instinct" }, save.choice.pending.candidateIds);
+        hero.passives.Add(new PassiveRank { id = "instinct", rank = 3 });
         save.choice.pending = null;
         ProposeBruno("d");
         Assert.IsNull(save.choice.pending);
@@ -193,161 +265,324 @@ internal sealed class ClasslessChoiceTests : ClasslessFixture
 
 internal sealed class ClasslessStatTests : ClasslessFixture
 {
-    [TestCase("sword", "freeSweep", 7.112f)]
-    [TestCase("firestaff", "freeChain", 4.488f)]
-    public void ThirdHitDamagesAnotherEnemyOnce(string weapon, string passive, float expected)
+    [TestCase("sword", 4.9f)]
+    [TestCase("wand", 0f)]
+    public void ShockUsesOriginalWeaponPower(string weapon, float expected)
     {
         var save = c.Progress.Snapshot();
         foreach (var h in save.heroes) h.items.Clear();
         var hero = save.heroes.Single(h => h.characterId == "bolt");
         hero.items.Add(new SavedItem { uid = save.nextUid++, itemId = weapon });
-        hero.passives.Add(new PassiveRank { id = passive, rank = 1 });
+        hero.passives.Add(new PassiveRank { id = "shock", rank = 1 });
+        hero.activeCards.Add("shock");
         c.ProgressService.Commit(save);
         Start();
         var owner = c.PartyModel.MemberList[3];
         var first = c.AddMonster(901, owner.Position + Vector2.right * 30, 1000);
         var second = c.AddMonster(902, first.Position + Vector2.up * 85, 1000);
-        Assert.True(c.Command.TrySetCommand(3, new MemberCommand(CommandKind.Attack,
-            monsterId: first.Id, version: first.PlacementVersion)));
-        for (int i = 0; i < 200 && second.Hp == 1000; i++) c.CombatService.Step(1f / 30);
-        Assert.That(second.Hp, Is.EqualTo(1000f - expected).Within(.01f));
-        Assert.AreEqual(3, c.CombatModel.GetFireCount(weapon));
+        var slot = c.CombatModel.MemberStateList[3].AutoWeapons.Single();
+        var action = new PendingCombatAction(3, ItemMode.Melee, weapon, false, null, 1, slot.Basic.Power,
+            Vector2.right, first, null) { Weapon = slot };
+        c.Passives.Hit(owner, first, action, slot.Basic.Power, false, Vector2.right);
+        c.Passives.Hit(owner, first, action, slot.Basic.Power, false, Vector2.right);
+        Assert.That(second.Hp, Is.EqualTo(1000 - expected).Within(.001f));
     }
 
     [Test]
-    public void LearningHealthUsesTheOwnersNewLevelImmediately()
+    public void LearningInstinctUsesOwnersMaxHpAtZoneStart()
     {
-        var save = c.Progress.Snapshot();
-        var lab = c.ProgressService.Lab;
-        save.heroes.Single(h => h.characterId == "bruno").passives = lab.PassivesByOrder
-            .Where(p => p.id != "freeHealth").Select(p => new PassiveRank { id = p.id, rank = lab.Rules.maxRank }).ToList();
-        c.ProgressService.Commit(save);
         Start();
         ClearZone();
-        var bruno = c.PartyModel.MemberList.Single(h => h.CharacterId == "bruno");
-        Assert.AreEqual(2, bruno.Level);
-        Assert.AreEqual("freeHealth", c.RunService.Choices.Single().id);
-        float before = bruno.MaxHp;
-        Choose();
-        float baseHp = HeroStatMath.Resolve(c.CharacterRepository.Get("bruno"), 2).hp;
-        Assert.That(bruno.MaxHp, Is.EqualTo(before + baseHp * .15f + 3).Within(.001f));
-        Assert.AreEqual(1, Load().Progress.Hero("bruno").passives.Single(p => p.id == "freeHealth").rank);
+        Choose(2);
+        var owner = c.PartyModel.MemberList[0];
+        c.Passives.Begin(c.ProgressService);
+        Assert.AreEqual(2, owner.Level);
+        Assert.That(owner.SkillShield, Is.EqualTo(owner.MaxHp * .08f).Within(.001f));
+        Assert.AreEqual("instinct", Load().Progress.Hero("bruno").activeCards.Single());
     }
 
     [Test]
-    public void TwoOwnersKeepIndependentCountersAndBlessingStrength()
+    public void TwoOwnersKeepIndependentShieldStrengthAndCounters()
     {
         var save = c.Progress.Snapshot();
-        save.heroes[0].passives.Add(new PassiveRank { id = "freeBless", rank = 3 });
-        save.heroes[1].passives.Add(new PassiveRank { id = "freeBless", rank = 1 });
-        save.heroes[2].passives.Add(new PassiveRank { id = "freeWall", rank = 1 });
-        save.heroes[2].passives.Add(new PassiveRank { id = "freeHealth", rank = 1 });
+        for (int i = 0; i < 2; i++)
+        {
+            save.heroes[i].passives.Add(new PassiveRank { id = "steel", rank = i == 0 ? 3 : 1 });
+            save.heroes[i].activeCards.Add("steel");
+        }
         c.ProgressService.Commit(save);
         Start();
         var members = c.PartyModel.MemberList;
         var ally = members[2];
-        Assert.That(ally.MaxHp, Is.EqualTo(223.5f).Within(.001));
-        c.AddMonster(83, ally.Position).AggroMember = 2;
-        c.AddMonster(84, ally.Position).AggroMember = 2;
         c.PartyService.ApplyDamage(ally, 50);
-        Assert.That(ally.Hp, Is.EqualTo(ally.MaxHp - 50 * .95f * .88f).Within(.001));
-        c.PartyService.Heal(ally, 1, members[0], HealSource.Basic);
-        c.PartyService.Heal(ally, 1, members[1], HealSource.Basic);
-        Assert.That(c.Passives.Blessing(ally), Is.EqualTo(.2f).Within(.001));
-        c.Passives.Tick(5);
-        Assert.Zero(c.Passives.Blessing(ally));
-        var sweep = c.ItemRepository.Passive("freeSweep");
-        Assert.False(c.Passives.CountHit(members[0], sweep));
-        Assert.False(c.Passives.CountHit(members[0], sweep));
-        Assert.False(c.Passives.CountHit(members[1], sweep));
-        Assert.True(c.Passives.CountHit(members[0], sweep));
+        float hp = ally.Hp;
+        c.PartyService.Heal(ally, 6, members[0], HealSource.Basic);
+        c.PartyService.Heal(ally, 5, members[1], HealSource.Basic);
+        Assert.AreEqual(hp + 11, ally.Hp);
+        Assert.AreEqual(6, ally.SkillShield);
+        c.PartyService.ApplyDamage(ally, 2);
+        Assert.That(ally.SkillShield, Is.EqualTo(6 - 2 * (1 - ally.Defense)).Within(.001f));
+        c.Passives.Clear();
+        Assert.Zero(ally.SkillShield);
     }
 
     [Test]
-    public void FirstClearBowPowerUsesEachOwnersLevelAndPrecision()
-    {
-        Start();
-        ClearZone();
-        Choose(2);
-        var items = c.ItemRepository;
-        float BowPower(string id)
-        {
-            var hero = c.Progress.Hero(id);
-            var character = c.CharacterRepository.Get(id);
-            return items.FreePower(hero, items.BasicAttack(character, items.Get("longbow")), "longbow",
-                items.WeaponMultiplier(0), 0, HeroStatMath.Resolve(character, hero.level).atk, new[] { "longbow" });
-        }
-        Assert.That(BowPower("bruno"), Is.EqualTo(27.01566f).Within(.001f));
-        Assert.That(BowPower("lena"), Is.EqualTo(22.05f).Within(.001f));
-    }
-
-    [Test]
-    public void TagCombination()
+    public void HeavyUsesOriginalIntervalWithoutChangingHealing()
     {
         var items = c.ItemRepository;
         var hero = c.Progress.Hero("bruno");
         var character = c.CharacterRepository.Get(hero.characterId);
-        hero.passives.Add(new PassiveRank { id = "freePrecision", rank = 1 });
-        hero.passives.Add(new PassiveRank { id = "freeMagic", rank = 1 });
+        hero.passives.Add(new PassiveRank { id = "heavy", rank = 1 });
         float Power(string id, int grade = 0, float atk = 1) => items.FreePower(hero, items.BasicAttack(character, items.Get(id)),
-            id, items.WeaponMultiplier(grade), 0, atk, new[] { id, id });
-        Assert.That(Power("longbow"), Is.EqualTo(25.7292f).Within(.001));
-        Assert.That(Power("firestaff"), Is.EqualTo(15.862f).Within(.001));
-        Assert.That(Power("sword", 1), Is.EqualTo(25.5024f).Within(.001));
+            id, items.WeaponMultiplier(grade), 0, atk, new[] { id });
+        Assert.AreEqual(22, Power("axe"));
+        hero.activeCards.Add("heavy");
+        Assert.That(Power("axe"), Is.EqualTo(27.28f).Within(.001));
+        Assert.That(Power("sword"), Is.EqualTo(15.12f).Within(.001));
+        Assert.That(Power("sword", 1), Is.EqualTo(15.12f * 1.8f).Within(.001));
         Assert.AreEqual(3, items.Get("sword").Shape.Count);
         Assert.AreEqual(6, Power("relic", atk: 9));
-        hero.passives.Add(new PassiveRank { id = "freeMastery", rank = 1 });
-        Assert.That(Power("relic"), Is.EqualTo(6.18f).Within(.001));
+        Assert.That(Power("chalice", 1), Is.EqualTo(18f).Within(.001));
     }
 
     [Test]
-    public void AttributeGrowthSurvivesReloadAndBelongsToItsOwner()
+    public void DirectBonusSurvivesReloadAndBelongsToItsOwner()
     {
         Start();
         ClearZone();
-        Choose(2);
+        Choose(1);
         var loaded = Load();
         var items = loaded.ItemRepository;
-        var bruno = loaded.Progress.Hero("bruno");
-        Assert.AreEqual(3, items.Attributes(bruno).dex);
-        Assert.AreEqual(0, items.Attributes(loaded.Progress.Hero("lena")).dex);
-        Assert.That(items.Attributes(bruno).BonusPercent(items.Weights("sword")), Is.EqualTo(1.2f).Within(.001f));
-        Assert.Zero(items.Attributes(bruno).BonusPercent(items.Weights("greatsword")));
+        Assert.AreEqual(8, items.PassiveValue(loaded.Progress.Hero("bruno"), "heavy"));
+        Assert.Zero(items.PassiveValue(loaded.Progress.Hero("lena"), "heavy"));
         var save = loaded.Progress.Snapshot();
         save.heroes.Single(h => h.characterId == "bruno").passives.Single().rank = 3;
         Assert.AreEqual(SaveResult.Saved, loaded.ProgressService.Commit(save));
         var restored = Load();
-        Assert.AreEqual(9, restored.ItemRepository.Attributes(restored.Progress.Hero("bruno")).dex);
+        Assert.AreEqual(16, restored.ItemRepository.PassiveValue(restored.Progress.Hero("bruno"), "heavy"));
+    }
+
+    private PartyMember Equip(params string[] ids)
+    {
+        var save = c.Progress.Snapshot();
+        var hero = save.heroes.Single(h => h.characterId == "bruno");
+        hero.passives = ids.Select(id => new PassiveRank { id = id, rank = 1 }).ToList();
+        hero.activeCards = ids.ToList();
+        c.ProgressService.Commit(save);
+        Start();
+        return c.PartyModel.MemberList[0];
+    }
+
+    private PendingCombatAction Strike(PartyMember owner, Monster target, float amount = 1)
+    {
+        var slot = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
+        var action = new PendingCombatAction(0, ItemMode.Melee, "sword", false, null, 1, amount,
+            Vector2.right, target, null) { Weapon = slot, UnmodifiedPower = amount };
+        c.Passives.Hit(owner, target, action, amount, false, Vector2.right);
+        return action;
     }
 
     [Test]
-    public void HealingWeightsUseSpiritAndVitalityWithoutAttackModifiers()
+    public void FourthHitTriggersBothBonusesAndOnlyOncePerAttack()
     {
-        var items = c.ItemRepository;
-        var hero = c.Progress.Hero("bolt");
-        hero.passives.Add(new PassiveRank { id = "freeHealing", rank = 2 });
-        hero.passives.Add(new PassiveRank { id = "freeHealth", rank = 1 });
-        var basic = items.BasicAttack(c.CharacterRepository.Get("bolt"), items.Get("chalice"));
-        float heal = items.FreePower(hero, basic, "chalice", items.WeaponMultiplier(1),
-            .4f, 2f, new[] { "chalice" }, .2f);
-        Assert.That(heal, Is.EqualTo(10f * 1.8f * 1.051f * 1.35f).Within(.001f));
+        var owner = Equip("combo", "haste", "instinct");
+        var target = c.AddMonster(950, owner.Position, 100);
+        var action = Strike(owner, target);
+        c.Passives.Hit(owner, target, action, 1, false, Vector2.right);
+        Strike(owner, target); Strike(owner, target);
+        Assert.Zero(c.Passives.Speed(owner));
+        Strike(owner, target);
+        Assert.AreEqual(83, target.Hp);
+        Assert.That(c.Passives.Speed(owner), Is.EqualTo(.15f).Within(.0001));
+        owner.SkillShield = 0;
+        c.Passives.Tick(3);
+        Assert.Zero(c.Passives.Speed(owner));
+        c.Passives.Tick(5);
+        Assert.That(owner.SkillShield, Is.EqualTo(owner.MaxHp * .08f).Within(.001f));
     }
 
     [Test]
-    public void EveryWeaponUsesAllOfItsWeightOnce()
+    public void BleedAndFireKeepTheirClocksAndHealOnlyOncePerAction()
     {
-        var stats = new HeroAttributes { str = 10, dex = 10, @int = 10, wis = 10, vit = 10 };
+        var owner = Equip("bleed", "ignite", "siphon");
+        var target = c.AddMonster(951, owner.Position, 100);
+        owner.Hp -= 20;
+        float start = owner.Hp;
+        Strike(owner, target);
+        c.Passives.Tick(.5f);
+        var action = Strike(owner, target);
+        c.Passives.Hit(owner, target, action, 1, false, Vector2.right);
+        Assert.AreEqual(start + 2, owner.Hp);
+        Assert.Zero(target.BleedingOwners);
+        Strike(owner, target);
+        Assert.AreEqual(1, target.BleedingOwners);
+        Assert.AreEqual(1, target.BurningOwners);
+        c.Passives.Tick(.5f);
+        Assert.AreEqual(94, target.Hp);
+        c.Passives.Tick(2.5f);
+        Assert.AreEqual(81, target.Hp);
+        Assert.Zero(target.BleedingOwners + target.BurningOwners);
+    }
+
+    [Test]
+    public void ConsumedFireCannotSpreadButAlliedKillSpreadsRemainingFire()
+    {
+        var owner = Equip("ignite", "detonate", "spread");
+        var target = c.AddMonster(952, owner.Position, 12);
+        var other = c.AddMonster(953, owner.Position + Vector2.right, 100);
+        Strike(owner, target); Strike(owner, target);
+        Assert.False(target.IsAlive);
+        Assert.AreEqual(90, other.Hp);
+        Assert.Zero(other.BurningOwners);
+        var third = c.AddMonster(954, owner.Position + Vector2.up, 100);
+        Strike(owner, other);
+        c.MonsterService.ApplyDamage(other, 200, 1, false);
+        Assert.AreEqual(1, third.BurningOwners);
+        Assert.AreEqual(100, third.Hp);
+        c.Passives.Tick(1);
+        Assert.AreEqual(98, third.Hp);
+    }
+
+    [Test]
+    public void SpreadSkipsFireAppliedByAnotherOwner()
+    {
+        var owner = Equip("ignite", "spread");
+        var ally = c.PartyModel.MemberList[1];
+        var save = c.Progress.Snapshot();
+        var hero = save.heroes.Single(h => h.characterId == ally.CharacterId);
+        hero.passives.Add(new PassiveRank { id = "ignite", rank = 2 });
+        hero.activeCards.Add("ignite");
+        c.ProgressService.Commit(save);
+        c.Passives.Begin(c.ProgressService);
+        var center = c.AddMonster(960, owner.Position, 100);
+        var lit = c.AddMonster(961, owner.Position + Vector2.right * 10, 100);
+        var near = c.AddMonster(962, owner.Position + Vector2.right * 20, 100);
+        var far = c.AddMonster(963, owner.Position + Vector2.right * 30, 100);
+        var slot = c.CombatModel.MemberStateList[1].AutoWeapons.Single();
+        var attack = new PendingCombatAction(1, ItemMode.Projectile, slot.Item.Id, false, null, 1, 1,
+            Vector2.right, lit, null) { Weapon = slot };
+        c.Passives.Hit(ally, lit, attack, 0, false, Vector2.right);
+        Strike(owner, center);
+        c.MonsterService.ApplyDamage(center, 100, 2, false);
+        c.Passives.Tick(1);
+        Assert.AreEqual((97f, 98f, 98f), (lit.Hp, near.Hp, far.Hp));
+    }
+
+    [Test]
+    public void FinalTickInEnemyOrderReignitesOnlyAfterExpiry()
+    {
+        var owner = Equip("ignite", "spread");
+        var first = c.AddMonster(970, owner.Position, 100);
+        var second = c.AddMonster(971, owner.Position + Vector2.right * 10, 100);
+        Strike(owner, second);
+        Strike(owner, first);
+        c.Passives.Tick(1); c.Passives.Tick(1);
+        second.Hp = 2;
+        c.Passives.Tick(1);
+        Assert.AreEqual(93, first.Hp);
+        Assert.AreEqual(1, first.BurningOwners);
+        c.Passives.Tick(1);
+        Assert.AreEqual(91, first.Hp);
+    }
+
+    [Test]
+    public void ExecuteAndSlaughterUseBaseKillAndOnlyExtendedRadius()
+    {
+        var owner = Equip("execute", "slaughter", "blastRadius");
+        var target = c.AddMonster(955, owner.Position, 100);
+        var other = c.AddMonster(956, owner.Position + Vector2.right * (2.45f / c.RunRules.UnitScale), 7);
+        var distant = c.AddMonster(957, other.Position + Vector2.right * 20, 100);
+        target.Hp = 30;
+        Strike(owner, target, 22);
+        Assert.False(target.IsAlive);
+        Assert.False(other.IsAlive);
+        Assert.AreEqual(100, distant.Hp);
+    }
+
+    [Test]
+    public void ShieldBashAndDirectCounterRespectShieldAbsorptionAndCooldown()
+    {
+        var owner = Equip("instinct", "bash", "counter");
+        var enemy = c.AddMonster(958, owner.Position, 100);
+        Strike(owner, enemy);
+        Assert.AreEqual(95, enemy.Hp);
+        c.PartyService.ApplyDamage(owner, 1, enemy, IncomingHit.Contact);
+        c.PartyService.ApplyDamage(owner, 1, enemy, IncomingHit.Contact);
+        Assert.AreEqual(owner.MaxHp, owner.Hp);
+        Assert.AreEqual(86, enemy.Hp);
+        c.Passives.Tick(1);
+        c.PartyService.ApplyDamage(owner, 1, enemy, IncomingHit.Contact);
+        Assert.AreEqual(77, enemy.Hp);
+    }
+
+    [Test]
+    public void FirstShopUsesSmallCatalogButLegacyWeaponsStillLoad()
+    {
         var items = c.ItemRepository;
-        var weapons = items.ItemDataList.Where(item => item.Mode != ItemMode.Passive).ToArray();
-        Assert.AreEqual(20, weapons.Length);
-        foreach (var item in weapons)
-        {
-            Assert.AreEqual(10f, stats.BonusPercent(items.Weights(item.Id)), item.Id);
-        }
+        var ids = items.Offers.Select(item => item.Id).ToArray();
+        Assert.AreEqual(13, ids.Distinct().Count());
+        Assert.AreEqual(6, ids.Count(items.Attacks));
+        Assert.AreEqual(1, ids.Count(id => items.Tagged(id, "heal")));
+        Assert.AreEqual(6, ids.Count(id => items.Get(id).Mode == ItemMode.Passive));
+        Assert.False(items.CanOffer("longbow"));
+        Assert.AreEqual(11f, items.RangeMeters("longbow"));
         foreach (var skill in c.ProgressService.Lab.PassivesByOrder)
+            Assert.Contains(skill.weapon, ids);
+        Start();
+        ClearZone();
+        Choose(2);
+        Assert.True(c.Shop.Slots.All(slot => items.CanOffer(slot.ItemId)));
+    }
+
+    [Test]
+    public void AutoAimRespectsRangeAndManualFocus()
+    {
+        Start();
+        var member = c.PartyModel.MemberList[0];
+        var close = c.AddMonster(91, member.Position + Vector2.right * 10, 30);
+        var weak = c.AddMonster(92, member.Position + Vector2.up * 20, 5);
+        var far = c.AddMonster(93, member.Position + Vector2.up * 45, 10);
+        var outside = c.AddMonster(94, member.Position + Vector2.up * 55, 1);
+        var enemies = new[] { far, outside, weak, close };
+        var auto = new MemberCommand(CommandKind.Attack, monsterId: close.Id, version: close.PlacementVersion, automatic: true);
+        Monster Pick(string id) => CombatTargetRule.WeaponTarget(member, auto, enemies, c.PartyModel, 45, id);
+        Assert.AreSame(weak, Pick("throwingknife"));
+        Assert.AreSame(close, Pick("wand"));
+        Assert.AreSame(far, Pick("shortbow"));
+        var focus = new MemberCommand(CommandKind.Attack, monsterId: weak.Id, version: weak.PlacementVersion);
+        Assert.AreSame(weak, CombatTargetRule.WeaponTarget(member, focus, enemies, c.PartyModel, 45, "shortbow"));
+        weak.Hp = 0;
+        Assert.AreSame(far, Pick("throwingknife"));
+    }
+
+    [TestCase("axe", 30, 32)]
+    [TestCase("firestaff", 30, 32)]
+    [TestCase("firestaff", 60, 125)]
+    public void AreaAttackHitsTwoEnemiesOnce(string id, int targetX, int otherX)
+    {
+        var save = c.Progress.Snapshot();
+        foreach (var hero in save.heroes) hero.items.Clear();
+        save.heroes[0].items.Add(new SavedItem { uid = save.nextUid++, itemId = id });
+        Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(save));
+        Start();
+        var origin = c.PartyModel.MemberList[0].Position;
+        var a = c.AddMonster(701, origin + Vector2.right * targetX, 1000);
+        var b = c.AddMonster(702, origin + Vector2.right * otherX, 1000);
+        var outside = c.AddMonster(703, origin + Vector2.right * (targetX + 76), 1000);
+        var beyondSkill = c.AddMonster(704, origin + Vector2.right * (targetX + 200), 1000);
+        for (int i = 0; i < 36 && b.Hp == 1000; ++i) c.CombatService.Step(1f / 30);
+        Assert.Less(a.Hp, 1000);
+        Assert.AreEqual(a.Hp, b.Hp);
+        if (id == "firestaff")
         {
-            Assert.True(skill.gain.ValidTotal(3), skill.id);
+            var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
+            float basicDamage = weapon.Basic.Power * HeroStatMath.Resolve(
+                c.CharacterRepository.Get("bruno"), c.PartyModel.MemberList[0].Level).atk;
+            Assert.AreEqual(1000 - basicDamage * weapon.Item.Skill.PowerScale, outside.Hp, .001f);
+            Assert.AreEqual(outside.Hp - basicDamage, b.Hp, .001f);
+            Assert.AreEqual(1000, beyondSkill.Hp);
         }
+        Assert.AreEqual(1, c.CombatModel.GetFireCount(id));
     }
 }
 
@@ -407,7 +642,7 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         old.heroes.Single(h => h.characterId == "lena").level = 2;
         old.heroes.Single(h => h.characterId == "mira").level = 4;
         old.choice.reservations.Add(new FreeReservation { key = "old", itemId = "longbow" });
-        old.heroes[0].passives.Add(new PassiveRank { id = "freeSweep", rank = 1 });
+        old.heroes[0].passives.Add(new PassiveRank { id = "shock", rank = 1 });
         Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(old));
         c = Load();
         Start();
@@ -470,10 +705,10 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         c = Load();
         Start();
         Assert.AreEqual("mira", c.RunService.ChoosingHero.characterId);
-        Assert.AreEqual("freeHealth", c.RunService.Choices.Single().id);
+        CollectionAssert.AreEqual(new[] { "ignite", "heavy", "combo" }, c.RunService.Choices.Select(p => p.id));
         Choose();
         Assert.False(c.Progress.Snapshot().choice.personalExpApplied);
-        Assert.AreEqual("old/shop", c.Progress.Snapshot().choice.reservations.Single().key);
+        CollectionAssert.AreEqual(new[] { "old/shop", "old/card" }, c.Progress.Snapshot().choice.reservations.Select(r => r.key));
         Assert.AreEqual(1, c.Progress.Hero("mira").passives.Single().rank);
         ClearZone();
         Assert.AreEqual("bruno", c.RunService.ChoosingHero.characterId);
@@ -504,7 +739,7 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         var save = c.Progress.Snapshot();
         var lab = c.ProgressService.Lab;
         var bruno = save.heroes.Single(h => h.characterId == "bruno");
-        bruno.passives = lab.PassivesByOrder.Where(p => p.id != "freePrecision")
+        bruno.passives = lab.PassivesByOrder.Where(p => p.id != "combo")
             .Select(p => new PassiveRank { id = p.id, rank = lab.Rules.maxRank }).ToList();
         var grant = new FreeSkillGrant { heroId = "bruno", key = "a", level = 2 };
         save.choice.grants.Add(grant);
@@ -515,12 +750,9 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         save = Load().Progress.Snapshot();
         Assert.AreEqual("bruno", save.choice.grants.Single().heroId);
         ClasslessChoices.Propose(save, lab, c.ItemRepository);
-        Assert.True(string.IsNullOrEmpty(save.choice.pending?.key));
-        Assert.AreEqual("a", save.choice.grants.Single().key);
-        save.choice.reservations.Clear();
-        ClasslessChoices.Propose(save, lab, c.ItemRepository);
+        Assert.AreEqual("previous", save.choice.reservations.Single().key);
         Assert.AreEqual("bruno", save.choice.pending.heroId);
-        Assert.AreEqual("freePrecision", save.choice.pending.candidateIds.Single());
+        Assert.AreEqual("combo", save.choice.pending.candidateIds.Single());
         Assert.IsEmpty(save.choice.grants);
     }
 
@@ -534,16 +766,16 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         int version = c.RunService.LabScreenVersion;
         storage.armed = true;
         LogAssert.Expect(LogType.Error, new Regex("저장 실패"));
-        Choose(2);
-        c.RunService.ChooseLab("bruno", "freePrecision", version);
+        Choose(0);
+        c.RunService.ChooseLab("bruno", "combo", version);
         var pending = Load().Progress.Snapshot().choice;
         Assert.AreEqual(1, pending.serial);
-        Assert.AreEqual("longbow", pending.reservations.Single().itemId);
+        Assert.AreEqual("throwingknife", pending.reservations.Single().itemId);
         Assert.True(c.RunService.LabWriteFailed);
         c.RunService.RetryLab();
         var displayed = Load().Progress.Snapshot().choice;
         Assert.IsEmpty(displayed.reservations);
-        CollectionAssert.AreEqual(new[] { "longbow", "sword" }, displayed.displayedWeapons);
+        CollectionAssert.AreEqual(new[] { "throwingknife", "sword" }, displayed.displayedWeapons);
         Assert.AreEqual(pending.reservations.Single().key, displayed.displayKey);
     }
 
@@ -560,16 +792,16 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         CollectionAssert.AreEqual(choices, c.RunService.Choices.Select(p => p.id));
         files.FailReplace = true;
         LogAssert.Expect(LogType.Error, new Regex("저장 실패"));
-        Choose(2);
+        Choose(0);
         Assert.Zero(Load().Progress.Snapshot().choice.serial);
         files.FailReplace = false;
         c.RunService.RetryLab();
         c.RunService.RetryLab();
         Assert.AreEqual(1, Load().Progress.Snapshot().choice.serial);
-        Assert.AreEqual("longbow", Load().Progress.Snapshot().choice.reservations.Single().itemId);
+        Assert.AreEqual("throwingknife", Load().Progress.Snapshot().choice.reservations.Single().itemId);
         ClearZone();
         Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
-        int slot = c.Shop.Slots.FindIndex(s => s.ItemId == "longbow");
+        int slot = c.Shop.Slots.FindIndex(s => s.ItemId == "throwingknife");
         Assert.GreaterOrEqual(slot, 0);
         Assert.IsEmpty(Load().Progress.Snapshot().choice.reservations);
         int stones = c.Progress.SoulStones.CurrentValue;
@@ -608,10 +840,12 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         float boundary = meters * (1f / unit);
         target.Position = Vector2.right * (boundary + .1f);
         c.CombatService.Step(0);
-        Assert.IsEmpty(c.CombatModel.MemberStateList[0].PendingActionList);
+        var pending = c.CombatModel.MemberStateList[0].PendingActionList;
+        Assert.False(pending.Any(action => action.Weapon != null));
+        Assert.AreEqual(id == "longbow" ? 1 : 0, pending.Count);
         target.Position = Vector2.right * boundary;
         c.CombatService.Step(0);
-        Assert.AreEqual(id, c.CombatModel.MemberStateList[0].PendingActionList.Single().Weapon.Item.Id);
+        Assert.AreEqual(id, c.CombatModel.MemberStateList[0].PendingActionList.Single(action => action.Weapon != null).Weapon.Item.Id);
     }
 
     [Test]
@@ -675,7 +909,7 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         Choose();
         Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
         Assert.False(c.RunService.CanFreeDepart);
-        int offer = c.Shop.Slots.FindIndex(slot => slot.ItemId == "longbow");
+        int offer = c.Shop.Slots.FindIndex(slot => slot.ItemId == "throwingknife");
         var destination = BagTarget.Cell(3, 0, 2);
         Assert.AreEqual(ShopResult.NewItem, c.ShopService.TryBuy(offer, destination));
         Assert.True(c.RunService.CanFreeDepart);

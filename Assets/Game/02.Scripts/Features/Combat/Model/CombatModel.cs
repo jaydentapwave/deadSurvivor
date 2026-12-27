@@ -179,13 +179,25 @@ public class MemberCombatState
         _slotList.AddRange(slots);
     }
 
+    internal void CancelPendingActions()
+    {
+        foreach (var action in PendingActionList)
+        {
+            if (action.Slot?.Basic != null)
+            {
+                action.Slot.SkillCooldown = 0f;
+            }
+        }
+        PendingActionList.Clear();
+        AttackMotion.Stop();
+    }
+
     public void ResetClocks()
     {
         BasicAttackCooldown = 0;
         LastBasicTarget = default;
         PendingAssistTarget = default;
-        AttackMotion.Stop();
-        PendingActionList.Clear();
+        CancelPendingActions();
         HealClock = 0f;
         ShieldClock = 0f;
         ShareClock = 0f;
@@ -252,7 +264,9 @@ public class BattleItemSlot
 public class PendingCombatAction
 {
     public BattleItemSlot Weapon { get; internal set; }
-    internal bool HasWeaponHit;
+    internal bool HasWeaponHit, Siphoned, Detonated, Slaughtered;
+    internal HashSet<int> PassiveTargets;
+    internal float UnmodifiedPower;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }

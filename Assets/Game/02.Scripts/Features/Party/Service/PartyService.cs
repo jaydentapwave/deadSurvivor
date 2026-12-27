@@ -76,13 +76,14 @@ public class PartyService
     {
         var hpBefore = member.Hp;
         var received = damage * (1f - member.Defense);
-        if (_passives != null && LabProfile.Free) received = _passives.Reduce(member, IndexOf(member), received);
+        bool counter = member.IsAlive && LabProfile.Free && kind != IncomingHit.Other;
         var shieldHit = Mathf.Min(member.SkillShield, received);
         member.SkillShield -= shieldHit;
         member.OverflowShield = Mathf.Max(0, member.OverflowShield - shieldHit);
         var absorbed = Mathf.Min(member.Shield, received - shieldHit);
         member.Shield -= absorbed;
         member.Hp = Mathf.Max(0f, member.Hp - (received - shieldHit - absorbed));
+        if (counter) _passives?.Counter(member, source);
         _combatFeedbackModel.AddMemberHit(IndexOf(member), received, hpBefore, member.Hp);
     }
 
@@ -96,7 +97,7 @@ public class PartyService
 
         float before = member.Hp;
         member.Hp = Mathf.Min(member.MaxHp, member.Hp + amount);
-        if (LabProfile.Free && source == HealSource.Basic && healer != null && member.Hp > before) _passives?.GrantBlessing(healer, member);
+        if (LabProfile.Free && source == HealSource.Basic && healer != null && member.Hp > before) _passives?.GrantBlessing(healer, member, member.Hp - before);
         if (member.Hp > before) _combatFeedbackModel.AddHeal(IndexOf(member), member.Position, member.Hp - before);
     }
 

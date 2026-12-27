@@ -1,194 +1,772 @@
 {
   "entries": [
     {
-      "id": "freeStrike",
-      "gain": {"str": 3, "dex": 0, "int": 0, "wis": 0, "vit": 0},
-      "kind": "freeStrike",
-      "order": 2,
-      "tags": [
-        "melee"
-      ],
-      "slot": "weapon",
+      "id": "combo",
+      "kind": "combo",
+      "order": 1,
+      "iconSheet": "bruno",
+      "family": 0,
+      "slot": "self",
+      "tags": [],
       "values": [
-        20,
-        30,
-        40
+        12.0,
+        18.0,
+        24.0
       ],
-      "iconSheet": "bruno"
+      "requires": [],
+      "links": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ],
+      "weapon": "throwingknife"
     },
     {
-      "id": "freeSweep",
-      "gain": {"str": 2, "dex": 1, "int": 0, "wis": 0, "vit": 0},
-      "kind": "freeSweep",
+      "id": "bleed",
+      "kind": "bleed",
+      "order": 2,
+      "iconSheet": "bruno",
+      "family": 0,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        3.0,
+        5.0,
+        7.0
+      ],
+      "requires": [],
+      "links": [
+        "siphon",
+        "execute",
+        "heavy"
+      ],
+      "weapon": "wand"
+    },
+    {
+      "id": "siphon",
+      "kind": "siphon",
       "order": 3,
-      "tags": [
-        "melee"
-      ],
-      "slot": "weapon",
-      "values": [
-        50,
-        70,
-        90
-      ],
       "iconSheet": "bruno",
-      "everyCount": 3,
-      "radiusMeters": 2
-    },
-    {
-      "id": "freePrecision",
-      "gain": {"str": 0, "dex": 3, "int": 0, "wis": 0, "vit": 0},
-      "kind": "freePrecision",
-      "order": 5,
-      "tags": [
-        "ranged"
-      ],
-      "slot": "weapon",
+      "family": 0,
+      "slot": "self",
+      "tags": [],
       "values": [
-        20,
-        30,
-        40
+        2.0,
+        3.0,
+        4.0
       ],
-      "iconSheet": "lena"
+      "requires": [
+        "bleed",
+        "ignite"
+      ],
+      "links": [
+        "haste",
+        "instinct",
+        "heavy"
+      ],
+      "weapon": "throwingknife"
     },
     {
-      "id": "freePierce",
-      "gain": {"str": 1, "dex": 2, "int": 0, "wis": 0, "vit": 0},
-      "kind": "freePierce",
-      "order": 1,
-      "tags": [
-        "projectile"
-      ],
-      "slot": "weapon",
-      "values": [
-        1,
-        2,
-        3
-      ],
-      "iconSheet": "lena"
-    },
-    {
-      "id": "freeMagic",
-      "gain": {"str": 0, "dex": 0, "int": 3, "wis": 0, "vit": 0},
-      "kind": "freeMagic",
+      "id": "haste",
+      "kind": "haste",
       "order": 4,
-      "tags": [
-        "magic"
-      ],
-      "slot": "weapon",
+      "iconSheet": "bruno",
+      "family": 0,
+      "slot": "self",
+      "tags": [],
       "values": [
-        20,
-        30,
-        40
+        15.0,
+        23.0,
+        30.0
       ],
-      "iconSheet": "mira"
+      "requires": [],
+      "links": [
+        "combo",
+        "heavy",
+        "ignite"
+      ],
+      "weapon": "shortbow"
     },
     {
-      "id": "freeChain",
-      "gain": {"str": 0, "dex": 1, "int": 2, "wis": 0, "vit": 0},
-      "kind": "freeChain",
-      "order": 2,
-      "tags": [
-        "magic"
-      ],
-      "slot": "weapon",
+      "id": "heavy",
+      "kind": "heavy",
+      "order": 5,
+      "iconSheet": "lena",
+      "family": 1,
+      "slot": "self",
+      "tags": [],
       "values": [
-        40,
-        60,
-        80
+        8.0,
+        12.0,
+        16.0
       ],
+      "requires": [],
+      "links": [
+        "shock",
+        "ignite",
+        "combo"
+      ],
+      "weapon": "axe"
+    },
+    {
+      "id": "shock",
+      "kind": "shock",
+      "order": 6,
+      "iconSheet": "lena",
+      "family": 1,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        35.0,
+        50.0,
+        65.0
+      ],
+      "requires": [],
+      "links": [
+        "slaughter",
+        "blastRadius",
+        "instinct"
+      ],
+      "weapon": "sword"
+    },
+    {
+      "id": "execute",
+      "kind": "execute",
+      "order": 7,
+      "iconSheet": "lena",
+      "family": 1,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        40.0,
+        60.0,
+        80.0
+      ],
+      "requires": [],
+      "links": [
+        "slaughter",
+        "combo",
+        "instinct"
+      ],
+      "weapon": "throwingknife"
+    },
+    {
+      "id": "slaughter",
+      "kind": "slaughter",
+      "order": 8,
+      "iconSheet": "lena",
+      "family": 1,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        8.0,
+        12.0,
+        16.0
+      ],
+      "requires": [],
+      "links": [
+        "execute",
+        "blastRadius",
+        "ignite"
+      ],
+      "weapon": "axe"
+    },
+    {
+      "id": "ignite",
+      "kind": "ignite",
+      "order": 9,
       "iconSheet": "mira",
-      "everyCount": 3,
-      "radiusMeters": 3
+      "family": 2,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        2.0,
+        3.0,
+        4.0
+      ],
+      "requires": [],
+      "links": [
+        "spread",
+        "detonate",
+        "siphon"
+      ],
+      "weapon": "firestaff"
     },
     {
-      "id": "freeHealing",
-      "gain": {"str": 0, "dex": 0, "int": 0, "wis": 3, "vit": 0},
-      "kind": "freeHealing",
-      "order": 2,
-      "tags": [
-        "heal"
-      ],
-      "slot": "weapon",
+      "id": "spread",
+      "kind": "spread",
+      "order": 10,
+      "iconSheet": "mira",
+      "family": 2,
+      "slot": "self",
+      "tags": [],
       "values": [
-        25,
-        35,
-        45
+        2.0,
+        3.0,
+        4.0
       ],
-      "iconSheet": "bolt"
+      "requires": [
+        "ignite"
+      ],
+      "links": [
+        "detonate",
+        "slaughter",
+        "combo"
+      ],
+      "weapon": "wand"
     },
     {
-      "id": "freeBless",
-      "gain": {"str": 0, "dex": 0, "int": 1, "wis": 2, "vit": 0},
-      "kind": "freeBless",
-      "order": 4,
-      "tags": [
-        "heal"
-      ],
-      "slot": "weapon",
+      "id": "detonate",
+      "kind": "detonate",
+      "order": 11,
+      "iconSheet": "mira",
+      "family": 2,
+      "slot": "self",
+      "tags": [],
       "values": [
-        10,
-        15,
-        20
+        10.0,
+        15.0,
+        20.0
       ],
+      "requires": [
+        "ignite"
+      ],
+      "links": [
+        "blastRadius",
+        "haste",
+        "instinct"
+      ],
+      "weapon": "shortbow"
+    },
+    {
+      "id": "blastRadius",
+      "kind": "blastRadius",
+      "order": 12,
+      "iconSheet": "mira",
+      "family": 2,
+      "slot": "self",
+      "tags": [],
+      "values": [
+        0.5,
+        0.8,
+        1.0
+      ],
+      "requires": [
+        "shock",
+        "slaughter",
+        "detonate"
+      ],
+      "links": [
+        "ignite",
+        "heavy",
+        "instinct"
+      ],
+      "weapon": "axe"
+    },
+    {
+      "id": "instinct",
+      "kind": "instinct",
+      "order": 13,
       "iconSheet": "bolt",
-      "seconds": 5
-    },
-    {
-      "id": "freeHealth",
-      "gain": {"str": 0, "dex": 0, "int": 0, "wis": 0, "vit": 3},
-      "kind": "freeHealth",
-      "order": 4,
-      "tags": [],
+      "family": 3,
       "slot": "self",
+      "tags": [],
       "values": [
-        15,
-        22,
-        30
+        8.0,
+        12.0,
+        16.0
       ],
-      "iconSheet": "bruno"
+      "requires": [],
+      "links": [
+        "bash",
+        "shock",
+        "steel"
+      ],
+      "weapon": "sword"
     },
     {
-      "id": "freeWall",
-      "gain": {"str": 1, "dex": 0, "int": 0, "wis": 0, "vit": 2},
-      "kind": "freeWall",
-      "order": 1,
-      "tags": [],
+      "id": "bash",
+      "kind": "bash",
+      "order": 14,
+      "iconSheet": "bolt",
+      "family": 3,
       "slot": "self",
+      "tags": [],
       "values": [
-        12,
-        18,
-        24
+        4.0,
+        6.0,
+        8.0
       ],
-      "iconSheet": "bruno",
-      "threshold": 2
+      "requires": [
+        "instinct",
+        "steel"
+      ],
+      "links": [
+        "counter",
+        "combo",
+        "ignite"
+      ],
+      "weapon": "throwingknife"
     },
     {
-      "id": "freeHaste",
-      "gain": {"str": 0, "dex": 2, "int": 0, "wis": 1, "vit": 0},
-      "kind": "freeHaste",
-      "order": 4,
+      "id": "counter",
+      "kind": "counter",
+      "order": 15,
+      "iconSheet": "bolt",
+      "family": 3,
+      "slot": "self",
       "tags": [],
-      "slot": "any",
       "values": [
-        10,
-        15,
-        20
+        9.0,
+        14.0,
+        19.0
       ],
-      "iconSheet": "lena"
+      "requires": [],
+      "links": [
+        "instinct",
+        "shock",
+        "ignite"
+      ],
+      "weapon": "sword"
     },
     {
-      "id": "freeMastery",
-      "gain": {"str": 1, "dex": 1, "int": 1, "wis": 0, "vit": 0},
-      "kind": "freeMastery",
-      "order": 5,
+      "id": "steel",
+      "kind": "steel",
+      "order": 16,
+      "iconSheet": "bolt",
+      "family": 3,
+      "slot": "self",
       "tags": [],
-      "slot": "any",
       "values": [
-        3,
-        4,
-        5
+        50.0,
+        75.0,
+        100.0
       ],
-      "iconSheet": "bruno"
+      "requires": [],
+      "links": [
+        "instinct",
+        "haste",
+        "ignite"
+      ],
+      "weapon": "relic"
+    }
+  ],
+  "hands": [
+    {
+      "path": "0",
+      "cards": [
+        "combo",
+        "heavy",
+        "instinct"
+      ]
+    },
+    {
+      "path": "0-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "0-0-1",
+      "cards": [
+        "siphon",
+        "execute",
+        "heavy"
+      ]
+    },
+    {
+      "path": "0-0-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "0-0-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "0-4",
+      "cards": [
+        "shock",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "0-4-5",
+      "cards": [
+        "slaughter",
+        "blastRadius",
+        "instinct"
+      ]
+    },
+    {
+      "path": "0-4-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "0-4-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "0-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "0-12-13",
+      "cards": [
+        "counter",
+        "combo",
+        "ignite"
+      ]
+    },
+    {
+      "path": "0-12-5",
+      "cards": [
+        "slaughter",
+        "blastRadius",
+        "combo"
+      ]
+    },
+    {
+      "path": "0-12-15",
+      "cards": [
+        "haste",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "1",
+      "cards": [
+        "combo",
+        "ignite",
+        "execute"
+      ]
+    },
+    {
+      "path": "1-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "1-0-1",
+      "cards": [
+        "siphon",
+        "execute",
+        "heavy"
+      ]
+    },
+    {
+      "path": "1-0-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "1-0-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "1-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "1-8-9",
+      "cards": [
+        "detonate",
+        "slaughter",
+        "combo"
+      ]
+    },
+    {
+      "path": "1-8-10",
+      "cards": [
+        "blastRadius",
+        "haste",
+        "instinct"
+      ]
+    },
+    {
+      "path": "1-8-2",
+      "cards": [
+        "haste",
+        "instinct",
+        "heavy"
+      ]
+    },
+    {
+      "path": "1-6",
+      "cards": [
+        "slaughter",
+        "combo",
+        "instinct"
+      ]
+    },
+    {
+      "path": "1-6-7",
+      "cards": [
+        "blastRadius",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "1-6-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "1-6-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "2",
+      "cards": [
+        "ignite",
+        "heavy",
+        "combo"
+      ]
+    },
+    {
+      "path": "2-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "2-8-9",
+      "cards": [
+        "detonate",
+        "slaughter",
+        "combo"
+      ]
+    },
+    {
+      "path": "2-8-10",
+      "cards": [
+        "blastRadius",
+        "haste",
+        "instinct"
+      ]
+    },
+    {
+      "path": "2-8-2",
+      "cards": [
+        "haste",
+        "instinct",
+        "heavy"
+      ]
+    },
+    {
+      "path": "2-4",
+      "cards": [
+        "shock",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "2-4-5",
+      "cards": [
+        "slaughter",
+        "blastRadius",
+        "instinct"
+      ]
+    },
+    {
+      "path": "2-4-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "2-4-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "2-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "2-0-1",
+      "cards": [
+        "siphon",
+        "execute",
+        "heavy"
+      ]
+    },
+    {
+      "path": "2-0-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "2-0-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "3",
+      "cards": [
+        "steel",
+        "instinct",
+        "haste"
+      ]
+    },
+    {
+      "path": "3-15",
+      "cards": [
+        "instinct",
+        "haste",
+        "ignite"
+      ]
+    },
+    {
+      "path": "3-15-12",
+      "cards": [
+        "bash",
+        "shock",
+        "combo"
+      ]
+    },
+    {
+      "path": "3-15-3",
+      "cards": [
+        "combo",
+        "heavy",
+        "ignite"
+      ]
+    },
+    {
+      "path": "3-15-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
+    },
+    {
+      "path": "3-12",
+      "cards": [
+        "bash",
+        "shock",
+        "steel"
+      ]
+    },
+    {
+      "path": "3-12-13",
+      "cards": [
+        "counter",
+        "combo",
+        "ignite"
+      ]
+    },
+    {
+      "path": "3-12-5",
+      "cards": [
+        "slaughter",
+        "blastRadius",
+        "combo"
+      ]
+    },
+    {
+      "path": "3-12-15",
+      "cards": [
+        "haste",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "3-3",
+      "cards": [
+        "combo",
+        "heavy",
+        "ignite"
+      ]
+    },
+    {
+      "path": "3-3-0",
+      "cards": [
+        "bleed",
+        "ignite",
+        "instinct"
+      ]
+    },
+    {
+      "path": "3-3-4",
+      "cards": [
+        "shock",
+        "ignite",
+        "combo"
+      ]
+    },
+    {
+      "path": "3-3-8",
+      "cards": [
+        "spread",
+        "detonate",
+        "siphon"
+      ]
     }
   ]
 }

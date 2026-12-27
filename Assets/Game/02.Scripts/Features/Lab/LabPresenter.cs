@@ -13,7 +13,6 @@ public sealed class LabPresenter : IInitializable, ITickable
     private readonly CharacterRepository _characters;
     private readonly SpriteAtlasService _sprites;
     private readonly LabCatalog _catalog;
-    private readonly ItemRepository _items;
     private readonly ResourceService _resources;
     private RectTransform _panel;
     private RawImage _scenery;
@@ -23,10 +22,8 @@ public sealed class LabPresenter : IInitializable, ITickable
     private Vector2 _lastPanelSize;
 
     public LabPresenter(UI_LobbyView lobby, RunModel run, RunService flow,
-        CharacterRepository characters, SpriteAtlasService sprites, ResourceService resources, UI_BattleHudView hud,
-        ItemRepository items)
+        CharacterRepository characters, SpriteAtlasService sprites, ResourceService resources, UI_BattleHudView hud)
     {
-        _items = items;
         _resources = resources;
         _hud = hud;
         _lobby = lobby;
@@ -100,14 +97,9 @@ public sealed class LabPresenter : IInitializable, ITickable
         portrait.preserveAspect = true;
         portrait.raycastTarget = false;
         string title = _flow.LearningLevel > 0 ? T("free.learn", character.Name, _flow.LearningLevel) : T("free.resume", character.Name);
-        var heading = Label(_panel,title,.37f,.89f,.75f,.962f);
+        var heading = Label(_panel,title,.39f,.83f,.75f,.97f);
         heading.alignment = TextAnchor.MiddleLeft;
         heading.font = UiTypography.Display;
-        var totals = Label(_panel, _catalog.AttributeText(_items.Attributes(hero), "stats.total"),
-            .37f, .836f, .75f, .89f);
-        totals.alignment = TextAnchor.MiddleLeft;
-        totals.color = CaravanUi.Mint;
-        totals.resizeTextMaxSize = 14;
         int version = _lastVersion;
         for (int i = 0; i < _flow.Choices.Length; i++)
         {
@@ -145,9 +137,9 @@ public sealed class LabPresenter : IInitializable, ITickable
         }
 
         // 시트는 위쪽 왼쪽부터 3열 2행. 추첨한 자리와 무관하게 대원별 고정 순번을 쓴다.
-        var slot = Box(parent, "Artwork", .06f, .665f, .94f, .835f);
+        var slot = Box(parent, "Artwork", .06f, .58f, .94f, .835f);
         var icon = Box(slot, "SkillIcon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
-        int cell = skill.order - 1;
+        int cell = (skill.order - 1) % 4;
         icon.texture = sheet;
         icon.uvRect = new Rect(cell % 3 / 3f, (1 - cell / 3) * .5f, 1f / 3f, .5f);
         icon.raycastTarget = false;
@@ -168,8 +160,6 @@ public sealed class LabPresenter : IInitializable, ITickable
         string effect = catalog.Effect(skill, rank, amount =>
             $"<color=#{ColorUtility.ToHtmlStringRGB(CaravanUi.Mint)}>{amount.Replace(" → ", "\u00a0→\u00a0")}</color>");
         FixedLabel(parent, catalog.Text(skill.id + ".name"), .835f, .95f, 19, CaravanUi.Cream, UiTypography.Display);
-        FixedLabel(parent, catalog.AttributeText(skill.gain, "stats.gain"), .575f, .66f, 15,
-            CaravanUi.Mint, UiTypography.Strong, "Growth");
         FixedLabel(parent, level, .295f, .375f, 14, CaravanUi.Mint, UiTypography.Strong);
         FixedLabel(parent, effect, .045f, .29f, 13, CaravanUi.Cream, UiTypography.Body);
     }

@@ -344,7 +344,7 @@ public partial class RunService
         _runModel.SetIsWaveGap(false);
         _runModel.SetWave(wave);
         _runModel.SetWaveCount(Zone.waves.Length);
-        _combatService.PrepareWave();
+        _combatService.PrepareWave(firstWave: wave == 1);
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
         _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
@@ -434,7 +434,12 @@ public partial class RunService
             GameLogger.LogWarning("[RunService] 상점을 열 수 없습니다");
             return;
         }
-        if (_progress.Lab != null) _shop.OpenLab(Zone);
+        if (_progress.Lab != null)
+        {
+            _labNext = LabNext.MapShop;
+            ContinueLab();
+            return;
+        }
         else _shop.Open();
         _runModel.SetPhase(RunPhase.Shop);
     }

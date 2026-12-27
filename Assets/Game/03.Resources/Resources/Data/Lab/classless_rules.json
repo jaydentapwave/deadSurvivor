@@ -34,6 +34,7 @@
   "autoDecisionSeconds": 0.5,
   "commandDetectionMultiplier": 1.5,
   "weaponGradeStep": 0.8,
+  "offerItems": ["throwingknife", "sword", "axe", "shortbow", "wand", "firestaff", "ironshield", "chainmail", "relic", "whetstone", "gauntlet", "pierce", "split"],
   "shopWeaponSlots": 2,
   "shopSupportSlots": 4,
   "battles": [

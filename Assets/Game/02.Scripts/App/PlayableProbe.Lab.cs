@@ -141,11 +141,10 @@ public static partial class PlayableProbe
         });
     }
 
-    public static void FreeBuyBow()
+    public static void FreeInspectKnife()
     {
         if (!FreeTempProfile) throw new InvalidOperationException("자유 장비 임시 저장이 필요합니다");
-        TapShopSlot(Shop.Slots.FindIndex(s => s.ItemId == "longbow" && s.Grade == 0));
-        PressShopBuy();
+        TapShopSlot(Shop.Slots.FindIndex(s => s.ItemId == "throwingknife" && s.Grade == 0));
     }
 
     public static void FreeMove(string itemId, int source, int destination, int cell)
@@ -179,10 +178,11 @@ public static partial class PlayableProbe
         var catalog = new LabCatalog(Resolve<ResourceService>());
         var file = new SaveService(Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command));
         var save = Resolve<ProgressService>().LabSnapshot(file.Load(),catalog);
-        string[] sample = { "freeStrike", "freePrecision", "freeMagic", "freeHealing" };
+        string[] sample = { "combo", "heavy", "ignite", "steel" };
         for (int i = 0; i < sample.Length; i++)
         {
             var owner = save.heroes.Single(h => h.characterId == catalog.Rules.heroOrder[i]);
+            owner.activeCards = new List<string> { sample[i] };
             owner.level = catalog.Rules.GrowthFor(owner.characterId).firstSkillLevel;
             owner.passives = new List<PassiveRank> { new PassiveRank { id = sample[i], rank = 1 } };
         }

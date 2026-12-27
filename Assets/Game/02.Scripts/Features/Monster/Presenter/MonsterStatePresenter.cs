@@ -19,6 +19,7 @@ public class MonsterStatePresenter : ITickable
         {
             if (monster.IsAlive && _monsterViewRegistry.TryGet(monster.Id, out var view))
             {
+                if (LabProfile.Free) view.ShowAilments(monster.BurningOwners > 0, monster.BleedingOwners > 0);
                 view.UpdateState(monster.Phase, monster.DashDirection, patternWarning: monster.ActivePattern >= 0);
             }
         }

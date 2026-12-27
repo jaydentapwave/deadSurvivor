@@ -25,6 +25,7 @@ public sealed class HeroSaveData
     public string characterId;
     public int level;
     public int exp;
+    public List<string> activeCards = new();
     public List<PassiveRank> passives = new();
     public List<SavedItem> items = new();
 }
@@ -65,6 +66,7 @@ public sealed class PassiveRank
 [Serializable]
 public sealed class FreeChoiceState
 {
+    public int buildVersion;
     public int serial, abandonedAfterFirstChoice;
     public bool personalExpApplied;
     public List<FreeSkillGrant> grants = new();

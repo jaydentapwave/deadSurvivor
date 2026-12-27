@@ -66,16 +66,20 @@ public sealed class ShopService
         {
             var slots = ShopRollMath.Roll(stockSeed,
                 _rules, zone.reward.shopBonusSlots, Array.Empty<string>(),
-                _items.ItemDataList.Where(item => item.Mode == ItemMode.Passive), legendary,
+                _items.Offers.Where(item => item.Mode == ItemMode.Passive), legendary,
                 _progressService.Lab.Rules.shopSupportSlots);
             int seed = unchecked(stockSeed + 104729);
             var random = new Random(seed);
-            var weapons = _items.ItemDataList.Where(item => item.Mode != ItemMode.Passive);
+            var weapons = _items.Offers.Where(item => item.Mode != ItemMode.Passive);
             var offers = ShopRollMath.Roll(seed, _rules, 0, Array.Empty<string>(), weapons, new HashSet<string>(),
                 _progressService.Lab.Rules.shopWeaponSlots);
             if (offers.Count >= 2)
             {
-                var reservation = roll == 0 ? _progress.Snapshot().choice.reservations.FirstOrDefault() : null;
+                var saved = roll == 0 ? _progress.Snapshot() : null;
+                var choice = saved?.choice;
+                bool restored = !string.IsNullOrEmpty(choice?.displayKey) && choice.displayKey == saved.settlement.lastAppliedKey &&
+                    choice.displayedWeapons?.Length == offers.Count;
+                var reservation = restored ? null : choice?.reservations.FirstOrDefault();
                 if (reservation != null)
                 {
                     offers[0].ItemId = reservation.itemId;
@@ -83,11 +87,17 @@ public sealed class ShopService
                     offers[0].Price = _rules.buyPrices[0];
                 }
                 var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Concat(_bags.Waiting)
-                    .Where(w => w.ItemId != offers[0].ItemId && w.Grade == 0 && _items.Get(w.ItemId).Mode != ItemMode.Passive)
+                    .Where(w => w.ItemId != offers[0].ItemId && _items.CanOffer(w.ItemId) && w.Grade == 0 && _items.Get(w.ItemId).Mode != ItemMode.Passive)
                     .OrderBy(w => w.ItemId, StringComparer.Ordinal).ToList();
-                if (reservation?.opening == true) offers[1].ItemId = "sword";
+                if (reservation?.opening == true) offers[1].ItemId = offers[0].ItemId == "sword" ? "throwingknife" : "sword";
                 else if (held.Count > 0) offers[1].ItemId = held[random.Next(held.Count)].ItemId;
                 else if (offers[1].ItemId == offers[0].ItemId) offers[1].ItemId = weapons.First(w => w.Id != offers[0].ItemId).Id;
+                if (restored)
+                {
+                    for (int i = 0; i < offers.Count; i++) offers[i].ItemId = choice.displayedWeapons[i];
+                    offers[0].Grade = 0;
+                    offers[0].Price = _rules.buyPrices[0];
+                }
                 offers[1].Grade = 0;
                 offers[1].Price = _rules.buyPrices[0];
             }

@@ -47,7 +47,7 @@ internal sealed class ShopRerollTests : ClasslessFixture
     public void ReplacesSoldStockAndPreservesGearAndChoice()
     {
         FirstShop();
-        CollectionAssert.AreEqual(new[] { "longbow", "sword" }, c.ShopService.DisplayedWeapons());
+        CollectionAssert.AreEqual(new[] { "sword", "throwingknife" }, c.ShopService.DisplayedWeapons());
         Assert.AreEqual(ShopResult.NewItem, c.ShopService.TryBuy(4));
         int uid = c.BagModel.Waiting.Single().Uid;
         var saved = c.Progress.Snapshot();

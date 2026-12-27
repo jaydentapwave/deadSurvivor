@@ -13,7 +13,7 @@ public class ExpeditionCatalogTests
     public void EverySharedPassiveHasThreeRanksAndLocalizedCardText()
     {
         var catalog = new LabCatalog(new ResourceService());
-        Assert.AreEqual(12, catalog.PassivesByOrder.Select(skill => skill.id).Distinct().Count());
+        Assert.AreEqual(16, catalog.PassivesByOrder.Select(skill => skill.id).Distinct().Count());
         foreach (var skill in catalog.PassivesByOrder)
         {
             Assert.IsNotEmpty(catalog.Text(skill.id + ".name"));
@@ -146,7 +146,8 @@ public class LabProgressTests
             _c.Command.Step(.1f);
         _c.Command.Step(0f);
         _c.CombatService.Step(0f);
-        Assert.AreSame(enemy, state.PendingActionList.Single().Target);
+        Assert.AreEqual(2, state.PendingActionList.Count);
+        Assert.True(state.PendingActionList.All(action => action.Target == enemy));
         Assert.LessOrEqual(Vector2.Distance(member.Position, enemy.Position), range);
     }
 
@@ -193,7 +194,8 @@ public class LabProgressTests
         party[2].Position = origin - Vector2.right * 300;
         var enemy = _c.AddMonster(1, party[1].Position + Vector2.right * 20);
         _c.CombatService.Step(0f);
-        Assert.AreSame(enemy, _c.CombatModel.MemberStateList[1].PendingActionList.Single().Target);
+        Assert.AreEqual(2, _c.CombatModel.MemberStateList[1].PendingActionList.Count);
+        Assert.True(_c.CombatModel.MemberStateList[1].PendingActionList.All(action => action.Target == enemy));
         switch (situation)
         {
             case "move":
@@ -251,7 +253,8 @@ public class LabProgressTests
         nearest.AggroMember = 1;
         _c.AddMonster(3, origin).IsWaitingForEncounter = true;
         _c.CombatService.Step(0f);
-        Assert.AreSame(nearest, state.PendingActionList.Single().Target);
+        Assert.AreEqual(2, state.PendingActionList.Count);
+        Assert.True(state.PendingActionList.All(action => action.Target == nearest));
         Assert.AreEqual(CommandKind.None, _c.Commands[0].Kind);
     }
 
@@ -271,7 +274,8 @@ public class LabProgressTests
         _c.CombatService.Step(0f);
         Assert.AreEqual(destination, _c.PartyModel.MemberList[0].Position);
         Assert.AreEqual(CommandKind.Move, _c.Commands[0].Kind);
-        Assert.AreSame(enemy, state.PendingActionList.Single().Target);
+        Assert.AreEqual(2, state.PendingActionList.Count);
+        Assert.True(state.PendingActionList.All(action => action.Target == enemy));
     }
 
     [TestCase(CommandKind.Attack)]
@@ -288,7 +292,8 @@ public class LabProgressTests
             : new MemberCommand(kind, monsterId: target.Id, version: target.PlacementVersion);
         Assert.IsTrue(_c.Command.TrySetCommand(0, order));
         _c.CombatService.Step(0f);
-        Assert.AreSame(target, _c.CombatModel.MemberStateList[0].PendingActionList.Single().Target);
+        Assert.AreEqual(2, _c.CombatModel.MemberStateList[0].PendingActionList.Count);
+        Assert.True(_c.CombatModel.MemberStateList[0].PendingActionList.All(action => action.Target == target));
     }
 
     [Test]
@@ -683,11 +688,12 @@ public class LabProgressTests
             : new MemberCommand(CommandKind.Attack, monsterId: enemy.Id, version: enemy.PlacementVersion);
         Assert.True(_c.Command.TrySetCommand(index, command));
         _c.CombatService.Step(0);
-        Assert.IsEmpty(state.PendingActionList);
+        Assert.False(state.PendingActionList.Any(action => action.Weapon != null));
+        Assert.AreEqual(state.AutoWeapons[0].Item.Skill.RangeScale > 1 ? 1 : 0, state.PendingActionList.Count);
         enemy.Position = Vector2.right * edge;
         if (heal) ally.Position = enemy.Position;
         _c.CombatService.Step(0);
-        var hit = state.PendingActionList.Single();
+        var hit = state.PendingActionList.Single(action => action.Weapon != null);
         Assert.IsEmpty(state.SkillSlotList);
         Assert.AreEqual(id, hit.Weapon.Item.Id);
         Assert.IsNull(hit.Slot);
@@ -720,8 +726,114 @@ public class LabProgressTests
         Assert.AreEqual(swordCount, _c.CombatModel.GetFireCount("sword"));
         Assert.AreEqual(5, _c.CombatModel.GetFireCount("greatsword"));
         Assert.AreEqual(swordCount + 5, _c.CombatModel.GetFireCount("basic:bruno"));
-        Assert.False(_c.CombatModel.SkillCues.Any(c => c.Kind == SkillCueKind.Cast));
+        Assert.AreEqual(swordCount == 0 ? 0 : 2, _c.CombatModel.GetFireCount("skill:sword"));
+        Assert.Greater(_c.CombatModel.GetFireCount("skill:greatsword"), 0);
         Assert.Less(enemy.Hp, 100000);
+    }
+
+    [Test]
+    public void DuplicateAutoSkillsKeepIndependentClocksAcrossWaves()
+    {
+        _c.SetupParty(new[] { "shortbow", "shortbow", "orb" });
+        _c.Travel.ResetForStage();
+        var member = _c.PartyModel.MemberList[0];
+        var state = _c.CombatModel.MemberStateList[0];
+        var first = state.AutoWeapons[0];
+        var second = state.AutoWeapons[1];
+        var enemy = _c.AddMonster(710, member.Position + Vector2.right * 80, 100000);
+        second.SkillCooldown = 1;
+        _c.CombatService.Step(0);
+        var skill = state.PendingActionList.Single(a => a.Slot != null);
+        var basic = state.PendingActionList.Single(a => a.Weapon == first);
+        Assert.AreSame(first, skill.Slot);
+        Assert.AreEqual(basic.Power * first.Item.Skill.PowerScale, skill.Power, .0001f);
+        Assert.AreEqual(basic.Range * first.Item.Skill.RangeScale, skill.Range, .0001f);
+        Assert.AreEqual(first.Item.Skill.Cooldown / (1 + first.Stats.Haste), first.SkillCooldown);
+        for (int i = 0; i < 30 && first.SkillHitCount == 0; i++) _c.CombatService.Step(1f / 30);
+        Assert.AreEqual(2, _c.CombatModel.GetFireCount("basic:bruno"));
+        Assert.AreEqual(1, first.SkillHitCount);
+        Assert.Zero(second.SkillHitCount);
+        Assert.True(_c.CombatModel.ProjectileList.Any(p => p.SkillId == "shortbow" && p.Target == enemy));
+        float remaining = first.SkillCooldown;
+        var orb = state.SlotList[2];
+        Assert.Greater(orb.PulseCooldown, 0f);
+        _c.CombatService.PrepareWave();
+        Assert.Zero(orb.PulseCooldown);
+        Assert.AreSame(first, state.AutoWeapons[0]);
+        Assert.AreEqual(remaining, first.SkillCooldown);
+        for (int i = 0; i < 32; i++) _c.CombatService.Step(1f / 30);
+        Assert.AreEqual(1, first.SkillHitCount);
+        Assert.AreEqual(1, second.SkillHitCount);
+        Assert.AreEqual(2, _c.CombatModel.GetFireCount("skill:shortbow"));
+        _c.CombatService.PrepareWave(firstWave: true);
+        Assert.True(state.AutoWeapons.All(weapon => weapon.SkillCooldown == 0f));
+    }
+
+    [Test]
+    public void AutoHealWaitsForAnInjuredAllyAndRechecksAtRelease()
+    {
+        _c.SetupParty(new[] { "relic" }, Array.Empty<string>(), Array.Empty<string>());
+        _c.Travel.ResetForStage();
+        var party = _c.PartyModel.MemberList;
+        var state = _c.CombatModel.MemberStateList[0];
+        var slot = state.AutoWeapons.Single();
+        party[1].Position = party[2].Position = party[0].Position;
+        _c.CombatService.Step(20);
+        Assert.IsEmpty(state.PendingActionList);
+        party[1].Hp = 1;
+        _c.RunModel.SetPaused(true);
+        _c.CombatService.Step(0);
+        Assert.Zero(slot.SkillCooldown);
+        _c.RunModel.SetPaused(false);
+        _c.CombatService.Step(0);
+        var action = state.PendingActionList.Single(a => a.Slot == slot);
+        Assert.AreSame(party[1], action.HealTargetList[0]);
+        party[1].Hp = party[1].MaxHp;
+        party[2].Hp = 1;
+        _c.CombatService.Step(state.AttackMotion.HitSeconds);
+        Assert.AreSame(party[2], action.HealTargetList[0]);
+        Assert.AreEqual(1 + slot.Basic.Power + action.Power, party[2].Hp, .001f);
+        Assert.AreEqual(1, slot.SkillHitCount);
+        Assert.AreEqual(1, slot.AttackCount);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void InterruptedAutoHealRefundsOnlyTheUnreleasedSkill(bool downed)
+    {
+        _c.SetupParty(new[] { "chalice", "relic" }, Array.Empty<string>());
+        _c.Travel.ResetForStage();
+        var owner = _c.PartyModel.MemberList[0];
+        var ally = _c.PartyModel.MemberList[1];
+        var state = _c.CombatModel.MemberStateList[0];
+        ally.Position = owner.Position;
+        ally.Hp = 1;
+        var chalice = state.AutoWeapons[0];
+        var relic = state.AutoWeapons[1];
+        chalice.SkillCooldown = 1;
+        _c.CombatService.Step(0);
+        _c.CombatService.Step(state.AttackMotion.HitSeconds);
+        Assert.AreEqual(1, relic.SkillHitCount);
+        ally.Hp = 1;
+        _c.CombatService.Step(chalice.SkillCooldown);
+        Assert.AreSame(chalice, state.PendingActionList.Single(a => a.Slot != null).Slot);
+        float releasedCooldown = relic.SkillCooldown;
+        if (downed)
+        {
+            owner.Hp = 0;
+            _c.CombatService.Step(0);
+            owner.Hp = owner.MaxHp;
+        }
+        else
+        {
+            _c.CombatService.PrepareWave();
+        }
+        Assert.Zero(chalice.SkillCooldown);
+        Assert.Zero(chalice.SkillHitCount);
+        Assert.Greater(releasedCooldown, 0f);
+        Assert.AreEqual(releasedCooldown, relic.SkillCooldown);
+        _c.CombatService.Step(0);
+        Assert.AreSame(chalice, state.PendingActionList.Single(a => a.Slot != null).Slot);
     }
 
     [Test]
@@ -739,7 +851,7 @@ public class LabProgressTests
         var state = _c.CombatModel.MemberStateList[3];
         bolt.Hp -= 1;
         combat.Step(0);
-        Assert.AreEqual(2, state.PendingActionList.Count);
+        Assert.AreEqual(4, state.PendingActionList.Count);
         bolt.Hp = bolt.MaxHp;
         combat.Step(state.AttackMotion.HitSeconds);
         Assert.Zero(hits);
@@ -768,7 +880,7 @@ public class LabProgressTests
         }
         _c.CombatService.Step(0);
         var state = _c.CombatModel.MemberStateList[3];
-        Assert.AreEqual(2, state.PendingActionList.Count);
+        Assert.AreEqual(4, state.PendingActionList.Count);
         _c.CombatService.Step(state.AttackMotion.HitSeconds);
         Assert.AreEqual(party[0].MaxHp, party[0].Hp);
         Assert.AreEqual(party[1].MaxHp, party[1].Hp);
@@ -778,7 +890,7 @@ public class LabProgressTests
             Assert.Zero(state.AutoWeapons[1].AttackCooldown);
             party[1].Hp -= 1;
             _c.CombatService.Step(0);
-            Assert.AreEqual("chalice", state.PendingActionList.Single().Weapon.Item.Id);
+            Assert.AreEqual("chalice", state.PendingActionList.Single(action => action.Weapon != null).Weapon.Item.Id);
         }
     }
 
@@ -937,7 +1049,8 @@ public class LabProgressTests
             }
             ctx.CombatService.Step(0);
             var actions = ctx.CombatModel.MemberStateList[member].PendingActionList;
-            Assert.AreEqual(merged ? 1 : 2, actions.Count);
+            Assert.AreEqual(merged ? 1 : 2, actions.Count(action => action.Weapon != null));
+            Assert.AreEqual(merged ? 1 : 2, actions.Count(action => action.Slot != null));
             return actions.Sum(action => action.Power);
         }
         Assert.AreEqual(Volley(false) * .9f, Volley(true), .0001f);
@@ -1096,11 +1209,11 @@ public class LabProgressTests
         var hero=save.heroes.First(h=>h.characterId=="bruno");
         hero.level=4;
         hero.passives=new List<PassiveRank> {
-            new() {id="freeStrike",rank=0},new() {id="freeStrike",rank=3},new() {id="burn",rank=2},
-            new() {id="unknown",rank=2},new() {id="freeWall",rank=4} };
+            new() {id="heavy",rank=0},new() {id="heavy",rank=3},new() {id="burn",rank=2},
+            new() {id="unknown",rank=2},new() {id="instinct",rank=4} };
         _c.ProgressService.Commit(save);
         var restored=Load().Progress.Hero("bruno");
-        CollectionAssert.AreEqual(new[]{"freeStrike","freeWall"},restored.passives.Select(p=>p.id));
+        CollectionAssert.AreEqual(new[]{"heavy","instinct"},restored.passives.Select(p=>p.id));
         CollectionAssert.AreEqual(new[]{3,3},restored.passives.Select(p=>p.rank));
     }
 }
@@ -1148,7 +1261,7 @@ public class LabSaveTests
         old.soulStones=45;
         var hero=old.heroes.Single(h=>h.characterId=="bruno");
         hero.level=4;
-        hero.passives.Add(new PassiveRank { id="freeStrike",rank=2 });
+        hero.passives.Add(new PassiveRank { id="heavy",rank=2 });
         hero.items.Clear();
         command.TrySave(old,out _);
         c.ProgressService.WriteLabProfile(command,catalog,"clearBag");

@@ -3,6 +3,7 @@ using UnityEngine;
 // 구역 웨이브의 등장·처치·몬스터 행동과 적 투사체를 진행한다.
 public class MonsterService
 {
+    internal LabPassiveCombatRules Passives;
     private readonly CombatRulesData _rules;
     private readonly MonsterModel _monsterModel;
     private readonly MonsterSpawnService _monsterSpawnService;
@@ -87,6 +88,9 @@ public class MonsterService
     {
         _monsterBehaviorService.Tick(deltaSeconds);
         _enemyShotService.Tick(deltaSeconds);
+        if (LabProfile.Free && Passives != null)
+            foreach (var monster in _monsterModel.MonsterList)
+                if (!monster.IsAlive && monster.BurningOwners > 0) Passives.Died(monster);
         _monsterModel.RemoveDead();
         _monsterModel.RemoveDeadShots();
     }
@@ -114,6 +118,7 @@ public class MonsterService
             else if (monster.TauntSeconds <= 0f) monster.AggroMember = sourceMember;
         }
         monster.Hp -= amount;
+        if (!monster.IsAlive && LabProfile.Free) Passives?.Died(monster);
         _combatFeedbackModel.AddMonsterHit(monster.Id, amount, monster.Position, monster.Data, skillId, characterId, direction);
     }
 

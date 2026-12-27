@@ -228,14 +228,18 @@ public sealed partial class ShopPresenter
     private static string Role(ItemData data) => data.Id switch
     {
         "sword" => "근접 · 빠른 공격",
+        "axe" when LabProfile.Free => "근접 · 전방 휩쓸기",
         "greatsword" or "axe" => "근접 · 강한 일격",
         "spear" => "근접 · 긴 사거리",
         "mace" => "근접 · 균형형",
         "longbow" or "crossbow" => "원거리 · 장거리 사격",
+        "shortbow" when LabProfile.Free => "사격 · 먼 적 우선",
         "repeater" or "shortbow" => "원거리 · 빠른 사격",
-        "throwingknife" => "투척 · 빠른 공격",
+        "throwingknife" => "투척 · 낮은 HP 우선",
         "meteorstaff" => "마법 · 강한 일격",
         "starorb" or "stormtome" => "마법 · 빠른 공격",
+        "firestaff" when LabProfile.Free => "마법 · 표적 위치 폭발",
+        "wand" when LabProfile.Free => "마법 · 높은 HP 우선",
         "firestaff" or "wand" => "마법 · 원거리 공격",
         "chalice" => "치유 · 큰 회복",
         "harp" => "치유 · 빠른 회복",
@@ -265,8 +269,6 @@ public sealed partial class ShopPresenter
         {
             if (LabProfile.Free)
             {
-                var weights = _items.Weights(item.Id);
-                text.AppendLine(_flow.Lab.Text("stats.scale", _flow.Lab.AttributeText(weights, "stats.weight")));
                 for (int i = 0; i < _bags.MemberCount; i++)
                 {
                     var hero = _characters.Get(_party.MemberList[i].CharacterId);
@@ -275,17 +277,16 @@ public sealed partial class ShopPresenter
                     var ids = _bags.GetBag(i).Select(w => w.ItemId).Append(item.Id);
                     float power = _items.FreePower(saved, basic, item.Id, _items.WeaponMultiplier(grade), 0,
                         HeroStatMath.Resolve(hero, saved.level).atk, ids);
-                    var applicable = _flow.Lab.PassivesByOrder.Where(row => row.slot != "self" &&
-                        saved.passives.Any(p => p.id == row.id) && ClasslessChoices.Matches(_items, row, item.Id));
-                    string effects = string.Join(" · ", applicable.Select(p => _flow.Lab.Text(p.id + ".name")));
+                    string effects = saved.activeCards.Contains("heavy") && basic.Mode != "heal"
+                        ? _flow.Lab.Text("heavy.name") : "";
                     float before = BasicAttackMath.Power(basic, hero, default, saved.level) * _items.WeaponMultiplier(grade);
                     string amount = Mathf.Approximately(before, power) ? $"{power:0.##}" : $"{before:0.##} → {power:0.##}";
-                    var percent = _items.Attributes(saved).BonusPercent(weights);
-                    text.AppendLine(_flow.Lab.Text("stats.heroPower", hero.Name, amount, percent, effects));
+                    text.AppendLine($"{hero.Name}  {amount}");
+                    if (effects.Length > 0) text.AppendLine($"<size=12><color=#79F5DA>  {effects}</color></size>");
                 }
                 bool pair = grade < _grades.LastGrade && _bags.Waiting.Concat(Enumerable.Range(0, _bags.MemberCount)
                     .SelectMany(i => _bags.GetBag(i))).Any(w => w.Uid != uid && w.ItemId == item.Id && w.Grade == grade);
-                text.AppendLine($"{shape.Count}칸 · {_items.RangeMeters(item.Id):0.##}m" + (pair ? $" · 합성 시 위력 ×{_items.WeaponMultiplier(1):0.##}" : ""));
+                text.AppendLine($"{shape.Count}칸 · {_items.RangeMeters(item.Id):0.##}m · {_items.IntervalSeconds(item.Id):0.##}초" + (pair ? $" · 합성 시 위력 ×{_items.WeaponMultiplier(1):0.##}" : ""));
             }
         }
         if (item.BaseEffect != ItemEffectKind.None)
@@ -323,13 +324,9 @@ public sealed partial class ShopPresenter
         var before = Calculator(_bags).Calculate(member, character, beforeIds, -1, level);
         var next = calc.Calculate(member, character, ids, -1, level);
         var saved = _progress.Hero(character.Id);
-        text.AppendLine(_flow.Lab.AttributeText(_items.Attributes(saved), "stats.total"));
         foreach (var rank in saved.passives)
         {
-            var skill = _flow.Lab.PassivesByOrder.First(p => p.id == rank.id);
-            int count = ids.Count(id => ClasslessChoices.Matches(_items, skill, id));
-            string status = skill.slot == "self" ? _flow.Lab.Text("free.self") : count > 0 ? _flow.Lab.Text("free.applies", count)
-                : _flow.Lab.Text(model.Waiting.Any(w => ClasslessChoices.Matches(_items, skill, w.ItemId)) ? "free.stored" : "free.need");
+            string status = saved.activeCards.Contains(rank.id) ? "장착" : "보관";
             text.AppendLine($"{_flow.Lab.Text(rank.id + ".name")} {rank.rank} · {status}");
         }
         var bag = model.GetBag(member);
@@ -353,8 +350,7 @@ public sealed partial class ShopPresenter
                     var hero = _progress.Hero(character.Id);
                     power = _items.FreePower(hero, basic, weapon.Id, service.GetGradeMultiplier(member, slot), stats.Attack,
                         HeroStatMath.Resolve(character, level).atk, equipped);
-                    period = basic.Interval / (1 + stats.Haste + _items.PassiveValue(hero, "freeHaste") * .01f);
-                    if (_items.Tagged(weapon.Id, "projectile")) stats.Pierce += (int)_items.PassiveValue(hero, "freePierce");
+                    period = basic.Interval / (1 + stats.Haste);
                 }
                 string row = _flow.Lab.Text("weaponRow", weapon.Name, power, period,
                     BasicAttackMath.Range(basic, stats, 1f));
@@ -373,8 +369,7 @@ public sealed partial class ShopPresenter
             }
             text.AppendLine(previous == line ? line : $"<color=#82F1B1>{(previous == null ? "+" : "→")} {line}</color>");
         }
-        float bonusHp = _items.BonusHp(saved, HeroStatMath.Resolve(character, level).hp);
-        Line("최대 체력", before.MaxHp + bonusHp, next.MaxHp + bonusHp);
+        Line("최대 체력", before.MaxHp, next.MaxHp);
         Line("방어(%)", before.Defense * 100, next.Defense * 100);
         Line("보호막", before.Shield, next.Shield);
         Line("자기 회복", before.Heal, next.Heal);

@@ -197,10 +197,6 @@ def check(root, art_root=None):
 
 
 def check_lab(root, problems, monsters):
-    def valid_attributes(values, total):
-        return (isinstance(values, dict) and set(values) == {"str", "dex", "int", "wis", "vit"}
-                and all(is_int(n) and n >= 0 for n in values.values()) and sum(values.values()) == total)
-
     catalog = load_single(root / "Lab/classless_passives.json", problems) or {}
     table = load_single(root / "Localization/lab_texts.json", problems) or {}
     rules = load_single(root / "Lab/classless_rules.json", problems) or {}
@@ -224,9 +220,15 @@ def check_lab(root, problems, monsters):
     rows = (load_single(root / "Lab/weapon_basics.json", problems) or {}).get("rows", [])
     if len(weapons) != 12 or len(rows) != 20 or {row.get("itemId") for row in rows} != existing.union(weapons):
         problems.append("Lab/weapon_basics: 무기 목록 불일치")
+    offers = rules.get("offerItems", [])
+    supports = {key for key, item in load_kind(root, "Item", problems) if item.get("mode") == "passive"}
+    if (not isinstance(offers, list) or not all(is_text(k) for k in offers) or len(offers) != 13
+            or len(set(offers)) != 13 or len(supports.intersection(offers)) != 6
+            or len([row for row in rows if row.get("itemId") in offers and "heal" in row.get("tags", [])]) != 1
+            or not set(offers) <= supports.union(existing, weapons)
+            or not {"sword", "throwingknife", "shortbow", "relic", "firestaff"} <= set(offers)):
+        problems.append("Lab/classless_rules: 원정 진열 목록 오류")
     for row in rows:
-        if not valid_attributes(row.get("weights"), 100):
-            problems.append(f"Lab/weapon_basics: 무기 능력치 비율 오류 {row.get('itemId')}")
         if row.get("effect") not in existing or not all(is_num(row.get(k)) and row[k] > 0 for k in ("power", "range", "interval")):
             problems.append("Lab/weapon_basics: 효과 키 또는 기본 공격 수치 오류")
     for key, item in weapons.items():
@@ -237,8 +239,6 @@ def check_lab(root, problems, monsters):
     ids = set()
     for row in catalog.get("entries", []):
         key = row.get("id")
-        if not valid_attributes(row.get("gain"), 3):
-            problems.append(f"Lab/classless_passives: 단계당 능력치 오류 {key}")
         if not key or key in ids or not is_int(row.get("order")) or row["order"] < 1 or row.get("kind") != key:
             problems.append("Lab/classless_passives: 스킬 키 중복 또는 순서 오류")
         ids.add(key)
@@ -247,8 +247,8 @@ def check_lab(root, problems, monsters):
             problems.append("Lab/classless_passives: 단계별 수치 오류")
         if not texts.get(f"{key}.name") or "{0}" not in (texts.get(f"{key}.effect") or ""):
             problems.append("Lab/localization: 이름 또는 효과 키 누락")
-    if len(ids) != 12:
-        problems.append("Lab/classless_passives: 공용 패시브 12종 필요")
+    if len(ids) != 16:
+        problems.append("Lab/classless_passives: 공용 패시브 16종 필요")
     if (not isinstance(rules.get("heroOrder"), list) or len(rules["heroOrder"]) != 4
             or set(rules["heroOrder"]) != heroes):
         problems.append("Lab/classless_rules: 고정 대원 4명 필요")
@@ -1195,11 +1195,10 @@ def self_test(root, art_root):
 
     cases.extend([
         ("스킬 단계 수치 누락", change_file("Lab/classless_passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("진열 중복", change_file("Lab/classless_rules.json", lambda d: d["offerItems"].__setitem__(0, d["offerItems"][1])), "원정 진열 목록"),
         ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
-        ("무기 비율 초과", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0]["weights"].update(str=101)), "무기 능력치 비율"),
-        ("성장 누락", change_file("Lab/classless_passives.json", lambda d: d["entries"][0].pop("gain")), "단계당 능력치"),
         ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
-        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "freeWall.name"])), "효과 키 누락"),
+        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "instinct.name"])), "효과 키 누락"),
     ])
 
     def thirteen_edges(stage):

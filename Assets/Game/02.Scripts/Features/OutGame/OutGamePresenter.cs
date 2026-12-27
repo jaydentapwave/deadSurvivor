@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer.Unity;
@@ -152,16 +153,75 @@ public sealed class OutGamePresenter : IInitializable
             ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, growth.NextSkillLevel(hero.level))
             : T("free.learnedAll", hero.exp, _catalog.Rules.expPerLevel);
         Heading(progress, .1f, .75f, .9f, .817f, 15, Cream);
-        Heading(_catalog.AttributeText(_items.Attributes(hero), "stats.total"),
+        var stats = HeroStatMath.Expedition(_catalog.Rules, hero.level);
+        Heading(T("out.baseStats", stats.hp, stats.atk, stats.def * 100f),
             .1f, .675f, .9f, .75f, 17, Gold);
         Heading(T("out.bag"), .1f, .565f, .49f, .67f, 18, Mint);
         Heading(T("out.passives"), .51f, .565f, .9f, .67f, 18, Mint);
         var equipment = hero.items.OrderBy(i => i.y).ThenBy(i => i.x)
             .Select(item => _items.Get(item.itemId).Name);
-        var skills = hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank", p.rank));
+        var skills = hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank", p.rank) + (hero.activeCards.Contains(p.id) ? " · 장착" : " · 보관"));
         DetailList(equipment, .105f, .485f);
         DetailList(skills, .515f, .895f);
+        if (hero.passives.Count > 0)
+            Button(_panel, "EditCards", "장착 변경", .67f, .095f, .89f, .215f,
+                () => DrawCards(hero, new List<string>(hero.activeCards)));
         Button(_panel, "CloseDetails", T("back"), .35f, .095f, .65f, .215f, () => DrawEntry());
+    }
+
+    private void DrawCards(HeroSaveData hero, List<string> draft, string focus = null, string error = null)
+    {
+        Clear();
+        Board(.04f, .035f, .96f, .965f);
+        Heading(HeroName(hero) + " · 패시브 정비", .1f, .85f, .9f, .94f, 24, Gold);
+        var invalid = draft.Where(id => !_catalog.MeetsRequirements(id, draft)).ToList();
+        for (int i = 0; i < hero.passives.Count; i++)
+        {
+            var rank = hero.passives[i];
+            bool selected = draft.Contains(rank.id);
+            bool valid = !invalid.Contains(rank.id);
+            float x = .07f + i % 4 * .218f;
+            float y = .72f - i / 4 * .122f;
+            var card = Button(_panel, "Card_" + rank.id, null, x, y, x + .205f, y + .11f, () =>
+            {
+                if (!draft.Remove(rank.id) && draft.Count < 3) draft.Add(rank.id);
+                DrawCards(hero, draft, rank.id);
+            });
+            var name = Label(card.transform, T(rank.id + ".name"), .03f, .46f, .97f, .96f);
+            Action(card, selected ? Teal : Ink, valid ? Mint : Coral);
+            name.font = UiTypography.Strong;
+            name.resizeTextMaxSize = 18;
+            var state = Label(card.transform, (selected ? "장착" : "보관") + " · " + rank.rank + "단계",
+                .02f, .04f, .98f, .46f);
+            state.color = valid ? Cream : Coral;
+            state.resizeTextMaxSize = 14;
+        }
+        var selectedId = focus ?? draft.FirstOrDefault() ?? hero.passives.First().id;
+        var current = hero.passives.First(p => p.id == selectedId);
+        var skill = _catalog.Cards[selectedId];
+        string effect = _catalog.Text(selectedId + ".effect", skill.values[current.rank - 1]);
+        Heading(T(selectedId + ".name") + " · " + effect, .065f, .255f, .935f, .337f, 16, Cream);
+        string Need(string id) => T(id + ".name") + "에 " +
+            string.Join(" 또는 ", _catalog.Cards[id].requires.Select(dep => T(dep + ".name"))) + " 장착 필요";
+        string hint = invalid.Count > 0 ? string.Join(" · ", invalid.Select(Need)) :
+            skill.requires.Length > 0 ? Need(selectedId) : "장착한 카드를 눌러 자리를 비운 뒤 보관 카드를 선택하세요.";
+        Heading(error ?? $"장착 {draft.Count}/3 · {hint}", .065f, .186f, .935f, .254f, 14, invalid.Count > 0 ? Coral : Mint);
+        Button(_panel, "CancelCards", T("cancel"), .22f, .065f, .48f, .17f, () => ShowDetails(hero));
+        var confirm = Button(_panel,"SaveCards","장착 확정",.52f,.065f,.78f,.17f,() =>
+        {
+            if (_preview.TryPreview(out var stored) && _preview.CanSave)
+            {
+                var saved = _progress.LabSnapshot(stored, _catalog);
+                var owner = saved.heroes.First(h => h.characterId == hero.characterId);
+                if (_catalog.ValidLoadout(owner, draft) && owner.activeCards.SequenceEqual(hero.activeCards))
+                {
+                    owner.activeCards = new List<string>(draft);
+                    if (_preview.TrySave(saved, out _) == SaveResult.Saved) { ShowDetails(owner); return; }
+                }
+            }
+            DrawCards(hero, draft, selectedId, T("saveError"));
+        });
+        confirm.interactable = _catalog.ValidLoadout(hero, draft);
     }
 
     private void DetailList(System.Collections.Generic.IEnumerable<string> entries, float left, float right)
