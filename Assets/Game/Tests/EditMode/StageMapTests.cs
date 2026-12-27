@@ -307,12 +307,13 @@ namespace F16
     public class BuildSettingsTests
     {
         [Test]
-        public void MainSceneInBuildList()
+        public void MainIsTheOnlyBuildScene()
         {
             var scenes = EditorBuildSettings.scenes;
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/Game/01.Scene/Main.unity"));
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/DeadSurvivor/Scenes/Map046/Map046_Full.unity"));
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/DeadSurvivor/Scenes/DeadSurvivor.unity"));
+            Assert.AreEqual(1, scenes.Length);
+            Assert.IsTrue(scenes[0].enabled);
+            Assert.AreEqual("Assets/Game/01.Scene/Main.unity", scenes[0].path);
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(scenes[0].path));
         }
     }
 }
