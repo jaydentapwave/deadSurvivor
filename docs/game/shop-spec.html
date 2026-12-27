@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상점과 배낭 | 백팩 스쿼드 시스템 기획서</title>
+<style>
+:root{--ink:#192c3c;--green:#096450;--muted:#516373;--line:#d5dfde;--pale:#e8f4ee;--amber:#8b4918;--sand:#fff4db}
+*{box-sizing:border-box}
+body{background:#edf1f2;color:var(--ink);margin:0;font:16px/1.62 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #e9a224;outline-offset:3px}
+nav{background:var(--ink);position:sticky;top:0;z-index:3}
+nav div{max-width:960px;margin:auto;display:flex;align-items:center;gap:24px;padding:15px 22px;overflow:auto;white-space:nowrap;font-size:14px}
+nav a{color:#fff;text-decoration:none;font-weight:600}
+nav a:hover,nav a[aria-current]{color:#8ff5cd}
+nav a:last-child{margin-left:auto;color:#ffda89}
+main{max-width:940px;margin:auto}
+#prices{scroll-margin-top:72px}section{background:white;margin:26px 0;padding:42px 54px 48px;border:1px solid var(--line);border-radius:10px;scroll-margin-top:74px}
+header,footer{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;font-weight:650}
+header{color:var(--green);border-bottom:2px solid var(--ink);padding-bottom:10px}
+header span:last-child,footer,figcaption,.note{color:var(--muted)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-size:34px;line-height:1.24;margin:22px 0 10px;letter-spacing:-.045em}
+h3{font-size:20px;letter-spacing:-.025em;margin:24px 0 7px;line-height:1.4}
+h3 span{color:var(--green);margin-right:8px;font-size:.88em}
+p+p{margin-top:6px}
+.lead{font-size:18px;line-height:1.56}
+.note,figcaption,footer{font-size:14px}
+figcaption{margin-top:6px}
+figure{margin:16px auto 10px}
+.screen{position:relative;display:block}
+.screen img{width:100%;display:block;border-radius:6px}
+i{display:inline-grid;place-items:center;font-style:normal;border-radius:50%;width:1.55em;height:1.55em;font-size:14px;font-weight:750;color:var(--ink);background:#ffcf63;line-height:1}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15.5px;text-align:left}
+th,td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+thead{background:#eff3f3}
+th{font-weight:650}
+tbody th{width:24%}
+th i{margin-right:7px}
+.legend th{width:26%}
+aside{background:var(--pale);border-left:3px solid var(--green);padding:13px 16px;margin-top:16px}
+.warn{background:var(--sand);border-color:#da9437}
+.warn b{color:var(--amber)}
+.steps,.pair{display:grid;gap:12px;margin:14px 0}
+.pair{grid-template-columns:1fr 1fr}
+.pair div{border:1px solid var(--line);border-radius:7px;padding:14px 16px}
+.pair b,.steps b{display:block;color:var(--green);margin-bottom:4px}
+.steps{grid-template-columns:repeat(3,1fr);gap:26px}
+.steps div{background:var(--pale);padding:12px 14px;position:relative;border-radius:6px}
+.steps div:not(:first-child):before{content:'→';position:absolute;left:-22px;top:32%;font-size:19px;color:var(--green)}
+.steps small{font-size:.94em}
+.ex th:first-child{width:22%}.ex :is(td,th):nth-child(2){width:24%}
+.ex tr.focus{background:#edf8f3}
+.num{text-align:right}.num th:first-child{text-align:left;width:auto}
+.num th,.num td{padding:7px 10px}
+code{font: .9em ui-monospace,Menlo,monospace;color:#265464}
+footer{border-top:1px solid var(--line);padding-top:12px;margin-top:26px;font-weight:500}
+footer span:last-child{white-space:nowrap;color:var(--green);font-weight:700}
+ul{padding-left:1.3em;margin:7px 0}li+li{margin-top:5px}
+.sources{padding:4px 18px 28px;font-size:14px;color:var(--muted)}
+.sources a{display:inline-block;margin:0 14px 4px 0}
+@media screen and (max-width:740px){
+nav div{gap:16px;padding:12px 14px;font-size:13px}
+section{margin:10px 0;padding:22px 16px;border-radius:0;border:0}
+h1,h2{font-size:28px}h3{font-size:19px}.lead{font-size:17px}
+.steps,.pair{grid-template-columns:1fr}.steps{gap:6px}.steps div:not(:first-child):before{display:none}
+header,footer,figcaption,.note{font-size:13px}table{font-size:14px}td,th,.num th,.num td{padding:8px 5px}
+.legend th{width:32%}.legend th i{display:grid;margin-bottom:4px}.num{font-size:13px;table-layout:fixed}.num th:first-child{width:15%}.num th:last-child{width:26%}
+}
+@page{size:A4;margin:13mm 15mm 12mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:white;font-size:11.4pt;line-height:1.48}
+nav,.sources,.web{display:none}
+section{border:0;margin:0;padding:0;break-after:page;display:flex;flex-direction:column;min-height:269mm}
+section:last-of-type{break-after:auto}
+header,footer,.note,figcaption{font-size:10pt}
+h1,h2{font-size:24pt;margin:14px 0 7px}h3{font-size:14pt;margin:17px 0 6px}.lead{font-size:12.4pt}
+figure{width:94%;margin:12px auto 6px}.screen i{font-size:14px}
+a{color:inherit;text-decoration:none}
+table{font-size:11pt;margin:7px 0}th,td,.num th,.num td{padding:6px 8px}
+aside{margin:10px 0 0;padding:10px 13px}.pair,.steps{margin:9px 0}
+.pair div,.steps div{padding:10px 12px}
+#stock{line-height:1.41}#stock h3{margin:12px 0 4px}#stock table{margin:5px 0}#stock td,#stock th{padding:4px 7px}#stock ul{margin:4px 0}#stock li+li{margin-top:3px}#prices{scroll-margin-top:72px}footer{margin-top:auto;padding-top:9px}
+}
+.pixel{image-rendering:pixelated;display:block;object-fit:contain}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #da8c14;outline-offset:2px}
+.journey,.compare,.stockdraw,.branches{display:grid;align-items:center;margin:14px 0}
+.journey{grid-template-columns:repeat(4,1fr);gap:30px}
+.journey>*{display:grid;place-content:center;text-align:center;min-height:56px;position:relative;border:1px solid var(--line);background:#f4f7f7;border-radius:6px;font-weight:650;line-height:1.3}
+.journey>*+*:before{content:'→';position:absolute;left:-24px;top:50%;transform:translateY(-50%);color:#567681;font-size:17px}
+.journey .extra{border-style:dashed;background:white}
+.journey small{font-size:12px;font-weight:500;color:var(--muted)}
+.journey b,.offer{background:var(--green);color:#fff}
+.spot{position:absolute;border:0;background:transparent;padding:0;display:block;border-radius:5px}
+.spot i{position:absolute;top:3px;left:3px;box-shadow:0 0 0 2px var(--ink);font-size:clamp(11px,1.5vw,17px)}
+.spot[aria-pressed=true],.spot:focus-visible,.spot:hover{box-shadow:inset 0 0 0 3px #ffda72;background:#ffde6010}
+.spot[aria-pressed=true] i{background:white}
+.readout{padding:10px 14px;color:#1d4a43;border-radius:0 0 6px 6px;background:var(--pale);font-size:15px}
+.legend .on{background:#fff4d6}
+.fork{text-align:center;margin:16px 0}
+.offer{display:inline-flex;align-items:center;background:var(--ink);gap:12px;padding:8px 18px;border-radius:7px}
+.offer img{width:66px;height:26px}
+.offer span{color:#ffdb81}
+.condition{font-size:15px;margin:8px 0 0}
+#flip{border:1px solid var(--green);color:var(--green);background:white;border-radius:5px;font-size:14px;font-weight:600;padding:4px 10px}
+#flip:hover{background:var(--pale)}
+.branches{grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:18px;margin:0;padding-top:29px}
+.branches:before,.branches:after{content:'';position:absolute;top:4px;left:50%;height:12px;border-left:2px solid #779091}
+.branches:after{left:25%;top:15px;width:50%;border:2px solid #779091;border-bottom:0;border-radius:6px 6px 0 0}
+.branches div{background:#f0f4f5;border-radius:7px;display:grid;gap:4px;align-content:space-between;padding:10px 10px 0;height:100%}
+.branches span{font-size:15px}
+.branches strong{color:#095742;background:#d7f3e8;padding:7px;margin:3px -10px 0;border-radius:0 0 7px 7px}
+.branches .blocked{color:#8b3124;background:#fbe7df}
+.compare{grid-template-columns:1fr 1fr;background:#edf2f3;gap:18px;padding:16px;border-radius:8px}
+.case{display:flex;gap:16px;align-items:center}
+.bag{position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:114px;aspect-ratio:1;gap:2px;padding:4px;border-radius:6px;background:#162234}
+.bag span{background:#304258;border-radius:3px}
+.bag img{position:absolute;left:4%;width:68.8%;height:21%;top:4%}
+.bag img:first-of-type{box-shadow:0 0 0 2px #ffce5b;border-radius:3px}
+.bag img+img{top:28.5%}
+.measure{flex:1}
+.measure strong{font-size:27px;color:var(--green);line-height:1.4;display:block}
+.track,.odds{background:#ccd8da;border-radius:5px;overflow:hidden;height:10px;margin:6px 0}
+.track span,.odds span{display:block;height:100%;background:#0d8268}
+.dot,.num tbody th:before{display:inline-block;width:.75em;height:.75em;margin-right:7px;vertical-align:baseline;border-radius:3px;background:var(--color);box-shadow:inset 0 0 0 1px #192c3c30}
+.mint{--color:#79f5da}.gold{--color:#ffcb5d}.red{--color:#ff917b}
+.num tbody th:before{content:''}
+.num tr:nth-child(1){--color:#aeb9bd}.num tr:nth-child(2){--color:#93d57c}.num tr:nth-child(3){--color:#76b9ef}.num tr:nth-child(4){--color:#c394f3}.num tr:nth-child(5){--color:#ffb75b}
+.stockdraw{grid-template-columns:4fr 2.35fr 3.7fr;align-items:start;gap:20px;background:#f1f5f5;border-radius:8px;padding:14px 18px;font-size:15px}
+.slots{display:flex;gap:5px;margin-top:6px}
+.slots img{background:var(--ink);border-radius:5px;min-width:0;flex:1;padding:6px;height:49px;width:1px}
+.odds{display:flex;margin:11px 0 3px;height:16px;border-radius:4px}
+.odds span:first-child{background:#76b9ef;width:80%}
+.odds span+span{background:#c394f3;width:20%}
+.oddslabel{display:flex;justify-content:space-between;gap:5px;font-size:14px;font-weight:600}
+@media screen and (max-width:740px){
+.journey{grid-template-columns:1fr 1.35fr .82fr 1.2fr;gap:13px;font-size:12px}
+.journey>*{min-height:45px}.journey small{font-size:10px}.journey>*+*:before{left:-13px;font-size:11px}
+.branches{font-size:14px;gap:8px}.branches span{font-size:13px}.branches div{padding:8px 6px 0;grid-template-rows:auto 1fr auto}.branches strong{margin:3px -6px 0;font-size:13px}
+.condition .web{display:block;margin:4px auto}.condition{font-size:14px}
+.compare{padding:12px;gap:16px}.case{flex-direction:column;gap:8px;text-align:center}.measure{width:100%}.measure strong{font-size:22px}.bag{width:min(115px,32vw)}
+.stockdraw{grid-template-columns:4fr 2.5fr;padding:12px;gap:12px;font-size:14px}.chance{grid-column:1/-1}.slots img{height:40px;padding:4px}.num tbody th:before{display:none}
+.spot i{top:1px;left:1px}.readout{font-size:14px}.dot{margin-right:4px}
+}
+@media print{
+.spot,.spot:hover,.spot:focus-visible,.spot[aria-pressed=true]{background:transparent;box-shadow:none}
+.spot i,.spot[aria-pressed=true] i{background:#ffcf63;font-size:14px}
+.legend .on{background:white}
+.journey{margin:4px 0 6px}.journey>*{min-height:41px;font-size:11pt}.journey small{font-size:9pt}
+.compare{margin:7px 0;padding:10px 15px}.bag{width:95px}.measure strong{font-size:23px}
+.fork{margin:6px 0}.offer{padding:5px 15px}.condition{font-size:10.5pt;margin:4px 0 0}.branches div{padding-top:7px;gap:2px}.branches span{font-size:10.6pt}.branches strong{padding:5px}
+#buy h3,#gear h3{margin:12px 0 5px}
+#gear p,#gear li,#gear aside,#buy p:not(.lead){line-height:1.42}
+#gear .pair{margin:4px 0 7px}#gear .pair div{padding:8px 12px}
+#gear ul{margin:3px 0}
+.stockdraw{margin:10px 0 4px;padding:8px 12px;font-size:10.5pt}.slots img{height:41px}.odds{margin-top:8px}
+}
+.spot:nth-of-type(2) i{left:auto;right:3px}
+.spot:nth-of-type(4) i{top:16%}
+@media print{
+#stock h2{margin-bottom:3px}
+#stock .fields{font-size:10.5pt}
+#stock .fields code{font-size:.85em}
+#stock h3{margin-top:10px}
+#stock .stockdraw{padding-block:6px}
+#screen .legend td,#screen .legend th{padding:5px 7px}
+}
+.spot:nth-of-type(-n+4) i{left:0;right:auto;transform:translateX(-50%)}
+.spot:nth-of-type(4) i{top:22%}
+@media screen and (max-width:480px){
+  .branches strong{display:grid;place-items:center;min-height:54px}
+  .spot i{font-size:10px}
+}
+
+</style>
+</head>
+<body>
+<nav aria-label="기획서 목차"><div><a href="#screen">01 상점 화면</a><a href="#buy">02 구매</a><a href="#gear">03 장비 관리</a><a href="#stock">04 진열과 가격</a><a href="shop-spec.pdf">PDF 열기 ↗</a></div></nav>
+<main>
+<section id="screen">
+<header><span>백팩 스쿼드　/　S5 상점</span><span>시스템 기획서　·　2026.12.27</span></header>
+<h1>상점과 배낭</h1>
+<p class="lead">구역에서 얻은 영혼석으로 장비를 산다. 나중에 쓸 장비는 공용 인벤토리에 보관하고, 다음 전투에 쓸 장비는 대원의 배낭에 넣는다.</p>
+<h3><span>1.1</span>상점 진입</h3>
+<div class="journey" aria-label="일반 구역 진행 순서"><span>구역 정산</span><span class="extra">패시브 선택<small>선택권이 있을 때</small></span><b>상점</b><span>지도 · 정비</span></div>
+<p class="note">보스를 처치한 뒤에는 승리 결과를 먼저 확인하고 마지막 상점으로 이동한다.</p>
+<figure>
+<div class="screen">
+<img src="shop-spec-screen.png" width="1920" height="1080" style="height:auto" alt="영혼석 66개, 보조품 네 개와 장궁·장검, 비어 있는 공용 인벤토리, 네 대원의 배낭이 보이는 첫 상점">
+<button type="button" class="spot" aria-pressed="false" aria-label="1번 영혼석 설명" style="left:2.3%;top:2.3%;width:15%;height:11.4%"><i>1</i></button>
+<button type="button" class="spot" aria-pressed="false" aria-label="2번 상품 목록 설명" style="left:2.5%;top:14.3%;width:25.8%;height:73%"><i>2</i></button>
+<button type="button" class="spot" aria-pressed="false" aria-label="3번 공용 인벤토리 설명" style="left:30.4%;top:2.1%;width:23.3%;height:77.8%"><i>3</i></button>
+<button type="button" class="spot" aria-pressed="false" aria-label="4번 개인 배낭 설명" style="left:55.3%;top:2%;width:42.6%;height:77.6%"><i>4</i></button>
+<button type="button" class="spot" aria-pressed="false" aria-label="5번 새로고침 설명" style="left:2.5%;top:88%;width:25.8%;height:8.8%"><i>5</i></button>
+<button type="button" class="spot" aria-pressed="false" aria-label="6번 다음 구역 설명" style="left:80%;top:83%;width:17.9%;height:14.5%"><i>6</i></button>
+</div>
+<div class="readout web" aria-live="polite">화면에서 번호를 누르면 해당 영역의 기능을 확인할 수 있습니다.</div>
+<figcaption>그림 1. 첫 상점의 이전 화면 예시 · 현재 동작은 <a href="shop-spec-wireframe.html">상점 목업</a> 참조 · ‘+1,000’은 테스트용 지급 버튼이다. <a class="web" href="shop-spec-screen.png" target="_blank" rel="noopener">원본 확대 ↗</a></figcaption>
+</figure>
+<h3><span>1.2</span>화면 구성</h3>
+<table class="legend" aria-label="그림 1의 영역별 동작"><tbody>
+<tr><th><i>1</i>영혼석</th><td>현재 잔액이다. 첫 구역에서 18마리를 처치하면 시작 30개에 36개가 더해진다.</td></tr>
+<tr><th><i>2</i>상품 목록</th><td>누르면 상세 정보를 연다. 원하는 칸으로 끌면 바로 구매한다. <a href="#buy">2절 참조</a></td></tr>
+<tr><th><i>3</i>공용 인벤토리</th><td>모양과 관계없이 한 칸에 한 개씩, 최대 10개를 보관한다. 전투 효과는 없다.</td></tr>
+<tr><th><i>4</i>개인 배낭</th><td>대원마다 4×4칸이다. 장비를 옮기면 해당 대원의 선두 사거리를 갱신한다.</td></tr>
+<tr><th><i>5</i>새로고침</th><td>영혼석 소모 없이 상품을 다시 뽑는다. <a href="#stock">4.2절 참조</a></td></tr>
+<tr><th><i>6</i>다음 구역</th><td>구매 없이도 지도로 이동할 수 있다. 마지막 상점에서는 원정 준비로 돌아간다.</td></tr>
+</tbody></table>
+<footer><span>자유 장비 · 들판 1-1　/　구현 기준</span><span>01 / 04</span></footer>
+</section>
+<section id="buy">
+<header><span>백팩 스쿼드　/　S5 상점</span><span>02　구매</span></header>
+<h2>구매 방법과 결제 조건</h2>
+<p class="lead">공용 인벤토리가 가득 차도 장궁을 살 수 있다. 장궁이 들어갈 자리가 있는 대원의 배낭으로 직접 끌어 놓으면 된다.</p>
+<h3><span>2.1</span>장궁 구매 방법 비교</h3>
+<div class="fork">
+<div class="offer"><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg=="><b>일반 장궁</b><span>영혼석 30개</span></div>
+<div class="condition">보유 30개　·　공용 인벤토리 <strong id="capacity">10/10</strong><span class="web">　<button type="button" id="flip">한 칸 비운 경우 보기</button></span></div>
+<div class="branches" aria-live="polite">
+<div><b>상세창에서 구매</b><span>공용 인벤토리의 첫 빈칸을 찾는다.</span>
+<strong class="blocked" id="outcome">빈칸 없음　·　구매 불가　·　잔액 30개</strong></div>
+<div><b>개인 배낭의 빈자리로 끌기</b><span>가로로 세 칸이 비어 있는지 확인한다.</span>
+<strong>즉시 장착　·　잔액 0개</strong></div>
+</div></div>
+<p>상품을 누르면 상세창이 열린다. 장착 예시는 미리보기다. 직접 끌어 공용 빈칸에 놓으면 보관하고, 합성 가능한 무기 위에 놓으면 바로 합친다. <a href="#gear">3.2절 참조</a></p>
+<p>이미 가진 보조품은 ‘강화’로 표시된다. 새 칸을 쓰지 않고 기존 보조품의 경험치가 오른다. 끌어서 강화할 때는 해당 보조품 위에 놓는다.</p>
+<h3><span>2.2</span>결제 판정 순서</h3>
+<div class="steps" aria-label="판매 여부, 잔액, 배치 순서로 검사">
+<div><b>1　판매 여부</b><small>‘완료’ 상품은 선택하거나 다시 살 수 없다.</small></div>
+<div><b>2　보유 영혼석</b><small>가격보다 잔액이 적으면 구매를 거절한다.</small></div>
+<div><b>3　배치 가능 여부</b><small>선택한 방식에 따라 보관·장착·합성·강화가 가능한지 확인한다.</small></div>
+</div>
+<p>모두 통과하면 장비 변경과 영혼석 차감을 함께 저장한다. 저장에 성공하면 가격 자리에 ‘완료’를 표시한다. 저장이 실패하면 구매를 확정하지 않고 “저장하지 못했습니다.”라고 안내한다.</p>
+<h3><span>2.3</span>일반 장궁 한 개를 살 때</h3>
+
+<table class="ex"><thead><tr><th>잔액 · 공용 칸</th><th>조작</th><th>거래 결과</th></tr></thead><tbody>
+<tr><th>66개 · 0/10</th><td>상세창에서 구매</td><td>공용 1번 칸에 보관한다. 잔액은 <b>36개</b>다.</td></tr>
+<tr><th>29개 · 10/10</th><td>배낭 빈자리로 끌기</td><td>영혼석이 부족하다. 잔액 29개와 상품을 유지한다.</td></tr>
+<tr class="focus"><th>30개 · 10/10</th><td>상세창 열기</td><td>공용 칸이 없어 <b>구매 버튼이 비활성화</b>된다. 잔액은 30개다.</td></tr>
+<tr class="focus"><th>30개 · 10/10</th><td>배낭 빈자리로 끌기</td><td><b>즉시 장착</b>한다. 잔액은 0개, 공용 칸은 10/10이다.</td></tr>
+</tbody></table>
+<aside><b>상세창의 안내</b>　영혼석도 모자라고 공용 칸도 없으면 두 사유를 함께 표시한다. 결제 요청을 처리할 때는 잔액을 먼저 확인한다.</aside>
+<footer><span>자유 장비 · 들판 1-1　/　구현 기준</span><span>02 / 04</span></footer>
+</section>
+<section id="gear">
+<header><span>백팩 스쿼드　/　S5 상점</span><span>03　장비 관리</span></header>
+<h2>장착, 합성, 판매</h2>
+<p class="lead">장검과 장궁의 순서를 바꾸면 대원이 적에게 접근하는 거리가 달라진다.</p>
+<h3><span>3.1</span>브루노의 배낭 배치와 선두 사거리</h3>
+<p>배낭은 윗줄부터 왼쪽에서 오른쪽으로 읽는다. 보조품을 건너뛰고 처음 만나는 무기가 선두다. 여러 칸을 차지하는 무기는 가장 앞선 칸을 기준으로 삼는다.</p>
+<div class="compare" aria-label="4×4 배낭에서 장검과 장궁의 순서를 바꾼 예시">
+<div class="case">
+<div class="bag" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC"><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg=="></div>
+<div class="measure"><b>장검 선두</b><strong>2.5m</strong><div class="track"><span style="width:22.7273%"></span></div></div>
+</div>
+<div class="case">
+<div class="bag" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg=="><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC"></div>
+<div class="measure"><b>장궁 선두</b><strong>11m</strong><div class="track"><span style="width:100.0000%"></span></div></div>
+</div>
+</div>
+<p class="note">금색 테두리가 선두 무기다. 장궁을 공용 인벤토리에 보관하면 장검의 2.5m가 유지된다.</p>
+<table><thead><tr><th>끌고 있을 때</th><th>놓았을 때의 동작</th></tr></thead><tbody>
+<tr><th><span class="dot mint"></span>민트색 안내</th><td>빈자리에 장착하거나 보관한다. 개인 배낭에서는 변경 후 선두 사거리도 표시한다.</td></tr>
+<tr><th><span class="dot gold"></span>금색 안내</th><td>겹친 장비를 합성하거나 강화한다. 무기는 합성 후 등급과 이름을 보여 준다.</td></tr>
+<tr><th><span class="dot red"></span>붉은색 안내</th><td>배치할 수 없다. 상품과 잔액은 바뀌지 않는다. 배낭과 공용 칸 바깥에 놓아도 구매를 취소한다.</td></tr>
+</tbody></table>
+<h3><span>3.2</span>같은 장비를 다시 샀을 때</h3>
+<div class="pair">
+<div><b>무기　·　두 개를 겹쳐 합성</b>종류와 등급이 같은 무기를 겹치면 대상 무기만 남고 한 등급 오른다. 개인 배낭과 공용 인벤토리 모두 가능하다. 전설은 합성할 수 없다.</div>
+<div><b>보조품　·　기존 장비 강화</b>구매한 등급에 해당하는 경험치를 더한다. 승급에 필요한 만큼 빼고 남은 경험치를 다음 등급으로 넘긴다. 전설이 되면 경험치는 0이 된다.</div>
+</div>
+<p><b>예시</b>　일반 장검 두 자루는 고급 장검 한 자루로 합쳐진다. 일반 숫돌을 두 번 더 사면 경험치가 0 → 1 → 2로 올라간다. 승급에 2를 쓰면 고급 숫돌 한 개가 남고 경험치는 0이 된다.</p>
+<h3><span>3.3</span>판매와 삭제</h3>
+<ul>
+<li><b>판매</b>　보관하거나 장착한 장비를 선택해 ‘판매’를 누른다. 장비 한 개를 제거하고 현재 등급에 맞는 영혼석을 지급한다. <a href="#prices">4.3절 참조</a></li>
+<li><b>판매 제한</b>　생존 대원 전체에서 마지막으로 남은 공격 무기는 팔거나 공용 인벤토리로 옮길 수 없다. 원정 중 쓰러진 대원의 장비는 마지막 승리 상점까지 바꿀 수 없다.</li>
+</ul>
+<aside class="warn"><b>비우기 → 모두 삭제</b>　확인창에 표시된 공용 인벤토리 보관품을 전부 삭제한다. 장착한 장비는 유지한다. 영혼석은 돌려받지 못하며 삭제는 되돌릴 수 없다. ‘취소’를 누르면 그대로 둔다.</aside>
+<footer><span>자유 장비 · 들판 1-1　/　구현 기준</span><span>03 / 04</span></footer>
+</section>
+<section id="stock">
+<header><span>백팩 스쿼드　/　S5 상점</span><span>04　진열과 가격</span></header>
+<h2>상품이 정해지는 규칙</h2>
+<div class="stockdraw">
+<div><b>일반 보조품 4칸 · 예시</b><div class="slots"><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAACCElEQVR4nGNgGGzARITv/4Ba/mOHxn96OoIR2fIjS6QYGAQEGBg+fGCwiXkGFj/z5hMjXRwAAth8TmsHMKELTFmyisElJIqBXoCFkAJ86YEaocOCT/LIFi2GM9V/sMoVXLzFQJMoQAEfPjBgA5vvvWSgWxTQymLiQoAOgGlwO0BAYIAdgARMWlkYGpdLM4ywKKADYBoSDjBpRRQX1E4HTKRYTgtHMJFTFNM1BM5gqYzqI5/SzwHojqCm5SAwdEpCWgEmmpk86gAiARPDAAOmUQcwjDqAAgDqNVHak2YhVYOvkji4f+DMyw/m7/38keCYAr4uHAsDhQDmEALgPy5HsBBrEXKNCAsFYgBIrS+DOKgvCQ4ldIewEOsAbAajOwIkhgtM0FcDd2hB0YXsCBZyHUDIQnyOGFTZkIWQApPSL3D2mW4eBqIbsR8+EKWeBZ+kjc81cCoHBTXIITDHYDMYJlcf+RVMxyXJMpiUvkNRj21QgwWfA6CJ5f/eix8ZnDMh2Q3smFYWlFwBsrw+8yu4TICBvRM/ojgeDGLIyAVnEBrA2QjsmEh+hsbp3HA1yJbD1INSO0gM5nhk9SQ5AAYwDI75CE7VoKyIbjku9QQHKhkYGOBDdHvWLMMwFBkgF7/EjJbB1KOrZURWsP7wLoanDxG9oZyYMLyGoxcq5ABGdBeiA1qPlA44AAALxeS6XlA9eAAAAABJRU5ErkJggg=="><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAABhElEQVR4nGNgGAWjgCLASEiBiQjff4YBBGfefMLrRkZiHM7jUMswEODLgWaCHmHEF9oD5XB8HkH3DONgCW1yYwXuAWSHF2i7MgxGMOHqbhSPgDzAQkjhYAdMMMbrh7cZhgp4jeRWFmwSovKqDIMRvMYSyBiZ+LtiBIoCcjyDXmpQUkC8RnM05/0VmJkYVzFKrGewOXjDknwUfkDMRKI99BqPo2EOJ6kiQ/cIOgBZMLUvDEVMWkySQVqDl+Hpjc9g/tNXz1Hks4tWEWUuNkcjA6ylELIGkEfQQ4BYAHM8CPx88pKBXUYcpwOp3pQgFuBqKxGThM4QcBwxgGoeQE7PuDIxcpIBhf4ZKngAZxIiFoAcQUwbilb1DBPDAABqhT7dPEDLWp6JYYgDJlpbQKhSGpIxQK30T1UP4Co6aRn6VPMArhDFlnmpGfp0TUK0CH2qe4BQMqJ26FPVA+iOQ04+tAp9miQhXLFAi9CnugdgjkT2BC1DnyYxAPMEMZ0RhsEO6DGuCgDnmsKidrlkKwAAAABJRU5ErkJggg=="><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUUlEQVR4nO2XvwrCMBDGm9BJxck3sTg7+QxuPoeCIAj6Tk6Z/TM7ODi5OYm6ViIEznB3yTUFRf0maa/3/XK5XmqW/bqU9IGi0y65+9vzRZRTVTFuLpZozG0yFoOoOoxTQFSMuTPu97ponFnvWBAOQoXMN6fjy/XZ/kACYyAhCM2Zx5bcCatQqz99yRkEKCqaV4XIsSTW3IyGUWUPqRw0MrW6PyGuZs5XoAi847GimhXz0NjquQQpcluBAhQ1rZ7aBijolcMbsPFS9p2T3ws6e7P0VwIYYjRHAxhBghjZOSACSJEUXlPHaF1V8FfvT0PtfmCnlQTCxsbGQy8VexBJvwW41UOA3CejJqJ0S6jG8yutsSDbC1znVjHHTsJnLHbRVcGOTX+OS42hOdZnikoGIZwoGK5anDkLQEFIFDIPAkAICQjc76TPcimIxPhj/pr99QAgwLboYeI4uwAAAABJRU5ErkJggg=="><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA90lEQVR4nGNgIBGYiPD9ZyBHkwkUP75+As4mWvP/n2/h+FCbL9wQkDwLIaeefnofzK8I9gPTe09cZlgfWA1Xx4hLM7pGuObDu+D8QFs3BiZ8mpf1pTDoWYuBMUhzX5E9hmVMuLwA0gwD/b17wZq3HnvHMKW0GG47RhiYQG1HdzZMc053L1gMZsiZN58YMVyATfNjRha4Zpg4DLBgcz7IzyDgbQXRbBdQDpeDOR1kO1YD9KzFGC4dfcXgbSWEohmmEVkzVgMuQTUrBlYzKKLZiq4ZBBhhDFAAwqKpqO8gNp9haMbqAmyasWlEASDbQWmcrJwGM4BczQBoo4txtpvjowAAAABJRU5ErkJggg=="></div></div>
+<div><b>일반 무기 2칸</b><div class="slots"><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg=="><img class="pixel" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC"></div></div>
+<div class="chance"><b>샛길 직후　보조품 +1칸</b><div class="odds"><span></span><span></span></div><div class="oddslabel"><span>희귀 80%</span><span>영웅 20%</span></div></div>
+</div>
+<h3><span>4.1</span>첫 진열과 예약</h3>
+<ul>
+<li><b>새 저장의 첫 상점</b>　첫 패시브와 관계없이 첫 무기 칸은 일반 장궁, 둘째 칸은 일반 장검이다.</li>
+<li><b>이후 상점</b>　패시브 선택 때 입고를 예고한 일반 무기는 다음 상점 첫 진열에 넣는다. 둘째 칸에는 첫 칸과 종류가 다른 보유 일반 무기를 우선 배정한다.</li>
+<li><b>보조품</b>　한 진열에 같은 종류가 두 번 나오지 않는다. 전설로 보유한 종류는 제외한다. 후보가 모자라면 남은 칸은 채우지 않는다. 샛길을 완료한 직후에는 남은 후보 중 하나를 추가한다.</li>
+</ul>
+<h3><span>4.2</span>무료 새로고침</h3>
+<p>비용과 횟수 제한 없이 구매 완료 칸과 추가 칸까지 다시 뽑는다. 예약은 풀리고 같은 상품이 다시 나올 수 있다. 구매 완료 칸이 채워지면 새 진열로 인정한다. 순서만 바뀌거나 진열이 비면 다시 뽑는다. 한 번에 최대 4회 시도하고 모두 실패하면 기존 진열을 유지한다.</p>
+<h3 id="prices"><span>4.3</span>등급별 가격과 보조품 경험치</h3>
+<p>1-1에서는 일반·희귀·영웅만 구매할 수 있다. 판매가는 구매가의 절반이며 소수점 이하는 버린다.</p>
+<table class="num"><thead><tr><th>등급</th><th>구매가<br>영혼석</th><th>판매가<br>영혼석</th><th>중복 구매 시<br>획득 EXP</th><th>다음 등급까지<br>필요 EXP</th></tr></thead>
+<tbody>
+<tr><th>일반</th><td>30</td><td>15</td><td>1</td><td>2</td></tr>
+<tr><th>고급</th><td>60</td><td>30</td><td>2</td><td>4</td></tr>
+<tr><th>희귀</th><td>120</td><td>60</td><td>4</td><td>8</td></tr>
+<tr><th>영웅</th><td>240</td><td>120</td><td>8</td><td>16</td></tr>
+<tr><th>전설</th><td>480</td><td>240</td><td>16</td><td>최대 등급</td></tr>
+</tbody></table>
+
+<h3><span>4.4</span>설정 데이터</h3>
+<table class="fields"><thead><tr><th>설정 항목</th><th>원본 파일과 필드</th></tr></thead><tbody>
+<tr><th>무기·보조품 칸 수</th><td><a href="../../Assets/Game/03.Resources/Resources/Data/Lab/classless_rules.json">classless_rules.json</a>　<code>shopWeaponSlots</code> · <code>shopSupportSlots</code></td></tr>
+<tr><th>구역별 추가 칸</th><td><a href="../../Assets/Game/03.Resources/Resources/Data/Stage/stage_1_1.json">stage_1_1.json</a>　<code>reward.shopBonusSlots</code></td></tr>
+<tr><th>가격·등급 가중치</th><td><a href="../../Assets/Game/03.Resources/Resources/Data/Shop/shop_1_1.json">shop_1_1.json</a>　<code>buyPrices</code> · <code>sellRatio</code> · <code>gradeWeights</code> · <code>bonusGradeWeights</code></td></tr>
+<tr><th>보조품 경험치</th><td><a href="../../Assets/Game/03.Resources/Resources/Data/Grade/grades.json">grades.json</a>　<code>dupExp</code> · <code>expToNext</code></td></tr>
+</tbody></table>
+<footer><span>자유 장비 · 들판 1-1　/　구현 기준</span><span>04 / 04</span></footer>
+</section>
+<div class="sources">
+<p><b>관련 문서와 구현 근거</b>　2026.12.27 작업본</p>
+<a href="gdd.html">통합 기획서 v7</a><a href="notes.md#gear">선두와 사거리</a><a href="../../Assets/Game/02.Scripts/Features/Shop/Service/ShopService.cs">구매와 진열</a><a href="../../Assets/Game/02.Scripts/Features/Shop/Presenter/ShopPresenter.Inspection.cs">상세창</a><a href="../../Assets/Game/02.Scripts/Features/Bag/Service/BagService.cs">배치와 합성</a><a href="../../Assets/Game/02.Scripts/Features/Bag/Utils/ItemLevelMath.cs">보조품 강화</a><a href="#screen">맨 위로 ↑</a>
+</div>
+</main>
+<script>
+const links=[...document.querySelectorAll('nav a[href^="#"]')];
+function markSection(){
+  const current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<innerHeight*.4).pop()||links[0];
+  for(const link of links){if(link===current)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')}
+}
+addEventListener('scroll',markSection,{passive:true});markSection();
+const spots = [...document.querySelectorAll('.spot')];
+const rows = [...document.querySelectorAll('.legend tr')];
+const readout = document.querySelector('.readout'), intro = readout.textContent;
+spots.forEach((spot, index) => spot.addEventListener('click', () => {
+  const show = spot.getAttribute('aria-pressed') === 'false';
+  spots.forEach((button, i) => {
+    button.setAttribute('aria-pressed', show && i === index);
+    rows[i].classList.toggle('on', show && i === index);
+  });
+  const [name, description] = rows[index].cells;
+  readout.textContent = show ? (index+1)+'　'+name.lastChild.textContent+'　·　'+description.textContent : intro;
+}));
+const flip=document.getElementById('flip'), outcome=document.getElementById('outcome');
+function showCapacity(full){
+  document.getElementById('capacity').textContent=full?'10/10':'9/10';
+  outcome.classList.toggle('blocked',full);
+  outcome.textContent=full?'빈칸 없음　·　구매 불가　·　잔액 30개':'공용 칸에 보관　·　잔액 0개';
+  flip.textContent=full?'한 칸 비운 경우 보기':'가득 찬 경우 보기';
+}
+flip.addEventListener('click',()=>showCapacity(!outcome.classList.contains('blocked')));
+let savedFull=true;
+addEventListener('beforeprint',()=>{savedFull=outcome.classList.contains('blocked');showCapacity(true)});
+addEventListener('afterprint',()=>showCapacity(savedFull));
+
+</script>
+</body>
+</html>

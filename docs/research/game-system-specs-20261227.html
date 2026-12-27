@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>확정된 게임 규칙을 어떻게 기록할까 | 제작 문서와 AI 스킬 조사</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f2;color:#192d30;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{margin:auto;max-width:1020px;padding:52px 36px 88px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4.3vw,44px);letter-spacing:-.05em;line-height:1.24;margin:12px 0 18px}h2{font-size:25px;letter-spacing:-.04em;margin-bottom:14px;line-height:1.4}h3{font-size:19px;line-height:1.45;margin:4px 0 10px}p+p{margin-top:10px}
+small,.note,footer{font-size:14px;color:#4b6062}b,small{font-weight:700}a{color:#006954;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:#933718}a:focus-visible{outline:3px solid #c58439}
+nav{display:flex;gap:10px 24px;flex-wrap:wrap;padding:17px 0;border-block:1px solid #c6d1cd;margin-top:25px;font-weight:650;font-size:15px}
+section{margin-top:42px;scroll-margin-top:20px}article{background:white;border:1px solid #d4dcd6;border-radius:12px;padding:22px}article small{color:#006954}article p{font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}.top{background:#e5f1ea;border-color:#a4ccba}
+.row{display:grid;grid-template-columns:30% 1fr;gap:18px;padding:16px 0;border-top:1px solid #cdd6cf}.row p,.row div{font-size:15px}.row small{display:block;margin-top:4px}
+table{border-collapse:collapse;table-layout:fixed;width:100%;background:#fff;margin:18px 0;font-size:15px}td,th{padding:12px 14px;border-bottom:1px solid #d7dfdb;text-align:left;vertical-align:top}th{background:#204745;color:white}th:first-child{width:26%}th:nth-child(2){width:26%}tr:nth-last-child(-n+2) td{background:#ebf4ef}em{font-style:normal;color:#8d3a14;font-weight:bold}
+aside{margin-top:16px;padding:18px 20px;border-left:4px solid #006954;background:#e5f1ea}footer{margin-top:35px;padding-top:18px;border-top:1px solid #c6d1cd}
+@media(max-width:700px){main{padding:28px 17px 52px}.grid,.row{grid-template-columns:1fr;gap:10px}article{padding:17px}td,th{padding:10px 6px}table{font-size:14px}nav{gap:6px 15px}section{margin-top:32px}h2{font-size:22px}}
+@media print{main{padding:0}nav{display:none}article,.row,tr,aside{break-inside:avoid}h2{break-after:avoid}th{background:none;color:black}}
+</style>
+<main id="start">
+<header>
+<small>백팩 스쿼드　/　기획 자료 조사　·　2026. 12. 27.</small>
+<h1>확정된 게임 규칙을 어떻게 기록할까</h1>
+<p><b>“공용함이 가득 차면 장궁을 살 수 있나?”</b> 기획자, 개발자, QA가 문서만 읽고 같은 조건에서 같은 답을 낼 수 있는지를 기준으로 골랐다. 우선 《Hit Back》의 판정 순서와 《Destiny》의 실패 처리를 함께 보면 좋다.</p>
+<nav><a href="#docs">01 제작 문서</a><a href="#sample">02 상점 예시</a><a href="#skills">03 AI 스킬</a><a href="#more">04 보조 자료</a></nav>
+</header>
+<section id="docs"><h2>01　실제 제작 문서에서 볼 곳</h2>
+<p class="note">아래 네 문서는 제작 과정에서 나온 자료다. 출시 버전과의 일치 여부나 사내 최종 승인 여부는 확인되지 않았다. 제목을 누르면 원문이 열린다.</p>
+<div class="grid">
+<article class="top"><small>국내 학생 팀 기획서　·　판정 순서</small>
+<h3><a href="https://www.gamemedia.kr/wp-content/uploads/2024/12/1_HitBack-%EA%B2%8C%EC%9E%84-%EA%B8%B0%ED%9A%8D%EC%84%9C.pdf#page=31">Hit Back　31쪽 ↗</a></h3>
+<p><b>보스가 두 가지 패턴을 쓸 수 있다면?</b> 공통 흐름도에서 체력과 타이머를 확인한 뒤 패링 패턴과 스킬의 재사용 대기시간을 어떤 순서로 검사하는지 보여 준다.</p>
+<p>공통 판정은 한 번만 쓰고, 보스별 표에는 달라지는 값과 행동을 둔다.</p>
+<p><a href="https://www.gamemedia.kr/wp-content/uploads/2024/12/1_HitBack-%EA%B2%8C%EC%9E%84-%EA%B8%B0%ED%9A%8D%EC%84%9C.pdf#page=13">13쪽 스킬</a>　<a href="https://www.gamemedia.kr/wp-content/uploads/2024/12/1_HitBack-%EA%B2%8C%EC%9E%84-%EA%B8%B0%ED%9A%8D%EC%84%9C.pdf#page=61">61쪽 화면 흐름</a>　<a href="https://www.gamemedia.kr/wp-content/uploads/2024/12/1_HitBack-%EA%B2%8C%EC%9E%84-%EA%B8%B0%ED%9A%8D%EC%84%9C.pdf#page=69">69쪽 전투 화면</a></p></article>
+<article class="top"><small>상용 게임 개발 중 명세　·　실패 처리</small>
+<h3><a href="https://www.cand.land/matchmakingspec">Destiny　Matchmaking Screen ↗</a></h3>
+<p><b>상대를 찾지 못하면 어디로 가나?</b> ‘Stage 1’에서 시간이 남았으면 검색을 반복한다. 시간이 끝났으면 활동 선택 화면으로 돌아가 실패 안내를 띄운다.</p>
+<p>실패 조건마다 재시도 여부, 돌아갈 화면, 안내 내용을 함께 쓴다. 상점이라면 영혼석과 상품 상태도 적는다.</p>
+<p><a href="https://www.cand.land/destinydocs">작성자가 밝힌 문서의 범위</a></p></article>
+<article><small>상용 게임 초기 화면 명세　·　표시 조건</small>
+<h3><a href="https://www.cand.land/halohud">Halo 3　HUD §5.1 Equipment ↗</a></h3>
+<p>장비가 없을 때, 양손에 무기를 들었을 때, 저해상도 분할 화면일 때를 그림으로 나눈다. 배낭도 선택 전과 후, 배치 가능과 불가 상태를 같은 위치에서 비교할 수 있다.</p>
+<p><a href="https://www.cand.land/halodocs">작성자의 원문 소개</a></p></article>
+<article><small>국내 학생 팀 기획서　·　콘텐츠 상세표</small>
+<h3><a href="https://www.gamemedia.kr/wp-content/uploads/2024/12/THESAURUS.pdf#page=57">THESAURUS　57~60쪽 ↗</a></h3>
+<p>공격별로 대상, 동작, 애니메이션, 시전 시간, 재사용 대기시간, 특이 사항을 같은 순서로 적는다. 무기와 패시브를 나란히 비교하기 좋은 형식이다.</p>
+<p><em>‘졸작 미출현’ 표시가 있는 예시다.</em> 표의 항목만 참고한다.</p></article>
+</div>
+<div class="row"><div><b><a href="https://docs.spacestation14.com/en/wizden-staff/maintainer/design-doc-procedure.html">Space Station 14</a></b><small>개발팀의 문서 관리 절차</small></div><p>‘Implementation doc approval’과 ‘Reference doc approval’을 이어서 읽는다. 구현할 규칙을 승인한 뒤 실제 구현 중 생긴 변경을 반영해 후속 개발자가 참고할 문서를 갱신한다. <a href="https://docs.spacestation14.com/en/space-station-14/player-interaction/proposals/grid-inventory.html">격자형 인벤토리 문서</a>는 제안 단계의 사례다.</p></div>
+</section>
+<section id="sample"><h2>02　상점 예시　공용함이 꽉 찼을 때</h2>
+<p><b>공용함이 가득 차도 개인 배낭에 직접 끌어 놓으면 살 수 있다.</b> 상품을 눌러 사면 공용함에 빈칸이 있어야 한다.</p>
+<p class="note">구현을 읽어 작성한 예시 · 기획 승인 여부 미확인<br>시험판 1-1 자유 장비 상점에서 판매 중인 일반 장궁 한 개를 산다. 가격은 영혼석 30개다. 직접 배치할 때는 장궁이 들어가는 빈자리를 쓰고, 구매 성공 시 저장은 정상으로 가정한다.</p>
+<table aria-label="일반 장궁 구매 판정"><thead><tr><th>잔액 · 공용함</th><th>구매 방법</th><th>판정과 변경 결과</th></tr></thead><tbody>
+<tr><td>30개 · 9/10칸</td><td>상품 누르기</td><td>공용함에 보관한다. 잔액 0개, 공용함 10/10칸, 판매 완료.</td></tr>
+<tr><td>29개 · 10/10칸</td><td>상품 누르기</td><td><b>잔액 부족을 먼저 판정한다.</b> 잔액 29개, 공용함과 상품은 그대로다.</td></tr>
+<tr><td>30개 · 10/10칸</td><td>상품 누르기</td><td><b>공용함에 자리가 없어 실패한다.</b> 잔액 30개, 상품은 계속 판매 중이다.</td></tr>
+<tr><td>30개 · 10/10칸</td><td>개인 배낭으로 끌기</td><td><b>개인 배낭에 장착한다.</b> 잔액 0개, 공용함 10/10칸, 판매 완료.</td></tr>
+</tbody></table>
+<p>아래 두 행은 조작만 다르다. 위에서 두 번째 행은 실패 조건이 겹칠 때 어떤 판정이 앞서는지 보여 준다. 실제 화면에 나타나는 안내 문구는 별도 확인이 필요하다.</p>
+<p class="note">로컬 근거　<a href="../../Assets/Game/02.Scripts/Features/Shop/Service/ShopService.cs">구매 순서와 배치 판정</a>　<a href="../../Assets/Game/02.Scripts/Features/Bag/Model/BagModel.cs">공용함 크기</a>　<a href="../../Assets/Game/03.Resources/Resources/Data/Shop/shop_1_1.json">가격표</a>　<a href="../game/gdd.md">기존 v7</a></p>
+</section>
+<section id="skills"><h2>03　작성에 쓸 AI 스킬과 검토에 쓸 자료</h2>
+<article class="top"><small>본문 작성 1순위　·　중국어 지침</small><h3><a href="https://github.com/lorcinv/game-system-design/blob/main/SKILL.md">lorcinv / game-system-design</a></h3>
+<p>먼저 <a href="https://github.com/lorcinv/game-system-design/blob/main/references/writing.md">실제 집필 지침 writing.md</a>를 읽는 것이 가장 빠르다. 화면 기능은 진입 경로, 번호가 있는 전체 그림, 영역별 조작, 팝업과 상태, 설정값 순으로 쓴다. 화면이 없는 전투 규칙은 발동 조건, 계산, 결과부터 쓴다. 공통 규칙을 먼저 적고 달라지는 부분만 따로 설명한다.</p>
+<p><b>적용 범위</b>　기존 문서와 설정의 충돌을 찾아내고 누락된 규칙을 지어내지 않는 부분을 쓴다. 신규 설계 제안 기능은 제외한다. <a href="https://github.com/lorcinv/game-system-design">저장소 안내</a>의 Windows용 Word 출력 도구도 이번 조사에서 제외했다.</p></article>
+<div class="row"><div><b><a href="https://github.com/HAHAHA44/game-prd-builder-skill/blob/main/SKILL.md">game-prd-builder</a></b><small>HAHAHA44　·　규칙 충돌 검토</small></div><p>정해진 규칙을 고정하고 상태 변화, 발동 조건, 진행이 막히는 경우를 검토할 때 유용하다. 새 아이디어나 최소 출시 범위를 제안하는 부분은 제외한다.</p></div>
+<div class="row"><div><b><a href="https://github.com/QOKIK/AI-Game-Skills/blob/master/02-game-design-pipeline/game-design-spec/SKILL.md">game-design-spec</a></b><small>QOKIK　·　누락 점검</small></div><p>3장 상태와 예외, 4장 화면 상태표, 6장 계산식, 7장 설정, 10장 QA를 확인한다. 11개 장 전체를 강제하거나 빈칸을 가정으로 채우는 방식은 확정본에 쓰지 않는다.</p></div>
+<div class="row"><div><b><a href="https://github.com/Donchitos/Claude-Code-Game-Studios/blob/main/.claude/docs/templates/game-design-document.md">Game Design Document</a></b><small>Donchitos　·　문서 양식</small></div><p>기획 승인, 구현 여부, 마지막 검증 시점을 구분하는 서식을 참고한다. 승인 근거가 없는 코드 동작은 ‘구현 확인’으로만 표시한다. 독립 실행형 스킬은 아니다.</p></div>
+<aside><b>추천하는 집필 원칙</b><p>기능별 첫 문장에 결과를 쓴다. 조건에 따라 결과가 달라지면 표로 나누고, 여러 조건이 동시에 성립하면 검사 순서를 적는다. 승인 근거와 코드가 다를 때는 양쪽을 그대로 기록하고 결정이 필요한 항목으로 분리한다.</p></aside>
+</section>
+<section id="more"><h2>04　수치와 예외를 쓰는 데 유용한 보조 자료</h2>
+<div class="row"><div><b><a href="https://maplestory.nexon.com/Guide/N23GameInformation/Articles/414">메이플스토리 · 토드의 망치</a></b><small>공식 이용자 가이드</small></div><p>장비 레벨 119와 120에서 달라지는 전수 조건과 등급별 결과를 확인한다. 합성 전후에 무엇이 유지되고 무엇이 바뀌는지 적을 때 참고한다.</p></div>
+<div class="row"><div><b><a href="https://wiki.factorio.com/Quality#Creating_high-quality_items">Factorio · Quality</a></b><small>공식 위키</small></div><p>품질 상승을 판정하는 순서와 품질별 결과 분포를 함께 읽을 수 있다. 상점 등급을 설명할 때 추첨 절차와 최종 확률을 구분하는 데 유용하다.</p></div>
+<div class="row"><div><b><a href="https://magic.wizards.com/en/rules">Magic · Comprehensive Rules</a></b><small>공식 종합 규칙집</small></div><p>101절에서 일반 규칙과 카드 효과가 충돌할 때의 우선순위를 정한다. 패시브와 장비 효과가 충돌하는 경우를 어느 절에서 찾아볼지 정할 때 참고한다.</p></div>
+<div class="row"><div><b><a href="https://docs.cataclysmdda.org/design-balance-lore/GAME_BALANCE.html">Cataclysm: DDA · Game Balance</a></b><small>오픈소스 게임 개발 지침</small></div><p>근접 무기의 물리적 특성을 게임 수치와 연결하는 기준을 살펴본다. 새 무기를 추가할 때 같은 기준을 반복해서 쓸 수 있도록 산정 근거를 남기는 사례다.</p></div>
+</section>
+<footer>더 찾아보기　<a href="https://ndcreplay.nexon.com/NDC2013/sessions/NDC2013_0023.html">NDC 박일호의 기획서 강연 소개</a>　<a href="https://github.com/gheja/game-design-documents">공개 게임 기획서 목록</a>　<a href="#start">맨 위로 ↑</a>
+<p>외부 자료는 원문 링크로만 연결했다. 스킬은 공개 지침을 읽어 비교했으며 설치하거나 실행하지 않았다.</p></footer>
+</main>
+</html>
