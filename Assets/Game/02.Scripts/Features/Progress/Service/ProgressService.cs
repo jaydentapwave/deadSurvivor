@@ -66,7 +66,7 @@ public sealed partial class ProgressService
         var stored = file.Load();
         if (!file.CanSave) return SaveResult.SaveFailed;
         var data = LabSnapshot(action == "reset" ? null : stored, catalog);
-        if (action == "depart" && !HasFreeAttacker(data)) return SaveResult.SaveFailed;
+        if (action == "depart" && !data.choice.NeedsRecovery && !HasFreeAttacker(data)) return SaveResult.SaveFailed;
         if (data.passiveSeed == 0)
         {
             do data.passiveSeed = UnityEngine.Random.Range(1, int.MaxValue);
@@ -78,7 +78,7 @@ public sealed partial class ProgressService
             foreach (var hero in data.heroes)
                 hero.items = fresh.heroes.First(h => h.characterId == hero.characterId).items;
             data.waitingWeapons.Clear();
-            data.nextUid = fresh.nextUid;
+            data.nextUid = Math.Max(data.nextUid, fresh.nextUid);
         }
         return file.TrySave(data, out _);
     }

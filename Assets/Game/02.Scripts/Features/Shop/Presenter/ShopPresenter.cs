@@ -179,7 +179,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         var place = target.Value;
         var mark = DropMark(picked, place);
         var item = _items.Get(picked.ItemId);
-        string cost = _dragSlot < 0 ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
+        string cost = _dragSlot < 0 || LabProfile.Free ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
         if (LabProfile.Free && mark != BagCellMark.Invalid && place.Member >= 0)
         {
             using var copy = _bags.CreateCopy();
@@ -220,7 +220,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
             if (lab != null)
             {
-                suffix = s.Sold ? lab.Text("sold") : lab.Text("price", s.Price);
+                suffix = _grades.Get(s.Grade).Name;
             }
             return new ShopSlotDisplay
             {
@@ -354,7 +354,19 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         }
     }
 
-    public void OnToMapClicked() => _flow.OpenStageMap();
+    private UI_InventoryClearView _forfeitDialog;
+    public void OnToMapClicked()
+    {
+        if (!LabProfile.Free) { _flow.OpenStageMap(); return; }
+        int count = _flow.RemainingLoot;
+        if (count == 0)
+        {
+            if (!_flow.FinishLoot(false)) _view.ShowHint(_flow.Lab.Text("saveError"), CaravanUi.Coral);
+            return;
+        }
+        _forfeitDialog ??= new UI_InventoryClearView(_view.transform);
+        _forfeitDialog.Ask(count, () => count == _flow.RemainingLoot && _flow.FinishLoot(true), loot: true);
+    }
 
     public void Dispose()
     {

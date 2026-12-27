@@ -17,6 +17,7 @@ public static class SaveRepairUtils
         if (lab != null)
         {
             data.choice = stored?.Copy().choice ?? new FreeChoiceState();
+            data.choice.loot ??= new List<SavedItem>();
             data.choice.reservations ??= new List<FreeReservation>();
             data.choice.reservations.RemoveAll(r => string.IsNullOrEmpty(r?.itemId));
             if (string.IsNullOrEmpty(data.choice.pending?.key)) data.choice.pending = null;

@@ -317,7 +317,7 @@ public sealed class UI_ShopView : MonoBehaviour
     public void ShowTooltip(bool visible, bool fromInventory, string message)
     {
         HideTooltip();
-        ShowHint(string.IsNullOrEmpty(message) ? "상품을 누르면 상세 정보 · 끌면 바로 구매\n같은 등급의 같은 무기를 겹치면 합성" : message,
+        ShowHint(string.IsNullOrEmpty(message) ? "전리품을 끌어 배분하거나 눌러 공용함에 보관\n같은 등급의 같은 무기를 겹치면 합성" : message,
             string.IsNullOrEmpty(message) ? CaravanUi.Muted : CaravanUi.Gold);
         if (!visible) return;
         float left = fromInventory ? .018f : .296f;
@@ -329,6 +329,7 @@ public sealed class UI_ShopView : MonoBehaviour
         info.gameObject.SetActive(true);
         info.transform.SetAsLastSibling();
         Place((RectTransform)info.transform, left + .007f, .327f, right - .007f, .895f);
+        if (LabProfile.Free && !buy.interactable) return;
         var action = _saleMode ? sell : buy;
         action.gameObject.SetActive(true);
         action.transform.SetAsLastSibling();
@@ -445,7 +446,7 @@ public sealed class UI_ShopView : MonoBehaviour
 
     public void UpdateUI(int stones, IReadOnlyList<ShopSlotDisplay> offers, string[] heroes, int member, string description, string message, bool buying, bool selling, LabCatalog lab = null, string purchase = null, string sale = null, bool last = false, string stats = null)
     {
-        if (_reroll == null)
+        if (_reroll == null && !LabProfile.Free)
         {
             CreateRerollButton(lab != null);
         }
@@ -490,8 +491,11 @@ public sealed class UI_ShopView : MonoBehaviour
                     _tabTrim[i].enabled = i < heroes.Length;
                 }
             }
-            wallet.text = lab.Text("stones", stones);
-            leave.GetComponentInChildren<Text>(true).text = last ? lab.Text("lab") : "다음 구역";
+            wallet.text = $"전리품 분배 · {offers.Count(o => !o.Sold)}개";
+            wallet.resizeTextForBestFit = true;
+            wallet.resizeTextMinSize = 10;
+            wallet.resizeTextMaxSize = 17;
+            leave.GetComponentInChildren<Text>(true).text = last ? "결과 보기" : "분배 마치기";
             LayoutInspection(offers, purchase, buying, sale, selling);
             info.UpdateLabShopInfo(description, "", stats);
             return;

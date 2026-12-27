@@ -25,8 +25,7 @@ public sealed class InventoryClearTests
         for (int i = 0; i < 5 && run.ChoosingHero != null; i++)
             run.ChooseLab(run.ChoosingHero.characterId, run.Choices.First().id, run.LabScreenVersion);
         Assert.AreEqual(RunPhase.Shop, _c.RunModel.Phase.CurrentValue);
-        _c.Shop.Slots[0] = new ShopSlot { ItemId = "sword", Price = 30 };
-        _c.Shop.Slots[1] = new ShopSlot { ItemId = "ring", Price = 30 };
+        _c.SetTestLoot("sword", "ring");
     }
 
     [TearDown]

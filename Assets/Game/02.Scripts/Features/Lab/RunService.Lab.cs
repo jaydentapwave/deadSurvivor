@@ -11,7 +11,7 @@ public partial class RunService
     private LabNext _labNext;
     private string _freeRunId;
     private bool _firstFreeChoiceTaken;
-    private bool _savingDisplay, _savingDeparture, _savingRefund;
+    private bool _savingDeparture, _savingRefund;
     internal string LabFailureReason { get; private set; }
     internal bool CanFreeDepart => !LabProfile.Free || _bagService.HasAttack(_bags);
     internal string MapPreview(Func<string,string> name)
@@ -38,8 +38,46 @@ public partial class RunService
         var saved = _progress.SetLabSnapshot();
         var pending = saved.choice.pending;
         string offer = pending.offerIds[Array.IndexOf(pending.candidateIds, skill.id)];
-        return Lab.Text("free.offer", _bagService.Items.Get(offer).Name, _rules.buyPrices[0], saved.soulStones);
+        return Lab.Text("free.offer", _bagService.Items.Get(offer).Name);
     }
+    private readonly List<SavedItem> _fieldDrops = new();
+    private Random _lootRandom;
+    private ItemData[] _weapons, _ordinaryWeapons, _supports;
+    private bool _usedWeight, _bossDropped;
+    private FreeReservation _weight;
+    internal int FieldDropCount => _fieldDrops.Count;
+
+    private void BeginFieldLoot()
+    {
+        _fieldDrops.Clear();
+        _bossDropped = _usedWeight = false;
+        _weight = _progress.SetLabSnapshot().choice.reservations.LastOrDefault(r => _bagService.Items.CanOffer(r.itemId) &&
+            _bagService.Items.Get(r.itemId).Mode != ItemMode.Passive);
+        _lootRandom = new Random(unchecked(_runModel.RunSeed.CurrentValue * 16777619 ^ Zone.order));
+        _weapons = _bagService.Items.Offers.Where(i => i.Mode != ItemMode.Passive).ToArray();
+        _ordinaryWeapons = _weight == null ? _weapons : _weapons.Append(_bagService.Items.Get(_weight.itemId)).ToArray();
+        _supports = _bagService.Items.Offers.Where(i => i.Mode == ItemMode.Passive).ToArray();
+    }
+
+    private SavedItem DrawFieldItem(bool weapon, bool boss = false)
+    {
+        var pool = weapon ? (boss ? _weapons : _ordinaryWeapons) : _supports;
+        if (weapon && !boss && _weight != null) _usedWeight = true;
+        return new SavedItem { itemId = pool[_lootRandom.Next(pool.Length)].Id, grade = boss ? 1 : 0 };
+    }
+
+    internal void CollectFieldLoot(int ordinary, int bosses)
+    {
+        if (bosses > 0 && !_bossDropped)
+        {
+            _fieldDrops.Add(DrawFieldItem(_lootRandom.Next(2) == 0, true));
+            _bossDropped = true;
+        }
+        int limit = Zone.kind == "boss" && !_bossDropped ? 3 : 4;
+        for (int i = 0; i < ordinary && _fieldDrops.Count < limit; i++)
+            if (_lootRandom.Next(100) < 4) _fieldDrops.Add(DrawFieldItem(_lootRandom.Next(2) == 0));
+    }
+
     private readonly HashSet<string> _clearedLabZones = new();
     private int _settledStones, _departSeed;
     private float _departScale;
@@ -114,6 +152,20 @@ public partial class RunService
             next.choice.personalExpApplied = true;
             ClasslessChoices.Propose(next, Lab, _bagService.Items);
         }
+        if (cleared)
+        {
+            next.choice.lootKey = key;
+            next.choice.bossLoot = _labNext == LabNext.Boss;
+            next.choice.loot = new List<SavedItem>(_fieldDrops) { DrawFieldItem(true), DrawFieldItem(false) };
+            foreach (var item in next.choice.loot) item.uid = next.nextUid++;
+        }
+        if (_usedWeight && _weight != null)
+        {
+            int used = next.choice.reservations.FindLastIndex(r => r.key == _weight.key && r.itemId == _weight.itemId);
+            if (used >= 0) next.choice.reservations.RemoveAt(used);
+        }
+        _usedWeight = false;
+        _fieldDrops.Clear();
         _pendingLab = next;
         _runModel.SetPhase(RunPhase.SkillChoice);
         RetryLab();
@@ -170,12 +222,6 @@ public partial class RunService
             StartLabBattle();
             return;
         }
-        if (_savingDisplay)
-        {
-            _savingDisplay = false;
-            _runModel.SetPhase(RunPhase.Shop);
-            return;
-        }
         if (!_pendingCard)
         {
             ClearBattle();
@@ -198,6 +244,25 @@ public partial class RunService
         ContinueLab();
     }
 
+    internal int RemainingLoot => _progress.SetLabSnapshot().choice.loot.Count;
+
+    internal bool FinishLoot(bool forfeit)
+    {
+        if (!LabProfile.Free || _runModel.Phase.CurrentValue != RunPhase.Shop) return false;
+        var next = _progress.SetLabSnapshot();
+        if (string.IsNullOrEmpty(next.choice.lootKey) || (!forfeit && next.choice.loot.Count > 0)) return false;
+        bool boss = next.choice.bossLoot;
+        next.choice.loot.Clear();
+        next.choice.lootKey = null;
+        next.choice.bossLoot = false;
+        var result = _progress.Commit(next);
+        if (result == SaveResult.ReloadedExisting) LabProfile.Switch(LabMode.Main, null, LabReloader);
+        if (result != SaveResult.Saved) return false;
+        if (boss) _labNext = LabNext.Boss;
+        ContinueLab();
+        return true;
+    }
+
     private void StartLabBattle()
     {
         _labStarting = true;
@@ -216,6 +281,15 @@ public partial class RunService
         {
             Choices = pending.candidateIds.Select(id => Lab.PassivesByOrder.First(p => p.id == id)).ToArray();
             _runModel.SetPhase(RunPhase.SkillChoice);
+            return;
+        }
+        if (!string.IsNullOrEmpty(saved.choice.lootKey))
+        {
+            if (_labNext == LabNext.Depart) _partyService.CreateParty();
+            _bagService.ResetRun();
+            if (saved.choice.bossLoot) _runModel.SetOutcome(RunOutcome.Win);
+            _shop.OpenLoot(saved.choice);
+            _runModel.SetPhase(RunPhase.Shop);
             return;
         }
         if (_labNext == LabNext.Depart)
@@ -248,18 +322,7 @@ public partial class RunService
         }
         else if (_labNext == LabNext.MapShop)
         {
-            _shop.OpenLab(Zone);
-            if (saved.choice.displayKey != saved.settlement.lastAppliedKey)
-            {
-                saved.choice.displayKey = saved.settlement.lastAppliedKey;
-                saved.choice.displayedWeapons = _shop.DisplayedWeapons();
-                if (saved.choice.reservations.Count > 0) saved.choice.reservations.RemoveAt(0);
-            }
-            _savingDisplay = true;
-            _pendingLab = saved;
-            _runModel.SetPhase(RunPhase.SkillChoice);
-            RetryLab();
-            return;
+            _runModel.SetPhase(RunPhase.Map);
         }
         else
         {

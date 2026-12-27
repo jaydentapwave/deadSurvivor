@@ -33,7 +33,7 @@ public class ResultPresenter : IInitializable, IDisposable
 
     public void OnToLobbyClicked()
     {
-        if (_runModel.Outcome.CurrentValue == RunOutcome.Win && _runModel.SettlementResult == SaveResult.Saved)
+        if (!LabProfile.Free && _runModel.Outcome.CurrentValue == RunOutcome.Win && _runModel.SettlementResult == SaveResult.Saved)
             _runService.OpenShop();
         else _runService.OpenStageMap();
     }

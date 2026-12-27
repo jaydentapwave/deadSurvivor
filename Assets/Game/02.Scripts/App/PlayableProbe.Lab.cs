@@ -141,10 +141,10 @@ public static partial class PlayableProbe
         });
     }
 
-    public static void FreeInspectKnife()
+    public static void FreeInspectAttackDrop()
     {
         if (!FreeTempProfile) throw new InvalidOperationException("자유 장비 임시 저장이 필요합니다");
-        TapShopSlot(Shop.Slots.FindIndex(s => s.ItemId == "throwingknife" && s.Grade == 0));
+        TapShopSlot(Shop.Slots.FindIndex(s => Resolve<ItemRepository>().Attacks(s.ItemId) && s.Grade == 0));
     }
 
     public static void FreeMove(string itemId, int source, int destination, int cell)
@@ -238,8 +238,8 @@ public static partial class PlayableProbe
                 if (!ShopView.Buy.interactable) continue;
                 int before = SoulStones;
                 PressShopBuy();
-                if (!IsShopSlotSold(slot) || LastBuyPrice <= 0 || before - SoulStones != LastBuyPrice)
-                    throw new InvalidOperationException("보조품 결제 금액 불일치");
+                if (!IsShopSlotSold(slot) || LastBuyPrice != 0 || before != SoulStones)
+                    throw new InvalidOperationException("보조품 수령 후 재화 불일치");
                 EquipLabSupport(member);
                 LabSupportCost += LastBuyPrice;
                 break;

@@ -56,6 +56,7 @@ public sealed class UI_TestCheatView : MonoBehaviour
         // Wallet은 다른 표기의 복제 원본이므로 자식과 활성 상태를 바꾸지 않는다.
         _wallet = (RectTransform)shop.transform.Find("Wallet");
         _grantPanel = CaravanUi.Layer(shop.transform, "CheatWallet", CaravanUi.Slate).rectTransform;
+        _grantPanel.gameObject.SetActive(!LabProfile.Free);
         _grantPanel.SetSiblingIndex(_wallet.GetSiblingIndex());
         _shopBalance = Caption(_grantPanel, "", CaravanUi.Gold, 14);
         Place(_shopBalance.rectTransform, .01f, .02f, .59f, .98f);

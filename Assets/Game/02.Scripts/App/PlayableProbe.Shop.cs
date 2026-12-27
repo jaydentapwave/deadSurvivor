@@ -258,6 +258,14 @@ public static partial class PlayableProbe
     }
 
     public static void PressShopSell() => Click(ShopView.Sell);
+    public static void FinishFieldLoot()
+    {
+        if (!FreeTempProfile || Screen != "Shop") throw new InvalidOperationException("임시 원정 전리품 화면이 필요합니다");
+        PressShopToMap();
+        var confirm = GameObject.Find("ConfirmClear");
+        if (confirm != null) Click(confirm.GetComponent<UnityEngine.UI.Button>());
+    }
+
     public static void PressShopToMap() => Click(ShopView.Leave);
     public static int SceneLoadCount { get; private set; }
     public static int ArmedSceneLoadCount { get; private set; }

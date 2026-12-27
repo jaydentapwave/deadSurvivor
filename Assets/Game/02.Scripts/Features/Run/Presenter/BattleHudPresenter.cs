@@ -84,7 +84,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         }
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
-            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue);
+            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, LabProfile.Free ? _runService.FieldDropCount : -1);
         UpdateMemberStatusViews();
         if (_inspectedMember >= 0) RefreshInventory();
         var cutIn = _runModel.SkillCutIn;

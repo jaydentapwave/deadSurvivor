@@ -76,7 +76,7 @@ public class UI_ResultView : MonoBehaviour
             wavesText.text = lab.Text("cleared", cleared, zones);
             killsText.text = lab.Text("kills", kills);
             timeText.text = lab.Text("duration", seconds / 60, seconds % 60);
-            toLobbyButton.GetComponentInChildren<Text>(true).text = lab.Text(isWin ? "shop" : "lab");
+            toLobbyButton.GetComponentInChildren<Text>(true).text = lab.Text("lab");
         }
     }
 }

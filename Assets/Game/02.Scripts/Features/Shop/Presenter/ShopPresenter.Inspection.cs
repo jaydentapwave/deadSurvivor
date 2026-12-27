@@ -64,12 +64,8 @@ public sealed partial class ShopPresenter
                 }
             }
             else text.AppendLine(Reason(result, lab));
-            canBuy = (result == ShopResult.NewItem || result == ShopResult.LevelUp) &&
-                _progress.SoulStones.CurrentValue >= slot.Price;
-            if (_progress.SoulStones.CurrentValue < slot.Price) text.AppendLine(lab.Text("poor"));
-            string action = result == ShopResult.LevelUp ? "강화" : "구매";
-            purchase = $"◆ {slot.Price}  {action}";
-            if (canBuy) purchase += $"  ·  잔액 {_progress.SoulStones.CurrentValue - slot.Price}";
+            canBuy = result == ShopResult.NewItem || result == ShopResult.LevelUp;
+            purchase = result == ShopResult.LevelUp ? "보유품 강화" : "공용함에 보관";
         }
         else if (waiting != null)
         {
@@ -80,9 +76,7 @@ public sealed partial class ShopPresenter
             if (data.Mode == ItemMode.Passive)
                 text.AppendLine($"경험치 {waiting.Exp}/{_grades.Get(waiting.Grade).ExpToNext}");
             text.AppendLine("배낭으로 끌어 장착하세요.");
-            canSell = _service.CanSell(waiting);
-            sale = $"◆ {_service.SalePrice(waiting.Grade)}  판매";
-            if (justBought) feedback = $"{data.Name} 구매 완료  ·  공용 인벤토리 {waiting.X + 1}번 칸";
+            if (justBought) feedback = $"{data.Name} 수령 · 공용 인벤토리 {waiting.X + 1}번 칸";
         }
         else if (_shop.SelectedUid > 0)
         {
@@ -93,25 +87,10 @@ public sealed partial class ShopPresenter
             if (data.Mode == ItemMode.Passive)
                 text.AppendLine($"{Hero(owner)} 보유 · 경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext}");
 
-            canSell = owner == member && _service.CanSell(item);
-            if (data.Mode == ItemMode.Passive || canSell)
-            {
-                sale = $"{Hero(owner)} · {_service.SalePrice(item.Grade)} 판매";
-                copy.RemoveItem(copy.FindItem(item.Uid, out _));
-                Sheet(stats, owner, copy, "현재 → 판매 후");
-                if (!canSell)
-                {
-                    text.AppendLine(lab.Text("locked"));
-                }
-            }
-            else
-            {
-                purchase = "판매 불가";
-                text.AppendLine(lab.Text(_service.IsUnlocked(owner) ? "free.noAttack" : "locked"));
-                Sheet(stats, member, null);
-            }
+            if (!_service.IsUnlocked(owner)) text.AppendLine(lab.Text("locked"));
+            Sheet(stats, owner, null);
         }
-        else if (justBought) feedback = "구매 완료 · 배낭에 장착했습니다.";
+        else if (justBought) feedback = "배낭에 장착했습니다.";
 
         var art = _sprites.LoadH1();
         _view.SetCaravan(art.Caravan);
@@ -131,6 +110,7 @@ public sealed partial class ShopPresenter
         ShopResult.Rerolled => "상품을 새로 뽑았습니다.",
         ShopResult.NoNewOffers => "새로 뽑을 상품이 없습니다.",
         ShopResult.LastAttack => lab.Text("free.noAttack"),
+        ShopResult.Sold => "최고 등급입니다. 이 전리품으로 더 강화할 수 없습니다.",
         ShopResult.WaitingFull => "공용 인벤토리가 가득 찼습니다. 배낭에 직접 끌어 놓으세요.",
         ShopResult.Merged => _shop.LevelUpText,
         ShopResult.SoldItem => "판매 완료",

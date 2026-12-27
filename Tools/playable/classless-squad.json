@@ -64,16 +64,16 @@
     },
     {
       "id": "Lab-shop",
-      "name": "연속 공격 선택 후 투척 단검 진열",
+      "name": "연속 공격 선택 후 전리품 분배",
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
-      "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.LabChoosing == null && PlayableProbe.ShopSlotCount == 6",
+      "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.LabChoosing == null && PlayableProbe.ShopSlotCount >= 2 && PlayableProbe.ShopSlotCount <= 6",
       "capture": true
     },
     {
       "id": "Lab-zone2-map",
       "name": "지도에서 다음 구역 확인",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.FinishFieldLoot();",
       "wait": "PlayableProbe.Screen == \"Map\""
     },
     {
@@ -84,7 +84,7 @@
     },
     {
       "id": "Lab-zone2-shop",
-      "name": "정비 상점",
+      "name": "전리품 분배",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.FreeSelections == 1 && PlayableProbe.LabChoosing == null",
       "capture": true,
@@ -93,7 +93,7 @@
     {
       "id": "Lab-d1-map",
       "name": "지도에서 다음 구역 확인",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.FinishFieldLoot();",
       "wait": "PlayableProbe.Screen == \"Map\""
     },
     {
@@ -112,7 +112,7 @@
     },
     {
       "id": "Lab-d1-shop",
-      "name": "정비 상점",
+      "name": "전리품 분배",
       "do": "PlayableProbe.PressLab(\"Choice0\");",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null",
@@ -122,7 +122,7 @@
     {
       "id": "Lab-z3-map",
       "name": "지도에서 다음 구역 확인",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.FinishFieldLoot();",
       "wait": "PlayableProbe.Screen == \"Map\""
     },
     {
@@ -133,7 +133,7 @@
     },
     {
       "id": "Lab-z3-shop",
-      "name": "정비 상점",
+      "name": "전리품 분배",
       "wait": "PlayableProbe.Screen == \"Shop\"",
       "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null",
       "capture": true,
@@ -142,7 +142,7 @@
     {
       "id": "Lab-z4-map",
       "name": "지도에서 다음 구역 확인",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.FinishFieldLoot();",
       "wait": "PlayableProbe.Screen == \"Map\""
     },
     {
@@ -152,23 +152,25 @@
       "wait": "PlayableProbe.Screen == \"Battle\" && !PlayableProbe.IsTraveling"
     },
     {
+      "id": "Lab-final-shop",
+      "name": "보스 전리품 분배",
+      "do": "PlayableProbe.StopBot();",
+      "wait": "PlayableProbe.Screen == \"Shop\"",
+      "timeout": 220
+    },
+    {
       "id": "Lab-z4-result",
       "name": "보스 승리 정산",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "expect": "PlayableProbe.FreeSelections == 2 && PlayableProbe.LabChoosing == null && PlayableProbe.Outcome == \"Win\" && PlayableProbe.HeroLevel(0) == 4 && PlayableProbe.HeroLevel(3) == 3",
       "capture": true,
-      "timeout": 220
-    },
-    {
-      "id": "Lab-final-shop",
-      "name": "결과에서 마지막 상점",
-      "do": "PlayableProbe.StopBot(); PlayableProbe.PressResultNext();",
-      "wait": "PlayableProbe.Screen == \"Shop\""
+      "timeout": 220,
+      "do": "PlayableProbe.FinishFieldLoot();"
     },
     {
       "id": "Lab-return",
       "name": "출정 준비 화면로 복귀",
-      "do": "PlayableProbe.PressShopToMap();",
+      "do": "PlayableProbe.PressResultNext();",
       "wait": "PlayableProbe.LabShows(\"Depart\")"
     },
     {

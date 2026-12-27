@@ -68,7 +68,7 @@ public sealed class OutGamePresenter : IInitializable
         if (readable)
         {
             var data = _progress.LabSnapshot(stored, _catalog);
-            armed = _progress.HasFreeAttacker(data);
+            armed = data.choice.NeedsRecovery || _progress.HasFreeAttacker(data);
             Heading(T("stones", data.soulStones), .268f, .719f, .455f, .82f, 16, Gold);
             DrawTeam(data);
         }

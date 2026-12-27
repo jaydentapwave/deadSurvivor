@@ -125,14 +125,16 @@ internal sealed class ClasslessRunTests : ClasslessFixture
                 if (i == route.Length - 1)
                 {
                     Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
-                    c.RunService.OpenShop();
+
                     Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
                     Assert.IsNotEmpty(c.Shop.Slots);
+                    Assert.True(c.RunService.FinishLoot(true));
+                    Assert.AreEqual(RunPhase.Result, c.RunModel.Phase.CurrentValue);
                 }
                 else
                 {
                     Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
-                    c.RunService.OpenStageMap();
+                    Assert.True(c.RunService.FinishLoot(true));
                 }
             }
         }
@@ -210,20 +212,18 @@ internal sealed class ClasslessChoiceTests : ClasslessFixture
             if (zone != "z1") c.RunService.Depart(zone);
             ClearZone();
             if (c.RunService.ChoosingHero != null) Choose();
-            if (zone != "z4") c.RunService.OpenStageMap();
+            if (zone != "z4") Assert.True(c.RunService.FinishLoot(true));
         }
         save = c.Progress.Snapshot();
-        save.choice.reservations.Add(new FreeReservation { key = "extra1", itemId = "axe" });
-        save.choice.reservations.Add(new FreeReservation { key = "extra2", itemId = "wand" });
-        c.ProgressService.Commit(save);
-        int count = save.choice.reservations.Count;
-        c.RunService.OpenShop();
-        Assert.AreEqual(count - 1, c.Progress.Snapshot().choice.reservations.Count);
-        var displayed = c.ShopService.DisplayedWeapons();
-        c.RunModel.SetPhase(RunPhase.Result);
-        c.RunService.OpenShop();
-        CollectionAssert.AreEqual(displayed, c.ShopService.DisplayedWeapons());
-        Assert.AreEqual(count - 1, Load().Progress.Snapshot().choice.reservations.Count);
+        Assert.True(save.choice.bossLoot);
+        Assert.AreEqual(1, save.choice.loot.Count(item => item.grade > 0));
+        c = Load();
+        Start();
+        Assert.True(c.Progress.Snapshot().choice.bossLoot);
+        CollectionAssert.AreEqual(save.choice.loot.Select(i => i.uid), c.Shop.Slots.Select(i => i.LootUid));
+        Assert.True(c.RunService.FinishLoot(true));
+        Assert.AreEqual(RunOutcome.Win, c.RunModel.Outcome.CurrentValue);
+        Assert.AreEqual(RunPhase.Result, c.RunModel.Phase.CurrentValue);
     }
 
     [Test]
@@ -588,29 +588,6 @@ internal sealed class ClasslessStatTests : ClasslessFixture
 
 internal sealed class ClasslessSaveTests : ClasslessFixture
 {
-    private sealed class FailDisplay : ISaveFileSystem
-    {
-        private readonly ISaveFileSystem inner;
-        public bool armed;
-        public FailDisplay(ISaveFileSystem inner) => this.inner = inner;
-        public string Read(string path) => inner.Read(path);
-        public bool Exists(string path) => inner.Exists(path);
-        public void Delete(string path) => inner.Delete(path);
-        public void CreateDirectory(string path) => inner.CreateDirectory(path);
-        public void Move(string source, string destination) => inner.Move(source, destination);
-        public void Write(string path, string contents) => inner.Write(path, contents);
-        public void Replace(string source, string destination)
-        {
-            var data = JsonUtility.FromJson<SaveData>(Read(source));
-            if (armed && !string.IsNullOrEmpty(data.choice?.displayKey))
-            {
-                armed = false;
-                throw new System.IO.IOException("진열 저장 실패");
-            }
-            inner.Replace(source, destination);
-        }
-    }
-
     [Test]
     public void FreshProfileAndResetStartWithOffsetsAlreadyApplied()
     {
@@ -682,7 +659,7 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         Assert.AreEqual(saved.choice.pending.key, saved.choice.grants.Single().key);
         Choose();
         Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
-        c.RunService.OpenStageMap();
+        Assert.True(c.RunService.FinishLoot(true));
         Assert.AreEqual(c.ProgressService.Lab.Text("free.next", "lena", 3), c.RunService.MapPreview(id => id));
         c.RunService.Depart("z2");
         ClearZone();
@@ -757,26 +734,19 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
     }
 
     [Test]
-    public void FailedDisplayRetainsReservationAndRetryConsumesItOnce()
+    public void ChoiceCannotChangeSettledLootAndWeightsTheFollowingZone()
     {
-        var storage = new FailDisplay(files);
-        c = new TestRunContext(files: storage, saveDirectory: LabProfile.Directory("test", LabMode.Command));
         Start();
         ClearZone();
-        int version = c.RunService.LabScreenVersion;
-        storage.armed = true;
-        LogAssert.Expect(LogType.Error, new Regex("저장 실패"));
-        Choose(0);
-        c.RunService.ChooseLab("bruno", "combo", version);
-        var pending = Load().Progress.Snapshot().choice;
-        Assert.AreEqual(1, pending.serial);
-        Assert.AreEqual("throwingknife", pending.reservations.Single().itemId);
-        Assert.True(c.RunService.LabWriteFailed);
-        c.RunService.RetryLab();
-        var displayed = Load().Progress.Snapshot().choice;
-        Assert.IsEmpty(displayed.reservations);
-        CollectionAssert.AreEqual(new[] { "throwingknife", "sword" }, displayed.displayedWeapons);
-        Assert.AreEqual(pending.reservations.Single().key, displayed.displayKey);
+        var settled = c.Progress.Snapshot().choice.loot.Select(i => (i.uid, i.itemId, i.grade)).ToArray();
+        Choose();
+        var after = Load().Progress.Snapshot().choice;
+        CollectionAssert.AreEqual(settled, after.loot.Select(i => (i.uid, i.itemId, i.grade)));
+        Assert.AreEqual("throwingknife", after.reservations.Single().itemId);
+        Assert.True(c.RunService.FinishLoot(true));
+        c.RunService.Depart("z2");
+        ClearZone();
+        Assert.IsEmpty(Load().Progress.Snapshot().choice.reservations);
     }
 
     [Test]
@@ -799,11 +769,10 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         c.RunService.RetryLab();
         Assert.AreEqual(1, Load().Progress.Snapshot().choice.serial);
         Assert.AreEqual("throwingknife", Load().Progress.Snapshot().choice.reservations.Single().itemId);
-        ClearZone();
         Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
-        int slot = c.Shop.Slots.FindIndex(s => s.ItemId == "throwingknife");
+        int slot = c.Shop.Slots.FindIndex(s => c.ItemRepository.Get(s.ItemId).Mode != ItemMode.Passive);
         Assert.GreaterOrEqual(slot, 0);
-        Assert.IsEmpty(Load().Progress.Snapshot().choice.reservations);
+        int uid = c.Shop.Slots[slot].LootUid;
         int stones = c.Progress.SoulStones.CurrentValue;
         files.FailReplace = true;
         LogAssert.Expect(LogType.Error, new Regex("저장 실패"));
@@ -812,7 +781,9 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
         files.FailReplace = false;
         Assert.AreEqual(ShopResult.NewItem, c.ShopService.TryBuy(slot));
         Assert.AreEqual(ShopResult.Sold, c.ShopService.TryBuy(slot));
-        Assert.AreEqual(stones - 30, Load().Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(stones, Load().Progress.SoulStones.CurrentValue);
+        Assert.AreEqual(uid, Load().Progress.WaitingWeapons.Single().uid);
+        Assert.False(Load().Progress.Snapshot().choice.loot.Any(i => i.uid == uid));
     }
 }
 
@@ -909,7 +880,8 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         Choose();
         Assert.AreEqual(RunPhase.Shop, c.RunModel.Phase.CurrentValue);
         Assert.False(c.RunService.CanFreeDepart);
-        int offer = c.Shop.Slots.FindIndex(slot => slot.ItemId == "throwingknife");
+        c.SetTestLoot("throwingknife");
+        int offer = 0;
         var destination = BagTarget.Cell(3, 0, 2);
         Assert.AreEqual(ShopResult.NewItem, c.ShopService.TryBuy(offer, destination));
         Assert.True(c.RunService.CanFreeDepart);
@@ -945,8 +917,8 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         c.ShopService.SelectMember(0);
         int sword = c.BagModel.GetBag(0).Single().Uid;
         Assert.AreEqual(ShopResult.LastAttack, c.ShopService.TryDrop(sword, -1, 0, 0, 0));
-        Assert.AreEqual(ShopResult.LastAttack, c.ShopService.TrySell(sword));
-        c.RunService.OpenStageMap();
+        Assert.AreEqual(ShopResult.NotShop, c.ShopService.TrySell(sword));
+        Assert.True(c.RunService.FinishLoot(true));
         c.RunService.Depart("z2");
         c.PartyModel.MemberList[0].Hp = 0;
         c.RunService.Step(c.RunRules.SimStep);

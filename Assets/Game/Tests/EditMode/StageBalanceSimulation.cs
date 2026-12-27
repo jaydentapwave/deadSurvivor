@@ -116,7 +116,8 @@ public static class StageBalanceSimulation
             }
             if (c.RunModel.Phase.CurrentValue == RunPhase.Shop)
             {
-                run.OpenStageMap();
+                if (lab) run.FinishLoot(true);
+                else run.OpenStageMap();
             }
             if (c.RunModel.Phase.CurrentValue == RunPhase.Map)
             {

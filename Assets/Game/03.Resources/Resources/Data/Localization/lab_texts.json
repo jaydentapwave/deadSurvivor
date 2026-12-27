@@ -334,7 +334,7 @@
     },
     {"key": "freePierce.amount", "ko": "{0}"},
     {"key": "free.noAttack", "ko": "공격 가능한 대원이 없습니다. 공격 무기를 장착하세요."},
-    {"key": "free.offer", "ko": "{0} 입고 예정\n가격 {1}석 · 보유 {2}석"},
+    {"key": "free.offer", "ko": "다음 구역 무기 추첨\n{0} 가중치 2배"},
     {"key": "free.applies", "ko": "적용 {0}개"},
     {"key": "free.self", "ko": "자신"},
     {"key": "free.next", "ko": "다음 패시브 · {0} 레벨 {1}"},

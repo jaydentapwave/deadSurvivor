@@ -1,4 +1,4 @@
-> **백팩 스쿼드 · 2026-12-27 구현 기준**　[브라우저로 보기](docs/game/gdd.html) · [통합 기획서 v8](docs/game/gdd.md) · [PPT](docs/game/백팩_스쿼드_시스템_기획서_v8.pptx) · [PDF](docs/game/백팩_스쿼드_시스템_기획서_v8.pdf) · [상세 규칙과 수치](docs/game/notes.md) · [패시브 16종과 상점 선택](docs/features/light-pack/passive-builds.html)
+> **백팩 스쿼드 · 2026-12-28 전리품 테스트**　[브라우저로 보기](docs/game/gdd.html) · [통합 기획서 v8](docs/game/gdd.md) · [전리품 분배](docs/game/notes.md#shop) · [이전 PPT](docs/game/백팩_스쿼드_시스템_기획서_v8.pptx) · [이전 PDF](docs/game/백팩_스쿼드_시스템_기획서_v8.pdf) · [상세 규칙과 수치](docs/game/notes.md) · [패시브 16종과 연계 무기](docs/features/light-pack/passive-builds.html)
 
 > **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd-v6.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
 

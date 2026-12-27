@@ -40,7 +40,7 @@ public sealed class ZoneCheatTests
         {
             if (zone != "z1")
             {
-                flow.OpenStageMap();
+                Assert.True(flow.FinishLoot(true));
                 flow.Depart(zone);
             }
             flow.TogglePause();
@@ -56,13 +56,15 @@ public sealed class ZoneCheatTests
             Assert.IsEmpty(_c.MonsterModel.MonsterList);
             Assert.AreEqual(zone == "z1" ? "bruno" : zone == "z3" ? "lena" : null, flow.ChoosingHero?.characterId);
             Assert.AreEqual(zone is "z1" or "z3" ? RunPhase.SkillChoice :
-                zone == "z4" ? RunPhase.Result : RunPhase.Shop, run.Phase.CurrentValue);
+                RunPhase.Shop, run.Phase.CurrentValue);
             for (int i = 0; i < 5 && flow.ChoosingHero != null; i++)
             {
                 flow.ChooseLab(flow.ChoosingHero.characterId, flow.Choices.First().id, flow.LabScreenVersion);
             }
-            Assert.AreEqual(zone == "z4" ? RunPhase.Result : RunPhase.Shop, run.Phase.CurrentValue);
+            Assert.AreEqual(RunPhase.Shop, run.Phase.CurrentValue);
         }
+        Assert.True(flow.FinishLoot(true));
+        Assert.AreEqual(RunPhase.Result, run.Phase.CurrentValue);
         Assert.AreEqual(RunOutcome.Win, run.Outcome.CurrentValue);
         Assert.AreEqual(111, run.Kills.CurrentValue);
         Assert.AreEqual(270, Load().Progress.SoulStones.CurrentValue);

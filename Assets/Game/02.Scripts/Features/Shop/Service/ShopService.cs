@@ -32,17 +32,13 @@ public sealed class ShopService
         _grades = grades;
     }
 
-    private ZoneData _zone;
-
-    internal string[] DisplayedWeapons() => DisplayedWeapons(_shop.Slots);
-    private string[] DisplayedWeapons(IEnumerable<ShopSlot> slots) => slots.Where(s => _items.Get(s.ItemId).Mode != ItemMode.Passive).Select(s => s.ItemId).ToArray();
-    internal void OpenLab(ZoneData zone) => Open(zone);
-    internal void Open() => Open(null);
-    private void Open(ZoneData zone)
+    internal void OpenLoot(FreeChoiceState state) => Show(state.loot.Select(item => new ShopSlot
+        { ItemId = item.itemId, Grade = item.grade, LootUid = item.uid, LootKey = state.lootKey }).ToList());
+    internal void Open() => Show(RollStock(0));
+    private void Show(List<ShopSlot> slots)
     {
-        _zone = zone;
         _shop.RerollCount = 0;
-        _shop.Slots = RollStock(0);
+        _shop.Slots = slots;
         _shop.Member = 0;
         _shop.SelectedSlot = _shop.SelectedUid = -1;
         _shop.LastResult = null;
@@ -51,65 +47,18 @@ public sealed class ShopService
 
     private List<ShopSlot> RollStock(int roll)
     {
-        var zone = _zone;
-        int seedBase = _run.RunSeed.CurrentValue;
-        if (zone != null)
-        {
-            seedBase = unchecked(seedBase * 16777619 ^ zone.order);
-        }
-        int stockSeed = unchecked(seedBase + roll * 1000003);
+        int stockSeed = unchecked(_run.RunSeed.CurrentValue + roll * 1000003);
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
         legendary.UnionWith(_bags.Waiting.Where(w => w.Grade == _grades.LastGrade).Select(w => w.ItemId));
         legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
             .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
-        if (zone != null)
-        {
-            var slots = ShopRollMath.Roll(stockSeed,
-                _rules, zone.reward.shopBonusSlots, Array.Empty<string>(),
-                _items.Offers.Where(item => item.Mode == ItemMode.Passive), legendary,
-                _progressService.Lab.Rules.shopSupportSlots);
-            int seed = unchecked(stockSeed + 104729);
-            var random = new Random(seed);
-            var weapons = _items.Offers.Where(item => item.Mode != ItemMode.Passive);
-            var offers = ShopRollMath.Roll(seed, _rules, 0, Array.Empty<string>(), weapons, new HashSet<string>(),
-                _progressService.Lab.Rules.shopWeaponSlots);
-            if (offers.Count >= 2)
-            {
-                var saved = roll == 0 ? _progress.Snapshot() : null;
-                var choice = saved?.choice;
-                bool restored = !string.IsNullOrEmpty(choice?.displayKey) && choice.displayKey == saved.settlement.lastAppliedKey &&
-                    choice.displayedWeapons?.Length == offers.Count;
-                var reservation = restored ? null : choice?.reservations.FirstOrDefault();
-                if (reservation != null)
-                {
-                    offers[0].ItemId = reservation.itemId;
-                    offers[0].Grade = 0;
-                    offers[0].Price = _rules.buyPrices[0];
-                }
-                var held = Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Concat(_bags.Waiting)
-                    .Where(w => w.ItemId != offers[0].ItemId && _items.CanOffer(w.ItemId) && w.Grade == 0 && _items.Get(w.ItemId).Mode != ItemMode.Passive)
-                    .OrderBy(w => w.ItemId, StringComparer.Ordinal).ToList();
-                if (reservation?.opening == true) offers[1].ItemId = offers[0].ItemId == "sword" ? "throwingknife" : "sword";
-                else if (held.Count > 0) offers[1].ItemId = held[random.Next(held.Count)].ItemId;
-                else if (offers[1].ItemId == offers[0].ItemId) offers[1].ItemId = weapons.First(w => w.Id != offers[0].ItemId).Id;
-                if (restored)
-                {
-                    for (int i = 0; i < offers.Count; i++) offers[i].ItemId = choice.displayedWeapons[i];
-                    offers[0].Grade = 0;
-                    offers[0].Price = _rules.buyPrices[0];
-                }
-                offers[1].Grade = 0;
-                offers[1].Price = _rules.buyPrices[0];
-            }
-            slots.AddRange(offers);
-            return slots;
-        }
         return ShopRollMath.Roll(stockSeed, _rules, _run.ShopBonusSlots.CurrentValue,
             _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
     }
 
     public ShopResult TryReroll()
     {
+        if (LabProfile.Free) return Finish(ShopResult.NotShop);
         if (_run.Phase.CurrentValue != RunPhase.Shop)
         {
             return Finish(ShopResult.NotShop);
@@ -124,17 +73,6 @@ public sealed class ShopService
                 slots.All(s => _shop.Slots.Any(old => !old.Sold && old.ItemId == s.ItemId && old.Grade == s.Grade))))
             {
                 continue;
-            }
-
-            if (LabProfile.Free)
-            {
-                var next = _progress.Snapshot();
-                next.choice.displayedWeapons = DisplayedWeapons(slots);
-                var saved = _progressService.Commit(next);
-                if (saved != SaveResult.Saved)
-                {
-                    return Finish(saved == SaveResult.ReloadedExisting ? ShopResult.ReloadedExisting : ShopResult.SaveFailed);
-                }
             }
 
             _shop.Slots = slots;
@@ -239,9 +177,7 @@ public sealed class ShopService
     }
 
     internal bool IsUnlocked(int owner) => _bagService.CanChange(owner);
-    public bool CanSell(BagItem item) => LabProfile.Active == LabMode.Main ||
-        _bags.Waiting.Any(w => w.Uid == item.Uid) ||
-        (_bagService.CanChange(_shop.Member) && _bagService.CanRemoveWeapon(_bags, item));
+    public bool CanSell(BagItem item) => !LabProfile.Free;
 
     public BagItem EquippedWeapon(int owner) =>
         _bags.GetBag(owner).First(item => _items.Get(item.ItemId).Mode != ItemMode.Passive);
@@ -284,7 +220,7 @@ public sealed class ShopService
         {
             if (copy.Waiting.Count >= BagModel.WaitingCapacity) return ShopResult.WaitingFull;
             int free = Enumerable.Range(0, BagModel.WaitingCapacity).First(i => copy.WaitingAt(i) == null);
-            item = new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, 0, free, 0);
+            item = new BagItem(slot.LootUid > 0 ? slot.LootUid : copy.TakeUid(), slot.ItemId, slot.Grade, 0, free, 0);
             copy.AddWaiting(item);
             return ShopResult.NewItem;
         }
@@ -293,7 +229,7 @@ public sealed class ShopService
         var place = target.Value;
         if (place.Member < BagModel.WaitingMember || place.Member >= copy.MemberCount) return ShopResult.OutOfBag;
         recipient = place.Member;
-        item = new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, 0, -1, 0);
+        item = new BagItem(slot.LootUid > 0 ? slot.LootUid : copy.TakeUid(), slot.ItemId, slot.Grade, 0, -1, 0);
         copy.AddWaiting(item);
         if (!_bagService.TryApply(copy, item.Uid, 0, place, out var failure)) return DropFailure(failure);
         return copy.FindGear(item.Uid, out _) == null ? ShopResult.Merged : ShopResult.NewItem;
@@ -421,7 +357,7 @@ public sealed class ShopService
                 return Finish(ShopResult.NoSpace);
             }
 
-            copy.AddToBag(recipient, new BagItem(copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y));
+            copy.AddToBag(recipient, new BagItem(slot.LootUid > 0 ? slot.LootUid : copy.TakeUid(), slot.ItemId, slot.Grade, place.rotation, place.x, place.y));
         }
 
         return Commit(copy, -slot.Price, owned == null ? ShopResult.NewItem : ShopResult.LevelUp, slot);
@@ -429,6 +365,7 @@ public sealed class ShopService
 
     public ShopResult TrySell(int uid)
     {
+        if (LabProfile.Free) return Finish(ShopResult.NotShop);
         if (_run.Phase.CurrentValue != RunPhase.Shop)
         {
             return Finish(ShopResult.NotShop);
@@ -514,6 +451,12 @@ public sealed class ShopService
 
     private ShopResult Commit(SaveData next, BagModel copy, int priceDelta, ShopResult success, ShopSlot sold)
     {
+        if (LabProfile.Free && sold != null)
+        {
+            if (next.choice.lootKey != sold.LootKey || next.choice.loot.RemoveAll(item => item.uid == sold.LootUid &&
+                item.itemId == sold.ItemId && item.grade == sold.Grade) != 1) return Finish(ShopResult.NotFound);
+            priceDelta = 0;
+        }
         next.soulStones += priceDelta;
         var saved = _progressService.Commit(next);
         if (saved != SaveResult.Saved)

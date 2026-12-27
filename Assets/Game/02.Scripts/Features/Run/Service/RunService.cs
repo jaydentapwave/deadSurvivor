@@ -191,6 +191,7 @@ public partial class RunService
     private void CollectKills()
     {
         int killed = _monsterService.RemoveDead(out int bosses);
+        if (LabProfile.Free && killed > 0) CollectFieldLoot(killed - bosses, bosses);
         _runModel.SetKills(_runModel.Kills.CurrentValue + killed);
         _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
     }
@@ -226,6 +227,8 @@ public partial class RunService
             GameLogger.LogWarning($"[RunService] Zone unavailable: {zoneId}");
             return;
         }
+        _fieldDrops.Clear();
+        _usedWeight = false;
         _runModel.SetWave(0);
         _runModel.SetWaveCount(0);
         _runModel.SetPhase(RunPhase.Battle);
@@ -262,6 +265,7 @@ public partial class RunService
     public void OpenStageMap()
     {
         var phase = _runModel.Phase.CurrentValue;
+        if (LabProfile.Free && phase == RunPhase.Shop) { FinishLoot(false); return; }
         if (_progress.Lab != null && (phase == RunPhase.Shop || phase == RunPhase.Result))
         {
             if (phase == RunPhase.Shop && _runModel.Outcome.CurrentValue == RunOutcome.None)
@@ -284,6 +288,7 @@ public partial class RunService
 
     public void ReturnToLobby()
     {
+        if (LabProfile.Free && _runModel.Phase.CurrentValue == RunPhase.Shop) { FinishLoot(false); return; }
         if (_runModel.Phase.CurrentValue == RunPhase.StageMap)
         {
             _runModel.SetPhase(RunPhase.Lobby);
@@ -345,6 +350,7 @@ public partial class RunService
         _runModel.SetWave(wave);
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave(firstWave: wave == 1);
+        if (wave == 1 && LabProfile.Free) BeginFieldLoot();
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
         _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
@@ -436,8 +442,7 @@ public partial class RunService
         }
         if (_progress.Lab != null)
         {
-            _labNext = LabNext.MapShop;
-            ContinueLab();
+            OpenStageMap();
             return;
         }
         else _shop.Open();

@@ -41,6 +41,7 @@ public class UI_BattleHudView : MonoBehaviour
         counters.anchoredPosition = new Vector2(82, -24);
         waveText.rectTransform.anchoredPosition = new Vector2(48, -23);
         killsText.rectTransform.anchoredPosition = new Vector2(122, -23);
+        if (LabProfile.Free) killsText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 32);
         waveText.alignment = killsText.alignment = TextAnchor.MiddleCenter;
         waveText.fontSize = killsText.fontSize = 11;
         waveText.font = killsText.font = UiTypography.Strong;
@@ -104,10 +105,10 @@ public class UI_BattleHudView : MonoBehaviour
     public Button AbandonButton => abandonButton;
     public string EnemiesText => remainingText.text;
 
-    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused)
+    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused, int lootCount = -1)
     {
         waveText.text = $"웨이브 {wave}/{waveCount}";
-        killsText.text = $"처치 {kills}";
+        killsText.text = lootCount < 0 ? $"처치 {kills}" : $"처치 {kills}\n전리품 {lootCount}";
         remainingText.text = $"남은 적 {remaining}";
         pauseIcon.sprite = isPaused ? resumeSprite : pauseSprite;
         abandonButton.gameObject.SetActive(isPaused);

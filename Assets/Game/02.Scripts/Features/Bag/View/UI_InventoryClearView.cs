@@ -27,14 +27,22 @@ internal sealed class UI_InventoryClearView
         _open.onClick.AddListener(() => request(this));
     }
 
+    internal UI_InventoryClearView(Transform root) { _root = root; }
+
     public void SetAvailable(bool available) => _open.interactable = available;
 
-    public void Ask(int count, Func<bool> confirm)
+    public void Ask(int count, Func<bool> confirm, bool loot = false)
     {
         if (_overlay == null) BuildDialog();
         _confirm = confirm;
         _title.text = "공용 인벤토리를 비울까요?";
         _message.text = $"보관 중인 아이템 {count}개가 모두 삭제됩니다.\n장착한 장비는 유지됩니다.\n영혼석은 환불되지 않으며 되돌릴 수 없습니다.";
+        if (loot)
+        {
+            _title.text = "남은 전리품을 포기할까요?";
+            _message.text = $"미분배 전리품 {count}개를 두고 떠납니다.\n이미 받은 장비는 유지됩니다.";
+            _accept.GetComponentInChildren<Text>().text = $"{count}개 포기";
+        }
         _accept.gameObject.SetActive(true);
         _cancel.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = _accept };
         _cancel.GetComponentInChildren<Text>().text = "취소";
@@ -59,7 +67,7 @@ internal sealed class UI_InventoryClearView
             Close();
             return;
         }
-        _title.text = "인벤토리를 비우지 못했습니다";
+        _title.text = "저장하지 못했습니다";
         _message.text = "보관 상태와 저장 가능 여부를 확인한 뒤\n다시 시도해 주세요.";
         _accept.gameObject.SetActive(false);
         _cancel.navigation = new Navigation { mode = Navigation.Mode.None };

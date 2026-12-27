@@ -72,6 +72,11 @@ public sealed class FreeChoiceState
     public List<FreeSkillGrant> grants = new();
     public FreeOffer pending;
     public List<FreeReservation> reservations = new();
+    public string lootKey;
+    public bool bossLoot;
+    public List<SavedItem> loot = new();
+    public bool NeedsRecovery => !string.IsNullOrEmpty(lootKey) || !string.IsNullOrEmpty(pending?.key)
+        || grants.Exists(g => g.key.StartsWith("reselect/", StringComparison.Ordinal));
     public string displayKey;
     public string[] displayedWeapons;
 }
