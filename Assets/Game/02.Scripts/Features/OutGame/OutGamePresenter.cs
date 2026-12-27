@@ -146,12 +146,14 @@ public sealed class OutGamePresenter : IInitializable
     {
         Clear();
         Board(.075f, .07f, .925f, .94f);
-        Heading(HeroName(hero), .13f, .78f, .87f, .922f, 26, Gold);
+        Heading(HeroName(hero), .13f, .817f, .87f, .922f, 26, Gold);
         var growth = _catalog.Rules.GrowthFor(hero.characterId);
         string progress = _catalog.HasLearnablePassive(hero)
             ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, growth.NextSkillLevel(hero.level))
             : T("free.learnedAll", hero.exp, _catalog.Rules.expPerLevel);
-        Heading(progress, .1f, .685f, .9f, .78f, 15, Cream);
+        Heading(progress, .1f, .75f, .9f, .817f, 15, Cream);
+        Heading(_catalog.AttributeText(_items.Attributes(hero), "stats.total"),
+            .1f, .675f, .9f, .75f, 17, Gold);
         Heading(T("out.bag"), .1f, .565f, .49f, .67f, 18, Mint);
         Heading(T("out.passives"), .51f, .565f, .9f, .67f, 18, Mint);
         var equipment = hero.items.OrderBy(i => i.y).ThenBy(i => i.x)

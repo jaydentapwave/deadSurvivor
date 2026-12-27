@@ -82,7 +82,10 @@ public class BagPreviewService
 
             var stats = statService.Calculate(member, character, equippedIdList, -1, level);
             if (LabProfile.Free)
-                stats.MaxHp += HeroStatMath.Resolve(character, level).hp * _itemRepository.PassiveValue(_bagService.SavedHero(character.Id), "freeHealth") * .01f;
+            {
+                stats.MaxHp += _itemRepository.BonusHp(_bagService.SavedHero(character.Id),
+                    HeroStatMath.Resolve(character, level).hp);
+            }
             var sheet = new MemberStatSheet { Stats = stats };
             for (var slot = 0; slot < bag.Count; slot++)
             {

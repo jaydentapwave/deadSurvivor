@@ -187,7 +187,8 @@ public partial class RunService
         else if (_labNext != LabNext.Depart)
             _chosenSkillNames[(ChoosingHero.characterId, _pendingSkillId)] = _progress.SetLabHero(ChoosingHero.characterId).passives.First(p => p.id == _pendingSkillId).rank;
         if (_pendingCard && _labNext != LabNext.Depart && _clearedLabZones.Count == 1) _firstFreeChoiceTaken = true;
-        if (_pendingCard && _labNext != LabNext.Depart && _pendingSkillId == "freeHealth")
+        if (_pendingCard && _labNext != LabNext.Depart &&
+            (_pendingSkillId == "freeHealth" || Lab.PassivesByOrder.First(p => p.id == _pendingSkillId).gain.vit > 0))
         {
             int i = _party.MemberList.ToList().FindIndex(m => m.CharacterId == ChoosingHero.characterId);
             _combatService.ApplyLabLevel(i, ChoosingHero.level);

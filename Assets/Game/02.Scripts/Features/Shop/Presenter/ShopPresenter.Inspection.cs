@@ -265,6 +265,8 @@ public sealed partial class ShopPresenter
         {
             if (LabProfile.Free)
             {
+                var weights = _items.Weights(item.Id);
+                text.AppendLine(_flow.Lab.Text("stats.scale", _flow.Lab.AttributeText(weights, "stats.weight")));
                 for (int i = 0; i < _bags.MemberCount; i++)
                 {
                     var hero = _characters.Get(_party.MemberList[i].CharacterId);
@@ -278,7 +280,8 @@ public sealed partial class ShopPresenter
                     string effects = string.Join(" · ", applicable.Select(p => _flow.Lab.Text(p.id + ".name")));
                     float before = BasicAttackMath.Power(basic, hero, default, saved.level) * _items.WeaponMultiplier(grade);
                     string amount = Mathf.Approximately(before, power) ? $"{power:0.##}" : $"{before:0.##} → {power:0.##}";
-                    text.AppendLine($"{hero.Name}  {amount}  {effects}");
+                    var percent = _items.Attributes(saved).BonusPercent(weights);
+                    text.AppendLine(_flow.Lab.Text("stats.heroPower", hero.Name, amount, percent, effects));
                 }
                 bool pair = grade < _grades.LastGrade && _bags.Waiting.Concat(Enumerable.Range(0, _bags.MemberCount)
                     .SelectMany(i => _bags.GetBag(i))).Any(w => w.Uid != uid && w.ItemId == item.Id && w.Grade == grade);
@@ -320,6 +323,7 @@ public sealed partial class ShopPresenter
         var before = Calculator(_bags).Calculate(member, character, beforeIds, -1, level);
         var next = calc.Calculate(member, character, ids, -1, level);
         var saved = _progress.Hero(character.Id);
+        text.AppendLine(_flow.Lab.AttributeText(_items.Attributes(saved), "stats.total"));
         foreach (var rank in saved.passives)
         {
             var skill = _flow.Lab.PassivesByOrder.First(p => p.id == rank.id);
@@ -369,7 +373,7 @@ public sealed partial class ShopPresenter
             }
             text.AppendLine(previous == line ? line : $"<color=#82F1B1>{(previous == null ? "+" : "→")} {line}</color>");
         }
-        float bonusHp = HeroStatMath.Resolve(character, level).hp * _items.PassiveValue(_progress.Hero(character.Id), "freeHealth") * .01f;
+        float bonusHp = _items.BonusHp(saved, HeroStatMath.Resolve(character, level).hp);
         Line("최대 체력", before.MaxHp + bonusHp, next.MaxHp + bonusHp);
         Line("방어(%)", before.Defense * 100, next.Defense * 100);
         Line("보호막", before.Shield, next.Shield);

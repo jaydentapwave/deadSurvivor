@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무기별 자동 스킬 20종 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183d36;--muted:#526960;--rule:#d6ded5;--jade:#14634e;--paper:#f8f8f2;scroll-padding-top:72px}
+body{margin:0;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.018em;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);background:var(--paper)}
+.wrap{width:min(1112px,92%);margin:auto}
+h1,h2,h3,p,figure{margin:0}
+a{color:var(--jade);text-underline-offset:4px}a:hover{color:#a34820}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #d8852c;outline-offset:3px}
+header{background:linear-gradient(112deg,#0d332e,#15483e);color:#fffdf1;border-bottom:4px solid #df9f5c}
+header .wrap{display:grid;grid-template-columns:1.6fr 1fr;gap:5%;align-items:center;padding:40px 0}
+.kicker{display:flex;align-items:center;gap:12px;color:#ffd197;font-size:14px;font-weight:750;letter-spacing:.045em}
+.kicker i{width:9px;height:9px;background:#ffc581;transform:rotate(45deg);box-shadow:0 0 0 3px #1f483c,0 0 0 4px #cc9a60;margin:0 4px}
+h1{font-size:clamp(32px,4.45vw,56px);letter-spacing:-.055em;line-height:1.3;margin:13px 0}
+h1 em{font-style:normal;color:#ffd299}
+header p{color:#e5f0e8;font-size:17px;max-width:555px}
+header small{display:block;margin-top:16px;color:#bddacf;font-size:13px}
+figure{border-left:1px solid #ffffff38;padding-left:9%}
+figcaption{display:flex;justify-content:space-between;align-items:center;font-weight:750;font-size:15px;margin-bottom:9px}
+figcaption span{color:#acd0bd;font-size:12px}
+.timing{display:grid;grid-template-columns:40px 84px 1fr 33px;gap:8px;align-items:center;font-size:14px;color:#f4f6eb}
+img{object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+.timing img{width:36px;height:33px}.timing b{text-align:right;color:#ffdda8}
+.track{background:#ffffff18;border-radius:3px;overflow:hidden}.track i{display:block;height:6px;background:#f1bf7c}
+nav{position:sticky;top:0;z-index:5;background:#fffef9;border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;align-items:center;gap:26px;font-size:15px;font-weight:680;white-space:nowrap;overflow:auto;scrollbar-width:thin}
+nav a,nav button{display:block;padding:14px 0;text-decoration:none}
+nav a[aria-current]{color:#a54c24;box-shadow:inset 0 -3px #cd7841}
+nav button{border:0;background:none;margin-left:auto;color:#46645a}
+main{padding-bottom:60px}
+main>section{padding:38px 0;border-bottom:1px solid #c7d6c9}
+h2{font-size:clamp(24px,3vw,31px);letter-spacing:-.045em;line-height:1.35;margin-bottom:16px}
+h3{font-size:21px;line-height:1.45;margin:26px 0 12px}
+p+p,li+li{margin-top:10px}
+ol,ul{padding-left:1.5em}li{padding-left:5px}li::marker{font-weight:800;color:#98602b}
+code{border-radius:4px;background:#e8eee6;padding:2px 4px;font:.88em/1.55 ui-monospace,monospace}
+#catalog{padding-top:30px}
+.tools,.filters,.title{display:flex;align-items:center;gap:8px}
+.title{justify-content:space-between;margin-bottom:16px}.title h2{margin:0}
+#total{font-size:16px;font-weight:600;letter-spacing:0;color:var(--muted);margin-left:8px}
+.tools{justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.filters button,.reset,#clear{padding:7px 19px;border-radius:7px;background:white;border:1px solid #c7d7ca;font-size:15px;font-weight:650}
+.filters button[aria-pressed=true]{background:var(--jade);color:white;border-color:var(--jade)}
+.filters button:hover,.reset:hover,#clear:hover{box-shadow:0 0 0 2px #97beae}
+#q{background:white;border:1px solid #bbcec2;border-radius:7px;padding:8px 14px;min-width:0;width:275px;font-size:15px}
+#legend{font-size:14px;color:var(--muted);max-width:950px}
+.group{--accent:#9b4828;--tint:#f8eadd;margin-top:30px}
+#ranged{--accent:#2e607e;--tint:#e1eff5}#magic{--accent:#66519d;--tint:#eee9f7}#heal{--accent:#267058;--tint:#e0f2e8}
+.group h3{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;color:var(--accent);font-size:23px;margin-bottom:12px}
+.group h3 span{font-size:15px;font-weight:500;color:var(--muted)}
+table{border-spacing:0;border:1px solid var(--rule);border-radius:10px;background:white;width:100%;overflow:hidden;font-size:15px;line-height:1.65;text-align:left}
+.doc{margin:16px 0 20px}.doc td:first-child{font-weight:700;min-width:115px}.doc td{vertical-align:top}
+#contract .doc td{min-width:105px}#ac .doc td:first-child{min-width:70px}#ac .doc td:nth-child(3){min-width:105px}
+th,td{padding:12px 16px}th{background:#e4eee6;font-size:14px;white-space:nowrap}td{border-top:1px solid #e2e8e2}
+.group th{background:var(--tint);color:var(--accent)}
+.group td:not(:last-child){white-space:nowrap;font-weight:700}
+.group td:nth-child(2){color:var(--accent);font-size:16px}
+.group th:nth-child(1){width:19%}.group th:nth-child(2){width:14%}
+.group th:nth-child(3),.group th:nth-child(4){width:9%}
+.group td:nth-child(3),.group td:nth-child(4),.group th:nth-child(3),.group th:nth-child(4){text-align:center}
+.group td img{margin-right:13px}
+tbody tr:hover{background:#fff9ee}
+.example{margin:12px 0 0;padding:4px 14px;border-left:3px solid var(--accent);font-size:14px;color:var(--muted)}
+#empty{padding:28px;text-align:center;background:white;margin-top:18px}
+#clear{margin:10px}
+.calc,.mock{background:#e6eee6;display:grid;grid-template-columns:1fr 1fr;gap:24px;border-radius:12px;padding:22px 26px;margin:18px 0}
+.calc label{font-weight:700;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:#175f4e;cursor:pointer;margin:14px 0 0}
+#damage{border-left:1px solid #b6cabb;padding-left:24px;align-self:center}#damage b{font-size:21px;display:block}
+.mock>div{background:#143e38;padding:18px 22px;border-radius:10px;color:#f8fbef}
+.mock b{color:#ffcf92}.mock img{margin-right:12px}
+.mock p{margin:7px 0}.mock span{float:right;color:#ffdb9f}.mock small{color:#cce3d6}
+footer{padding:22px 0 40px;font-size:14px}footer a:last-child{float:right}
+@media(max-width:950px){
+header .wrap{gap:3%}figure{padding-left:6%}.timing{grid-template-columns:38px 78px 1fr 30px}
+td,th{padding:10px}.group td img{width:40px;margin-right:6px}
+nav .wrap{gap:20px}
+}
+@media screen and (max-width:780px){
+.wrap{width:91%}header .wrap{display:block;padding:26px 0}header p{font-size:15px}header small{margin-top:11px}
+figure{margin-top:18px;padding:14px 0 0;border:0;border-top:1px solid #ffffff38}
+.timing{grid-template-columns:40px 85px 1fr 32px}.timing img{height:26px}
+nav .wrap{gap:17px;font-size:14px}nav a,nav button{padding:12px 0}
+body{font-size:15px}main>section,#catalog{padding:25px 0}
+.title{flex-wrap:wrap}.filters{width:100%;gap:5px}.filters button{flex:1 0 auto;padding:7px 6px;font-size:14px}
+#q{flex:1;width:auto}#legend{font-size:13px}.group h3{gap:4px;display:block}.group h3 span{display:block;margin-top:4px}
+.group{margin-top:24px}
+table,tbody,tr,td{display:block}table{border:none;overflow:visible;background:none}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{background:white;border-radius:9px;margin-bottom:10px;padding:13px 15px;border:1px solid var(--rule)}
+td{border:0;padding:0}.doc td+td{margin-top:6px}.doc td:before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);font-weight:550}
+.group tr{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;border-top:3px solid var(--accent)}
+.group td:nth-child(1){font-size:14px}.group td img{height:30px}
+.group td:nth-child(2){text-align:right}.group td:nth-child(3),.group td:nth-child(4){font-size:14px;text-align:left;color:var(--muted)}
+.group td:nth-child(4){text-align:right}.group td:nth-child(3):before{content:"쿨타임 "}.group td:nth-child(4):before{content:"사거리 "}
+.group td:last-child{grid-column:1/-1;margin-top:4px;border-top:1px solid var(--rule);padding-top:8px}
+.mock,.calc{grid-template-columns:1fr;gap:12px;padding:14px}
+#damage{border:0;border-top:1px solid #b6cabb;padding:9px 0 0}
+}
+@media screen and (max-width:365px){.group td img{width:30px}.group td:nth-child(2){font-size:14px}.group tr{padding:10px}.filters button{font-size:13px}}
+@media screen{[hidden]{display:none!important}}
+@media print{
+@page{size:A4;margin:14mm}
+body{font-size:10pt;background:white;line-height:1.55}
+.wrap{width:100%}nav,.tools,#total,#empty,.calc input,.reset,footer{display:none!important}
+header,header .wrap,figure{background:white;padding:0;color:#16332e}
+header *,.mock *{color:#16332e!important}header{padding-bottom:12pt}
+h1{font-size:25pt}header p{font-size:10pt}h2{font-size:16pt}h3,.group h3{font-size:14pt}
+main>section{padding:12pt 0}table,.group td:nth-child(2),th,.example,#legend{font-size:9pt}td,th{padding:5pt}
+.group td img{width:32px;height:25px}table{overflow:visible}thead{display:table-header-group}
+tr,.group,.mock,.calc,li{break-inside:avoid}h2,h3{break-after:avoid}
+.group[hidden],.group .example[hidden]{display:block!important}.group tr[hidden]{display:table-row!important}
+#contract .doc td,.doc td:first-child,#ac .doc td:nth-child(3){min-width:0}
+.doc th{white-space:normal}.group th:nth-child(1){width:21%}.group th:nth-child(2){width:15%}
+.mock>div{background:white;border:1px solid #999}.mock,.calc{padding:8pt}
+}
+</style>
+<noscript><style>.tools,.calc input,nav button{display:none}</style></noscript></head>
+<body id="top"><header><div class="wrap"><div>
+<div class="kicker"><i></i> 백팩 스쿼드　/　들판 1-1</div>
+<h1>무기별 자동 스킬 <em>20종</em></h1>
+<p>무기 한 자루에 고유 스킬 하나가 딸립니다. 쿨타임이 끝나고 대상이 생기면 기본 공격과 별개로 자동 발동합니다.</p>
+<small>2026. 12. 27　·　자유 장비 · 반자동 전투　·　기획 초안 / 미구현</small>
+</div><figure><figcaption>시작 무기 첫 준비 시간 <span>쿨타임의 50%</span></figcaption>
+<div class="timing"><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC"><span>장검</span><div class="track"><i style="width:80.0%"></i></div><b>4초</b></div>
+<div class="timing"><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABYUlEQVR4nGNkoCIwEeH7T4y6M28+MVLLTkZqOvjIFi2GM9V/8OtpZWGw8blGNQ+xUOL4hfk6aKL/iNKLrk+79hi5zmBgIsfh2B1PPrjabAU2k9gkSHIMwAxGd/Sth19Q+MoMXAyb773EbxaDNIY+NXkeZLP/x0+8QnTSYiTF4egWg8CJF7xw9t4Tlxl+//3FwMrMhtfS6gAFvPJq8jxgmhiPMJLjcJijQQ4mJzOiJ5VqHB4ixiOMuNIkjI3u+NYND0h2MCkeqkbzDMwTIKBde4yRYCZGNgzZ8aBQR04u1CzLzyCZhRxA6G7AlskZsSUbdIfDkgo1HY0PmEDdgi020JMTmEAuFkGOR0/j9HI4MR5BzhcgdzHCHA8L9YEIcXI9AvIEuB6AOR49/ZFTsdAStELdB/IIzM0k18SDDbCACFiaP3JsHsNQAPVF/XA2PBNjU0hMrUqMepA4CJBiFjEAlEcBZ/TJyVzX9fcAAAAASUVORK5CYII="><span>단궁</span><div class="track"><i style="width:60.0%"></i></div><b>3초</b></div>
+<div class="timing"><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAACYElEQVR4nMVYO0sDQRCeW06x0KiQIpUKipVaXXFgCiGVYJEfINjYayFYWAsWFvoTBHvtUqVLkSLYaBUsYpci4OMsRISTubs5Juu9zO3efbCQ29d8Ozs7jwBkhFWtuNhAMcw0ofT71vyG/Z9pKIyAVa24nZPv8Lt+qV44QqQKby7A4Gp8TJsGLHnz5gLwK0CovgYRJdw7PRO+cuy3WKJ5CVjBhjdHG39n3L+NfZImVJEQ9AOFH1w/+QLo9Ew4twOar4KEiOoc7Lx5LUq4ahsw5Q4SgJqQT60Dgn9wG4g6KfXhvP7Lp1oC/WBDmQRvfLw7nFNCwKAfaFCNuXmwG4uwvjzr9aFREkgwEkXh7e4j9EYf4frcNtDzN3NhuAQATigUSZDKu+1XaDvvfH5uGHIHf1pnzZWwX+WpEwnIRIjE+f1AuXBEYjhWaWz/joYAAA1701N74QQoINk13xh1khBJg7trfT8yKrT6zATqLANCEjrywVgCdFok0Xpe1yE3mQABjRCfn04SIm0CkSiUgBXcN70CnRBxA3J6VtgrsIKUfHXqQavqYwlwIJHCPWFv9GHIPqAUWNWKe3e45X5dzHitUEdE0O0DEKU7IjPVD3gkSoiGHcn4Co+GFI5LS0hawb2X+gxP97bLfYZ2zdH+DM2kQayQsCDxSUweF2TtcYM24xbwaJgnKOFeWFvwcg/7iIRIWkx1YF7QAXA/dG7/yojsmhPmBpMYYpr/MLNuRIXqJCR4jZmZQH9M/Y53h5F/YmVE3HWaWRb7C9Xkh7JnNdJqQ5Ug4dwujLjJujyfrqA2MX4BiC80KY5rR2wAAAAASUVORK5CYII="><span>화염 지팡이</span><div class="track"><i style="width:100.0%"></i></div><b>5초</b></div>
+<div class="timing"><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAADH0lEQVR4nO1Yz2sTURCehGAPoqJ4UsFfEXJQEElASjxIQLD1UEE8RaQ59OKfYKgoepFePPRSsDm0IHgxCIoIxYNBhATJoWCpVVOw8aKpP8GIEJmXfC+zL2/jtu6KK36w7O7beTPfN29m9yVE/wKS2ze3+KAQ8o1hsLzymlI796rByrtPET+CyHs/fZbbXMkhAA8YENIvuCToRq5cyVNzYZrS2XpfQl5iSH4SWsD8vRk6OHyux5CV2srLsGlJAtL+ZXkbEdXVmGlTNnz0sHMhzVwBh8PC1BV1DSFrAZZUBa3k1ZmzLyFXwkbsVwDx0bFxvWIxN8Ol+9M0MvmoZzLw4+uSOh8+e9lT2ZRmd6jDHK/evqSvYxvj+lomsXjhOMWHclZRjrqTq8ACAClECpIieAUk+dKT7vxiI08Tp+pKAIOf8wpUO+SZuG3VmTgAATL7aq4kDwNziaUjKQYZQ/mAPM9tLjtFD08coXT2mRbBcwqdZLmRlrFkicp+cpQQZ21gd9fBm1cvrM4ALdaoeUmes28C9qlke74UgjgsBPF37TugE8q+04PdctICWFF6MKdLCDB7QWYIZMxm7UdeCi11eoJjoGQRi8+o/Q/PnzqSZi0hiBgdG9evs8zRQ5TN2ZuHA8SHZnQWL47soZNnvluJ37q7gYga+rW6uPyFrhVr6p4TxvVvJobB5FkYbMFR2rh+HWVDS/V3Hj9US4pGXl2Yo62JjHomm5RrvrrYJs1Ymaqp5yzg/I15RXy1MxcNzCVz+tiJnt4ws74uAezE5ti0kSIk5Ph6/FbWKgAi5L2XwJLsQCLn6A+I8kLY6z7K8wbLtp1AUATkQNKOG7x4dbanhmFTMOZ7Je0rTGF836pdVwe2vd8eJNRhs6XfhO8qQQplZJaP35mNUACACH61MlBCf6ws/ABKyVY6fiJKIUeUQo5o0AHav8hCJiDZqXn+BvC+R46FAknxLXD7BviFiN8OQTSzaYtjfO7zx3C8SpOdL2+r+d6xAkGtQpSCwtubjo1cUM0cCcIpZxpbCSa+P9VQW4kgyidCASGIvxb/g/5C/AQunhf8e7HY+AAAAABJRU5ErkJggg=="><span>치유 성물</span><div class="track"><i style="width:80.0%"></i></div><b>4초</b></div>
+</figure></div></header>
+<nav aria-label="문서 목차"><div class="wrap">
+<a href="#catalog">스킬 도감</a><a href="#combat">배치 비교</a><a href="#rules">발동 규칙</a><a href="#ui">화면 예시</a><a href="#play">첫 플레이</a><a href="#contract">구현 계약</a><a href="#ac">수용 기준</a><a href="#open">검토 사항</a><button id="print">전체 인쇄</button></div></nav>
+<main class="wrap"><section id="catalog">
+<div class="title"><h2>스킬 도감 <span id="total" role="status">20 / 20종</span></h2></div>
+<div class="tools"><div class="filters" role="group" aria-label="계열 필터">
+<button aria-pressed="true" data-key="all">전체</button>
+<button aria-pressed="false" data-key="melee">근접</button>
+<button aria-pressed="false" data-key="ranged">활·투척</button>
+<button aria-pressed="false" data-key="magic">마법</button>
+<button aria-pressed="false" data-key="heal">치유</button>
+</div><input id="q" type="search" aria-label="무기, 스킬, 효과 검색" placeholder="무기, 스킬, 효과 검색">
+<button class="reset" hidden>초기화</button></div>
+<p id="legend">표의 <strong>P</strong>는 그 무기의 현재 기본 공격 1회 위력이다. 치유 무기에서는 기본 회복 1회분이다. <strong>사거리</strong>는 발동 대상을 고르는 거리이고 <strong>쿨</strong>은 발동 후 다시 준비되기까지 걸리는 전투 시간이다. 첫 준비 시간은 쿨의 절반이다. 따로 적지 않은 공격은 즉시 적중한다.</p><div id="empty" hidden>조건에 맞는 무기가 없습니다. <button id="clear">전체 보기</button></div>
+<section class="group" id="melee"><h3>근접<span>앞줄에서 무엇을 막고 어디를 때릴까</span></h3><table aria-label="근접 무기 스킬"><thead><tr>
+<th scope="col">무기</th><th scope="col">스킬</th><th scope="col">쿨</th><th scope="col">사거리</th><th scope="col">발동과 효과</th></tr></thead><tbody>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC">장검</td><td><strong>받아치기</strong></td><td>8초</td><td>2.5m</td><td>사거리 안의 적에게 접촉 또는 돌진 피해를 받는 순간, 그 한 번의 피해를 50% 줄이고 공격자에게 1.6P로 반격한다. 원거리 탄에는 준비를 유지한다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAABPklEQVR4nO2YMW6DQBBFPyPqVK5ScQFLFClSpEuOELuwqFznODmClcLKEZwuRQoXK+UCVK5c+QK2QAKt1jPBWQ/ZFPMktLCwzNthQGKB/8zd5ObYbOG+JtlPwZv28X7a9318fbftdn8Qx/0WGrqgWs60YsUJjA2NHsEEBiAkhkwAJpAYMgGYQGLIBGACiSETgAkkhkwAicljBkm/6TF/zTkUiRHLYwI9PS/Ec5v3N1ZMksi4zqGVEEmgLEsURXHW/1LN25aTyKUgn6vbs76HaocYXlfrVqKbmC9CUMQ5h7qu+y2U4DJM+EN8idEEnHP9fpgFtSK8pDibguzwCzMsSIIi/ivoZ4J7DN0kM611Qj9rXCakLBCU8KW4j1EYvCOTLvRn1Nw8PL5kHPctCO9BUEaS44IPor1YPcZi99WcABkygOVqcmbgAAAAAElFTkSuQmCC">전투 도끼</td><td><strong>회오리 베기</strong></td><td>9초</td><td>3m</td><td>적이 닿으면 제자리에서 한 바퀴 돈다. 앞뒤를 가리지 않고 자신 반경 3m 안의 적 최대 6명에게 각각 1.2P.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAAwUlEQVR4nGNgGOKAkVQNJiJ8/5H5Z958ItkMagIWcjQdWSIFpm1inuH0GD5ATU+zUGoAzOElLV1E6+mpKSPas4Q8TbEHSHE4JXp6oJ5G9wjFHiAHODgYkKT+wIELcE+je4SF1PRLLQeRC0rQPAKPgRQXSMYkBObseUZVB5EDemrKGGCxMCBJiBoOZ4AClqHqcAwPYEsag9nhKB4gpWKhNMPjciQ2QIy7qJ6E8DmIFrUyCwOVHUzvthHjUG/MMQx1AAA9lVoJKP3gVgAAAABJRU5ErkJggg==">대검</td><td><strong>끝장 베기</strong></td><td>12초</td><td>3m</td><td>거대한 칼날로 한 적에게 2P. 타격 직전 대상 HP가 35% 이하면 3.5P로 오른다. 자동으로 고를 때는 HP 비율이 낮은 적부터 노린다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAAr0lEQVR4nGNgGAUDCxgZBgEwEeH7j8w/8+YT45DwgAnU4SUtXSjiPTVlGGpxeYpxIB1fguZwfADmKXSPMA42xzs4GGCIHThwAadHGLGlQXoAmAcc0ByM7Fh8AOYRFphAiosUA73AnD3PSHYwMkCOBbgHhgLowZIPhoQHenBkYBQPIEfrUHA4igdIqTioAfAVGj1IdQAx7hrwJNSDVmmRGpgDVg/A2GfoHPujgIHKAABS/Ev4gDb0rwAAAABJRU5ErkJggg==">장창</td><td><strong>창끝 꿰기</strong></td><td>8초</td><td>4m</td><td>표적 방향으로 길이 4m, 폭 1m를 찌른다. 최대 4명에게 1P씩, 창끝 구간인 전방 3~4m에서는 각각 2P를 준다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABNUlEQVR4nMWXsQ3CMBBFbQ9ARcUElBQeIAVDMAAjICpKKsQAKRiAAagQBQUlBVNQUbFA0EW6yAl24vPZzpciR4md9y6OLUWIRNHTSZXq2V7wc1lWPhJKRA5AN/tDfQ7tkITiwjjjWQJYKbQoAu3lcW31M/t0D7gvuQKY424rTPj9/uodD/2fn69UMeAQCjz6R1gUCxIcqw8S6FZPhXejqAPAHCqIAQ8SMINQKtzcH1QI2HwLoZVjJGewbTVQAkVE34qpkZzq18uZON3e9ZxSgtMHUyk5cIyvhAnGa5ILNyUgNhEbOEhAO+AuiT4wWUB7wBGEa7wPTBLQBDg1akz4oEBqeK9ADrhTIBfcKpAT/ieQG94SGAPeCIwFbwTg4biN5oQ3Ai6J1HBrYDrK1dzrxzKpRC7WDzYi5xMkPv9KAAAAAElFTkSuQmCC">철퇴</td><td><strong>균열 강타</strong></td><td>11초</td><td>2.5m</td><td>한 적에게 1.2P를 주고 4초 동안 균열을 남긴다. 이후 아군의 기본 공격이 명중할 때마다 철퇴 위력의 0.4P를 추가한다. 최대 4회.</td></tr>
+</tbody></table><p class="example">예시　장창 앞 1m와 3.5m에 적이 일렬로 서 있다. P가 13이면 앞의 적은 13, 뒤의 적은 26을 받는다. 선두 장창이 거리를 유지하면 첫 표적부터 창끝에 걸린다.</p></section>
+<section class="group" id="ranged"><h3>활·투척<span>화살을 나눌까, 한 적에게 모을까</span></h3><table aria-label="활·투척 무기 스킬"><thead><tr>
+<th scope="col">무기</th><th scope="col">스킬</th><th scope="col">쿨</th><th scope="col">사거리</th><th scope="col">발동과 효과</th></tr></thead><tbody>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABYUlEQVR4nGNkoCIwEeH7T4y6M28+MVLLTkZqOvjIFi2GM9V/8OtpZWGw8blGNQ+xUOL4hfk6aKL/iNKLrk+79hi5zmBgIsfh2B1PPrjabAU2k9gkSHIMwAxGd/Sth19Q+MoMXAyb773EbxaDNIY+NXkeZLP/x0+8QnTSYiTF4egWg8CJF7xw9t4Tlxl+//3FwMrMhtfS6gAFvPJq8jxgmhiPMJLjcJijQQ4mJzOiJ5VqHB4ixiOMuNIkjI3u+NYND0h2MCkeqkbzDMwTIKBde4yRYCZGNgzZ8aBQR04u1CzLzyCZhRxA6G7AlskZsSUbdIfDkgo1HY0PmEDdgi020JMTmEAuFkGOR0/j9HI4MR5BzhcgdzHCHA8L9YEIcXI9AvIEuB6AOR49/ZFTsdAStELdB/IIzM0k18SDDbCACFiaP3JsHsNQAPVF/XA2PBNjU0hMrUqMepA4CJBiFjEAlEcBZ/TJyVzX9fcAAAAASUVORK5CYII=">단궁</td><td><strong>세 갈래 화살</strong></td><td>6초</td><td>8m</td><td>주 표적과 사거리 안에서 가까운 다른 적 둘에게 1.1P씩 쏜다. 적이 하나면 한 발만 맞는다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAACJElEQVR4nN1Yv0vDQBS+HhkExUn3DuImUggipZuODh2Kijh1ExwcSl0cnaRj5zpYxB8dOjjqJiJSKMVBcJD8AU5O3SIv9IXzeHe5Nsm18YNytLn33ve9++6SlLH/DHdp0Z91DrlJggC97x8yVkRhY93vvw0i55nWpWo6cnCzfadM0O12g/Gxcx3Op5LitVr1iDW+6n6UaFcgvl05CMZyuUxN9Y8Pd//kCgVEwfO8MCmMmAiKU8S2NtdYPp8PRsDT6zuLIt8cNQ9qwQfio+DISZCYCrXzi7CYKCKykmZeUyAOaJzVjXJB48IVELs4/Oz4c6sV0hqYHIRQdgMSKgIQo+qqJ8XJqwqcSsVq+Ds2w5EnwwWYCAHwXRQiBkMxXI1xgF2W0RiRp4jDCJxEKPcAXigVq0GgSoi8GjLA84UdmixFnHKBSFx1AORMPfv80gpG2Vo6/4Ow/sOVdhNPShyhPYVEy2BCeUVwNXR5TGoMCauY3GuMjlGVEFGEHKMSZeLxngHxsQSohFD7wxRxiU8kAIG2UdkKsbzwwfb3Cuzmtp848VgCTPcHhaSIIziLCSAhHL3BB4WIwEcKOWbqAlRCAKcnl+Q8liA4SxhJE7QuwLYInmZy0feZEuBq7sxJv6ZyljKc+ZVU8/NUszPG2q37bAlwRxax4X8rK5ApAe4U/kfiaSSl7IMvNDN/J7YNbqNIWt2P9Titg+79N2lwW4VsP+SxrOAXWFBdTdRYF0MAAAAASUVORK5CYII=">쇠뇌</td><td><strong>말뚝 화살</strong></td><td>10초</td><td>10m</td><td>주 표적 방향으로 길이 10m, 폭 0.8m를 관통해 최대 4명에게 1.4P씩 준다. 돌진을 예고하거나 돌진 중인 적에게는 2.8P. 자동 조준은 이 적을 우선한다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg==">장궁</td><td><strong>매의 눈</strong></td><td>11초</td><td>11m</td><td>가장 먼 적 하나를 저격한다. 피해는 거리 1m마다 0.1P씩 늘어나며 2P에서 시작해 10m부터 3P다. 가까운 적을 무시하고 뒤의 버섯을 맞힐 수 있다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABCUlEQVR4nGNgGAX4gYkI33+G4eAJExp5hImBTqCkpYsmHmGkRDMxjjnz5hMjTC3IEyDQU1MGprcc2UWWvRIaFoxU88CRJVJg9geFBSTr97Fxg3sQZh4+9chqqe4BbMAm5hlWcVhMIMcGCKS44DYLBObseYbhCRYGIgG5aRfdUSBHIIMStGRFKmAk1sHYQgfdMdgALn3IsQADIE8Q8jAIIMcCIy5HE4pOcgE+xxOb7jGSEMzh1HA0MbGCzfFnCDgUF4DnAVIcj8+R+ByCXJRSw/EggFKE4fMEsqPJsZAWjieqFII5nBKL0B0PS+9nKHQ81kwMigVKQ5tQiUYNMxlwWUTttgotG3Ig8wEaZo0AE9c90AAAAABJRU5ErkJggg==">연발 석궁</td><td><strong>집중 속사</strong></td><td>8초</td><td>7m</td><td>한 적에게 0.2초 간격으로 0.65P씩 6발을 쏜다. 자동 조준은 현재 HP가 높은 적부터 고른다. 표적이 죽거나 사거리를 벗어나면 남은 탄은 소멸한다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAAyElEQVR4nGNgoACYiPD9H2j9LANl8YDpNxHh+79ixoz/5BpCbf1MpGgE4S1HdpFjL830sxCruaSli8HBwYDhwIELZFk+YPpNoFH24sYJME1q9NNaP9NQD3kmUjX31JQxnHnziZFcy6mtn2koOx5rJgZpPrJEisEmpoyBoaWLLMvpqZ8RmwEgGmLIM7g4MZYPhH4WdI0pLlJgPkwzqRbTWz8LTDNMIzlgIPWzYBOcs+cZ0SE30PqZ0CsVUi0faP0MyAZR0sobKP0AGzIlQKopXzgAAAAASUVORK5CYII=">투척 단검</td><td><strong>꼬리 물기</strong></td><td>7초</td><td>5.5m</td><td>HP가 가장 적은 적에게 1.8P. 이 칼로 처치하면 그 자리에서 2.5m 안의 다음 적에게 같은 위력으로 튄다. 최초 포함 최대 3명, 처치에 실패하면 끝난다.</td></tr>
+</tbody></table><p class="example">예시　보정 전 장궁 P가 21이면 2.5m에서 47.25, 10m와 11m에서는 63이다. 11m를 넘으면 발동하지 않는다. 연발 석궁은 여섯 발을 모두 맞히면 3.9P다.</p></section>
+<section class="group" id="magic"><h3>마법<span>적이 지나갈 곳과 머무를 곳을 나눠 노린다</span></h3><table aria-label="마법 무기 스킬"><thead><tr>
+<th scope="col">무기</th><th scope="col">스킬</th><th scope="col">쿨</th><th scope="col">사거리</th><th scope="col">발동과 효과</th></tr></thead><tbody>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAACYElEQVR4nMVYO0sDQRCeW06x0KiQIpUKipVaXXFgCiGVYJEfINjYayFYWAsWFvoTBHvtUqVLkSLYaBUsYpci4OMsRISTubs5Juu9zO3efbCQ29d8Ozs7jwBkhFWtuNhAMcw0ofT71vyG/Z9pKIyAVa24nZPv8Lt+qV44QqQKby7A4Gp8TJsGLHnz5gLwK0CovgYRJdw7PRO+cuy3WKJ5CVjBhjdHG39n3L+NfZImVJEQ9AOFH1w/+QLo9Ew4twOar4KEiOoc7Lx5LUq4ahsw5Q4SgJqQT60Dgn9wG4g6KfXhvP7Lp1oC/WBDmQRvfLw7nFNCwKAfaFCNuXmwG4uwvjzr9aFREkgwEkXh7e4j9EYf4frcNtDzN3NhuAQATigUSZDKu+1XaDvvfH5uGHIHf1pnzZWwX+WpEwnIRIjE+f1AuXBEYjhWaWz/joYAAA1701N74QQoINk13xh1khBJg7trfT8yKrT6zATqLANCEjrywVgCdFok0Xpe1yE3mQABjRCfn04SIm0CkSiUgBXcN70CnRBxA3J6VtgrsIKUfHXqQavqYwlwIJHCPWFv9GHIPqAUWNWKe3e45X5dzHitUEdE0O0DEKU7IjPVD3gkSoiGHcn4Co+GFI5LS0hawb2X+gxP97bLfYZ2zdH+DM2kQayQsCDxSUweF2TtcYM24xbwaJgnKOFeWFvwcg/7iIRIWkx1YF7QAXA/dG7/yojsmhPmBpMYYpr/MLNuRIXqJCR4jZmZQH9M/Y53h5F/YmVE3HWaWRb7C9Xkh7JnNdJqQ5Ug4dwujLjJujyfrqA2MX4BiC80KY5rR2wAAAAASUVORK5CYII=">화염 지팡이</td><td><strong>불길의 길목</strong></td><td>10초</td><td>7m</td><td>표적 발밑 반경 2m에 불길이 남는다. 발동 즉시와 1·2·3초 뒤에 원 안의 적 최대 6명에게 0.6P씩 준다. 나중에 들어온 적도 남은 횟수만큼 맞는다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA9UlEQVR4nGNgGOKAkWEQAhMRvv/YxM+8+YThXiaGIeJ4XHKMg9WxPA61DPt7/jM4lkCc+OVAM9aYGHAPHFkiBefbxDyDOx4EQB6AAZBHsHmCBdkwhgEENlDHwwC642Eeg3kC5F6QJ1hgnNn9cQws3Cp0dXRiWh2GGCz0cQFkT6BkYno7Hh/YjxT6MD66GAzAk9CSeasZBjNwhCajQV+MwhyL7GBcjofHADhHn7g8oJkYBkDpG18+QE7/KEkIWy1Ha2CCVPKBilPkkgiW5pFDH1sxOuD1AAMOcPpMDUHHD8q2kAmB+gg9pQy6THwGT1IeiGROcwAApTlqR9C4fWQAAAAASUVORK5CYII=">번개 완드</td><td><strong>징검번개</strong></td><td>9초</td><td>7m</td><td>첫 적에게 1.4P. 직전 적에서 3m 안의 가장 가까운 새 적에게 튀며 다음 피해는 차례로 1.1P, 0.8P, 0.5P다. 같은 적에게 돌아오지 않는다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA1ElEQVR4nGNgGOKAkWGQAhMRvv/oYmfefMJwLwvDIHXwFBcpDDU5exj+o3uCcbA4fAqag3P2PGPAJY7sCcbB6vAjSyDiNjGYHkH2BONAOR57EnkGdzg6QPcIzBNMDIME5OBxPAwgexrEBgUEC64cP9hBDjQG4KVQCpYopbUDphBpJyj54FI7aJLQFBcpeDonBJAzMTwG5kBz/0ADGyyewFUCDXg9YIKjNMIF0B0/4DXxmTefGEG1K4hNikcGVU2MLzZglRq+ttCg8QADluIcm4OHHQAAnw1qlgZVe8IAAAAASUVORK5CYII=">운석 지팡이</td><td><strong>별무덤</strong></td><td>14초</td><td>8m</td><td>적마다 반경 2.5m 안의 적 수를 세고 가장 많은 곳을 표시한다. 1초 뒤 그 지점에 운석이 떨어져 최대 6명에게 2.6P씩 준다. 적이 빠져나가면 빗나간다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABWElEQVR4nM2XIZYCMQyG27xqFIpzjESj0Kg9BsfgGKvQKPRIzoFCcQH25e2UV2aTNEn7WH4Hk+b7k7YzbQj/rGgdMCwXD+n55XY35UxW8LA/yoGH3cNiJHYDz3Q57ILGSKzBJTBCasYwRjIBXrhWmENaN+CFY2Wn8fxstdcEeOAecSbAkyxX30PwjuqlLkBr9dp1wAl6Va81Me9CsgKouc//bdebF5BGqQXMGSnN1IykXvASqgGrDAxTkpyYM6Kt1mzAYsS7gMESTEHQVMvugfKH9r1ezrVVcwbUAiRZq6dyw/Ph9M0ev1dNbzYJjrlLFopchBi4/vo1QVWYp0FbfQlX74JxGiAZ0YBfc13/nI7ifBC+pym3OJgSZ4yqmjKQglJcC3OHavEUHEUeFrkutIgzAF0pRjhrAIO5OffAm+4FQZh/DbTpYuLdGZb7YdQGUkdq60X0I/UD407T4Bp8V80AAAAASUVORK5CYII=">별빛 구슬</td><td><strong>위성 궤도</strong></td><td>9초</td><td>8m</td><td>표적에서 2m 이내인 생존 아군 중 가장 가까운 한 명에게 별 셋을 붙인다. 별은 즉시, 1초 뒤, 2초 뒤에 각각 그 아군 반경 2m 안의 가장 가까운 적 하나에게 1P를 쏜다. 아군을 따라 이동한다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABX0lEQVR4nMWXMZLCMAxFZY/qrag4R0pKZitqKkqOwDE4AuVWW2+1Q0nJOaiouACMAgLHK3tlI8OfyUwSx35fUWxHAG+WazFoN/o48/n+eMoy0BpIWk7Hj4stnHNGnDVwsz2A1Eb3JROuFhiDWD+738H1bPKZNeE0QA0oJzIRG2cj7j9oCUhrhEUmBh9h+KqswDG0W31f4et5ehYsp+O+Y6mJGBYCm0zDWSK6EmGqQXoLFkC1gdBECZByW2IMNQ9pB+QPq0Qe3ixvNRBFv/sK9gClEBoqTEkqjdgiegbTvcni8AceGkMwVmkafMvcS9GbG4iBdPC5Zvp6MIiewQzUwlUGaDXMLTAMo6NmKiI8ISnKkuhJpgtRytRLDNTujh4MVLMJmS9EnXKrbmKgE+ASTPqdx3sH+k2+VTGDykYhLUyqC3AwEDdmjGjznaqEYrlco6ZA6U0pQFUGJCPPwCRdAOuduqVjEboPAAAAAElFTkSuQmCC">폭풍 마도서</td><td><strong>바람 감옥</strong></td><td>12초</td><td>6m</td><td>표적 중심 반경 2.5m의 최대 5명에게 1.2P를 주고 3초간 일반 이동 속도를 40% 낮춘다. 보스는 20%. 공격 예고와 돌진 속도는 유지한다.</td></tr>
+</tbody></table><p class="example">예시　폭풍으로 발을 늦춘 무리가 운석의 원을 벗어나지 못하면 한 번에 크게 맞는다. 반대로 버섯이 흩어져 있으면 한 적에서 다음 적까지 3m씩 건너가는 번개가 유리하다.</p></section>
+<section class="group" id="heal"><h3>치유<span>위기를 넘기는 시점이 다르다</span></h3><table aria-label="치유 무기 스킬"><thead><tr>
+<th scope="col">무기</th><th scope="col">스킬</th><th scope="col">쿨</th><th scope="col">사거리</th><th scope="col">발동과 효과</th></tr></thead><tbody>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAYAAABU1PscAAADH0lEQVR4nO1Yz2sTURCehGAPoqJ4UsFfEXJQEElASjxIQLD1UEE8RaQ59OKfYKgoepFePPRSsDm0IHgxCIoIxYNBhATJoWCpVVOw8aKpP8GIEJmXfC+zL2/jtu6KK36w7O7beTPfN29m9yVE/wKS2ze3+KAQ8o1hsLzymlI796rByrtPET+CyHs/fZbbXMkhAA8YENIvuCToRq5cyVNzYZrS2XpfQl5iSH4SWsD8vRk6OHyux5CV2srLsGlJAtL+ZXkbEdXVmGlTNnz0sHMhzVwBh8PC1BV1DSFrAZZUBa3k1ZmzLyFXwkbsVwDx0bFxvWIxN8Ol+9M0MvmoZzLw4+uSOh8+e9lT2ZRmd6jDHK/evqSvYxvj+lomsXjhOMWHclZRjrqTq8ACAClECpIieAUk+dKT7vxiI08Tp+pKAIOf8wpUO+SZuG3VmTgAATL7aq4kDwNziaUjKQYZQ/mAPM9tLjtFD08coXT2mRbBcwqdZLmRlrFkicp+cpQQZ21gd9fBm1cvrM4ALdaoeUmes28C9qlke74UgjgsBPF37TugE8q+04PdctICWFF6MKdLCDB7QWYIZMxm7UdeCi11eoJjoGQRi8+o/Q/PnzqSZi0hiBgdG9evs8zRQ5TN2ZuHA8SHZnQWL47soZNnvluJ37q7gYga+rW6uPyFrhVr6p4TxvVvJobB5FkYbMFR2rh+HWVDS/V3Hj9US4pGXl2Yo62JjHomm5RrvrrYJs1Ymaqp5yzg/I15RXy1MxcNzCVz+tiJnt4ws74uAezE5ti0kSIk5Ph6/FbWKgAi5L2XwJLsQCLn6A+I8kLY6z7K8wbLtp1AUATkQNKOG7x4dbanhmFTMOZ7Je0rTGF836pdVwe2vd8eJNRhs6XfhO8qQQplZJaP35mNUACACH61MlBCf6ws/ABKyVY6fiJKIUeUQo5o0AHav8hCJiDZqXn+BvC+R46FAknxLXD7BviFiN8OQTSzaYtjfO7zx3C8SpOdL2+r+d6xAkGtQpSCwtubjo1cUM0cCcIpZxpbCSa+P9VQW4kgyidCASGIvxb/g/5C/AQunhf8e7HY+AAAAABJRU5ErkJggg==">치유 성물</td><td><strong>구원의 빛</strong></td><td>8초</td><td>6m</td><td>HP 50% 이하인 아군 한 명을 즉시 3P 회복한다. 그보다 가벼운 상처는 기본 치유에 맡긴다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAABvElEQVR4nGNgGGDAiE/SRITvPzL/zJtPeNWTA5iItRyXGE0cYIJk0ZElUmBMK0cwEbIcG5uajmDCJYFsIT4xmjmAXoAJl4RNzDOixKjugDNIWQ3ZQmQ2NbMjIy4JXAmN2mUBEz5J9ES3/vAu2mdDbIAWJeDgzwUDDkxE+P7/2KHxHznOQezH10+giA35EGDClwNAeZ+WCRCnA2hR7eICLMQqBMU9LRzARAtDaeIAWU0LxkETAuupWCQzkaoh0NaNGvaS7oDHgyERytIgHTARo+jHrTU0KxeYiFHEoRYyOKrjxzRKBxgAvRZEdwA1a0UmdAFChlI7FFjIyQWDpj2w/vAu2oeACQ7fwkpEfKFBTFuChRjLyekTghozMP34HMKIzUJqdkYJ9agYsTkAxWKlFspccK8GwzHIDmFCVkvr9h/RucCGBr1g8suBe4ggpATg8hQLsQbUTxGGsxtz3pKtBj2amXApoFc0sOCVvfAAiYPwHUkAbgYb6Q6w6WFjOFLyC85vtDkLNRSXDmGsjgeZQ/EIyREkhxAFDBQwopFgQYQNoIwbkuAIZF8TXRTjApRUv4QKNyZqGEJtfXQFAHijv6XWkpbQAAAAAElFTkSuQmCC">성스러운 향로</td><td><strong>동행하는 향</strong></td><td>12초</td><td>5m</td><td>부상자 한 명에게 향을 붙인다. 즉시와 1·2·3초 뒤에 그 아군과 반경 2m 안의 아군을 각각 0.5P씩 회복한다. 향의 중심은 대상과 함께 움직인다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABPUlEQVR4nO2XoQ7CMBRF22YaheIrEJMT02jkPoNMIVGEz0Ci0RPICb4CheIHIA/SpCtt3+tbOww3IWGju/fkduuKED+WpAwq57Mnx7y/P1B/mTKQAyQpoetyxQo89WcURpknL8fF+5NLLn9pHugW7EFVc2MH+nx0A4V90Wa3F1XTBo2ossHB+7BtB/dC4boQBg6NhkBU2T4uFaEf63r5+UIw4kqZB1ANVKTVdddswU4AtImRsucf9AUwdQuKOjBVCySAPkMLrvq9AKlb8IUHAewWuBChcBD6utTLs15UTABsarBwEoAJYq5sABICoIRHAWgIbInV00YJjwYwQWyI2GDWU4ApNhyUFIAj9QcQkQptXjm7aRkbjO1ykj+GJTGYCyKx8NjgWBCVMxyEeajRCUQI3w0qXSen/G/4c70ApZaixyj0SmMAAAAASUVORK5CYII=">은빛 성배</td><td><strong>은빛 장막</strong></td><td>14초</td><td>5m</td><td>현재 적의 공격 대상인 부상자 한 명에게 4초간 2.5P를 흡수하는 보호막을 씌운다. HP가 낮아질 때까지 기다리지 않고 다음 타격을 막는다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABK0lEQVR4nO1XsQ4CIQyF5mbj4OTkRzjepzj4aQ5+gpPzjfcRTk4Oxh8406FKCAUKlDj4EhI4aN87Wkgx5g8P+81qoWaU4Poe/A/TeftZOB7MMj9eVoscYd0Jl/wr4m5aiCBi4iC/Q8oQDXAnsF8qhPs5BFAHnaMqTgS2kryIkSOs1IALCSeO80V+bInq0E7F1nPk2E/mgIvn7mTWt+OHjMb+PDeO5oCLWD60BnRhKREwK+2Cn8SQayiNd078RQK0AD3JQncIxAx6nAZQ9f5LAkbmCoeUoXYYQM1zSwGX6apyB2QLqEWsqgKJEw1AakFtdZyqKW2KVFJoSMmDAlLVUC5xbhE7VDEx5JLqGXrGW5wDU0Yo3NNR8m6wscmQEP841r6asozd0LR+K74BkJ+/4KOE9cAAAAAASUVORK5CYII=">치유의 하프</td><td><strong>화음</strong></td><td>10초</td><td>7m</td><td>사거리 안에 부상자가 둘 이상이면 모두를 동시에 1.6P씩 회복한다. 한 명만 다쳤다면 준비를 유지한다.</td></tr>
+<tr><td><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOUlEQVR4nMWXoQ7CMBCGew2aIFAoJA8wOUlQPABiAsFDIRAIHgKBRPIQqCkEQeFGbuSaMtqs7bXdb65Z0n7fdk23CcFMMR033DVY8Pd50XAkJAd+Pc3aMdZQCeDC9ZRV3dbb4wXJBAoLvCviKiEFI8/50XjdpyUy9O4JzpWQIjCT+1aNUcIk4iIBMXqvw3Uxlz0BrgI+EiYRmwT4CPRJdEVMEhhdBHwFSAJrjJZAiEDMlgBXACunJcCB75Zf8OFSO0uQCD0ByYVjcEwbzBQEds8NiuTCXSVIBLMuV2GbsLDAKdgKiq0l3fNgFBOuL1xWovetiYEUcH0eSdi+FSAVXJ9vAjsJFEy4S+SQcKtALrhRICf8TyA3/EdgCLgSGAquBHBx/RjNBVcCNonUcGOwHfsN74czikQu1gfsh/+9OB8jZQAAAABJRU5ErkJggg==">빛의 망치</td><td><strong>수호의 울림</strong></td><td>9초</td><td>4.5m</td><td>2m 안에 적이 있는 부상자 한 명을 2P 회복하고 그 아군 반경 2m의 적 최대 3명에게 각각 1P를 준다. 단독으로는 출전 가능한 공격 무기에 포함되지 않는다.</td></tr>
+</tbody></table><p class="example">예시　HP 50/100인 아군이 한 명이고 다른 세 명은 건강하다. 성물은 P가 6이면 18을 채워 68/100으로 만든다. 하프는 쓰지 않는다. 대상이 51/100이면 성물도 대기한다.</p></section>
+</section><section id="combat"><h2>같은 장비로 달라지는 전투</h2>
+<table class="doc"><thead><tr><th scope="col">배낭에서 먼저 읽는 무기</th><th scope="col">자동 이동으로 잡는 거리</th><th scope="col">두 스킬이 만드는 차이</th></tr></thead><tbody>
+<tr><td data-label="배낭에서 먼저 읽는 무기">장검 → 장궁</td><td data-label="자동 이동으로 잡는 거리">장검이 닿는 2.5m</td><td data-label="두 스킬이 만드는 차이">장검으로 적의 일격을 받아낸다. 장궁은 가까운 적에게도 쏠 수 있지만 저격의 거리 보너스가 작다.</td></tr>
+<tr><td data-label="배낭에서 먼저 읽는 무기">장궁 → 장검</td><td data-label="자동 이동으로 잡는 거리">장궁이 닿는 11m</td><td data-label="두 스킬이 만드는 차이">멀리 있는 버섯을 저격한다. 멧돼지가 파고들면 아껴 둔 장검으로 받아친다.</td></tr>
+</tbody></table>
+<div class="calc">
+<div><label for="dist">장궁 · 매의 눈 <output id="meters" for="dist">2.5m</output></label><input type="range" id="dist" min="0" max="12" step="0.1" value="2.5" aria-label="표적 거리(m)"></div>
+<div id="damage" aria-live="polite"><b>예상 피해 47.25</b>기본 위력 21 × 2.25배</div></div>
+<p><strong>첫 원정에서 보이는 장면</strong>　레나의 단궁이 슬라임 세 마리에게 화살을 한 발씩 꽂는다. 브루노가 앞을 막으면 미라의 불길이 그 자리에 남아 뒤따라오는 무리까지 태운다. 볼트는 브루노의 HP가 절반까지 떨어진 순간에 큰 회복을 쓴다. 네 명 모두 시작 장비만으로 이 조합을 갖춘다.</p></section><section id="rules"><h2>자동 발동 규칙</h2>
+<p><strong>개인 배낭에 장착 → 구역 첫 웨이브에서 절반 충전 → 준비 → 조건을 만족한 첫 순간에 발동 → 전체 쿨타임 → 준비.</strong> 기본 공격과 기본 치유는 이 과정 내내 원래 주기로 동작한다.</p>
+<table class="doc"><thead><tr><th scope="col">상황</th><th scope="col">쿨타임과 발동 결과</th></tr></thead><tbody>
+<tr><td data-label="상황">선두·추가 무기, 같은 종류 두 자루</td><td data-label="쿨타임과 발동 결과">장착한 각 실물이 따로 돈다. 하나가 발동해도 다른 쪽은 쓸 수 있다. 보조품과 공용 보관품은 제외한다.</td></tr>
+<tr><td data-label="상황">이동 중</td><td data-label="쿨타임과 발동 결과">쿨은 흐른다. 해당 전투 계산 시점에 실제로 이동한 대원은 새로 발동하지 않는다. 이미 시작한 효과는 이어진다.</td></tr>
+<tr><td data-label="상황">준비됐지만 조건 불충족</td><td data-label="쿨타임과 발동 결과">0초에서 대기한다. 표적을 찾아 이동하거나 다음 사용 횟수를 쌓지 않는다. 조건을 만족한 시점부터 새 쿨을 센다.</td></tr>
+<tr><td data-label="상황">웨이브 종료</td><td data-label="쿨타임과 발동 결과">남은 쿨만 보존한다. 이 스킬들이 만든 연사·장판·표식·보호막 등은 지운다. 웨이브 사이 휴식과 구역 이동 중에는 시간이 흐르지 않는다.</td></tr>
+<tr><td data-label="상황">배속·일시정지</td><td data-label="쿨타임과 발동 결과">2배속은 전투 8초가 실제 4초다. 일시정지하면 쿨과 진행 중인 효과가 모두 멈춘다. 배낭 열람 중에는 계속 흐른다.</td></tr>
+<tr><td data-label="상황">전투 불능·구역 종료</td><td data-label="쿨타임과 발동 결과">쓰러진 대원의 발동과 남은 효과를 취소한다. 구역이 끝나면 모두 지운다. 다음 구역과 재출전은 새로 장착된 구성으로 절반 충전에서 시작한다.</td></tr>
+<tr><td data-label="상황">양도·합성·판매</td><td data-label="쿨타임과 발동 결과">정비에서 무기를 건네면 스킬도 함께 간다. 패시브는 원래 대원에게 남는다. 합성하면 승급한 한 자루만, 판매하면 남은 장비만 다음 구역에서 동작한다.</td></tr>
+</tbody></table>
+<p>예시　단궁은 전투 3초에 처음 준비된다. 이동이 4초에 끝나고 5초에 적이 들어오면 5초에 발동하고 11초에 다시 준비된다. 7초에 웨이브가 끝났다면 다음 웨이브에서 4초가 더 필요하다.</p>
+<h3>대상과 효과를 결정하는 순서</h3>
+<p>전투 시간은 초당 30걸음으로 센다. 한 걸음은 전투 상태를 한 번 갱신하는 단위다.</p>
+<ol>
+<li><strong>후보를 거른다.</strong> 장착자와 대상은 살아 있어야 한다. 공격은 공격 가능한 적, 치유는 자신을 포함한 아군이 대상이다. 각 표의 사거리와 추가 조건을 먼저 적용한다. 별빛 구슬은 근처에 아군이 있는 적만, 빛의 망치는 근처에 적이 있는 부상자만 후보로 삼는다. 부상은 HP가 최대치 미만인 상태다.</li>
+<li><strong>직접 지시를 우선한다.</strong> 유효한 수동 공격·치유 지시가 있으면 그 대상을 먼저 고른다. 그 외에는 표의 우선순위를 적용한다. 추가로 순서를 가릴 때는 공격은 가까운 순, 치유는 HP 비율이 낮은 순으로 정한다. 끝까지 같으면 적 ID 또는 대원 번호가 작은 쪽이다. 반격은 실제 공격자만, 하프는 조건을 충족한 전체를 대상으로 한다. 스킬이 이동·호위 지시나 선두 무기를 바꾸지 않는다.</li>
+<li><strong>발동을 확정한다.</strong> 각 전투 걸음에서 기존 기본 행동과 투사체 판정을 마친 뒤, 예약된 후속 효과 → 새 스킬 → 기존 처치 정산과 적 행동 순으로 처리한다. 같은 순서 안에서는 대원 번호, 배낭 첫 점유 칸의 위→아래·왼쪽→오른쪽 순이다. 매번 직전 결과를 반영해 다시 고른다. 즉시 치유로 만피가 된 대상에는 다음 치유를 낭비하지 않는다.</li>
+<li><strong>한 번만 차감한다.</strong> 첫 효과 또는 낙하 예고가 시작될 때 쿨을 건다. 연사의 첫 발은 즉시 나간다. 이후 빗나가거나 대상이 사라져도 사용한 쿨은 유지한다. 고정 지점은 그대로 남고, 아군에 붙은 효과는 그 아군이 쓰러지면 끝난다. 위성에 표적이 없으면 그 회차만 건너뛴다.</li>
+</ol>
+<p><strong>장검 예외</strong>　정지한 소유자가 유효한 피해를 받는 시점에 준비된 첫 장검 한 자루만 쓴다. 방어·철벽 적용 후, 보호막 차감 전에 피해를 절반으로 줄인다. 반격을 먼저 적중시킨 뒤 이미 들어온 피해를 처리한다. 두 번째 장검은 다음 피격을 기다린다. 반격 처치는 기존 처치 정산에 한 번만 넣는다.</p>
+<p><strong>범위와 중복</strong>　전장 평면의 중심 간 거리로 판정하며 사거리·반경·폭의 경계를 포함한다. 직선은 전방 0부터 끝까지, 좌우는 폭의 절반까지다. 창끝은 전방 투영 거리로 가른다. 적과 위치가 겹치면 대원이 바라보는 방향으로 쏜다. 원형 효과의 인원 제한은 중심에 가까운 순, 직선은 앞에서부터 적용한다. 도약·장판·관통의 추가 적중은 최초 사거리 밖까지 허용한다. 동일 시전의 한 회차에 같은 적은 한 번만 맞는다.</p>
+<p><strong>위력과 성장</strong>　발동 시 무기 등급과 장착자의 능력치·장비·패시브를 기존 기본 공격·치유 공식에 한 번만 반영해 P를 확정한다. 기존 축복은 공격에만 적용한다. 소수는 계산 중 유지하고 실제 치유는 최대 HP에서 멈춘다. 공격 속도는 쿨에 영향을 주지 않는다. 스킬 자체에는 추가 발사·관통을 더하지 않으며 휩쓸기·연쇄 주문의 명중 횟수, 축복 발동, 추가 균열 피해를 일으키지 않는다. 균열은 해당 적에게 실제로 적중한 기본 공격 한 동작당 한 번만 소모한다.</p>
+<p><strong>같은 효과가 겹칠 때</strong>　서로 다른 시전의 직접 피해와 회복은 각각 적용한다. 같은 대상의 균열·감속·성배 보호막은 종류별 한 개만 남긴다. 더 강하면 교체하고, 같은 세기면 시간과 횟수를 갱신한다. 약하면 기존 효과를 유지한다. 보호막은 남은 양으로 비교하고 일반 장비 보호막보다 먼저 소모한다. 성배는 남은 성배 보호막이 새 보호막 이상이면 해당 아군을 후보에서 뺀다.</p></section>
+<section id="ui"><h2>화면에서 읽는 법</h2><p>상점과 전투 배낭의 표시 예시 · 개념도</p>
+<div class="mock"><div><small>① 상점 상품 상세 · 장궁</small><p><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg=="><b>매의 눈</b><span>자동 · 11초</span></p>먼 적 하나를 저격합니다.<br>10m 이상에서 위력 3배.</div>
+<div><small>② 전투 초상화 → 장착 배낭</small><p><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABA0lEQVR4nGNgGAUDCxhpbcGLGyf+08JcHxs3hjNvPjGCPWAiwvd/y5FdtLCHQULDgqqBZCLCBw4QkONBNCO6BLLkYAMmaI4HASYYAyaY4iIFVojsocEATET4/oPchg5YkDlgT+xhADscrBjKHsgYMYEGJMg9c/Y8w3ALigdAAK5gDwPCxwPgERMkh4MANseDACMp0QYyBBlQ00MmaEkW3V5cdmHEAIYDkWICIw1CY4ZUADIXn4NJAYzkRCc+AAqtI0twq7OJgcQisWYRimm8MYAtX1AaYoT0zkFKpsQkUaI8gNVA5NKKCmAOEaFNsQeoHStzSAxtbIAm1Tyx4MwgrfHpCgA2V4rH+HiEOwAAAABJRU5ErkJggg==">장궁<span>◷ 3초</span></p><p><img width="54" height="38" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAABDklEQVR4nGNkIAGYiPD9h7HPvPnEyDDUgIkI3/8fJyz+/9ih8R/ZMwMJmMjVOFhigIkcTTYxzxgGC2CBMWBJgpiQPbJEisEmhmHAktAZJDeywBx/ZIsWWMDc88L/i+9/EPTElCWrGAYK5MSE/Yd5ghHZ8WDw4QPeJAJW++EDwwWGCQwDCXJiwsAxAU9CyKA6QAGrJs8ULjj7wYMHDAMJSlq6GHpqyv6TXQoNBnAGVwwQAy5cuMAwUMDAwAAU+mA2OCMg5wMbn2t4NcPyQMMGB4aBAnvWLIOXRIykFKNwjxLI6ITA77+/GFiZ2cjWT3YlCmtKDJZmBAiQlYlBFdlgAUzkahwsscBIiuLB2JwGAP0QchDTDazeAAAAAElFTkSuQmCC">장검<span>◆ 준비</span></p><small>③ 발동 순간 → 해당 무기 테두리 점등</small></div></div>
+<ul>
+<li>① 기존 상세창에 스킬 이름·쿨·한 줄 효과를 표시한다. 대상·수치 설명은 실제 데이터에서 읽는다.</li>
+<li>② 기존 배낭의 무기 첫 점유 칸에 남은 초를 올림 표시하고 0이면 준비 표시로 바꾼다. 같은 무기가 둘이면 따로 표시한다. 초상화 선택·닫기·지휘는 기존 입력을 유지한다.</li>
+<li>③ 발동은 표시 전용이다. 장검은 막는 섬광, 장궁은 가느다란 조준선, 향로는 따라가는 원처럼 효과의 위치와 대상을 보여 준다. 적의 돌진 예고가 위에 보인다. 별도 버튼·화면 정지·컷인은 없다.</li>
+</ul></section><section id="play"><h2>첫 플레이에서 볼 점</h2>
+<ul>
+<li><strong>첫 구역</strong>에서 시작 무기 네 개의 발동 수와 준비 상태로 기다린 시간을 구분한다. 성물이 한 번도 안 터졌다면 HP 50% 이하의 부상자가 실제로 있었는지부터 본다.</li>
+<li><strong>보스전</strong>에서 철퇴와 연발 석궁을 함께 들었을 때 균열 네 번을 기본 공격이 소모하는지 본다. 여섯 발짜리 스킬로 즉시 전부 터지면 설계와 다르다.</li>
+<li><strong>같은 무기 두 자루와 합성 한 자루</strong>를 비교한다. 둘 다 전부 맞으면 일반 두 자루의 합은 2P, 한 단계 높은 한 자루는 1.8P다. 합성으로 비운 칸에 다른 무기를 넣을 가치가 있는지가 판단 기준이다. 고정 감속·보호막 중복 제한도 함께 살핀다.</li>
+</ul></section>
+<section id="contract"><h2>구현 계약과 범위</h2>
+<p><strong>L1 · 구현 전 설계 검토 필요.</strong> 기존 전투가 장비 상태를 계속 소유하며 시간·대상·범위·표시 판정이 함께 늘어난다. 서버는 필요 없다. 로컬 전투 효과로 한정하며 API·세이브 형식·보상 규칙은 유지한다. 이전 직업 스킬, 신규 무기·해금·스킬 레벨, 수동 시전은 범위 밖이다.</p>
+<h3>게임 기획서에 반영할 것</h3>
+<table class="doc"><thead><tr><th scope="col">제안 번호</th><th scope="col">포함하는 것</th><th scope="col">앞선 기능</th><th scope="col">반영 시점</th></tr></thead><tbody>
+<tr><td data-label="제안 번호">F5 무기별 자동 스킬</td><td data-label="포함하는 것">S2·S3·S5·S6, C4, V2·V4·V6. 장착한 20종의 자동 발동·전투 중 표시·상품 설명·장비 변경 연동</td><td data-label="앞선 기능">F1~F4</td><td data-label="반영 시점">승인 뒤 v8 후속판 7절에 추가</td></tr>
+<tr><td data-label="제안 번호">G1~G6</td><td data-label="포함하는 것">실제 <a href="../../../Tools/playable/classless-squad.json">판정 경로</a>는 샛길을 거쳐 승리 → 재출전 → 패배로 이어진다. v8의 장궁 구매·선두 교체 예시는 별도 확인한다.</td><td data-label="앞선 기능">기존 경로</td><td data-label="반영 시점">8절의 예시와 자동 판정 범위를 구분</td></tr>
+</tbody></table>
+<h3>데이터 스키마와 클라 변경</h3>
+<p>경로는 <code>Assets/Game</code> 기준이다. 아래는 구현 제안이며 데이터 파일은 아직 만들지 않았다.</p>
+<table class="doc"><thead><tr><th scope="col">위치</th><th scope="col">필드와 타입</th><th scope="col">키·기본값</th><th scope="col">쓰는 쪽 → 읽는 쪽</th></tr></thead><tbody>
+<tr><td data-label="위치">03.Resources/Resources/Data/Lab/weapon_skills.json</td><td data-label="필드와 타입">itemId·nameKey·descriptionKey·kind 문자열, cooldownSeconds 실수, params 효과별 수치 묶음</td><td data-label="키·기본값">itemId 유일, 20종과 일대일. 쿨 양수, 필수값 누락·중복·미등록 거부</td><td data-label="쓰는 쪽 → 읽는 쪽">기획 데이터 → ItemRepository → 전투·설명</td></tr>
+<tr><td data-label="위치">params</td><td data-label="필드와 타입">scales 실수 배열, radiusMeters·widthMeters·intervalSeconds·durationSeconds·threshold·rate 실수, count 정수</td><td data-label="키·기본값">효과별 표의 값. 배열은 적용 순, 비율은 0~1. 해당 없는 항목만 생략. 사거리는 기존 weapon_basics에서 읽음</td><td data-label="쓰는 쪽 → 읽는 쪽">데이터 → 효과별 계산</td></tr>
+<tr><td data-label="위치">CombatModel 전투 상태</td><td data-label="필드와 타입">uid 정수, remainingTicks·periodTicks 정수, 후속 효과 목록</td><td data-label="키·기본값">장착 실물 uid별 한 개. 30걸음/초, 시작값은 주기의 절반, 목록은 빈 상태</td><td data-label="쓰는 쪽 → 읽는 쪽">CombatService → 배낭 표시·발동 기록</td></tr>
+<tr><td data-label="위치">저장·복원</td><td data-label="필드와 타입">기존 uid·itemId·등급·배치</td><td data-label="키·기본값">새 필드 없음. 저장 실패 시 복원된 실제 장비를 기준으로 다시 구성</td><td data-label="쓰는 쪽 → 읽는 쪽">BagService·ProgressService → 다음 구역</td></tr>
+</tbody></table>
+<ul>
+<li><a href="../../../Assets/Game/02.Scripts/Features/Item/Registry/ItemRepository.cs">ItemRepository</a>에서 <a href="../../../Assets/Game/03.Resources/Resources/Data/Item">공통 Item</a>과 <a href="../../../Assets/Game/03.Resources/Resources/Data/Lab/Item">Lab/Item</a>을 합쳐 <a href="../../../Assets/Game/03.Resources/Resources/Data/Lab/weapon_basics.json">자유 장비 수치</a>와 연결한다. 기존 Item의 skill·mode는 옛 직업용이다. 예를 들어 빛의 망치는 자유 장비에서 치유다. 기존 효과 그림을 공유해도 스킬은 itemId로 구별한다.</li>
+<li><a href="../../../Assets/Game/02.Scripts/Features/Combat/Service/CombatService.cs">CombatService</a>의 AutoWeapons에 연결한다. PrepareWave가 슬롯을 재생성하므로 남은 시간은 uid로 재연결한다. 1걸음마다 먼저 1을 빼서 0이 된 그 걸음부터 발동 가능하며 새로 설정한 쿨은 다음 걸음부터 깎는다. <a href="../../../Assets/Game/02.Scripts/Features/Run/Service/RunService.cs">RunService</a>의 웨이브 시작·종료와 연동한다. 수동 SkillSlotList와 평타 횟수는 유지한다.</li>
+<li><a href="../../../Assets/Game/02.Scripts/Features/Party/Service/PartyService.cs">PartyService</a>에서 반격·보호막과 스킬 치유를 적용한다. <a href="../../../Assets/Game/02.Scripts/Features/Monster/Service/MonsterService.cs">MonsterService</a>에서 피해·감속과 처치 정산을 연결한다. 반격으로 마지막 적이 쓰러지는 경우 적 행동 직후, 승패 판정 전에 미정산 처치만 수거한다.</li>
+<li>전투 배낭과 상품 상세에 읽기 전용 표시를 추가한다. <a href="../../../Assets/Game/02.Scripts/Features/Progress/Service/ProgressService.cs">저장 복원</a> 후에는 장비에서만 고유 스킬을 찾는다. 별도 학습 기록은 쓰지 않는다.</li>
+</ul></section><section id="ac"><h2>수용 기준</h2>
+<p>아래 테스트 이름은 구현할 때 추가할 항목이다. 플레이는 <a href="../../../Tools/playable/classless-squad.json">판정 경로</a>를 <code>python3 -B Tools/playable.py --route Tools/playable/classless-squad.json</code>으로 마감 때 한 번 실행해 각 구간을 확인한다. 기존 경로에는 스킬별 판정이 없으므로 AC1~AC7에서 따로 확인한다.</p>
+<table class="doc"><thead><tr><th scope="col">번호</th><th scope="col">기준</th><th scope="col">확인 방법</th><th scope="col">확인 절차</th></tr></thead><tbody>
+<tr><td data-label="번호">AC1</td><td data-label="기준">네 대원 × 무기 20종에 고유기 한 개씩 연결된다. 보관품·보조품은 0개다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.CatalogAndOwners에서 80조합과 누락·중복 행 검사</td></tr>
+<tr><td data-label="번호">AC2</td><td data-label="기준">단궁 89걸음에는 미준비, 90걸음에 첫 발동, 이후 180걸음이 필요하다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.Clock에서 정지·이동·배속·웨이브 간격·구역 변경 대조</td></tr>
+<tr><td data-label="번호">AC3</td><td data-label="기준">20종 모두 표의 대상·위력·횟수·범위를 따른다. 경계는 포함한다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.EffectCases에서 각 행의 성공·조건 미달, 동점, 창끝 3m, 장궁 11m와 11.01m, 성물 50%와 51% 비교</td></tr>
+<tr><td data-label="번호">AC4</td><td data-label="기준">중복 장비와 같은 시각 치유가 독립 처리되고 사망·이탈·효과 만료 뒤 추가 적중이 없다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.ResolveOrder에서 장검 두 자루, 성물 둘, 이동하는 향로, 연사 도중 처치, 빈 운석 원, 보호막 만료 확인</td></tr>
+<tr><td data-label="번호">AC5</td><td data-label="기준">스킬 타격은 평타 횟수·패시브를 늘리지 않는다. 반격 처치 보상은 한 번이다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.HitSources에서 균열과 속사, 축복·연쇄·휩쓸기, 마지막 적 반격 처치 확인</td></tr>
+<tr><td data-label="번호">AC6</td><td data-label="기준">양도·합성·보관·판매 후 실제 장착 개수만큼만 발동한다.</td><td data-label="확인 방법">자동 테스트</td><td data-label="확인 절차">WeaponSkillTests.RestoreEquipment에서 저장·재접속과 저장 실패 복구 후 uid별 확인</td></tr>
+<tr><td data-label="번호">AC7</td><td data-label="기준">전투 지휘와 배낭 열람이 유지된다. 노치·16:9·19.5:9·21:9·4:3에서 쿨 표시가 잘리거나 겹치지 않는다.</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">장검·장궁 선두를 바꿔 출전해 사거리와 추가 무기 발동을 비교한다. 배낭 열기·닫기, 준비→점등→남은 초와 적 예고를 연속 확인한다.</td></tr>
+<tr><td data-label="번호">AC8</td><td data-label="기준">판정 경로 G1까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">위 명령에서 Lab-entry → Lab-depart → Lab-move 확인</td></tr>
+<tr><td data-label="번호">AC9</td><td data-label="기준">판정 경로 G2까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">Lab-choice → Lab-shop에서 첫 선택과 잔액 확인</td></tr>
+<tr><td data-label="번호">AC10</td><td data-label="기준">판정 경로 G3까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">Lab-zone2-map부터 Lab-d1-shop을 거쳐 Lab-z3-shop까지 진행 확인</td></tr>
+<tr><td data-label="번호">AC11</td><td data-label="기준">판정 경로 G4까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">Lab-z4-map부터 Lab-z4-result → Lab-final-shop까지 승리 확인</td></tr>
+<tr><td data-label="번호">AC12</td><td data-label="기준">판정 경로 G6까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">Lab-return → Lab-replay에서 장비·성장 복원과 새 충전 확인</td></tr>
+<tr><td data-label="번호">AC13</td><td data-label="기준">판정 경로 G5까지 통과</td><td data-label="확인 방법">플레이</td><td data-label="확인 절차">Lab-defeat → Lab-defeat-return에서 치유 대원만 남아도 패배하는지 확인</td></tr>
+</tbody></table>
+<p><strong>기대 변경 허용 목록</strong>　없음. <a href="../../../Assets/Game/Tests/EditMode/ClasslessSquadTests.cs">ClasslessSquadTests</a>의 All80Pairs·ThirdHitDamagesAnotherEnemyOnce·MovementStopsAtRealWeaponReach와 <a href="../../../Assets/Game/Tests/EditMode/LabTests.cs">LabTests</a>의 IndependentWeaponsRespectEachRangeAndInterval·RealCombatUsesBothCopiesOrOneUpgradedWeapon을 기준으로 삼았다. 수동 Cast와 자동 스킬의 표시 기록을 분리한다. 기존 시험의 실행 결과는 구현 후 확인한다.</p></section>
+<section id="open"><h2>검토 사항</h2><p>사용자가 정한 범위는 무기당 스킬 하나, 자동 발동, 개별 쿨타임이다. 아래 이름·효과·수치와 첫 충전 방식은 첫 플레이를 위한 제안이다. 현재 게임에는 적용하지 않았다.</p><p><strong>같은 무기를 두 자루 장착하면 두 개의 쿨타임을 독립적으로 돌리는 안을 권한다.</strong> 합성 전에는 발동 횟수를, 합성 후에는 한 번의 위력과 빈칸을 얻는다. 이 원칙과 첫 충전 50%를 포함해 위 20종을 첫 플레이 기준으로 채택할지 승인 대기 중이다.</p></section></main>
+<footer class="wrap"><a href="plan.md">원문 기획안</a>　·　<a href="../../game/gdd.html">통합 기획서 v8</a><a href="#top">맨 위로 ↑</a></footer>
+<script>
+const $=selector=>document.querySelector(selector);
+const buttons=[...document.querySelectorAll('.filters button')], groups=[...document.querySelectorAll('.group')];
+let active='all';
+const norm=t=>t.normalize('NFC').toLowerCase().replace(/\s/g,'');
+function filter(){
+ let total=0,query=norm($('#q').value);
+ for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.key===active);
+ for(const group of groups){
+  let count=0;
+  for(const row of group.querySelectorAll('tbody tr')){
+   row.hidden=(active!=='all' && active!==group.id)||!norm(row.textContent).includes(query);
+   if(!row.hidden)count++;
+  }
+  group.hidden=count===0;
+  group.querySelector('.example').hidden=count!==5;
+  total+=count;
+ }
+ $('#total').textContent=total+' / 20종';
+ $('#empty').hidden=total>0;
+ $('.reset').hidden=active==='all'&&!query;
+}
+for(const button of buttons)button.onclick=()=>{active=button.dataset.key;filter()};
+$('#q').oninput=filter;
+$('.reset').onclick=$('#clear').onclick=()=>{active='all';$('#q').value='';filter();buttons[0].focus()};
+$('#print').onclick=()=>window.print();
+const dist=$('#dist');
+function update(){
+ const d=Number(dist.value),ratio=2+Math.min(d,10)/10;
+ $('#meters').textContent=d+'m';
+ $('#damage').innerHTML=d>11?'<b>발동 대기</b>사거리 11m 초과 · 쿨타임 유지':'<b>예상 피해 '+Number((21*ratio).toFixed(2))+'</b>기본 위력 21 × '+Number(ratio.toFixed(2))+'배';
+}
+dist.oninput=update;update();filter();
+const links=[...document.querySelectorAll('nav a')];
+function current(){
+ let link=links.filter(a=>$(a.hash).getBoundingClientRect().top<100).pop()||links[0];
+ if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-2)link=links.at(-1);
+ if(link.hasAttribute('aria-current'))return;
+ for(const a of links)a.removeAttribute('aria-current');
+ link.setAttribute('aria-current','location');
+ const box=link.parentElement;
+ if(box.scrollWidth>box.clientWidth)box.scrollLeft=link.offsetLeft-box.clientWidth/2;
+}
+addEventListener('scroll',current,{passive:true});current();
+</script></body></html>

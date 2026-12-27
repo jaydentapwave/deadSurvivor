@@ -193,8 +193,8 @@ internal sealed class ClasslessChoiceTests : ClasslessFixture
 
 internal sealed class ClasslessStatTests : ClasslessFixture
 {
-    [TestCase("sword", "freeSweep", 7f)]
-    [TestCase("firestaff", "freeChain", 4.4f)]
+    [TestCase("sword", "freeSweep", 7.112f)]
+    [TestCase("firestaff", "freeChain", 4.488f)]
     public void ThirdHitDamagesAnotherEnemyOnce(string weapon, string passive, float expected)
     {
         var save = c.Progress.Snapshot();
@@ -230,7 +230,7 @@ internal sealed class ClasslessStatTests : ClasslessFixture
         float before = bruno.MaxHp;
         Choose();
         float baseHp = HeroStatMath.Resolve(c.CharacterRepository.Get("bruno"), 2).hp;
-        Assert.That(bruno.MaxHp, Is.EqualTo(before + baseHp * .15f).Within(.001f));
+        Assert.That(bruno.MaxHp, Is.EqualTo(before + baseHp * .15f + 3).Within(.001f));
         Assert.AreEqual(1, Load().Progress.Hero("bruno").passives.Single(p => p.id == "freeHealth").rank);
     }
 
@@ -246,7 +246,7 @@ internal sealed class ClasslessStatTests : ClasslessFixture
         Start();
         var members = c.PartyModel.MemberList;
         var ally = members[2];
-        Assert.That(ally.MaxHp, Is.EqualTo(218.5f).Within(.001));
+        Assert.That(ally.MaxHp, Is.EqualTo(223.5f).Within(.001));
         c.AddMonster(83, ally.Position).AggroMember = 2;
         c.AddMonster(84, ally.Position).AggroMember = 2;
         c.PartyService.ApplyDamage(ally, 50);
@@ -277,7 +277,7 @@ internal sealed class ClasslessStatTests : ClasslessFixture
             return items.FreePower(hero, items.BasicAttack(character, items.Get("longbow")), "longbow",
                 items.WeaponMultiplier(0), 0, HeroStatMath.Resolve(character, hero.level).atk, new[] { "longbow" });
         }
-        Assert.That(BowPower("bruno"), Is.EqualTo(26.46f).Within(.001f));
+        Assert.That(BowPower("bruno"), Is.EqualTo(27.01566f).Within(.001f));
         Assert.That(BowPower("lena"), Is.EqualTo(22.05f).Within(.001f));
     }
 
@@ -291,13 +291,63 @@ internal sealed class ClasslessStatTests : ClasslessFixture
         hero.passives.Add(new PassiveRank { id = "freeMagic", rank = 1 });
         float Power(string id, int grade = 0, float atk = 1) => items.FreePower(hero, items.BasicAttack(character, items.Get(id)),
             id, items.WeaponMultiplier(grade), 0, atk, new[] { id, id });
-        Assert.That(Power("longbow"), Is.EqualTo(25.2f).Within(.001));
-        Assert.That(Power("firestaff"), Is.EqualTo(15.4f).Within(.001));
-        Assert.That(Power("sword", 1), Is.EqualTo(25.2f).Within(.001));
+        Assert.That(Power("longbow"), Is.EqualTo(25.7292f).Within(.001));
+        Assert.That(Power("firestaff"), Is.EqualTo(15.862f).Within(.001));
+        Assert.That(Power("sword", 1), Is.EqualTo(25.5024f).Within(.001));
         Assert.AreEqual(3, items.Get("sword").Shape.Count);
         Assert.AreEqual(6, Power("relic", atk: 9));
         hero.passives.Add(new PassiveRank { id = "freeMastery", rank = 1 });
         Assert.That(Power("relic"), Is.EqualTo(6.18f).Within(.001));
+    }
+
+    [Test]
+    public void AttributeGrowthSurvivesReloadAndBelongsToItsOwner()
+    {
+        Start();
+        ClearZone();
+        Choose(2);
+        var loaded = Load();
+        var items = loaded.ItemRepository;
+        var bruno = loaded.Progress.Hero("bruno");
+        Assert.AreEqual(3, items.Attributes(bruno).dex);
+        Assert.AreEqual(0, items.Attributes(loaded.Progress.Hero("lena")).dex);
+        Assert.That(items.Attributes(bruno).BonusPercent(items.Weights("sword")), Is.EqualTo(1.2f).Within(.001f));
+        Assert.Zero(items.Attributes(bruno).BonusPercent(items.Weights("greatsword")));
+        var save = loaded.Progress.Snapshot();
+        save.heroes.Single(h => h.characterId == "bruno").passives.Single().rank = 3;
+        Assert.AreEqual(SaveResult.Saved, loaded.ProgressService.Commit(save));
+        var restored = Load();
+        Assert.AreEqual(9, restored.ItemRepository.Attributes(restored.Progress.Hero("bruno")).dex);
+    }
+
+    [Test]
+    public void HealingWeightsUseSpiritAndVitalityWithoutAttackModifiers()
+    {
+        var items = c.ItemRepository;
+        var hero = c.Progress.Hero("bolt");
+        hero.passives.Add(new PassiveRank { id = "freeHealing", rank = 2 });
+        hero.passives.Add(new PassiveRank { id = "freeHealth", rank = 1 });
+        var basic = items.BasicAttack(c.CharacterRepository.Get("bolt"), items.Get("chalice"));
+        float heal = items.FreePower(hero, basic, "chalice", items.WeaponMultiplier(1),
+            .4f, 2f, new[] { "chalice" }, .2f);
+        Assert.That(heal, Is.EqualTo(10f * 1.8f * 1.051f * 1.35f).Within(.001f));
+    }
+
+    [Test]
+    public void EveryWeaponUsesAllOfItsWeightOnce()
+    {
+        var stats = new HeroAttributes { str = 10, dex = 10, @int = 10, wis = 10, vit = 10 };
+        var items = c.ItemRepository;
+        var weapons = items.ItemDataList.Where(item => item.Mode != ItemMode.Passive).ToArray();
+        Assert.AreEqual(20, weapons.Length);
+        foreach (var item in weapons)
+        {
+            Assert.AreEqual(10f, stats.BonusPercent(items.Weights(item.Id)), item.Id);
+        }
+        foreach (var skill in c.ProgressService.Lab.PassivesByOrder)
+        {
+            Assert.True(skill.gain.ValidTotal(3), skill.id);
+        }
     }
 }
 

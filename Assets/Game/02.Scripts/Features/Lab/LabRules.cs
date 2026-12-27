@@ -36,10 +36,34 @@ public sealed class LabRules
     public StartExperience GrowthFor(string id) => Array.Find(startExp, row => row.characterId == id);
 }
 
+// 패시브 행은 단계당 점수, 무기 행은 전체 100 중 반영할 비율이다.
+[Serializable]
+public struct HeroAttributes
+{
+    public int str, dex, @int, wis, vit;
+
+    internal bool ValidTotal(int expected) =>
+        str >= 0 && dex >= 0 && @int >= 0 && wis >= 0 && vit >= 0 &&
+        (long)str + dex + @int + wis + vit == expected;
+
+    internal void Add(HeroAttributes gain, int rank)
+    {
+        str += gain.str * rank;
+        dex += gain.dex * rank;
+        @int += gain.@int * rank;
+        wis += gain.wis * rank;
+        vit += gain.vit * rank;
+    }
+
+    internal float BonusPercent(HeroAttributes weights) =>
+        (str * weights.str + dex * weights.dex + @int * weights.@int + wis * weights.wis + vit * weights.vit) / 100f;
+}
+
 [Serializable]
 public sealed class LabPassive
 {
     public string id, characterId, kind, slot, iconSheet;
+    public HeroAttributes gain;
     public string[] tags;
     public int order, everyCount;
     public float threshold, seconds, radiusMeters, retriggerSeconds;
@@ -64,6 +88,25 @@ public sealed class LabCatalog
     }
 
     public string Text(string key, params object[] values) => string.Format(_texts[key], values);
+
+    internal string AttributeText(HeroAttributes stats, string format)
+    {
+        var parts = new List<string>(5);
+        void Append(string key, int points)
+        {
+            if (points > 0 || format == "stats.total")
+            {
+                parts.Add(Text(format, Text(key), points));
+            }
+        }
+        Append("stats.str", stats.str);
+        Append("stats.dex", stats.dex);
+        Append("stats.int", stats.@int);
+        Append("stats.wis", stats.wis);
+        Append("stats.vit", stats.vit);
+        return string.Join("  ", parts);
+    }
+
     public string Effect(LabPassive skill, int ownedRank, Func<string, string> formatAmount = null)
     {
         string key = _texts.ContainsKey(skill.kind + ".amount") ? skill.kind + ".amount" : "percent.amount";

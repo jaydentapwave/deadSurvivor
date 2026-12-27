@@ -32,11 +32,11 @@ public class ItemRepository
             var tags = new HashSet<string> { "melee", "physical", "projectile", "ranged", "magic", "heal" };
             foreach (var weapon in ItemDataList.Where(w => w.Mode != ItemMode.Passive))
                 if (!_basicRows.TryGetValue(weapon.Id, out var row) || row.tags == null || row.tags.Length == 0 ||
-                    row.tags.Any(tag => !tags.Contains(tag)))
-                    throw new System.InvalidOperationException($"무기 태그 확인 필요 · {weapon.Id}");
+                    row.tags.Any(tag => !tags.Contains(tag)) || !row.weights.ValidTotal(100))
+                    throw new System.InvalidOperationException($"무기 태그와 능력치 비율 확인 필요 · {weapon.Id}");
             foreach (var passive in texts.PassivesByOrder)
                 if (passive.tags == null || passive.tags.Any(tag => !tags.Contains(tag)) ||
-                    passive.values.Length != texts.Rules.maxRank)
+                    passive.values.Length != texts.Rules.maxRank || !passive.gain.ValidTotal(3))
                     throw new System.InvalidOperationException($"패시브 데이터 확인 필요 · {passive.id}");
         }
         foreach (var item in ItemDataList)
@@ -56,6 +56,7 @@ public class ItemRepository
     private class WeaponRow
     {
         public string itemId, effect;
+        public HeroAttributes weights;
         public string[] tags;
         public float power, interval, range;
     }
@@ -64,6 +65,22 @@ public class ItemRepository
     private readonly LabCatalog _catalog;
     private readonly Dictionary<string, LabPassive> _passives;
     internal LabPassive Passive(string id) => _passives[id];
+    internal HeroAttributes Weights(string itemId) => _basicRows[itemId].weights;
+
+    // 확정된 단계에서 매번 계산해 저장 재시도와 무기 양도 시 점수를 중복 지급하지 않는다.
+    internal HeroAttributes Attributes(HeroSaveData hero)
+    {
+        HeroAttributes total = default;
+        foreach (var rank in hero.passives)
+        {
+            total.Add(_passives[rank.id].gain, rank.rank);
+        }
+        return total;
+    }
+
+    internal float BonusHp(HeroSaveData hero, float baseHp) =>
+        Attributes(hero).vit + baseHp * PassiveValue(hero, "freeHealth") * .01f;
+
     internal float PassiveValue(HeroSaveData hero, string id)
     {
         var rank = hero.passives.Find(p => p.id == id);
@@ -89,7 +106,8 @@ public class ItemRepository
                     break;
             }
         }
-        float power = basic.Power * gradeMultiplier;
+        float attributeBonus = Attributes(hero).BonusPercent(Weights(itemId));
+        float power = basic.Power * gradeMultiplier * (1f + attributeBonus * .01f);
         return basic.Mode == "heal" ? power * (1 + bonus) : power * attackScale * (1 + attackBonus + bonus + blessing);
     }
 

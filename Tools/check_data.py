@@ -197,6 +197,10 @@ def check(root, art_root=None):
 
 
 def check_lab(root, problems, monsters):
+    def valid_attributes(values, total):
+        return (isinstance(values, dict) and set(values) == {"str", "dex", "int", "wis", "vit"}
+                and all(is_int(n) and n >= 0 for n in values.values()) and sum(values.values()) == total)
+
     catalog = load_single(root / "Lab/classless_passives.json", problems) or {}
     table = load_single(root / "Localization/lab_texts.json", problems) or {}
     rules = load_single(root / "Lab/classless_rules.json", problems) or {}
@@ -221,6 +225,8 @@ def check_lab(root, problems, monsters):
     if len(weapons) != 12 or len(rows) != 20 or {row.get("itemId") for row in rows} != existing.union(weapons):
         problems.append("Lab/weapon_basics: 무기 목록 불일치")
     for row in rows:
+        if not valid_attributes(row.get("weights"), 100):
+            problems.append(f"Lab/weapon_basics: 무기 능력치 비율 오류 {row.get('itemId')}")
         if row.get("effect") not in existing or not all(is_num(row.get(k)) and row[k] > 0 for k in ("power", "range", "interval")):
             problems.append("Lab/weapon_basics: 효과 키 또는 기본 공격 수치 오류")
     for key, item in weapons.items():
@@ -231,6 +237,8 @@ def check_lab(root, problems, monsters):
     ids = set()
     for row in catalog.get("entries", []):
         key = row.get("id")
+        if not valid_attributes(row.get("gain"), 3):
+            problems.append(f"Lab/classless_passives: 단계당 능력치 오류 {key}")
         if not key or key in ids or not is_int(row.get("order")) or row["order"] < 1 or row.get("kind") != key:
             problems.append("Lab/classless_passives: 스킬 키 중복 또는 순서 오류")
         ids.add(key)
@@ -1188,6 +1196,8 @@ def self_test(root, art_root):
     cases.extend([
         ("스킬 단계 수치 누락", change_file("Lab/classless_passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
         ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
+        ("무기 비율 초과", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0]["weights"].update(str=101)), "무기 능력치 비율"),
+        ("성장 누락", change_file("Lab/classless_passives.json", lambda d: d["entries"][0].pop("gain")), "단계당 능력치"),
         ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
         ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "freeWall.name"])), "효과 키 누락"),
     ])

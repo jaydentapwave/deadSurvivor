@@ -16,7 +16,8 @@
 <li>플랫폼·화면: 모바일 가로형 2D 전장. 탭과 드래그로 대원을 지휘하고 장비를 옮긴다.</li>
 <li>판정 명령: python3 -B Tools/playable.py --route Tools/playable/classless-squad.json</li>
 </ul>
-<section><h2>원정 준비</h2><p>원정 준비에서 <strong>전투 시작</strong>을 누르면 네 대원이 들판 1-1에 출전한다. 첫 원정에는 별도 선택 단계가 없다. 대원 카드를 누르면 장착 장비와 패시브, 경험치와 다음 습득 레벨을 확인할 수 있다.</p><p>네 대원 모두 모든 무기를 사용할 수 있다. 전장에서는 선두 무기를 손에 들고, 두 번째부터는 대원 주위에 표시한다. 장착한 무기는 각각의 사거리와 주기에 따라 자동 발동한다.</p><a href="백팩_스쿼드_시스템_기획서_v8.pptx">편집용 PPT</a> · <a href="백팩_스쿼드_시스템_기획서_v8.pdf">PDF 보기</a></section>
+<section><h2>원정 준비</h2><p>원정 준비에서 <strong>전투 시작</strong>을 누르면 네 대원이 들판 1-1에 출전한다. 첫 원정에는 별도 선택 단계가 없다. 대원 카드를 누르면 다섯 능력치와 장착 장비, 패시브, 경험치와 다음 습득 레벨을 확인할 수 있다.</p><p>패시브 한 단계마다 능력치 3점을 얻는다. 힘·민첩·지능·정신·체력은 무기별 비율로 합산해 1점당 위력이 1% 오른다. 체력은 1점당 최대 HP도 1 올린다. 무기를 건네면 새 주인의 점수를 적용한다. <a href="../features/attributes/index.html">무기별 위력 계산기</a></p>
+<p>네 대원 모두 모든 무기를 사용할 수 있다. 전장에서는 선두 무기를 손에 들고, 두 번째부터는 대원 주위에 표시한다. 장착한 무기는 각각의 사거리와 주기에 따라 자동 발동한다.</p><a href="백팩_스쿼드_시스템_기획서_v8.pptx">편집용 PPT</a> · <a href="백팩_스쿼드_시스템_기획서_v8.pdf">PDF 보기</a></section>
 <section id="s1"><h2>1. 기둥</h2>
 <div class="table" tabindex="0"><table>
 <thead>
@@ -210,7 +211,7 @@
 <tr>
 <td>C4</td>
 <td>무기</td>
-<td>모양, 위력, 간격, 사거리, 계열</td>
+<td>모양, 위력, 간격, 사거리, 계열, 능력치 반영 비율</td>
 <td>20종</td>
 </tr>
 <tr>
@@ -705,7 +706,7 @@
 <li><strong>장착</strong>　개인 배낭 16칸 안에 모양이 맞도록 회전·이동한다. 공용 인벤토리는 모양과 관계없이 한 개당 한 칸을 쓰며 보관품은 전투에 참여하지 않는다. 마지막 생존 공격 무기는 보관·판매로 제거할 수 없다.</li>
 <li><strong>인접</strong>　상하좌우로 변을 맞댄 칸만 인정한다. 일반 숫돌은 공격 보너스 6%를 주며, 맞닿은 공격 무기에는 14%를 더한다. 대각선에는 추가 효과가 없다.</li>
 <li><strong>합성</strong>　같은 무기·같은 등급 두 개를 개인 배낭이나 공용함에서 겹치면 대상 하나가 승급한다. 전설은 합성할 수 없다. 등급이 한 단계 오를 때마다 기본 위력에 1.8을 곱한다.</li>
-<li><strong>예시</strong>　다른 보정이 없는 Lv.2 브루노의 일반 장궁 위력은 21 × 1.05 = 22.05다. 정밀 사격 1단계까지 적용하면 26.46이다. 일반 장검 두 자루는 각각 14.7이고 합친 고급 장검 한 자루는 26.46이다. 실제 피해에는 대상의 방어 등도 관여한다.</li>
+<li><strong>예시</strong>　다른 보정이 없는 Lv.2 브루노의 일반 장궁 위력은 21 × 1.05 = 22.05다. 정밀 사격 1단계의 민첩 3과 원거리 피해 증가 20%를 반영하면 22.05 × 1.021 × 1.2 ≈ 27.02다. 같은 대원의 장검은 민첩을 40% 반영해 일반 14.88, 합성한 고급은 26.78이다. 실제 피해에는 대상의 방어 등도 관여한다.</li>
 </ul>
 <p>근거 · <a href="../../Assets/Game/02.Scripts/Features/Command/Service/CommandService.cs">지휘</a> · <a href="../../Assets/Game/02.Scripts/Features/Item/Registry/ItemRepository.cs">선두와 무기 위력</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/weapon_basics.json">무기 수치</a> · <a href="../../Assets/Game/02.Scripts/Features/Bag/Service/BagService.cs">장비 이동과 합성</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/whetstone.json">숫돌</a></p>
 </section><section id="growth"><h2>3. 대원별 성장</h2>

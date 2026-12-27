@@ -301,7 +301,10 @@ public class CombatService
         if (LabProfile.Free && member.AnchorSlot >= 0) state.AnchorStats = state.SlotList[member.AnchorSlot].Stats;
         member.MaxHp = state.Stats.MaxHp;
         if (LabProfile.Free)
-            member.MaxHp += HeroStatMath.Resolve(character, member.Level).hp * FreeValue(member, "freeHealth") * .01f;
+        {
+            member.MaxHp += _itemRepository.BonusHp(_partyService.SavedHero(member.CharacterId),
+                HeroStatMath.Resolve(character, member.Level).hp);
+        }
         member.Defense = state.Stats.Defense;
     }
 

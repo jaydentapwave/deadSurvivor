@@ -2,6 +2,7 @@
   "entries": [
     {
       "id": "freeStrike",
+      "gain": {"str": 3, "dex": 0, "int": 0, "wis": 0, "vit": 0},
       "kind": "freeStrike",
       "order": 2,
       "tags": [
@@ -17,6 +18,7 @@
     },
     {
       "id": "freeSweep",
+      "gain": {"str": 2, "dex": 1, "int": 0, "wis": 0, "vit": 0},
       "kind": "freeSweep",
       "order": 3,
       "tags": [
@@ -34,6 +36,7 @@
     },
     {
       "id": "freePrecision",
+      "gain": {"str": 0, "dex": 3, "int": 0, "wis": 0, "vit": 0},
       "kind": "freePrecision",
       "order": 5,
       "tags": [
@@ -49,6 +52,7 @@
     },
     {
       "id": "freePierce",
+      "gain": {"str": 1, "dex": 2, "int": 0, "wis": 0, "vit": 0},
       "kind": "freePierce",
       "order": 1,
       "tags": [
@@ -64,6 +68,7 @@
     },
     {
       "id": "freeMagic",
+      "gain": {"str": 0, "dex": 0, "int": 3, "wis": 0, "vit": 0},
       "kind": "freeMagic",
       "order": 4,
       "tags": [
@@ -79,6 +84,7 @@
     },
     {
       "id": "freeChain",
+      "gain": {"str": 0, "dex": 1, "int": 2, "wis": 0, "vit": 0},
       "kind": "freeChain",
       "order": 2,
       "tags": [
@@ -96,6 +102,7 @@
     },
     {
       "id": "freeHealing",
+      "gain": {"str": 0, "dex": 0, "int": 0, "wis": 3, "vit": 0},
       "kind": "freeHealing",
       "order": 2,
       "tags": [
@@ -111,6 +118,7 @@
     },
     {
       "id": "freeBless",
+      "gain": {"str": 0, "dex": 0, "int": 1, "wis": 2, "vit": 0},
       "kind": "freeBless",
       "order": 4,
       "tags": [
@@ -127,6 +135,7 @@
     },
     {
       "id": "freeHealth",
+      "gain": {"str": 0, "dex": 0, "int": 0, "wis": 0, "vit": 3},
       "kind": "freeHealth",
       "order": 4,
       "tags": [],
@@ -140,6 +149,7 @@
     },
     {
       "id": "freeWall",
+      "gain": {"str": 1, "dex": 0, "int": 0, "wis": 0, "vit": 2},
       "kind": "freeWall",
       "order": 1,
       "tags": [],
@@ -154,6 +164,7 @@
     },
     {
       "id": "freeHaste",
+      "gain": {"str": 0, "dex": 2, "int": 0, "wis": 1, "vit": 0},
       "kind": "freeHaste",
       "order": 4,
       "tags": [],
@@ -167,6 +178,7 @@
     },
     {
       "id": "freeMastery",
+      "gain": {"str": 1, "dex": 1, "int": 1, "wis": 0, "vit": 0},
       "kind": "freeMastery",
       "order": 5,
       "tags": [],
