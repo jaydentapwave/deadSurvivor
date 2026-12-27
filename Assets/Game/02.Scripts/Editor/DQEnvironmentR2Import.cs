@@ -11,6 +11,7 @@ using Object = UnityEngine.Object;
 public static class DQEnvironmentR2Import
 {
     public const string Art = "Assets/Game/03.Resources/Art/HD2D/RoundDQ3";
+    private const string MeshSource = "SourceArt/HD2D/RoundDQ3/Converted/";
     public static readonly string[] ModelIds = { "dq_tree_round_a_r2", "dq_tree_round_c_r2", "dq_tree_light_r2", "dq_bush_b_r2", "flower_white", "flower_yellow", "flower_purple" };
     public static readonly string[] FlagParts = { "flag_pole", "flag_cloth" };
 
@@ -77,7 +78,7 @@ public static class DQEnvironmentR2Import
 
     private static Mesh SaveMesh(string id)
     {
-        var data = JsonUtility.FromJson<MeshData>(File.ReadAllText(Art + "/Converted/" + id + "/mesh.json"));
+        var data = JsonUtility.FromJson<MeshData>(File.ReadAllText(MeshSource + id + "/mesh.json"));
         var vertices = Enumerable.Range(0, data.vertices.Length / 3).Select(j => new Vector3(data.vertices[j * 3], data.vertices[j * 3 + 1], data.vertices[j * 3 + 2])).ToArray();
         if (vertices.Any(v => !float.IsFinite(v.x) || !float.IsFinite(v.y) || !float.IsFinite(v.z)))
         {

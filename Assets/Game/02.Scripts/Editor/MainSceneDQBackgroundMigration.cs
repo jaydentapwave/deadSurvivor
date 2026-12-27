@@ -17,7 +17,7 @@ public static class MainSceneDQBackgroundMigration
     public const string Output = "output/hd2d-dq/apply/6";
     private const string Data = "Assets/Game/03.Resources/Resources/Data/Field/";
     // Painted tileable textures (Codex image generation, colour matched by Tools/dq_painted_textures.py).
-    private const string Painted = "Assets/Game/03.Resources/Art/HD2D/DQPainted/";
+    private const string Painted = "SourceArt/HD2D/DQPainted/";
     private static readonly string[] PaintedKinds = { "Soil", "Wood", "Cloth", "Flag", "StonePath", "Plant", "Grass", "Leaves", "Stone", "FlowerWhite", "FlowerYellow", "FlowerPurple" };
     // Step 13: trees and bush take the step-12 r2 models (DQEnvironmentR2Import); rocks are unchanged.
     private static readonly string[] Adopted = { "dq_tree_round_a_r2", "dq_tree_round_c_r2", "dq_tree_light_r2", "dq_bush_b_r2", "dq_rock_big_a", "dq_rock_big_b_r2", "dq_rock_small_a_r2", "dq_rock_small_b_r2" };
