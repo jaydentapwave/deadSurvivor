@@ -11,7 +11,6 @@ public class GameSceneLifetimeScope : LifetimeScope
     // also removes VContainer's player-loop entries before their next tick.
     private void OnApplicationQuit() => DisposeCore();
 
-    private const string RunRulesPath = "Data/Run/run_rules";
     private const string GroundPathPath = "Data/Field/ground_path";
     private const string PlaceholderCombatPath = "Data/Run/placeholder_combat";
 
@@ -28,10 +27,26 @@ public class GameSceneLifetimeScope : LifetimeScope
 
     [SerializeField] private UI_SquadView squadView;
 
+#if UNITY_EDITOR
+    protected override void Awake()
+    {
+        if (LabProfile.StartInOutGame)
+        {
+            LabProfile.StartInOutGame = false;
+            if (SceneReloader.ToOutGame.TryReloadActiveScene())
+            {
+                return;
+            }
+        }
+        base.Awake();
+    }
+#endif
+
     protected override void Configure(IContainerBuilder builder)
     {
+        ProgressRegistration.Register(builder);
+
         // Core
-        builder.Register<ResourceService>(Lifetime.Scoped);
         builder.Register<PoolManager>(Lifetime.Scoped);
         builder.Register<EventBus>(Lifetime.Scoped);
         builder.Register<PlaceholderSpriteFactory>(Lifetime.Scoped);
@@ -39,7 +54,6 @@ public class GameSceneLifetimeScope : LifetimeScope
 
         // 데이터
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<CombatEffectData>("Data/Combat/combat_effects"), Lifetime.Scoped);
-        builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<RunRulesData>(RunRulesPath), Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<GroundPathData>(GroundPathPath), Lifetime.Scoped);
         builder.Register<StageRepository>(Lifetime.Scoped);
         builder.Register<RegionRepository>(Lifetime.Scoped);
@@ -52,12 +66,8 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.Register(resolver => MeadowHillMath.Build(resolver.Resolve<JudgmentTerrain>().Grid, resolver.Resolve<FieldLayoutData>()), Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<ResourceService>().LoadJson<PlaceholderCombatData>(PlaceholderCombatPath),
             Lifetime.Scoped);
-        builder.Register<CharacterRepository>(Lifetime.Scoped);
-        builder.Register<ItemRepository>(Lifetime.Scoped);
         builder.Register<CombatRulesRepository>(Lifetime.Scoped);
         builder.Register<MonsterRepository>(Lifetime.Scoped);
-        builder.Register<GradeRepository>(Lifetime.Scoped);
-        builder.Register<BagRulesRepository>(Lifetime.Scoped);
         builder.Register<FeedbackRulesRepository>(Lifetime.Scoped);
         builder.Register(resolver => resolver.Resolve<FeedbackRulesRepository>().Rules.Haptic, Lifetime.Scoped);
 
@@ -65,14 +75,8 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.Register<CommandModel>(Lifetime.Scoped);
         builder.Register<CommandService>(Lifetime.Scoped);
 
-        builder.Register<ProgressModel>(Lifetime.Scoped);
-        builder.Register<ISaveFileSystem, SaveFileSystem>(Lifetime.Scoped);
-        builder.Register(r => new SaveService(r.Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabProfile.Active, LabProfile.Rules)), Lifetime.Scoped);
-        builder.Register<HeroLevelRepository>(Lifetime.Scoped);
-        builder.Register(r => r.Resolve<HeroLevelRepository>().Rules, Lifetime.Scoped);
         builder.Register<ShopRulesRepository>(Lifetime.Scoped);
         builder.Register(r => r.Resolve<ShopRulesRepository>().Get(r.Resolve<StageData>().shopTable), Lifetime.Scoped);
-        builder.Register<ProgressService>(Lifetime.Scoped);
         builder.RegisterComponentInHierarchy<UI_ShopView>();
         builder.Register<ShopModel>(Lifetime.Scoped);
         builder.Register<ShopService>(Lifetime.Scoped);
@@ -96,7 +100,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.RegisterEntryPoint<SquadPresenter>(Lifetime.Scoped).AsSelf();
         builder.Register<StageMapModel>(Lifetime.Scoped);
         builder.Register<StageMapService>(Lifetime.Scoped);
-        builder.Register<ISceneReloader, SceneReloader>(Lifetime.Scoped);
+        builder.Register<ISceneReloader>(_ => new SceneReloader(), Lifetime.Scoped);
         builder.RegisterComponentInHierarchy<UI_StageMapView>();
         builder.RegisterEntryPoint<StageMapPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<StageDepartStarter>(Lifetime.Scoped);
@@ -107,7 +111,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         builder.Register<ZoneTravelService>(Lifetime.Scoped);
         builder.Register<ZoneTravelModel>(Lifetime.Scoped);
         builder.Register<RunService>(Lifetime.Scoped);
-        builder.RegisterBuildCallback(r => r.Resolve<RunService>().LabReloader = r.Resolve<ISceneReloader>());
+        builder.RegisterBuildCallback(r => r.Resolve<RunService>().LabReloader = SceneReloader.ToOutGame);
         builder.Register<PartyService>(Lifetime.Scoped);
         builder.Register<IItemPlacementInfo, BagPlacementInfo>(Lifetime.Scoped);
         builder.Register<EquipmentStatService>(Lifetime.Scoped);
@@ -157,9 +161,7 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
         // 진입점(판정 진입점이 꺼낼 수 있게 자기 형으로도 등록)
         builder.RegisterEntryPoint<ScreenPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<LobbyPresenter>(Lifetime.Scoped).AsSelf();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         builder.RegisterEntryPoint<LabPresenter>(Lifetime.Scoped).AsSelf();
-#endif
 #if UNITY_EDITOR
         builder.RegisterEntryPoint<TestCheatPresenter>(Lifetime.Scoped);
 #endif

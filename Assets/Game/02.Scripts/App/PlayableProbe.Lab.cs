@@ -239,7 +239,7 @@ public static partial class PlayableProbe
         if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules))
             throw new InvalidOperationException("판정용 저장이 필요합니다");
         StopBot();
-        if (!LabProfile.Switch(LabMode.Main, null, Resolve<ISceneReloader>()))
+        if (!LabProfile.Switch(LabMode.Main, null, SceneReloader.ToOutGame))
             throw new InvalidOperationException("입구 전환 실패");
     }
 

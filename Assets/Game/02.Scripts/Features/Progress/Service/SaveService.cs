@@ -39,6 +39,7 @@ public sealed class SaveService
 
     public bool TryPreview(out SaveData stored)
     {
+        FirstAccessDirectory ??= _directory;
         stored = null;
         try
         {

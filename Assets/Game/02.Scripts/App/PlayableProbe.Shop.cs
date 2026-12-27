@@ -15,7 +15,16 @@ public static partial class PlayableProbe
         get
         {
             string directory = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
-            return directory.Length > 0 && Resolve<SaveService>().FirstAccessDirectory == directory;
+            if (directory.Length == 0)
+            {
+                return false;
+            }
+            if (Screen == "OutGame")
+            {
+                var entry = Resolve<OutGamePresenter>();
+                return entry.PreviewDirectory == LabProfile.Directory(directory, entry.Mode, entry.Rules);
+            }
+            return Resolve<SaveService>().FirstAccessDirectory == directory;
         }
     }
 

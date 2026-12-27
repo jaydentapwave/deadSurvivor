@@ -1,5 +1,17 @@
 {
   "entries": [
+    {"key": "out.title", "ko": "백팩 스쿼드"},
+    {"key": "out.team", "ko": "출전 대원"},
+    {"key": "out.stage", "ko": "1-1   전투 선택"},
+    {"key": "out.camp", "ko": "본편 야영지"},
+    {"key": "out.auto", "ko": "자동 전투"},
+    {"key": "out.command", "ko": "반자동 전투"},
+    {"key": "out.autoHint", "ko": "대원들이 알아서 이동하고 공격합니다."},
+    {"key": "out.commandHint", "ko": "대원을 골라 이동과 공격을 지시합니다."},
+    {"key": "out.save", "ko": "조합마다 진행 상황이 따로 저장됩니다."},
+    {"key": "out.details", "ko": "대원 정보"},
+    {"key": "out.sceneError", "ko": "장면을 열 수 없습니다. 다시 시도해 주세요."},
+    {"key": "out.confirm", "ko": "{0} · {1}의 저장에만 적용됩니다."},
     {"key": "weaponDisplay.basic", "ko": "무기 A\n기본"},
     {"key": "weaponDisplay.floating", "ko": "무기 B\n부유"},
     {"key": "portraitInventory.title", "ko": "{0} 배낭"},
@@ -223,7 +235,7 @@
     },
     {
       "key": "lab",
-      "ko": "시험판"
+      "ko": "전투 선택"
     },
     {
       "key": "command",

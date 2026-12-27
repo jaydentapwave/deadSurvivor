@@ -23,6 +23,17 @@ public static class LabProfile
         _ => root
     };
 
+    public static bool OpenFromCamp(ISceneReloader destination)
+    {
+        if (!destination.TryReloadActiveScene())
+        {
+            return false;
+        }
+        Returning = LabMode.Command;
+        ReturningRules = LabRuleSet.Legacy;
+        return true;
+    }
+
     public static bool Switch(LabMode next, string stage, ISceneReloader reloader, LabRuleSet rules = LabRuleSet.Legacy)
     {
         var previous = Active;
@@ -62,17 +73,17 @@ public static class LabProfile
     }
 #endif
 
+#if UNITY_EDITOR
+    internal static bool StartInOutGame { get; set; }
+#endif
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void OnPlayStarted()
     {
         Clear();
 #if UNITY_EDITOR
-        // 사람이 에디터에서 Play를 누르면 시험판 화면부터 연다. 판정 경로와 Play 테스트는 야영지에서 시작한다.
-        if (UnityEditor.SessionState.GetString("Playable.SaveDir", "").Length == 0)
-        {
-            Returning = LabMode.Auto;
-            ReturningRules = LabRuleSet.Free;
-        }
+        // 판정용 임시 저장으로 Main을 직접 여는 기존 경로는 야영지부터 시작한다.
+        StartInOutGame = UnityEditor.SessionState.GetString("Playable.SaveDir", "").Length == 0;
 #endif
     }
 

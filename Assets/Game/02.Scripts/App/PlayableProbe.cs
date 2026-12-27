@@ -32,6 +32,10 @@ public static partial class PlayableProbe
         get
         {
             var scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+            if (scope == null && Object.FindAnyObjectByType<OutGameLifetimeScope>() != null)
+            {
+                return "OutGame";
+            }
             return scope == null || scope.Container == null ? "None" : scope.Container.Resolve<RunModel>().Phase.CurrentValue.ToString();
         }
     }
@@ -1325,10 +1329,14 @@ public static partial class PlayableProbe
 
     internal static T Resolve<T>()
     {
-        var scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+        VContainer.Unity.LifetimeScope scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+        if (scope == null)
+        {
+            scope = Object.FindAnyObjectByType<OutGameLifetimeScope>();
+        }
         if (scope == null || scope.Container == null)
         {
-            throw new InvalidOperationException("[PlayableProbe] GameSceneLifetimeScope not found (Play Main.unity first)");
+            throw new InvalidOperationException("[PlayableProbe] No active game scene scope");
         }
 
         return scope.Container.Resolve<T>();

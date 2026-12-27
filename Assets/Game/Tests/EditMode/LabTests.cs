@@ -1176,7 +1176,7 @@ public class LabProgressTests
 public class LabBuildGuardTests
 {
     [Test]
-    public void ReleasePlayerExcludesLabPresenter()
+    public void ReleasePlayerIncludesBattleSelectionAndSkillsButExcludesProfileTools()
     {
         var target=EditorUserBuildSettings.activeBuildTarget;
         var settings=new ScriptCompilationSettings { target=target,group=BuildPipeline.GetBuildTargetGroup(target) };
@@ -1186,7 +1186,10 @@ public class LabBuildGuardTests
         {
             var result=PlayerBuildInterface.CompilePlayerScripts(settings,dir);
             var game=result.assemblies.Single(path=>Path.GetFileName(path)=="Game.dll");
-            Assert.False(System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(dir,Path.GetFileName(game)))).Contains("LabPresenter"));
+            string symbols = System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(dir,Path.GetFileName(game))));
+            StringAssert.Contains("OutGamePresenter", symbols);
+            StringAssert.Contains("LabPresenter", symbols);
+            StringAssert.DoesNotContain("AddProfileTools", symbols);
         }
         finally { Directory.Delete(dir,true); }
     }
