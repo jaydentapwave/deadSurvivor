@@ -16,12 +16,10 @@ public class BagService
     internal ItemRepository Items => _itemRepository;
     private readonly BagRulesData _rules;
     private readonly GradeRepository _grades;
-    private readonly CharacterRepository _characters;
 
     public BagService(BagModel bagModel, RunModel runModel, PartyModel partyModel, PartyService partyService,
-        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService, GradeRepository grades, CharacterRepository characters)
+        ItemRepository itemRepository, BagRulesRepository bagRulesRepository, ProgressModel progress, ProgressService progressService, GradeRepository grades)
     {
-        _characters = characters;
         _grades = grades;
         _progress = progress;
         _progressService = progressService;
@@ -130,9 +128,9 @@ public class BagService
         }
 
         var bag = model.GetBag(member);
-        if (!CanMove(item, owner, member))
+        if (!CanMove(owner, member))
         {
-            reason = (owner < 0 || CanChange(owner)) && CanChange(member) ? BagFailReason.WeaponOwner : BagFailReason.Locked;
+            reason = BagFailReason.Locked;
             return false;
         }
 
@@ -175,7 +173,7 @@ public class BagService
             return TryDrop(copy, uid, member, x, y, rotation, out _);
         }
         var item = model.FindItem(uid, out var owner);
-        if (item == null || !CanMove(item, owner, member))
+        if (item == null || !CanMove(owner, member))
         {
             return false;
         }
@@ -198,9 +196,9 @@ public class BagService
         if (index < 0 || index >= BagModel.WaitingCapacity || y != 0) return false;
         reason = BagFailReason.Locked;
         if (owner >= 0 && !CanChange(owner)) return false;
-        if (owner >= 0 && !CanRemoveWeapon(model, owner, item))
+        if (owner >= 0 && !CanRemoveWeapon(model, item))
         {
-            if (LabProfile.Free) reason = BagFailReason.LastAttack;
+            reason = BagFailReason.LastAttack;
             return false;
         }
         var other = model.WaitingAt(index);
@@ -222,19 +220,10 @@ public class BagService
         Enumerable.Range(0, model.MemberCount).Any(i => _partyModel.MemberList[i].IsAlive &&
             model.GetBag(i).Any(w => w.Uid != excludedUid && _itemRepository.Attacks(w.ItemId)));
 
-    internal bool CanRemoveWeapon(BagModel model, int owner, BagItem item) => LabProfile.Free
-        ? !_itemRepository.Attacks(item.ItemId) || HasAttack(model, item.Uid)
-        : _itemRepository.Get(item.ItemId).Mode == ItemMode.Passive ||
-          model.GetBag(owner).Any(w => w.Uid != item.Uid && _itemRepository.Get(w.ItemId).Mode != ItemMode.Passive);
+    internal bool CanRemoveWeapon(BagModel model, BagItem item) =>
+        !_itemRepository.Attacks(item.ItemId) || HasAttack(model, item.Uid);
 
-    private bool CanMove(BagItem item, int owner, int member)
-    {
-        if (!CanChange(member) || (owner >= 0 && !CanChange(owner))) return false;
-        if (LabProfile.Free || LabProfile.Active == LabMode.Main || owner == member) return true;
-        var data = _itemRepository.Get(item.ItemId);
-        return data.Mode == ItemMode.Passive || (owner < 0 &&
-            _characters.Get(_partyModel.MemberList[member].CharacterId).Role == data.Role);
-    }
+    private bool CanMove(int owner, int member) => CanChange(member) && (owner < 0 || CanChange(owner));
 
     // 본 게임 상점과 시험판 승리 뒤 마지막 상점에서는 모두 복귀한다.
     internal bool CanChange(int member) => (_runModel.Phase.CurrentValue == RunPhase.Shop && (LabProfile.Active == LabMode.Main || _runModel.Outcome.CurrentValue == RunOutcome.Win)) || _runModel.Phase.CurrentValue == RunPhase.Squad || _partyService.CanChangeEquipment(member);

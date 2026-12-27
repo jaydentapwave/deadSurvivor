@@ -186,7 +186,6 @@ public partial class RunService
         _combatService.Step(stepSeconds);
         CollectKills();
         _monsterService.TickMove(stepSeconds);
-        if (_combatService.ResolveCounters()) CollectKills();
     }
 
     private void CollectKills()
@@ -347,8 +346,7 @@ public partial class RunService
         _runModel.SetWaveCount(Zone.waves.Length);
         _combatService.PrepareWave();
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
-        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale,
-            LabProfile.Active == LabMode.Auto ? Zone : null, Zone.entryInterval);
+        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
     }

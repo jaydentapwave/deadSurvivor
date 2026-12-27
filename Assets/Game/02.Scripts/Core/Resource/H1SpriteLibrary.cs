@@ -78,6 +78,11 @@ public sealed class H1SpriteLibrary : IDisposable
                 var cell = new Rect(j % 6 * 272, sheet.height - (1 + j / 6) * 176, 272, 176);
                 frames[j] = Slice(sheet, cell, pivot, 88, id + "_" + j);
             }
+            // 네 시트의 스프라이트는 함께 생성·해제한다. 다른 대원의 무기도 원본 그림을 공유한다.
+            foreach (var existing in _members.Values)
+            {
+                existing.Motions.ShareWeaponsWith(motions);
+            }
             _members.Add(id, new H1MemberClips(data, frames, motions));
         }
     }

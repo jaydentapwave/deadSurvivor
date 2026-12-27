@@ -17,7 +17,8 @@ public sealed class H1CompanionTests
         Assert.AreEqual(weapons[0], member.StartItem);
         Assert.AreSame(art.Weapon(member.StartItem), art.Motions(null).DefaultWeapon);
         Assert.AreEqual("h1_" + id + "_face", clips.Portrait.name);
-        Assert.IsNull(art.Weapon("sword"));
+        Assert.AreSame(library.Seolhwa.Weapon("sword"), art.Weapon("sword"));
+        Assert.IsNull(art.Weapon("unknown"));
         foreach (var weapon in weapons)
         {
             var set = art.Motions(weapon);

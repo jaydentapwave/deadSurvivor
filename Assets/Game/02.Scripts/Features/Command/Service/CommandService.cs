@@ -4,7 +4,6 @@ using System.Collections.Generic;
 
 public sealed class CommandService
 {
-    private readonly LabPassiveCombatRules _passives;
     private readonly CommandModel _commands;
     private readonly PartyModel _party;
     private readonly MonsterModel _monsters;
@@ -21,7 +20,6 @@ public sealed class CommandService
     public CommandService(CommandModel commands, PartyModel party, MonsterModel monsters, ZoneTravelModel travel,
         RunModel run, ZoneTravelService zoneTravel, CommandRulesData rules, RunRulesData runRules, CombatModel combat, CharacterRepository characters, CombatRulesRepository combatRules, LabPassiveCombatRules passives = null)
     {
-        _passives = passives;
         _commands = commands; _party = party; _monsters = monsters; _travel = travel; _run = run;
         _zoneTravel = zoneTravel; _rules = rules; _scale = runRules.UnitScale; _combat = combat; _characters = characters; _combatRules = combatRules.Rules;
     }
@@ -33,11 +31,11 @@ public sealed class CommandService
     internal bool FreeCanAttack(int i) => _combat.MemberStateList[i].AutoWeapons.Any(w => w.Basic.Mode != "heal");
     internal bool FreeCanHeal(int i) => _combat.MemberStateList[i].AutoWeapons.Any(w => w.Basic.Mode == "heal");
     private float _decisionClock;
-    public bool CanDraw => LabProfile.Active != LabMode.Auto && CanCommand;
+    public bool CanDraw => CanCommand;
     private bool CanCommand => _run.Phase.CurrentValue == RunPhase.Battle && !_travel.IsTraveling;
     public void Select(int member)
     {
-        if (LabProfile.Active != LabMode.Auto && _run.Phase.CurrentValue == RunPhase.Battle && _party.MemberList[member].IsAlive) _commands.Select(member);
+        if (_run.Phase.CurrentValue == RunPhase.Battle && _party.MemberList[member].IsAlive) _commands.Select(member);
     }
     public bool TrySetCommand(int member, MemberCommand command)
     {
@@ -125,17 +123,14 @@ public sealed class CommandService
 
     private void DecideTargets()
     {
-        bool auto = LabProfile.Active == LabMode.Auto;
         var monsters = _monsters.MonsterList;
-        var candidates = auto ? AutoBattleRule.Candidates(monsters, _party, FloorBounds,
-            _travel.CurrentZone.CurrentValue.Anchor / _scale, _labRules.autoCombatHalfWidthMeters / _scale) : null;
         for (int i = 0; i < _party.MemberList.Count; i++)
         {
             var member = _party.MemberList[i];
             var current = _commands[i];
             if (LabProfile.Free)
             {
-                if (!member.IsAlive || (!auto && _manualMembers.Contains(i) && current.Kind != CommandKind.None)) continue;
+                if (!member.IsAlive || (_manualMembers.Contains(i) && current.Kind != CommandKind.None)) continue;
                 _manualMembers.Remove(i);
                 var anchor = _combat.MemberStateList[i].BasicAttack;
                 if (anchor == null || anchor.Mode == "heal")
@@ -153,8 +148,7 @@ public sealed class CommandService
                     continue;
                 }
                 var target = current.Kind == CommandKind.Attack ? current.FindTarget(monsters) : null;
-                if (target == null) target = auto ? candidates.OrderBy(m => (m.Position - member.Position).sqrMagnitude)
-                    .ThenBy(m => m.Id).FirstOrDefault() : FindSupportOrNearbyTarget(i, _combat.MemberStateList[i], false);
+                if (target == null) target = FindSupportOrNearbyTarget(i, _combat.MemberStateList[i]);
                 if (target != null) Assign(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
                 continue;
             }
@@ -163,7 +157,7 @@ public sealed class CommandService
                 continue;
             }
             // 반자동은 수동 명령을 끝까지 수행한다. 도착한 Move만 대기 상태로 본다.
-            if (!auto && current.Kind != CommandKind.None &&
+            if (current.Kind != CommandKind.None &&
                 !(current.Kind == CommandKind.Move && member.Position.Equals(current.DestinationFloor)))
             {
                 continue;
@@ -171,35 +165,17 @@ public sealed class CommandService
             var state = _combat.MemberStateList[i];
             if (state.BasicAttack != null && state.BasicAttack.Mode != "heal")
             {
-                var target = FindSupportOrNearbyTarget(i, state, auto);
+                var target = FindSupportOrNearbyTarget(i, state);
                 if (target != null)
                 {
                     Assign(i, new MemberCommand(CommandKind.Attack, monsterId: target.Id, version: target.PlacementVersion));
                     continue;
                 }
             }
-            if (auto)
-            {
-                var choice = AutoBattleRule.Choose(i, current, _party, monsters, candidates, _labRules, _scale);
-                if (choice.Kind != CommandKind.None)
-                {
-                    Assign(i, choice);
-                }
-                else if (current.Kind != CommandKind.None)
-                {
-                    Clear(i, CommandEndReason.TargetGone);
-                }
-            }
         }
     }
 
     private float WeaponUnit => LabProfile.Free ? 1f / _scale : _combatRules.RangeUnit;
-
-    private float BasicRange(int index, MemberCombatState state)
-    {
-        float range = state.WeaponRange(WeaponUnit);
-        return _passives?.Range(_party.MemberList[index], range) ?? range;
-    }
 
     // 바닥 좌표 기준. 합류나 추적 중인 표적이 아닌 최초 탐지 경계만 표시한다.
     public bool TryGetRanges(int index, out float reach, out float detection, out Rect area, out bool heals)
@@ -217,35 +193,25 @@ public sealed class CommandService
         {
             return false;
         }
-        reach = BasicRange(index, state);
+        reach = state.WeaponRange(WeaponUnit);
         heals = state.BasicAttack.Mode == "heal";
         if (heals)
         {
             return true;
         }
-        if (LabProfile.Active == LabMode.Auto)
-        {
-            area = AutoBattleRule.DetectionBounds(FloorBounds, _travel.CurrentZone.CurrentValue.Anchor / _scale,
-                _labRules.autoCombatHalfWidthMeters / _scale);
-        }
-        else
-        {
-            detection = reach * _labRules.commandDetectionMultiplier;
-        }
+        detection = reach * _labRules.commandDetectionMultiplier;
         return true;
     }
 
-    private Monster FindSupportOrNearbyTarget(int index, MemberCombatState state, bool auto)
+    private Monster FindSupportOrNearbyTarget(int index, MemberCombatState state)
     {
         var member = _party.MemberList[index];
         Monster nearby = null;
-        if (!auto)
         {
-            float range = BasicRange(index, state);
+            float range = state.WeaponRange(WeaponUnit);
             nearby = CombatTargetRule.AttackTarget(member, _commands[index], _monsters.MonsterList, _party,
                 range * _labRules.commandDetectionMultiplier, skill: false, canAttackNearby: true);
-            float stopRange = member.CharacterId == "bruno" ? state.WeaponRange(WeaponUnit, true) : range;
-            if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= stopRange)
+            if (nearby != null && Vector2.Distance(member.Position, nearby.Position) <= range)
             {
                 // 이미 제자리에서 공격할 수 있으면 이동 명령으로 바꾸지 않는다.
                 return null;
@@ -278,7 +244,7 @@ public sealed class CommandService
                 closest = distance;
             }
         }
-        if (auto || shared != null || nearby != null) return shared ?? nearby;
+        if (shared != null || nearby != null) return shared ?? nearby;
         // 치유 대원은 공격 표적을 공유하지 못해 떨어져 있으면 교착될 수 있다.
         foreach (var enemy in _monsters.MonsterList)
         {
@@ -322,10 +288,8 @@ public sealed class CommandService
         float range = float.PositiveInfinity;
         if (attack != null && (kind == CommandKind.Attack || kind == CommandKind.Heal)
             && (attack.Mode == "heal") == (kind == CommandKind.Heal))
-            range = _combat.MemberStateList[i].WeaponRange(WeaponUnit, _party.MemberList[i].CharacterId == "bruno");
+            range = _combat.MemberStateList[i].WeaponRange(WeaponUnit);
         if (LabProfile.Free && !float.IsPositiveInfinity(range)) return range;
-        if (kind == CommandKind.Attack && _passives?.Sniper(_party.MemberList[i]) > 0)
-            return _passives.Range(_party.MemberList[i], range);
         return CommandMoveMath.StopDistance(kind, range, _rules, _scale);
     }
 }

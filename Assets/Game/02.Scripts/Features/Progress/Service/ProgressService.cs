@@ -36,23 +36,24 @@ public sealed partial class ProgressService
 
     private ItemRepository _previewItems;
 
+    internal ItemRepository ExpeditionItems => _items.UsesAutoWeapons ? _items :
+        (_previewItems ??= new ItemRepository(new ResourceService(), true));
+
     internal bool HasFreeAttacker(SaveData data)
     {
-        var items = _items.UsesAutoWeapons ? _items : (_previewItems ??= new ItemRepository(new ResourceService(), true));
+        var items = ExpeditionItems;
         return data.heroes.Any(h => h.items.Any(w => items.Attacks(w.itemId)));
     }
 
     public SaveData LabSnapshot(SaveData stored, LabCatalog catalog)
     {
         var warnings = new List<string>();
-        var catalogItems = !_items.UsesAutoWeapons
-            ? (_previewItems ??= new ItemRepository(new ResourceService(), true)) : _items;
-        var next = SaveRepairUtils.Restore(stored, _characters, catalogItems, _bags.Rules, _grades.LastGrade,
+        var next = SaveRepairUtils.Restore(stored, _characters, ExpeditionItems, _bags.Rules, _grades.LastGrade,
             int.MaxValue, warnings, _rules, catalog);
         foreach (string warning in warnings) GameLogger.LogWarning(warning);
         if (stored == null)
         {
-            if (catalog.Free) next.choice.personalExpApplied = true;
+            next.choice.personalExpApplied = true;
             next.soulStones = catalog.Rules.startSoulStones;
             foreach (var hero in next.heroes)
                 hero.exp = catalog.Rules.startExp.First(entry => entry.characterId == hero.characterId).exp;
@@ -65,7 +66,7 @@ public sealed partial class ProgressService
         var stored = file.Load();
         if (!file.CanSave) return SaveResult.SaveFailed;
         var data = LabSnapshot(action == "reset" ? null : stored, catalog);
-        if (action == "depart" && catalog.Free && !HasFreeAttacker(data)) return SaveResult.SaveFailed;
+        if (action == "depart" && !HasFreeAttacker(data)) return SaveResult.SaveFailed;
         if (data.passiveSeed == 0)
         {
             do data.passiveSeed = UnityEngine.Random.Range(1, int.MaxValue);

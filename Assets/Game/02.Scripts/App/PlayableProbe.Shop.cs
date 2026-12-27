@@ -22,7 +22,7 @@ public static partial class PlayableProbe
             if (Screen == "OutGame")
             {
                 var entry = Resolve<OutGamePresenter>();
-                return entry.PreviewDirectory == LabProfile.Directory(directory, entry.Mode, entry.Rules);
+                return entry.PreviewDirectory == LabProfile.Directory(directory, LabMode.Command);
             }
             return Resolve<SaveService>().FirstAccessDirectory == directory;
         }
@@ -124,7 +124,6 @@ public static partial class PlayableProbe
     private static PlayableCommandDevice _bagMouse;
     private static int _dragUid, _sourceMember, _targetMember;
     private static Vector2Int _sourceCell, _targetCell;
-    private static bool _weaponDrag;
 
     public static void BuyDragSupport()
     {
@@ -165,7 +164,6 @@ public static partial class PlayableProbe
 
     public static void BeginBagMouse(bool weapon)
     {
-        _weaponDrag = weapon;
         var bags = Resolve<BagModel>();
         var party = Resolve<PartyModel>().MemberList;
         var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
@@ -201,7 +199,7 @@ public static partial class PlayableProbe
         get
         {
             var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
-            var mark = _weaponDrag ? BagCellMark.Invalid : BagCellMark.Valid;
+            var mark = BagCellMark.Valid;
             return views[_targetMember].GetComponentsInChildren<UI_BagCellView>().Any(c => c.Mark == mark);
         }
     }
@@ -212,13 +210,12 @@ public static partial class PlayableProbe
         if (!IsDeviceDragDone) return false;
         var bags = Resolve<BagModel>();
         var item = bags.FindItem(_dragUid, out int owner);
-        int expected = _weaponDrag ? _sourceMember : _targetMember;
-        var cell = _weaponDrag ? _sourceCell : _targetCell;
+        int expected = _targetMember;
+        var cell = _targetCell;
         if (item == null || owner != expected || item.X != cell.x || item.Y != cell.y) return false;
-        if (_weaponDrag) return Shop.LastResult == ShopResult.WeaponOwner;
         var root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
         var save = Resolve<SaveService>();
-        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules)) return false;
+        if (root.Length == 0 || save.FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active)) return false;
         string id = Resolve<PartyModel>().MemberList[owner].CharacterId;
         var heroes = save.Load().heroes;
         return heroes.SelectMany(h => h.items).Count(v => v.uid == _dragUid) == 1 &&

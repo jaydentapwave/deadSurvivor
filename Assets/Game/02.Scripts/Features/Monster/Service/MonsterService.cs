@@ -57,10 +57,10 @@ public class MonsterService
         _monsterModel.Clear();
     }
 
-    public void BeginWave(ZoneWave waveData, float enemyCountScale, ZoneData autoZone = null, float entryInterval = 0)
+    public void BeginWave(ZoneWave waveData, float enemyCountScale, float entryInterval = 0)
     {
         _monsterModel.Clear();
-        _monsterSpawnService.BeginWave(waveData, enemyCountScale, autoZone, entryInterval);
+        _monsterSpawnService.BeginWave(waveData, enemyCountScale, entryInterval);
     }
 
     // 몬스터·적 투사체를 비운다. 이번 웨이브 셈은 남긴다(웨이브 끝 기록이 읽는다)

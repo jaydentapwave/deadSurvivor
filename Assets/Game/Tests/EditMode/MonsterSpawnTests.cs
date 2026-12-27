@@ -6,12 +6,11 @@ public class MonsterSpawnTests
 {
     private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
 
-    [TestCase(LabMode.Command, 3f, 3f)]
-    [TestCase(LabMode.Command, 0f, 2f)]
-    [TestCase(LabMode.Command, -1f, 2f)]
-    [TestCase(LabMode.Auto, 3f, 2f)]
-    [TestCase(LabMode.Main, 3f, 2f)]
-    public void WaveUsesPositiveCommandDamageOverrideOnlyInCommandMode(LabMode mode, float commandScale, float expected)
+    [TestCase(LabMode.Command, 3f)]
+    [TestCase(LabMode.Command, .5f)]
+    [TestCase(LabMode.Command, 1f)]
+    [TestCase(LabMode.Main, 2f)]
+    public void WaveUsesConfiguredDamageScale(LabMode mode, float expected)
     {
         var reload = new Reload();
         if (mode != LabMode.Main) LabProfile.Switch(mode, "stage_1_1", reload);
@@ -19,7 +18,7 @@ public class MonsterSpawnTests
         {
             var c = new TestRunContext(files: new F15.ShopTestFiles());
             var enemy = new ZoneEnemy { monster = "slime", side = "left", count = 1, hpScale = 1f,
-                damageScale = 2f, commandDamageScale = commandScale };
+                damageScale = expected };
             c.MonsterSpawnService.BeginWave(new ZoneWave { enemies = new[] { enemy } }, 1f);
             c.MonsterSpawnService.Tick(c.RunRules.SimStep);
             var data = c.MonsterRepository.Get(enemy.monster);
@@ -33,7 +32,6 @@ public class MonsterSpawnTests
             if (mode != LabMode.Main)
             {
                 LabProfile.Switch(LabMode.Main, null, reload);
-                LabProfile.Returning = LabMode.Main;
                 StageSelection.Clear();
             }
         }

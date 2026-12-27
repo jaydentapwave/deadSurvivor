@@ -7,83 +7,19 @@ using UnityEditor;
 using UnityEditor.Build.Player;
 using UnityEngine;
 
-public class PassiveChoiceViewTests
-{
-    [TestCase("bruno", "ironWall counter sweepingStrike defiance battleCry intercept")]
-    [TestCase("lena", "piercingArrow splitArrow weakSpot huntMomentum sniperStance markPrey")]
-    [TestCase("mira", "spreadingEmber chainSpell burn manaSurge manaBarrier finalFlame")]
-    [TestCase("bolt", "overflow firstAid sharedLight blessing protectionPrayer retribution")]
-    public void EachRankUsesItsOwnCellAndFitsTheCard(string hero, string cells)
-    {
-        var resources = new ResourceService();
-        var catalog = new LabCatalog(resources);
-        var sheet = resources.Load<Texture2D>($"PassiveIcons/passives_{hero}");
-        Assert.AreEqual(1536, sheet.width);
-        Assert.AreEqual(1024, sheet.height);
-        var ids = cells.Split(' ');
-        var skills = catalog.PassivesByOrder.Where(p => p.characterId == hero).ToArray();
-        CollectionAssert.AreEqual(ids, skills.Select(p => p.id));
-        foreach (var skill in skills)
-        {
-            int cell = Array.IndexOf(ids, skill.id);
-            for (int rank = 0; rank < catalog.Rules.maxRank; ++rank)
-            {
-                var card = new GameObject("Choice", typeof(RectTransform), typeof(UnityEngine.UI.Button));
-                try
-                {
-                    ((RectTransform)card.transform).sizeDelta = new Vector2(192, 256);
-                    LabPresenter.DrawChoice(card.GetComponent<UnityEngine.UI.Button>(), sheet, catalog, skill, rank);
-                    var art = card.GetComponentInChildren<UnityEngine.UI.RawImage>();
-                    Assert.AreSame(sheet, art.texture);
-                    Assert.IsFalse(art.raycastTarget);
-                    Assert.AreEqual(cell % 3, Mathf.FloorToInt(art.uvRect.center.x * 3));
-                    Assert.AreEqual(cell / 3, Mathf.FloorToInt((1 - art.uvRect.center.y) * 2));
-                    var labels = card.GetComponentsInChildren<UnityEngine.UI.Text>();
-                    Assert.AreEqual(3, labels.Length);
-                    StringAssert.Contains("<color=", labels[2].text);
-                    string plain = System.Text.RegularExpressions.Regex.Replace(labels[2].text, "<[^>]+>", "");
-                    Assert.AreEqual(catalog.Effect(skill, rank), plain.Replace('\n', ' ').Replace('\u00a0', ' '));
-                    foreach (var label in labels)
-                    {
-                        Assert.LessOrEqual(label.preferredHeight, label.rectTransform.rect.height + .01f, skill.id);
-                        Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + .01f, skill.id);
-                    }
-                }
-                finally
-                {
-                    UnityEngine.Object.DestroyImmediate(card);
-                }
-            }
-        }
-    }
-}
-
-public class PassiveRollTests
+public class ExpeditionCatalogTests
 {
     [Test]
-    public void IndependentOffersAreRepeatableAndBalanced()
+    public void EverySharedPassiveHasThreeRanksAndLocalizedCardText()
     {
         var catalog = new LabCatalog(new ResourceService());
-        foreach (var owner in catalog.Rules.startExp)
+        Assert.AreEqual(12, catalog.PassivesByOrder.Select(skill => skill.id).Distinct().Count());
+        foreach (var skill in catalog.PassivesByOrder)
         {
-            var hero = new HeroSaveData { characterId = owner.characterId, level = 50 };
-            var counts = catalog.PassivesByOrder.Where(p => p.characterId == hero.characterId).ToDictionary(p => p.id,p => 0);
-            for (int seed = 1; seed <= 10000; ++seed)
-            {
-                var cards = catalog.Roll(seed, hero);
-                Assert.AreEqual(3,cards.Distinct().Count());
-                CollectionAssert.AreEqual(cards,catalog.Roll(seed, hero));
-                foreach (var card in cards) ++counts[card.id];
-            }
-            foreach (var count in counts.Values) Assert.That(count, Is.InRange(4500,5500));
-            foreach (var id in counts.Keys)
-            {
-                hero.passives.Add(new PassiveRank { id=id,rank=3 });
-                var cards = catalog.Roll(100,hero);
-                Assert.AreEqual(Math.Min(3,6-hero.passives.Count),cards.Length);
-                Assert.False(cards.Any(c=>hero.passives.Any(p=>p.id==c.id)));
-            }
-            Assert.Zero(catalog.Pending(hero));
+            Assert.IsNotEmpty(catalog.Text(skill.id + ".name"));
+            Assert.AreEqual(catalog.Rules.maxRank, skill.values.Length);
+            for (int rank = 0; rank < skill.values.Length; rank++)
+                Assert.IsNotEmpty(catalog.Effect(skill, rank));
         }
     }
 }
@@ -112,7 +48,6 @@ public class LabProgressTests
     public void End()
     {
         LabProfile.Switch(LabMode.Main,null,_reload);
-        LabProfile.Returning = LabMode.Main;
         StageSelection.Clear();
     }
 
@@ -121,7 +56,10 @@ public class LabProgressTests
         for (int i=0; i<2000 && _c.TravelModel.IsTraveling; ++i) _c.RunService.Step(_c.RunRules.SimStep);
         _c.PrepareZoneClearStep();
         _c.RunService.Step(_c.RunRules.SimStep);
-        Assert.AreEqual(RunPhase.SkillChoice,_c.RunModel.Phase.CurrentValue);
+        var run = _c.RunService;
+        var expected = run.LabWriteFailed || run.ChoosingHero != null ? RunPhase.SkillChoice :
+            _c.TravelModel.CurrentZone.CurrentValue.id == "z4" ? RunPhase.Result : RunPhase.Shop;
+        Assert.AreEqual(expected, _c.RunModel.Phase.CurrentValue);
     }
 
     private void Choose()
@@ -194,7 +132,7 @@ public class LabProgressTests
         var member = _c.PartyModel.MemberList[0];
         var origin = member.Position;
         var state = _c.CombatModel.MemberStateList[0];
-        float range = BasicAttackMath.Range(state.BasicAttack, state.Stats, _c.CombatRules.RangeUnit);
+        float range = BasicAttackMath.Range(state.BasicAttack, state.Stats, 1f / _c.RunRules.UnitScale);
         var enemy = _c.AddMonster(1, origin + Vector2.right * (range * 1.5f + 1));
         _c.Command.Step(.5f);
         Assert.AreEqual(origin, member.Position);
@@ -204,7 +142,9 @@ public class LabProgressTests
         _c.Command.Step(.5f);
         Assert.AreEqual(enemy.Id, _c.Commands[0].TargetMonsterId);
         Assert.Greater(member.Position.x, origin.x);
-        _c.Command.Step(.1f);
+        for (int tick = 0; tick < 20 && Vector2.Distance(member.Position, enemy.Position) > range; tick++)
+            _c.Command.Step(.1f);
+        _c.Command.Step(0f);
         _c.CombatService.Step(0f);
         Assert.AreSame(enemy, state.PendingActionList.Single().Target);
         Assert.LessOrEqual(Vector2.Distance(member.Position, enemy.Position), range);
@@ -216,7 +156,7 @@ public class LabProgressTests
         _c.MonsterModel.Clear();
         var party = _c.PartyModel.MemberList;
         var origin = party[0].Position;
-        party[1].Position = origin + Vector2.right * 300;
+        party[1].Position = origin + Vector2.right * (5f / _c.RunRules.UnitScale);
         party[2].Position = origin - Vector2.right * 300;
         var enemy = _c.AddMonster(1, party[1].Position + Vector2.right * 80);
         Assert.IsTrue(_c.Command.TrySetCommand(1, new MemberCommand(CommandKind.Move,
@@ -249,7 +189,7 @@ public class LabProgressTests
         _c.MonsterModel.Clear();
         var party = _c.PartyModel.MemberList;
         var origin = party[0].Position;
-        party[1].Position = origin + Vector2.right * 300;
+        party[1].Position = origin + Vector2.right * (5f / _c.RunRules.UnitScale);
         party[2].Position = origin - Vector2.right * 300;
         var enemy = _c.AddMonster(1, party[1].Position + Vector2.right * 20);
         _c.CombatService.Step(0f);
@@ -362,8 +302,7 @@ public class LabProgressTests
         Choose();
         _c = Load();
         _c.RunService.DepartWithChoices(101,1);
-        Assert.AreEqual("lena",_c.RunService.ChoosingHero.characterId);
-        Choose();
+        Assert.IsNull(_c.RunService.ChoosingHero);
         Assert.AreEqual(RunPhase.Battle,_c.RunModel.Phase.CurrentValue);
     }
 
@@ -380,10 +319,9 @@ public class LabProgressTests
             if (i>0) _c.RunService.Depart(route[i]);
             ClearZone();
             Assert.Zero(_c.PartyModel.MemberList[1].Hp);
-            Assert.AreEqual(i%2==0?"bruno":"mira",_c.RunService.ChoosingHero.characterId);
-            Choose();
-            Assert.AreEqual(i%2==0?"lena":"bolt",_c.RunService.ChoosingHero.characterId);
-            Choose();
+            var expectedHero = i == 0 ? "bruno" : i == 2 ? "lena" : null;
+            Assert.AreEqual(expectedHero, _c.RunService.ChoosingHero?.characterId);
+            if (expectedHero != null) Choose();
             if (i==route.Length-1) _c.RunService.OpenShop();
             Assert.AreEqual(balances[i],_c.Progress.SoulStones.CurrentValue);
             Assert.AreEqual(route[i]=="d1"?5:4,_c.Shop.Slots.Count(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive));
@@ -398,7 +336,6 @@ public class LabProgressTests
     public void BagPlacementSurvivesNextSettlement(bool abandon)
     {
         ClearZone();
-        Choose();
         Choose();
         _c.RunService.OpenStageMap();
         _c.RunService.OpenPrep();
@@ -418,7 +355,6 @@ public class LabProgressTests
     public void LossOnlyHalvesUnsettledStones()
     {
         ClearZone();
-        Choose();
         Choose();
         _c.RunService.OpenStageMap();
         _c.RunService.Depart("z2");
@@ -452,7 +388,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         int slot = _c.Shop.Slots.FindIndex(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive);
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(slot));
         EquipWaiting();
@@ -463,7 +398,6 @@ public class LabProgressTests
     public void InspectingExactCellLeavesInventoryIntactUntilPurchase()
     {
         ClearZone();
-        Choose();
         Choose();
         var slot = _c.Shop.Slots[0];
         slot.ItemId = "ring";
@@ -519,7 +453,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         _c.Shop.Slots[0].ItemId = "repeater";
         var view = ZoneMapPresenterTests.SceneView<UI_ShopView>();
         view.gameObject.SetActive(true);
@@ -527,6 +460,7 @@ public class LabProgressTests
             _c.Progress, _c.PartyModel, _c.BagModel, _c.CharacterRepository, _c.ItemRepository,
             _c.GradeRepository, new SpriteAtlasService(_c.ResourceService), view, _c.CombatRulesRepository);
         presenter.Initialize();
+        _c.ShopService.SelectMember(1);
         _c.ShopService.SelectSlot(0);
         string sheet = view.GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.name == "MemberStats").text;
         sheet = System.Text.RegularExpressions.Regex.Replace(sheet, "<[^>]+>", "");
@@ -556,11 +490,11 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var slot = _c.Shop.Slots[0];
         slot.ItemId = "quiver";
         slot.Price = 1;
-        int owner = _c.ShopService.WeaponOwner("shortbow");
+        const int owner = 1;
+        Assert.AreEqual("shortbow", _c.ShopService.EquippedWeapon(owner).ItemId);
         _c.ShopService.SelectSlot(0);
         _c.ShopService.SelectMember(owner);
         using var copy = _c.BagModel.CreateCopy();
@@ -592,18 +526,18 @@ public class LabProgressTests
 
     [Test]
     public void RejectedDropPreservesBagsAndFileAndShowsReason(
-        [Values(false, true)] bool prep, [Values("bagOutside", "bagOverlap", "weaponOwner", "locked", "saveError")] string key)
+        [Values(false, true)] bool prep, [Values("bagOutside", "bagOverlap", "lockedWeapon", "locked", "saveError")] string key)
     {
         var support = BuySupport();
-        var item = key == "weaponOwner" ? _c.ShopService.EquippedWeapon(0) : support;
+        var item = key == "lockedWeapon" ? _c.ShopService.EquippedWeapon(0) : support;
         var target = key switch
         {
             "bagOverlap" => BagTarget.Cell(0, 0, 0),
-            "weaponOwner" or "locked" => BagTarget.Cell(1, 0, 1),
+            "lockedWeapon" or "locked" => BagTarget.Cell(1, 0, 1),
             "bagOutside" => BagTarget.Cell(0, -1, -1),
             _ => BagTarget.Cell(0, item.X, item.Y)
         };
-        if (key == "locked") _c.PartyModel.MemberList[1].Hp = 0;
+        if (key is "locked" or "lockedWeapon") _c.PartyModel.MemberList[1].Hp = 0;
         if (key == "saveError")
         {
             _files.FailReplace = true;
@@ -613,7 +547,7 @@ public class LabProgressTests
         string before = Bags();
         string path = Path.Combine(LabProfile.Directory("test", LabProfile.Active), "progress.json");
         string disk = _files.Read(path);
-        string expected = _c.ProgressService.Lab.Text(key);
+        string expected = _c.ProgressService.Lab.Text(key == "lockedWeapon" ? "locked" : key);
         var sprites = new SpriteAtlasService(_c.ResourceService);
         if (prep)
         {
@@ -656,7 +590,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var slot = _c.Shop.Slots[4];
         slot.ItemId = "greatsword";
         slot.Price = 30;
@@ -667,7 +600,7 @@ public class LabProgressTests
         Assert.AreEqual(ShopResult.NotEnoughSoulStones, _c.ShopService.TryBuy(4));
         slot.Price = 30;
         _c.PartyModel.MemberList[0].Hp = 0;
-        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TryBuy(4));
+        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TryBuy(4, BagTarget.Cell(0, 0, 0)));
         _c.PartyModel.MemberList[0].Hp = 1;
         _files.FailReplace = true;
         UnityEngine.TestTools.LogAssert.Expect(LogType.Error,new System.Text.RegularExpressions.Regex("저장 실패"));
@@ -706,7 +639,7 @@ public class LabProgressTests
         }
         Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(before.Uid));
         Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(_c.ShopService.Owned("spear").Uid));
-        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TrySell(_c.ShopService.Owned("greatsword").Uid));
+        Assert.AreEqual(ShopResult.SoldItem, _c.ShopService.TrySell(_c.ShopService.Owned("greatsword").Uid));
     }
 
     [TestCase("sword", 14.0f, 1.0f, 2.5f)]
@@ -737,7 +670,7 @@ public class LabProgressTests
         owner.Position = Vector2.zero;
         var hero = _c.CharacterRepository.Get(owner.CharacterId);
         var state = _c.CombatModel.MemberStateList[index];
-        float edge = meters * _c.CombatRulesRepository.Rules.RangeUnit;
+        float edge = meters * (1f / _c.RunRules.UnitScale);
         bool heal = hero.BasicAttack.Mode == "heal";
         var enemy = _c.AddMonster(707, Vector2.right * (edge + .1f));
         var ally = _c.PartyModel.MemberList[0];
@@ -773,7 +706,7 @@ public class LabProgressTests
         _c.SetupParty(new[] { "greatsword", "sword" });
         _c.Travel.ResetForStage();
         var member = _c.PartyModel.MemberList[0];
-        var enemy = _c.AddMonster(707, member.Position + Vector2.right * (distance * _c.CombatRulesRepository.Rules.RangeUnit), 100000);
+        var enemy = _c.AddMonster(707, member.Position + Vector2.right * (distance * (1f / _c.RunRules.UnitScale)), 100000);
         Assert.True(_c.Command.TrySetCommand(0, new MemberCommand(CommandKind.Attack, monsterId: enemy.Id, version: enemy.PlacementVersion)));
         var state = _c.CombatModel.MemberStateList[0];
         Assert.IsEmpty(state.SkillSlotList);
@@ -854,7 +787,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var old = _c.ShopService.EquippedWeapon(0);
         var cells = new List<Vector2Int>();
         BagRules.GetItemCells(old, _c.ItemRepository, cells);
@@ -863,7 +795,7 @@ public class LabProgressTests
                 if (!cells.Contains(new Vector2Int(x, y)))
                     _c.BagModel.AddToBag(0, new BagItem(_c.BagModel.TakeUid(), "ring", 0, 0, x, y));
         var source = BuySword();
-        Assert.AreEqual(ShopResult.WeaponOwner, _c.ShopService.TryDrop(source.Uid, 1, 0, 0, 0));
+        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryDrop(source.Uid, 1, 0, 0, 0));
         Assert.AreEqual(ShopResult.OutOfBag, _c.ShopService.TryDrop(source.Uid, 0, 4, 4, 0));
         Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryDrop(source.Uid, 0, 0, 3, 0));
         Assert.AreEqual(1, _c.BagModel.Waiting.Count);
@@ -893,7 +825,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var original = _c.ShopService.EquippedWeapon(0);
         var copy = BuySword();
         EquipWaiting();
@@ -911,14 +842,13 @@ public class LabProgressTests
         Assert.AreEqual(ShopResult.Merged, _c.ShopService.TryDrop(copy.Uid, target, 0));
         var upgraded = Load().Progress.Hero("bruno").items.Single();
         Assert.AreEqual((original.Uid, original.X, original.Y, 1), (upgraded.uid, upgraded.x, upgraded.y, upgraded.grade));
-        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TryDrop(original.Uid, -1, 0, 0, 0));
+        Assert.AreEqual(ShopResult.Stored, _c.ShopService.TryDrop(original.Uid, -1, 0, 0, 0));
     }
 
     [Test]
     public void WaitingPairCanMergeAndSellWithoutChangingEquippedWeapon()
     {
         ClearZone();
-        Choose();
         Choose();
         var initial = _c.Progress.SoulStones.CurrentValue;
         var first = BuySword();
@@ -938,7 +868,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var first = BuySword();
         var second = BuySword();
         Assert.AreEqual(ShopResult.Stored, _c.ShopService.TryDrop(second.Uid, -1, 5, 0, 0));
@@ -956,7 +885,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         var offers = _c.Shop.Slots.Where(s => _c.ItemRepository.Get(s.ItemId).Mode != ItemMode.Passive).ToArray();
         Assert.AreEqual(2, offers.Length);
         Assert.True(offers.Any(s => _c.ShopService.Owned(s.ItemId)?.Grade == s.Grade));
@@ -967,7 +895,6 @@ public class LabProgressTests
     public void WeaponPreviewRequiresSpaceInThePurchasedOrientation()
     {
         ClearZone();
-        Choose();
         Choose();
         using var copy = _c.BagModel.CreateCopy();
         for (int y = 1; y < 4; y++)
@@ -1021,7 +948,6 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         _c.Shop.Slots[0] = new ShopSlot { ItemId = "ring", Price = 1 };
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
         var item = _c.BagModel.Waiting.Single();
@@ -1048,14 +974,13 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Choose();
         for (int i = 0; i < BagModel.WaitingCapacity; i++)
             _c.BagModel.AddWaiting(new BagItem(_c.BagModel.TakeUid(), "sword", 0, 0, i, 0));
         var weapon = _c.ShopService.EquippedWeapon(0);
         var target = BagTarget.Cell(0, weapon.X, weapon.Y).Hover(weapon.Uid);
         _c.Shop.Slots[4] = new ShopSlot { ItemId = "sword", Price = 30 };
         int wallet = _c.Progress.SoulStones.CurrentValue;
-        Assert.AreEqual(ShopResult.WeaponOwner, _c.ShopService.TryBuy(4, BagTarget.Cell(1, 0, 0)));
+        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryBuy(4, BagTarget.Cell(1, 0, 0)));
         _files.FailReplace = true;
         F15.ShopTestSetup.ExpectWriteFailure();
         Assert.AreEqual(ShopResult.SaveFailed, _c.ShopService.TryBuy(4, target));
@@ -1072,10 +997,9 @@ public class LabProgressTests
     }
 
     [Test]
-    public void WaitingLimitPreservesStockWalletAndLastWeapon()
+    public void WaitingLimitPreservesStockAndWalletButAllowsMatchingMerge()
     {
         ClearZone();
-        Choose();
         Choose();
         for (int i = 0; i < BagModel.WaitingCapacity; i++)
             _c.BagModel.AddWaiting(new BagItem(_c.BagModel.TakeUid(), "sword", 0, 0, i, 0));
@@ -1084,7 +1008,9 @@ public class LabProgressTests
         Assert.AreEqual(ShopResult.WaitingFull, _c.ShopService.TryBuy(4));
         Assert.False(slot.Sold);
         Assert.AreEqual(wallet, _c.Progress.SoulStones.CurrentValue);
-        Assert.AreEqual(ShopResult.Locked, _c.ShopService.TryDrop(_c.ShopService.EquippedWeapon(0).Uid, -1, 0, 0, 0));
+        Assert.AreEqual(ShopResult.Merged, _c.ShopService.TryDrop(_c.ShopService.EquippedWeapon(0).Uid, -1, 0, 0, 0));
+        Assert.AreEqual(BagModel.WaitingCapacity, _c.BagModel.Waiting.Count);
+        Assert.AreEqual(1, _c.BagModel.Waiting.Single(item => item.X == 0).Grade);
     }
 
     [Test]
@@ -1125,13 +1051,19 @@ public class LabProgressTests
     }
 
     [Test]
-    public void LabWeaponCatalogHasFiveWeaponsPerHeroAndPreservesStartingAttack()
+    public void AllFourMembersCanUseTwentyWeaponsAndKeepStartingAttacks()
     {
         Assert.AreEqual(44, _c.ItemRepository.ItemDataList.Count());
         foreach (var hero in _c.CharacterRepository.CharacterDataList)
         {
-            var weapons = _c.ItemRepository.ItemDataList.Where(item => item.Role == hero.Role && item.Mode != ItemMode.Passive).ToList();
-            Assert.AreEqual(5, weapons.Count);
+            var weapons = _c.ItemRepository.ItemDataList.Where(item => item.Mode != ItemMode.Passive).ToList();
+            Assert.AreEqual(20, weapons.Count);
+            foreach (var weapon in weapons)
+            {
+                var basic = _c.ItemRepository.BasicAttack(hero, weapon);
+                Assert.AreEqual(_c.ItemRepository.SkillEffect(weapon), basic.Effect);
+                Assert.AreEqual(_c.ItemRepository.Tagged(weapon.Id, "heal"), basic.Mode == "heal");
+            }
             var attack = _c.ItemRepository.BasicAttack(hero, _c.ItemRepository.Get(hero.StartItem));
             Assert.AreEqual(hero.BasicAttack.Power,attack.Power);
             Assert.AreEqual(hero.BasicAttack.Interval,attack.Interval);
@@ -1153,7 +1085,7 @@ public class LabProgressTests
             CollectionAssert.AreEqual(first,_c.Shop.Slots.Select(s=>(s.ItemId,s.Grade,s.Price)));
             Assert.AreEqual(5,first.Count(s => _c.ItemRepository.Get(s.ItemId).Mode == ItemMode.Passive));
             Assert.AreEqual(7,first.Length);
-            Assert.AreEqual(2,first.Skip(5).Select(s=>_c.ItemRepository.Get(s.ItemId).Role).Distinct().Count());
+            Assert.AreEqual(2,first.Skip(5).Select(s=>s.ItemId).Distinct().Count());
         }
     }
 
@@ -1164,19 +1096,19 @@ public class LabProgressTests
         var hero=save.heroes.First(h=>h.characterId=="bruno");
         hero.level=4;
         hero.passives=new List<PassiveRank> {
-            new() {id="counter",rank=0},new() {id="counter",rank=3},new() {id="burn",rank=2},
-            new() {id="unknown",rank=2},new() {id="ironWall",rank=4} };
+            new() {id="freeStrike",rank=0},new() {id="freeStrike",rank=3},new() {id="burn",rank=2},
+            new() {id="unknown",rank=2},new() {id="freeWall",rank=4} };
         _c.ProgressService.Commit(save);
         var restored=Load().Progress.Hero("bruno");
-        CollectionAssert.AreEqual(new[]{"counter","ironWall"},restored.passives.Select(p=>p.id));
-        CollectionAssert.AreEqual(new[]{1,2},restored.passives.Select(p=>p.rank));
+        CollectionAssert.AreEqual(new[]{"freeStrike","freeWall"},restored.passives.Select(p=>p.id));
+        CollectionAssert.AreEqual(new[]{3,3},restored.passives.Select(p=>p.rank));
     }
 }
 
 public class LabBuildGuardTests
 {
     [Test]
-    public void ReleasePlayerIncludesBattleSelectionAndSkillsButExcludesProfileTools()
+    public void ReleasePlayerIncludesExpeditionLobbyAndSkillsButExcludesProfileTools()
     {
         var target=EditorUserBuildSettings.activeBuildTarget;
         var settings=new ScriptCompilationSettings { target=target,group=BuildPipeline.GetBuildTargetGroup(target) };
@@ -1208,7 +1140,7 @@ public class LabSaveTests
         string original=files.Files[Path.Combine("base","progress.json")];
         var catalog=new LabCatalog(c.ResourceService);
         var command=new SaveService(files,LabProfile.Directory("base",LabMode.Command));
-        var auto=new SaveService(files,LabProfile.Directory("base",LabMode.Auto));
+        var auto=new SaveService(files,Path.Combine("base","lab-auto"));
         c.ProgressService.WriteLabProfile(auto,catalog,"depart");
         string other=files.Files[Path.Combine("base","lab-auto","progress.json")];
         c.ProgressService.WriteLabProfile(command,catalog,"depart");
@@ -1216,7 +1148,7 @@ public class LabSaveTests
         old.soulStones=45;
         var hero=old.heroes.Single(h=>h.characterId=="bruno");
         hero.level=4;
-        hero.passives.Add(new PassiveRank { id="counter",rank=2 });
+        hero.passives.Add(new PassiveRank { id="freeStrike",rank=2 });
         hero.items.Clear();
         command.TrySave(old,out _);
         c.ProgressService.WriteLabProfile(command,catalog,"clearBag");

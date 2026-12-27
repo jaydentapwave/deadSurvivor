@@ -14,7 +14,7 @@ public static class SaveRepairUtils
             soulStones = Math.Max(0, stored?.soulStones ?? 0),
             clearedStageIdList = stored?.clearedStageIdList?.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList() ?? new List<string>()
         };
-        if (lab?.Free == true)
+        if (lab != null)
         {
             data.choice = stored?.choice ?? new FreeChoiceState();
             data.choice.reservations ??= new List<FreeReservation>();
@@ -80,8 +80,7 @@ public static class SaveRepairUtils
                     {
                         other.Add(candidate);
                     }
-                    else if ((lab.Free || gear.Role == character.Role)
-                        && candidate.rotation >= 0 && candidate.rotation <= 3
+                    else if (candidate.rotation >= 0 && candidate.rotation <= 3
                         && BagRules.Fits(placed, 0, gear.Shape, candidate.rotation, candidate.x, candidate.y,
                             items, bagRules.BagWidth, bagRules.BagHeight, out _))
                     {
@@ -91,11 +90,6 @@ public static class SaveRepairUtils
                     {
                         warnings.Add($"{character.Id} 가방의 잘못된 무기 {candidate.itemId}");
                     }
-                }
-                if (!lab.Free && weapons.Count == 0)
-                {
-                    weapons.Add(new SavedItem { itemId = character.StartItem,
-                        x = bagRules.StartCell.X, y = bagRules.StartCell.Y });
                 }
                 weapons.AddRange(other);
                 candidates = weapons;
@@ -195,7 +189,7 @@ public static class SaveRepairUtils
             item.uid = data.nextUid++;
         }
 
-        if (lab?.Free == true)
+        if (lab != null)
         {
             var choice = data.choice;
             choice.serial = Math.Max(0, choice.serial);

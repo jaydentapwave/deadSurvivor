@@ -33,7 +33,6 @@ public sealed class InventoryClearTests
     public void End()
     {
         LabProfile.Switch(LabMode.Main, null, _reload);
-        LabProfile.Returning = LabMode.Main;
         StageSelection.Clear();
     }
 

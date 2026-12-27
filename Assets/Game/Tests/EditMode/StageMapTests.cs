@@ -326,34 +326,30 @@ namespace F16
             public bool TryReloadActiveScene() => Available;
         }
 
-        [TestCase(LabRuleSet.Free, LabMode.Auto)]
-        [TestCase(LabRuleSet.Free, LabMode.Command)]
-        [TestCase(LabRuleSet.Legacy, LabMode.Auto)]
-        [TestCase(LabRuleSet.Legacy, LabMode.Command)]
-        public void BattleAndReturnPreserveCampaignAndRollBackMissingScenes(LabRuleSet rules, LabMode mode)
+        [TestCase(LabMode.Command)]
+        public void BattleAndReturnPreserveCampaignAndRollBackMissingScenes(LabMode mode)
         {
             var destination = new Destination { Available = false };
             var original = StageSelection.Request("stage_1_2", false);
             try
             {
-                Assert.IsFalse(LabProfile.Switch(mode, "stage_1_1", destination, rules));
+                Assert.IsFalse(LabProfile.Switch(mode, "stage_1_1", destination));
                 Assert.AreEqual(LabMode.Main, LabProfile.Active);
                 Assert.AreEqual("stage_1_2", StageSelection.StageId);
                 Assert.IsFalse(StageSelection.ShouldDepartOnLoad);
                 destination.Available = true;
-                Assert.IsTrue(LabProfile.Switch(mode, "stage_1_1", destination, rules));
+                Assert.IsTrue(LabProfile.Switch(mode, "stage_1_1", destination));
                 Assert.AreEqual("stage_1_1", StageSelection.StageId);
                 Assert.IsTrue(StageSelection.ConsumeDepartOnLoad());
                 Assert.IsFalse(StageSelection.ConsumeDepartOnLoad());
                 destination.Available = false;
                 Assert.IsFalse(LabProfile.Switch(LabMode.Main, null, destination));
                 Assert.AreEqual(mode, LabProfile.Active);
-                Assert.AreEqual(rules, LabProfile.Rules);
+                Assert.True(LabProfile.Free);
                 Assert.AreEqual("stage_1_1", StageSelection.StageId);
                 destination.Available = true;
                 Assert.IsTrue(LabProfile.Switch(LabMode.Main, null, destination));
-                Assert.AreEqual(mode, LabProfile.Returning);
-                Assert.AreEqual(rules, LabProfile.ReturningRules);
+                Assert.AreEqual(LabMode.Main, LabProfile.Active);
                 Assert.AreEqual("stage_1_2", StageSelection.StageId);
                 Assert.IsFalse(StageSelection.ShouldDepartOnLoad);
             }
@@ -361,7 +357,6 @@ namespace F16
             {
                 destination.Available = true;
                 LabProfile.Switch(LabMode.Main, null, destination);
-                LabProfile.Returning = LabMode.Main;
                 StageSelection.Restore(original);
             }
         }

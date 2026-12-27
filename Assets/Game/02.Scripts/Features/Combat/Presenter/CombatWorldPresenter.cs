@@ -181,27 +181,15 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         foreach (var projectile in _combatModel.ProjectileList)
         {
             bool weapon = _skillCanvas != null && !string.IsNullOrEmpty(projectile.SkillId);
-            bool passive = _skillCanvas != null && !string.IsNullOrEmpty(projectile.PassiveId);
-            if (drawSkills && (weapon || passive))
+            if (drawSkills && weapon)
             {
                 var foot = _skillCanvas.Project(World(projectile.Position));
                 var direction = _viewRules.Direction(projectile.Position, projectile.Direction).normalized;
                 var position = foot + Vector2.up * .30f;
-                if (weapon)
-                {
-                    var target = _skillCanvas.Project(World(projectile.TargetPosition));
-                    SkillWeaponFx.Projectile(_skillCanvas, projectile, projectile.SkillId, position, direction, target);
-                }
-                if (passive)
-                {
-                    if (!weapon && projectile.PassiveId != "retribution")
-                        position = _skillCanvas.Project(World(projectile.Position) + TiltedViewMath.UprightOffset(BodyHeight, _viewRules.TiltDegrees));
-                    if (projectile.HasPiercingArrow && projectile.PassiveId == "splitArrow")
-                        SkillPassiveFx.Projectile(_skillCanvas, projectile, "piercingArrow", position, direction);
-                    SkillPassiveFx.Projectile(_skillCanvas, projectile, projectile.PassiveId, position, direction);
-                }
+                var target = _skillCanvas.Project(World(projectile.TargetPosition));
+                SkillWeaponFx.Projectile(_skillCanvas, projectile, projectile.SkillId, position, direction, target);
             }
-            if (weapon || (passive && projectile.PassiveId == "retribution")) continue;
+            if (weapon) continue;
             _aliveProjectileIdSet.Add(projectile.Id);
             var spriteName = _effectData.Get(projectile.ItemId).Projectile;
             var clip = _effectData.GetClip(spriteName);

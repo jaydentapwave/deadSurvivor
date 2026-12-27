@@ -1,22 +1,21 @@
 {
   "entries": [
+    {"key": "out.stageName", "ko": "들판 1-1"},
+    {"key": "out.guide", "ko": "대원을 선택하고 선을 그어 지휘하세요.\n무기는 사거리 안에서 자동으로 발동합니다."},
+    {"key": "out.start", "ko": "전투 시작"},
+    {"key": "out.bag", "ko": "장착 장비"},
+    {"key": "out.passives", "ko": "습득 패시브"},
+    {"key": "out.empty", "ko": "없음"},
+
     {"key": "out.title", "ko": "백팩 스쿼드"},
     {"key": "out.team", "ko": "출전 대원"},
-    {"key": "out.stage", "ko": "1-1   전투 선택"},
-    {"key": "out.camp", "ko": "본편 야영지"},
-    {"key": "out.auto", "ko": "자동 전투"},
-    {"key": "out.command", "ko": "반자동 전투"},
-    {"key": "out.autoHint", "ko": "대원들이 알아서 이동하고 공격합니다."},
-    {"key": "out.commandHint", "ko": "대원을 골라 이동과 공격을 지시합니다."},
-    {"key": "out.save", "ko": "조합마다 진행 상황이 따로 저장됩니다."},
+    {"key": "out.stage", "ko": "원정 준비"},
+    {"key": "out.save", "ko": "대원 초상화를 누르면 배낭과 패시브를 확인할 수 있습니다."},
     {"key": "out.details", "ko": "대원 정보"},
     {"key": "out.sceneError", "ko": "장면을 열 수 없습니다. 다시 시도해 주세요."},
-    {"key": "out.confirm", "ko": "{0} · {1}의 저장에만 적용됩니다."},
-    {"key": "weaponDisplay.basic", "ko": "무기 A\n기본"},
-    {"key": "weaponDisplay.floating", "ko": "무기 B\n부유"},
+    {"key": "out.confirm", "ko": "현재 원정 기록에 적용됩니다."},
     {"key": "portraitInventory.title", "ko": "{0} 배낭"},
     {"key": "range.toggle", "ko": "범위"},
-    {"key": "range.next", "ko": "{0} >"},
     {"key": "range.attack", "ko": "타격 {0:F2}m"},
     {"key": "range.heal", "ko": "회복 {0:F2}m"},
     {"key": "range.none", "ko": "적 탐지 없음"},
@@ -24,8 +23,6 @@
     {"key": "range.radius", "ko": "탐지 {0:F2}m"},
     {"key": "weaponAttack", "ko": "{0} [{1}] · 자동 공격\n피해 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
     {"key": "weaponHeal", "ko": "{0} [{1}] · 자동 치유\n회복 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
-    {"key": "weaponAdd", "ko": "{0}의 배낭에 추가 · 모든 무기가 함께 발동합니다"},
-    {"key": "weaponKeep", "ko": "마지막 무기는 판매할 수 없습니다"},
     {"key": "weaponExclusive", "ko": "전용"},
     {"key": "weaponShots", "ko": " · {0}발 · 관통 {1}"},
     {"key": "weaponGradeUp", "ko": "등급 상승"},
@@ -41,210 +38,7 @@
     {"key": "skillNoTarget", "ko": "대상 없음"},
     {"key": "bagOutside", "ko": "배낭 밖입니다"},
     {"key": "bagOverlap", "ko": "다른 아이템과 겹칩니다"},
-    {
-      "key": "ironWall.name",
-      "ko": "철벽"
-    },
-    {
-      "key": "ironWall.effect",
-      "ko": "적 {4}명 이상이 노리면 받는 피해 {0} 감소"
-    },
-    {
-      "key": "counter.name",
-      "ko": "되받아치기"
-    },
-    {
-      "key": "counter.effect",
-      "ko": "접촉·돌진한 적에게 기본 공격 피해의 {0}로 반격. {2}초마다 한 번"
-    },
-    {
-      "key": "sweepingStrike.name",
-      "ko": "회전 타격"
-    },
-    {
-      "key": "sweepingStrike.effect",
-      "ko": "기본 공격 {1}번째마다 둘레의 적을 기본 피해의 {0}로 타격"
-    },
-    {
-      "key": "defiance.name",
-      "ko": "불굴"
-    },
-    {
-      "key": "defiance.effect",
-      "ko": "체력 {4:0%} 이하에서 최대 체력의 {0} 보호막. 구역당 한 번"
-    },
-    {
-      "key": "battleCry.name",
-      "ko": "전투의 함성"
-    },
-    {
-      "key": "battleCry.effect",
-      "ko": "적 {4}명 이상이 노릴 때 적중하면 {2}초간 전원 공격 피해 +{0} ({5}초마다)"
-    },
-    {
-      "key": "intercept.name",
-      "ko": "대신 맞기"
-    },
-    {
-      "key": "intercept.effect",
-      "ko": "{3}m 안 동료가 받을 피해의 {0}를 대신 받음"
-    },
-    {
-      "key": "piercingArrow.name",
-      "ko": "꿰뚫는 화살"
-    },
-    {
-      "key": "piercingArrow.effect",
-      "ko": "기본 공격 {1}번째마다 화살이 {0} 추가 관통"
-    },
-    {
-      "key": "splitArrow.name",
-      "ko": "갈래 화살"
-    },
-    {
-      "key": "splitArrow.effect",
-      "ko": "기본 공격 {0}마다 화살 한 발 추가"
-    },
-    {
-      "key": "weakSpot.name",
-      "ko": "약점 노리기"
-    },
-    {
-      "key": "weakSpot.effect",
-      "ko": "체력 {4:0%} 이하인 적에게 피해 {0} 증가"
-    },
-    {
-      "key": "huntMomentum.name",
-      "ko": "사냥의 기세"
-    },
-    {
-      "key": "huntMomentum.effect",
-      "ko": "처치하면 {2}초 동안 공격 속도 {0} 증가"
-    },
-    {
-      "key": "sniperStance.name",
-      "ko": "저격 자세"
-    },
-    {
-      "key": "sniperStance.effect",
-      "ko": "{2}초간 정지하면 사거리와 피해 {0} 증가"
-    },
-    {
-      "key": "markPrey.name",
-      "ko": "사냥감 표시"
-    },
-    {
-      "key": "markPrey.effect",
-      "ko": "같은 적을 연속 {1}회 맞히면 {2}초간 받는 피해 +{0}"
-    },
-    {
-      "key": "spreadingEmber.name",
-      "ko": "번지는 불씨"
-    },
-    {
-      "key": "spreadingEmber.effect",
-      "ko": "기본 공격 명중 시 둘레 {3}m의 다른 적에게 기본 피해의 {0}"
-    },
-    {
-      "key": "chainSpell.name",
-      "ko": "연쇄 주문"
-    },
-    {
-      "key": "chainSpell.effect",
-      "ko": "공격 {1}회마다 {3}m 안의 다른 적 하나에게 피해의 {0}"
-    },
-    {
-      "key": "burn.name",
-      "ko": "화상"
-    },
-    {
-      "key": "burn.effect",
-      "ko": "적중하면 {2}초간 공격 피해의 {0}만큼 화상. 중첩 불가"
-    },
-    {
-      "key": "manaSurge.name",
-      "ko": "마력 폭주"
-    },
-    {
-      "key": "manaSurge.effect",
-      "ko": "공격 {1}회마다 다음 {0} 공격 간격 절반"
-    },
-    {
-      "key": "manaBarrier.name",
-      "ko": "마력 방벽"
-    },
-    {
-      "key": "manaBarrier.effect",
-      "ko": "피격 후 체력 50% 이하인 아군이 있으면 미라와 위급한 동료에게 {0} 보호막 ({5}초마다)"
-    },
-    {
-      "key": "finalFlame.name",
-      "ko": "마지막 불꽃"
-    },
-    {
-      "key": "finalFlame.effect",
-      "ko": "처치한 적 둘레 {3}m에 기본 공격 피해의 {0}"
-    },
-    {
-      "key": "overflow.name",
-      "ko": "넘치는 빛"
-    },
-    {
-      "key": "overflow.effect",
-      "ko": "초과 치유량의 {0}를 보호막으로 전환. 최대 체력의 {4:0%}까지"
-    },
-    {
-      "key": "firstAid.name",
-      "ko": "응급 처치"
-    },
-    {
-      "key": "firstAid.effect",
-      "ko": "체력 {4:0%} 이하인 동료에게 치유량 {0} 증가"
-    },
-    {
-      "key": "sharedLight.name",
-      "ko": "나누는 빛"
-    },
-    {
-      "key": "sharedLight.effect",
-      "ko": "기본 치유 {1}번째마다 다친 다른 동료에게 기본 치유량의 {0}"
-    },
-    {
-      "key": "blessing.name",
-      "ko": "축복"
-    },
-    {
-      "key": "blessing.effect",
-      "ko": "무기로 회복한 아군의 공격 피해가 {2}초간 {0} 증가"
-    },
-    {
-      "key": "protectionPrayer.name",
-      "ko": "보호의 기도"
-    },
-    {
-      "key": "protectionPrayer.effect",
-      "ko": "구역 시작 시 전원에게 각자 최대 체력의 {0} 보호막"
-    },
-    {
-      "key": "retribution.name",
-      "ko": "빛의 응징"
-    },
-    {
-      "key": "retribution.effect",
-      "ko": "치유 대상이 없으면 가장 가까운 적에게 치유량의 {0} 피해"
-    },
-    {
-      "key": "lab",
-      "ko": "전투 선택"
-    },
-    {
-      "key": "command",
-      "ko": "명령 전투"
-    },
-    {
-      "key": "auto",
-      "ko": "자동 전투"
-    },
+    {"key": "lab", "ko": "원정 준비"},
     {
       "key": "depart",
       "ko": "출발"
@@ -510,22 +304,6 @@
       "ko": "{0:0.##}%"
     },
     {
-      "key": "piercingArrow.amount",
-      "ko": "{0}명"
-    },
-    {
-      "key": "splitArrow.amount",
-      "ko": "{0}번째"
-    },
-    {
-      "key": "chainSpell.amount",
-      "ko": "{0}%"
-    },
-    {
-      "key": "manaSurge.amount",
-      "ko": "{0}회"
-    },
-    {
       "key": "rankChange",
       "ko": "{0} → {1}"
     },
@@ -553,12 +331,6 @@
       "key": "itemLevelUp",
       "ko": "{0} 레벨 업 ({1})"
     },
-    {
-      "key": "weaponOwner",
-      "ko": "다른 대원의 무기는 들 수 없습니다"
-    },
-    {"key": "freeRules", "ko": "자유 장비"},
-    {"key": "legacyRules", "ko": "기존 직업"},
     {"key": "freePierce.amount", "ko": "{0}"},
     {"key": "free.noAttack", "ko": "공격 가능한 대원이 없습니다. 공격 무기를 장착하세요."},
     {"key": "free.offer", "ko": "{0} 입고 예정 · {1}석 / 잔액 {2}석"},

@@ -587,8 +587,6 @@ public class BagPresenter : IInitializable, IDisposable
         {
             case BagFailReason.SaveFailed:
                 return _progress.BagText("saveError");
-            case BagFailReason.WeaponOwner:
-                return _progress.Lab.Text("weaponOwner");
             case BagFailReason.LastAttack: return _progress.BagText("free.noAttack");
             case BagFailReason.Locked:
                 return _progress?.BagText("locked") ?? "쓰러진 대원의 장비는 지금 옮길 수 없습니다";

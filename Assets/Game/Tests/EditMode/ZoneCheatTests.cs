@@ -26,11 +26,9 @@ public sealed class ZoneCheatTests
     public void End()
     {
         LabProfile.Switch(LabMode.Main, null, _reload);
-        LabProfile.Returning = LabMode.Main;
         StageSelection.Clear();
     }
 
-    [TestCase(LabMode.Auto)]
     [TestCase(LabMode.Command)]
     public void ClearEachZoneOnceIncludingTravelAndBoss(LabMode mode)
     {
@@ -56,7 +54,9 @@ public sealed class ZoneCheatTests
             Assert.AreEqual(cleared + 1, run.ClearedZoneCount.CurrentValue);
             Assert.Zero(run.EnemiesRemaining.CurrentValue);
             Assert.IsEmpty(_c.MonsterModel.MonsterList);
-            Assert.AreEqual(RunPhase.SkillChoice, run.Phase.CurrentValue);
+            Assert.AreEqual(zone == "z1" ? "bruno" : zone == "z3" ? "lena" : null, flow.ChoosingHero?.characterId);
+            Assert.AreEqual(zone is "z1" or "z3" ? RunPhase.SkillChoice :
+                zone == "z4" ? RunPhase.Result : RunPhase.Shop, run.Phase.CurrentValue);
             for (int i = 0; i < 5 && flow.ChoosingHero != null; i++)
             {
                 flow.ChooseLab(flow.ChoosingHero.characterId, flow.Choices.First().id, flow.LabScreenVersion);
@@ -107,7 +107,7 @@ public sealed class ZoneCheatTests
     [Test]
     public void GrantPersistsAcrossSettlementAndStopsAtCap()
     {
-        Start(LabMode.Auto);
+        Start(LabMode.Command);
         Assert.AreEqual(1000, TestCheatMath.SoulStonePack);
         Assert.AreEqual(SaveResult.Saved, _c.ProgressService.CheatAddSoulStones(TestCheatMath.SoulStonePack));
         Assert.AreEqual(1030, Load().Progress.SoulStones.CurrentValue);

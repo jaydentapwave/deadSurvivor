@@ -16,13 +16,13 @@ internal abstract class ClasslessFixture
     protected readonly Reload reload = new();
     protected F15.ShopTestFiles files;
     protected TestRunContext c;
-    protected TestRunContext Load() => new(files: files, saveDirectory: LabProfile.Directory("test", LabProfile.Active, LabProfile.Rules));
+    protected TestRunContext Load() => new(files: files, saveDirectory: LabProfile.Directory("test", LabProfile.Active));
 
     [SetUp]
     public void Open()
     {
         files = new F15.ShopTestFiles();
-        LabProfile.Switch(LabMode.Command, "stage_1_1", reload, LabRuleSet.Free);
+        LabProfile.Switch(LabMode.Command, "stage_1_1", reload);
         c = Load();
         var save = c.Progress.Snapshot();
         save.passiveSeed = 101;
@@ -34,7 +34,6 @@ internal abstract class ClasslessFixture
     {
         reload.Success = true;
         LabProfile.Switch(LabMode.Main, null, reload);
-        LabProfile.Returning = LabMode.Main;
         StageSelection.Clear();
     }
 
@@ -75,16 +74,14 @@ internal sealed class ClasslessGearTests : ClasslessFixture
     }
 
     [Test]
-    public void FailedSwitchRestoresBothAxes()
+    public void FailedSwitchRetainsExpeditionSaveAndStage()
     {
         reload.Success = false;
         Assert.False(LabProfile.Switch(LabMode.Main, null, reload));
         Assert.AreEqual(LabMode.Command, LabProfile.Active);
-        Assert.AreEqual(LabRuleSet.Free, LabProfile.Rules);
-        Assert.AreEqual(LabMode.Main, LabProfile.Returning);
-        Assert.AreEqual(LabRuleSet.Legacy, LabProfile.ReturningRules);
-        foreach (var mode in new[] { LabMode.Command, LabMode.Auto })
-            Assert.AreNotEqual(LabProfile.Directory("test", mode), LabProfile.Directory("test", mode, LabRuleSet.Free));
+        Assert.True(LabProfile.Free);
+        Assert.AreEqual(System.IO.Path.Combine("test", "lab-free-command"), LabProfile.Directory("test", LabProfile.Active));
+        Assert.AreEqual("test", LabProfile.Directory("test", LabMode.Main));
     }
 }
 
@@ -257,7 +254,7 @@ internal sealed class ClasslessStatTests : ClasslessFixture
         c.PartyService.Heal(ally, 1, members[0], HealSource.Basic);
         c.PartyService.Heal(ally, 1, members[1], HealSource.Basic);
         Assert.That(c.Passives.Blessing(ally), Is.EqualTo(.2f).Within(.001));
-        c.Passives.Tick(5, (_, _) => { });
+        c.Passives.Tick(5);
         Assert.Zero(c.Passives.Blessing(ally));
         var sweep = c.ItemRepository.Passive("freeSweep");
         Assert.False(c.Passives.CountHit(members[0], sweep));
@@ -333,7 +330,7 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
     public void FreshProfileAndResetStartWithOffsetsAlreadyApplied()
     {
         var catalog = c.ProgressService.Lab;
-        var file = new SaveService(files, LabProfile.Directory("test", LabMode.Command, LabRuleSet.Free));
+        var file = new SaveService(files, LabProfile.Directory("test", LabMode.Command));
         var fresh = c.ProgressService.LabSnapshot(null, catalog);
         var changed = c.Progress.Snapshot();
         changed.heroes[0].level = 4;
@@ -481,7 +478,7 @@ internal sealed class ClasslessSaveTests : ClasslessFixture
     public void FailedDisplayRetainsReservationAndRetryConsumesItOnce()
     {
         var storage = new FailDisplay(files);
-        c = new TestRunContext(files: storage, saveDirectory: LabProfile.Directory("test", LabMode.Command, LabRuleSet.Free));
+        c = new TestRunContext(files: storage, saveDirectory: LabProfile.Directory("test", LabMode.Command));
         Start();
         ClearZone();
         int version = c.RunService.LabScreenVersion;
@@ -577,6 +574,8 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         c.ProgressService.Commit(save);
         Start();
         Assert.AreEqual(11, c.CombatModel.MemberStateList[0].WeaponRange(1));
+        Assert.AreEqual("longbow", c.CombatModel.MemberStateList[0].DisplayWeapon(0).Item.Id);
+        Assert.AreEqual("sword", c.CombatModel.MemberStateList[0].DisplayWeapon(1).Item.Id);
         var bag = c.BagModel.GetBag(0);
         var sword = bag.Single(w => w.ItemId == "sword");
         var bow = bag.Single(w => w.ItemId == "longbow");
@@ -585,6 +584,8 @@ internal sealed class ClasslessAiTests : ClasslessFixture
         c.BagService.Adopt(snapshot);
         c.CombatService.PrepareWave();
         Assert.AreEqual(2.5f, c.CombatModel.MemberStateList[0].WeaponRange(1));
+        Assert.AreEqual("sword", c.CombatModel.MemberStateList[0].DisplayWeapon(0).Item.Id);
+        Assert.AreEqual("longbow", c.CombatModel.MemberStateList[0].DisplayWeapon(1).Item.Id);
         var member = c.PartyModel.MemberList[0];
         var target = c.AddMonster(201, member.Position);
         foreach (float offset in new[] { -.01f, 0f, .01f })

@@ -98,6 +98,11 @@ public class MemberCombatState
     public List<BattleItemSlot> SkillSlotList { get; } = new();
     public BasicAttackData BasicAttack { get; internal set; }
     public List<BattleItemSlot> AutoWeapons { get; } = new();
+
+    // 표시 순서만 선두 무기부터 시작한다. 전투 발동 순서는 그대로 유지한다.
+    internal int HeldWeaponIndex { get; set; }
+    internal BattleItemSlot DisplayWeapon(int index) =>
+        AutoWeapons[index == 0 ? HeldWeaponIndex : index <= HeldWeaponIndex ? index - 1 : index];
     private float _basicCooldown;
 
     // 기존 합류 판단은 마지막으로 발동한 공격의 대기 중에도 표적을 공유한다.
@@ -248,7 +253,6 @@ public class PendingCombatAction
 {
     public BattleItemSlot Weapon { get; internal set; }
     internal bool HasWeaponHit;
-    internal bool ChainReady;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }

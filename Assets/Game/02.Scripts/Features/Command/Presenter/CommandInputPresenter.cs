@@ -168,7 +168,6 @@ public sealed class CommandInputPresenter : IInitializable, ILateTickable
         CommandKind.Guard => CommandPreview.Guard, _ => CommandPreview.Move
     };
 
-    private void OnRangeMemberClicked() => NextMember();
 
     private void NextMember()
     {
@@ -188,7 +187,7 @@ public sealed class CommandInputPresenter : IInitializable, ILateTickable
         if (_ranges == null && _hud.UsesPortraitCards && _run.Lab != null)
         {
             _ranges = _line.CreateRanges(_top, _run.Lab.Text("range.toggle"),
-                LabProfile.Active == LabMode.Auto ? OnRangeMemberClicked : null);
+                null);
         }
         if (_ranges == null || !_ranges.isActiveAndEnabled)
         {
@@ -224,7 +223,7 @@ public sealed class CommandInputPresenter : IInitializable, ILateTickable
             _lastRange = key;
             var texts = _run.Lab;
             var name = _characters.Get(member.CharacterId).Name;
-            _memberLabel = LabProfile.Active == LabMode.Auto ? texts.Text("range.next", name) : name;
+            _memberLabel = name;
             _reachLabel = texts.Text(heals ? "range.heal" : "range.attack", reach * _view.WorldScale);
             _detectionLabel = heals ? texts.Text("range.none") : area.width > 0
                 ? texts.Text("range.zone", area.width * _view.WorldScale)

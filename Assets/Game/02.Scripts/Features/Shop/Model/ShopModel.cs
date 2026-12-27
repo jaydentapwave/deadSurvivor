@@ -28,7 +28,6 @@ public enum ShopResult
     SaveFailed,
     Locked,
     ReloadedExisting,
-    WeaponOwner,
     LastAttack,
     OutOfBag,
     Overlap,

@@ -16,7 +16,7 @@ public static class StageBalanceSimulation
     }
 
     // 시험판은 새 저장, 첫 카드, 구매 없이 비교한다. 명령 봇만 스킬을 사용한다.
-    public static string MeasureLab(int seed, bool auto, bool detour)
+    public static string MeasureLab(int seed, bool detour)
     {
         if (Application.isPlaying || LabProfile.Active != LabMode.Main)
         {
@@ -24,18 +24,16 @@ public static class StageBalanceSimulation
         }
         var id = new LabCatalog(new ResourceService()).Rules.stageId;
         var random = UnityEngine.Random.state;
-        var returning = LabProfile.Returning;
         var selection = (StageSelection.StageId, StageSelection.ShouldDepartOnLoad);
         var reload = new NoReload();
         try
         {
-            LabProfile.Switch(auto ? LabMode.Auto : LabMode.Command, id, reload);
+            LabProfile.Switch(LabMode.Command, id, reload);
             return Simulate(id, seed, true, detour);
         }
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = returning;
             StageSelection.Restore(selection);
             UnityEngine.Random.state = random;
         }
@@ -44,7 +42,6 @@ public static class StageBalanceSimulation
     private static string Simulate(string id, int seed, bool lab, bool detour)
     {
         if (Application.isPlaying) throw new InvalidOperationException("EditMode에서 실행해야 합니다");
-        var auto = LabProfile.Active == LabMode.Auto;
         var resources = new ResourceService();
         var stage = new StageRepository(resources).Get(id);
         var bag = new BagModel();
@@ -150,10 +147,6 @@ public static class StageBalanceSimulation
                 ++active[index];
             }
             c.RunService.Step(c.RunRules.SimStep);
-            if (auto)
-            {
-                continue;
-            }
             if (c.RunModel.Phase.CurrentValue != RunPhase.Battle) continue;
             if (pendingSkill >= 0) c.CombatService.TryUseSkill(pendingSkill, 0, out _);
             pendingSkill = -1;
@@ -169,7 +162,7 @@ public static class StageBalanceSimulation
             var zones = string.Join(",", active.Select(ticks => FormattableString.Invariant($"{ticks * dt:F3}")));
             var periods = string.Join(",", intervalSteps.Select((ticks, i) =>
                 intervals[i] == 0 ? "-" : FormattableString.Invariant($"{ticks * dt / intervals[i]:F3}")));
-            return FormattableString.Invariant($"stage={id} seed={seed} auto={auto} detour={detour} outcome={c.RunModel.Outcome.CurrentValue} combat={active.Sum()*dt:F3} travel={travel*dt:F3} gap={gap*dt:F3} battle={c.RunModel.TotalBattleSeconds.CurrentValue:F3} zones={zones} periods={periods} alive={c.PartyService.AliveCount} kills={c.RunModel.Kills.CurrentValue}");
+            return FormattableString.Invariant($"stage={id} seed={seed} mode=command detour={detour} outcome={c.RunModel.Outcome.CurrentValue} combat={active.Sum()*dt:F3} travel={travel*dt:F3} gap={gap*dt:F3} battle={c.RunModel.TotalBattleSeconds.CurrentValue:F3} zones={zones} periods={periods} alive={c.PartyService.AliveCount} kills={c.RunModel.Kills.CurrentValue}");
         }
         return FormattableString.Invariant($"stage={id} seed={seed} outcome={c.RunModel.Outcome.CurrentValue} battleSeconds={c.RunModel.TotalBattleSeconds.CurrentValue:F3} aliveCount={c.PartyService.AliveCount} hpSum={members.Where(m => m.IsAlive).Sum(m => m.Hp):R} maxHpSum={members.Sum(m => m.MaxHp):R}");
     }

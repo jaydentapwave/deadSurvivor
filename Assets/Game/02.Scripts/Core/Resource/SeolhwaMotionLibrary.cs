@@ -7,6 +7,7 @@ using Object = UnityEngine.Object;
 public sealed class SeolhwaMotionLibrary : IDisposable
 {
     private readonly string _prefix;
+    private readonly bool _hasBowPose;
     private const float Ppu = 88f;
     private const int PoseCount = 36;
     private readonly List<Object> _ownedList = new();
@@ -30,12 +31,13 @@ public sealed class SeolhwaMotionLibrary : IDisposable
 
     private static string Folder(string id) => id == "bruno" ? "Art/Seolhwa/" : "Art/Companions/" + id + "/";
 
-    // 시험판 입장에서는 전투용 동작과 무기 시트를 읽지 않는다.
+    // 원정 준비에서는 전투용 동작과 무기 시트를 읽지 않는다.
     public static Texture2D LoadPortrait(ResourceService resources, string id) =>
         resources.Load<Texture2D>(Folder(id) + "portrait");
 
     public SeolhwaMotionLibrary(ResourceService resources, string id = "bruno")
     {
+        _hasBowPose = id == "lena";
         var names = id switch
         {
             "bruno" => new[] { "spear", "sword", "axe", "greatsword", "mace" },
@@ -85,10 +87,19 @@ public sealed class SeolhwaMotionLibrary : IDisposable
         }
     }
 
+    internal void ShareWeaponsWith(SeolhwaMotionLibrary other)
+    {
+        foreach (var pair in other._weapons) _weapons.TryAdd(pair.Key, pair.Value);
+        foreach (var pair in _weapons) other._weapons.TryAdd(pair.Key, pair.Value);
+    }
+
     public MemberMotionSet Motions(string primary)
     {
-        return primary is ("spear" or "crossbow" or "repeater" or "throwingknife") && _weapons.ContainsKey(primary)
-            ? _alternate : _standard;
+        if (_alternate == null || primary == null) return _standard;
+        bool useAlternate = _hasBowPose
+            ? primary is not ("shortbow" or "longbow")
+            : primary == "spear";
+        return useAlternate ? _alternate : _standard;
     }
 
     public Sprite Weapon(string id) => id != null && _weapons.TryGetValue(id, out var sprite) ? sprite : null;

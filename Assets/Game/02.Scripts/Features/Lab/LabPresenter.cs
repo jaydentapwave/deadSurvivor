@@ -57,7 +57,7 @@ public sealed class LabPresenter : IInitializable, ITickable
 
     private void OnEntryClicked()
     {
-        if (LabProfile.OpenFromCamp(SceneReloader.ToOutGame))
+        if (SceneReloader.ToOutGame.TryReloadActiveScene())
         {
             _lobby.gameObject.SetActive(false);
         }
@@ -96,14 +96,11 @@ public sealed class LabPresenter : IInitializable, ITickable
         portrait.sprite = _hud.MemberStatusViews[member].DisplayedPortrait ?? _sprites.LoadH1().Get(character.Id)?.Portrait ?? _sprites.Get(character.Sprite+SpriteAtlasService.FrontSuffix);
         portrait.preserveAspect = true;
         portrait.raycastTarget = false;
-        string title = T("choose", character.Name);
-        if (_catalog.Free)
-            title = _flow.LearningLevel > 0 ? T("free.learn", character.Name, _flow.LearningLevel) : T("free.resume", character.Name);
+        string title = _flow.LearningLevel > 0 ? T("free.learn", character.Name, _flow.LearningLevel) : T("free.resume", character.Name);
         var heading = Label(_panel,title,.39f,.83f,.75f,.97f);
         heading.alignment = TextAnchor.MiddleLeft;
         heading.font = UiTypography.Display;
         int version = _lastVersion;
-        var sheet = _catalog.Free ? null : _resources.Load<Texture2D>($"PassiveIcons/passives_{hero.characterId}");
         for (int i = 0; i < _flow.Choices.Length; i++)
         {
             var skill = _flow.Choices[i];
@@ -111,8 +108,8 @@ public sealed class LabPresenter : IInitializable, ITickable
             float x = .035f + i * .315f;
             var card = Button(_panel, "Choice" + i, null, x, .08f, x + .30f, .79f,
                 () => _flow.ChooseLab(hero.characterId, skill.id, version));
-            DrawChoice(card, _catalog.Free ? _resources.Load<Texture2D>($"PassiveIcons/passives_{skill.iconSheet}") : sheet, _catalog, skill, rank);
-            if (_catalog.Free) FixedLabel(card.transform, _flow.CardContext(skill), .38f, .57f, 13, CaravanUi.Gold, UiTypography.Strong, "Application");
+            DrawChoice(card, _resources.Load<Texture2D>($"PassiveIcons/passives_{skill.iconSheet}"), _catalog, skill, rank);
+            FixedLabel(card.transform, _flow.CardContext(skill), .38f, .57f, 13, CaravanUi.Gold, UiTypography.Strong, "Application");
         }
     }
 
@@ -140,7 +137,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         }
 
         // 시트는 위쪽 왼쪽부터 3열 2행. 추첨한 자리와 무관하게 대원별 고정 순번을 쓴다.
-        var slot = Box(parent, "Artwork", .06f, catalog.Free ? .58f : .375f, .94f, .835f);
+        var slot = Box(parent, "Artwork", .06f, .58f, .94f, .835f);
         var icon = Box(slot, "SkillIcon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
         int cell = skill.order - 1;
         icon.texture = sheet;

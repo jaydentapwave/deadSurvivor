@@ -234,7 +234,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             };
         }).ToArray();
         var tabs = _party.MemberList.Select(m => ($"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
-        if (lab?.Free == true)
+        if (lab != null)
             for (int i = 0; i < tabs.Length; i++) tabs[i] += "\n" + _items.AnchorText(_bags.GetBag(i));
         if (lab != null)
         {
@@ -250,8 +250,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         {
             var slot = _shop.Slots[_shop.SelectedSlot];
             var owned = _service.Owned(slot.ItemId);
-            int owner = _service.WeaponOwner(slot.ItemId);
-            buying = _service.CanReceive(owned, owner);
+            buying = _service.CanReceive(owned);
             string prediction = lab?.Text("newItem") ?? "새 아이템";
             if (owned != null)
             {
@@ -277,7 +276,6 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             ShopResult.OutOfBag => _service.BagText("bagOutside"),
             ShopResult.Overlap => _service.BagText("bagOverlap"),
             ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
-            ShopResult.WeaponOwner => lab.Text("weaponOwner"),
             ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => lab?.Text("full") ?? "빈칸이 없습니다",

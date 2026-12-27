@@ -1,58 +1,30 @@
 using System.IO;
 using UnityEngine;
 
-public enum LabMode { Main, Command, Auto }
-
-public enum LabRuleSet { Legacy, Free }
+public enum LabMode { Main, Command }
 
 public static class LabProfile
 {
     public static LabMode Active { get; private set; }
-    public static LabMode Returning { get; set; }
-    public static LabRuleSet Rules { get; private set; }
-    public static LabRuleSet ReturningRules { get; private set; }
-    public static bool Free => Active != LabMode.Main && Rules == LabRuleSet.Free;
+    public static bool Free => Active == LabMode.Command;
     private static LabRules _freeRules;
     internal static LabRules FreeRules => _freeRules ??= new ResourceService().LoadJson<LabRules>("Data/Lab/classless_rules");
     private static string _previousStage;
 
-    public static string Directory(string root, LabMode mode, LabRuleSet rules = LabRuleSet.Legacy) => mode switch
-    {
-        LabMode.Command => Path.Combine(root, rules == LabRuleSet.Free ? "lab-free-command" : "lab-command"),
-        LabMode.Auto => Path.Combine(root, rules == LabRuleSet.Free ? "lab-free-auto" : "lab-auto"),
-        _ => root
-    };
+    // 기존 원정 기록을 그대로 이어 쓴다. 별도 캠페인 저장은 건드리지 않는다.
+    public static string Directory(string root, LabMode mode) =>
+        mode == LabMode.Command ? Path.Combine(root, "lab-free-command") : root;
 
-    public static bool OpenFromCamp(ISceneReloader destination)
-    {
-        if (!destination.TryReloadActiveScene())
-        {
-            return false;
-        }
-        Returning = LabMode.Command;
-        ReturningRules = LabRuleSet.Legacy;
-        return true;
-    }
-
-    public static bool Switch(LabMode next, string stage, ISceneReloader reloader, LabRuleSet rules = LabRuleSet.Legacy)
+    public static bool Switch(LabMode next, string stage, ISceneReloader reloader)
     {
         var previous = Active;
-        var previousRules = Rules;
-        var previousReturnRules = ReturningRules;
-        ReturningRules = next == LabMode.Main ? Rules : LabRuleSet.Legacy;
-        Rules = next == LabMode.Main ? LabRuleSet.Legacy : rules;
-        var previousReturn = Returning;
         var previousStage = _previousStage;
         if (previous == LabMode.Main) _previousStage = StageSelection.StageId;
-        Returning = next == LabMode.Main ? previous : LabMode.Main;
         var selection = StageSelection.Request(next == LabMode.Main ? _previousStage : stage, next != LabMode.Main);
         Active = next;
         if (reloader.TryReloadActiveScene()) return true;
         StageSelection.Restore(selection);
-        Rules = previousRules;
-        ReturningRules = previousReturnRules;
         Active = previous;
-        Returning = previousReturn;
         _previousStage = previousStage;
         return false;
     }
@@ -68,7 +40,7 @@ public static class LabProfile
     private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange state)
     {
         if (state != UnityEditor.PlayModeStateChange.EnteredEditMode) return;
-        if (Active != LabMode.Main || Returning != LabMode.Main) StageSelection.Clear();
+        if (Active != LabMode.Main) StageSelection.Clear();
         Clear();
     }
 #endif
@@ -89,8 +61,7 @@ public static class LabProfile
 
     private static void Clear()
     {
-        Rules = ReturningRules = LabRuleSet.Legacy;
-        Active = Returning = LabMode.Main;
+        Active = LabMode.Main;
         _previousStage = null;
     }
 }

@@ -17,8 +17,7 @@ public sealed class OutGamePresenter : IInitializable
     private SaveService _preview;
     private bool _leaving;
 
-    public LabMode Mode { get; private set; } = LabMode.Auto;
-    public LabRuleSet Rules { get; private set; } = LabRuleSet.Free;
+    private ItemRepository _items;
     internal string PreviewDirectory => _preview.FirstAccessDirectory;
 
     public OutGamePresenter(RectTransform panel, ResourceService resources, ProgressService progress,
@@ -33,30 +32,13 @@ public sealed class OutGamePresenter : IInitializable
 
     public void Initialize()
     {
-        if (LabProfile.Returning != LabMode.Main)
-        {
-            Mode = LabProfile.Returning;
-            Rules = LabProfile.ReturningRules;
-            LabProfile.Returning = LabMode.Main;
-        }
-        Select(Rules, Mode);
-    }
-
-    private void Select(LabRuleSet rules, LabMode mode)
-    {
-        if (_catalog == null || Rules != rules)
-        {
-            _catalog = new LabCatalog(_resources, rules);
-        }
-        Rules = rules;
-        Mode = mode;
-        _preview = new SaveService(_files, LabProfile.Directory(SaveService.DefaultDirectory(), Mode, Rules));
+        _catalog = new LabCatalog(_resources);
+        _items = _progress.ExpeditionItems;
+        _preview = new SaveService(_files, LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command));
         DrawEntry();
     }
 
     private string T(string key, params object[] args) => _catalog.Text(key, args);
-    private string RuleName => T(Rules == LabRuleSet.Free ? "freeRules" : "legacyRules");
-    private string ModeName => T(Mode == LabMode.Auto ? "out.auto" : "out.command");
 
     private void Clear()
     {
@@ -75,7 +57,6 @@ public sealed class OutGamePresenter : IInitializable
         var shadow = title.gameObject.AddComponent<Outline>();
         shadow.effectColor = Ink;
         shadow.effectDistance = new Vector2(1, -2);
-        Button(_panel, "Back", T("out.camp"), .775f, .87f, .951f, .974f, OnCampClicked);
 
         Board(.068f, .105f, .478f, .836f);
         Board(.49f, .105f, .932f, .836f);
@@ -86,7 +67,7 @@ public sealed class OutGamePresenter : IInitializable
         if (readable)
         {
             var data = _progress.LabSnapshot(stored, _catalog);
-            armed = !_catalog.Free || _progress.HasFreeAttacker(data);
+            armed = _progress.HasFreeAttacker(data);
             Heading(T("stones", data.soulStones), .268f, .719f, .455f, .82f, 16, Gold);
             DrawTeam(data);
         }
@@ -95,13 +76,10 @@ public sealed class OutGamePresenter : IInitializable
             Label(_panel, T("saveError"), .09f, .30f, .45f, .6f).color = Coral;
         }
 
-        Option("Free", T("freeRules"), Rules == LabRuleSet.Free, .51f, .59f, .706f, .71f,
-            () => Select(LabRuleSet.Free, Mode));
-        Option("Legacy", T("legacyRules"), Rules == LabRuleSet.Legacy, .716f, .59f, .912f, .71f,
-            () => Select(LabRuleSet.Legacy, Mode));
-        ModeButton(LabMode.Auto, .443f, "out.auto", "out.autoHint");
-        ModeButton(LabMode.Command, .31f, "out.command", "out.commandHint");
-        var depart = Button(_panel, "Depart", T("depart"), .51f, .137f, .912f, .285f, OnDepartClicked);
+        Heading(T("out.stageName"), .51f, .57f, .912f, .705f, 27, Gold);
+        Label(_panel, T("out.guide"), .54f, .36f, .882f, .56f).resizeTextMaxSize = 16;
+        var depart = Button(_panel, "Depart", T("out.start"), .53f, .155f, .892f, .32f, OnDepartClicked);
+        Action(depart, Teal, Mint);
         depart.interactable = readable && armed;
         depart.GetComponentInChildren<Text>().resizeTextMaxSize = 24;
         if (readable && !armed)
@@ -133,28 +111,6 @@ public sealed class OutGamePresenter : IInitializable
         return label;
     }
 
-    private Button Option(string id, string caption, bool selected, float left, float bottom,
-        float right, float top, Action clicked)
-    {
-        var button = Button(_panel, id, selected ? "✓ " + caption : caption, left, bottom, right, top, clicked);
-        if (selected)
-        {
-            Action(button, Teal, Mint);
-        }
-        return button;
-    }
-
-    private void ModeButton(LabMode mode, float y, string caption, string hint)
-    {
-        var option = Option(mode.ToString(), T(caption), Mode == mode, .51f, y, .912f, y + .12f,
-            () => Select(Rules, mode));
-        var heading = option.GetComponentInChildren<Text>();
-        heading.rectTransform.anchorMin = new Vector2(.04f, .42f);
-        heading.resizeTextMaxSize = 17;
-        var explanation = Label(option.transform, T(hint), .035f, .045f, .965f, .45f);
-        explanation.resizeTextMaxSize = 11;
-    }
-
     private void DrawTeam(SaveData data)
     {
         for (int i = 0; i < data.heroes.Count; i++)
@@ -163,8 +119,8 @@ public sealed class OutGamePresenter : IInitializable
             float left = .088f + i % 2 * .19f;
             float y = .428f - i / 2 * .284f;
             var card = Button(_panel, "Member" + i, null, left, y, left + .18f, y + .267f,
-                () => ShowDetails(data));
-            var window = Box(card.transform, "Window", .03f, .286f, .97f, .954f);
+                () => ShowDetails(hero));
+            var window = Box(card.transform, "Window", .03f, .414f, .97f, .964f);
             var portrait = Box(window, "Portrait", 0, 0, 1, 1);
             var face = portrait.gameObject.AddComponent<RawImage>();
             face.texture = SeolhwaMotionLibrary.LoadPortrait(_resources, hero.characterId);
@@ -172,46 +128,46 @@ public sealed class OutGamePresenter : IInitializable
             var fit = portrait.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectRatio = 1;
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            var name = Label(card.transform, HeroName(hero), .02f, .012f, .98f, .278f);
+            var name = Label(card.transform, HeroName(hero), .02f, .196f, .98f, .40f);
             name.resizeTextMaxSize = 13;
             name.font = UiTypography.Strong;
+            var items = hero.items.Select(item => item.ToBagItem()).ToList();
+            int index = _items.Anchor(items).slot;
+            string weapon = index < 0 ? T("free.unarmed") : _items.Get(items[index].ItemId).Name;
+            var summary = Label(card.transform, weapon, .02f, .006f, .98f, .196f);
+            summary.resizeTextMaxSize = 12;
+            summary.color = Gold;
         }
     }
 
     private string HeroName(HeroSaveData hero) => T("hero", _characters.Get(hero.characterId).Name, hero.level);
 
-    private void ShowDetails(SaveData data)
+    private void ShowDetails(HeroSaveData hero)
     {
         Clear();
-        Board(.09f, .06f, .91f, .94f);
-        Heading(T("out.details"), .25f, .79f, .75f, .93f, 25, Gold);
-        for (int i = 0; i < data.heroes.Count; i++)
-        {
-            var hero = data.heroes[i];
-            float y = .64f - i * .145f;
-            Heading(HeroName(hero), .115f, y, .33f, y + .135f, 15, Mint);
-            var skills = string.Join(" · ", hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank", p.rank)));
-            if (_catalog.Free)
-            {
-                long next = _catalog.Rules.GrowthFor(hero.characterId).NextSkillLevel(hero.level);
-                var growth = _catalog.HasLearnablePassive(hero)
-                    ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, next)
-                    : T("free.learnedAll", hero.exp, _catalog.Rules.expPerLevel);
-                skills = (growth + "\n" + skills).TrimEnd();
-            }
-            var line = Label(_panel, skills.Length == 0 ? T("noneChosen") : skills, .35f, y, .885f, y + .135f);
-            line.resizeTextMaxSize = 13;
-            line.alignment = TextAnchor.MiddleLeft;
-        }
-        Button(_panel, "CloseDetails", T("back"), .35f, .079f, .65f, .195f, () => DrawEntry());
+        Board(.075f, .07f, .925f, .94f);
+        Heading(HeroName(hero), .13f, .78f, .87f, .922f, 26, Gold);
+        var growth = _catalog.Rules.GrowthFor(hero.characterId);
+        string progress = _catalog.HasLearnablePassive(hero)
+            ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, growth.NextSkillLevel(hero.level))
+            : T("free.learnedAll", hero.exp, _catalog.Rules.expPerLevel);
+        Heading(progress, .1f, .685f, .9f, .78f, 15, Cream);
+        Heading(T("out.bag"), .1f, .565f, .49f, .67f, 18, Mint);
+        Heading(T("out.passives"), .51f, .565f, .9f, .67f, 18, Mint);
+        var equipment = hero.items.OrderBy(i => i.y).ThenBy(i => i.x)
+            .Select(item => _items.Get(item.itemId).Name);
+        var skills = hero.passives.Select(p => T(p.id + ".name") + " " + T("newRank", p.rank));
+        DetailList(equipment, .105f, .485f);
+        DetailList(skills, .515f, .895f);
+        Button(_panel, "CloseDetails", T("back"), .35f, .095f, .65f, .215f, () => DrawEntry());
     }
 
-    private void OnCampClicked()
+    private void DetailList(System.Collections.Generic.IEnumerable<string> entries, float left, float right)
     {
-        if (!_leaving)
-        {
-            FinishTransition(SceneReloader.ToMain.TryReloadActiveScene());
-        }
+        string text = string.Join("  ·  ", entries);
+        var label = Label(_panel, text.Length == 0 ? T("out.empty") : text, left, .235f, right, .56f);
+        label.alignment = TextAnchor.UpperCenter;
+        label.resizeTextMaxSize = 15;
     }
 
     private void OnDepartClicked()
@@ -230,7 +186,7 @@ public sealed class OutGamePresenter : IInitializable
             DrawEntry(T("saveError"));
             return;
         }
-        FinishTransition(LabProfile.Switch(Mode, _catalog.Rules.stageId, SceneReloader.ToMain, Rules));
+        FinishTransition(LabProfile.Switch(LabMode.Command, _catalog.Rules.stageId, SceneReloader.ToMain));
     }
 
     private void FinishTransition(bool loading)
@@ -260,7 +216,7 @@ public sealed class OutGamePresenter : IInitializable
         Clear();
         Board(.13f, .24f, .87f, .76f);
         Heading(T("ask", T(action)), .15f, .55f, .85f, .72f, 23, Gold);
-        Label(_panel, T("out.confirm", RuleName, ModeName), .15f, .45f, .85f, .55f).resizeTextMaxSize = 14;
+        Label(_panel, T("out.confirm"), .15f, .45f, .85f, .55f).resizeTextMaxSize = 14;
         Button(_panel, "Cancel", T("cancel"), .18f, .29f, .49f, .415f, () => DrawEntry());
         Button(_panel, "Confirm", T("confirm"), .51f, .29f, .82f, .415f, () =>
         {

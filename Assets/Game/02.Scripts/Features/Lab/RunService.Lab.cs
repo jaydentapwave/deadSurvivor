@@ -7,14 +7,6 @@ public partial class RunService
     private enum LabNext { Depart, MapShop, Boss, Defeat }
     internal LabCatalog Lab => _progress.Lab;
 
-    internal void ToggleWeaponDisplay()
-    {
-        if (LabProfile.Active != LabMode.Main && _runModel.Phase.CurrentValue == RunPhase.Battle)
-        {
-            _runModel.FloatingWeapons = !_runModel.FloatingWeapons;
-        }
-    }
-
     internal ISceneReloader LabReloader;
     private LabNext _labNext;
     private string _freeRunId;
@@ -84,15 +76,12 @@ public partial class RunService
         if (_pendingLab != null || (cleared && _clearedLabZones.Contains(Zone.id))) return;
         var next = _progress.SetBags(_bags, _party.MemberList);
         string key = _freeRunId + "/" + Zone.id;
-        if (Lab.Free)
-        {
-            if (next.settlement.runId != _freeRunId) next.settlement = new FreeSettlement { runId = _freeRunId };
-            if (cleared && next.settlement.clearedZoneIds.Contains(Zone.id)) return;
-            if (!cleared && _runModel.IsAbandoned.CurrentValue && _firstFreeChoiceTaken)
-                next.choice.abandonedAfterFirstChoice++;
-            next.settlement.lastAppliedKey = key;
-            if (cleared) next.settlement.clearedZoneIds.Add(Zone.id);
-        }
+        if (next.settlement.runId != _freeRunId) next.settlement = new FreeSettlement { runId = _freeRunId };
+        if (cleared && next.settlement.clearedZoneIds.Contains(Zone.id)) return;
+        if (!cleared && _runModel.IsAbandoned.CurrentValue && _firstFreeChoiceTaken)
+            next.choice.abandonedAfterFirstChoice++;
+        next.settlement.lastAppliedKey = key;
+        if (cleared) next.settlement.clearedZoneIds.Add(Zone.id);
         int unbanked = _runModel.RunSoulStones.CurrentValue - _settledStones;
         int stones = cleared ? unbanked + Zone.reward.soulStones : unbanked / 2;
         _labNext = !cleared ? LabNext.Defeat : Zone.kind == "boss" ? LabNext.Boss : LabNext.MapShop;
@@ -103,13 +92,13 @@ public partial class RunService
         _runModel.LeveledHeroes.Clear();
         if (cleared)
         {
-            var heroes = Lab.Free ? rules.heroOrder.Select(id => next.heroes.First(h => h.characterId == id)) : next.heroes;
+            var heroes = rules.heroOrder.Select(id => next.heroes.First(h => h.characterId == id));
             foreach (var hero in heroes)
             {
                 int before = hero.level;
-                var growth = Lab.Free ? rules.GrowthFor(hero.characterId) : null;
+                var growth = rules.GrowthFor(hero.characterId);
                 hero.exp += rules.zoneExp;
-                if (Lab.Free && !next.choice.personalExpApplied)
+                if (!next.choice.personalExpApplied)
                 {
                     hero.exp += growth.exp;
                 }
@@ -120,19 +109,13 @@ public partial class RunService
                     continue;
                 }
                 _runModel.LeveledHeroes.Add(hero.characterId);
-                if (Lab.Free)
+                for (long level = growth.NextSkillLevel(before); level <= hero.level; level += growth.skillInterval)
                 {
-                    for (long level = growth.NextSkillLevel(before); level <= hero.level; level += growth.skillInterval)
-                    {
-                        next.choice.grants.Add(new FreeSkillGrant { heroId = hero.characterId, level = (int)level, key = key });
-                    }
+                    next.choice.grants.Add(new FreeSkillGrant { heroId = hero.characterId, level = (int)level, key = key });
                 }
             }
-            if (Lab.Free)
-            {
-                next.choice.personalExpApplied = true;
-                ClasslessChoices.Propose(next, Lab, _bagService.Items);
-            }
+            next.choice.personalExpApplied = true;
+            ClasslessChoices.Propose(next, Lab, _bagService.Items);
         }
         _pendingLab = next;
         _runModel.SetPhase(RunPhase.SkillChoice);
@@ -149,7 +132,7 @@ public partial class RunService
         if (entry == null) hero.passives.Add(new PassiveRank { id = id, rank = 1 });
         else ++entry.rank;
         _pendingLab = next;
-        if (Lab.Free) ClasslessChoices.Accept(next, id);
+        ClasslessChoices.Accept(next, id);
         _pendingSkillId = id;
         _pendingCard = true;
         RetryLab();
@@ -203,8 +186,8 @@ public partial class RunService
         }
         else if (_labNext != LabNext.Depart)
             _chosenSkillNames[(ChoosingHero.characterId, _pendingSkillId)] = _progress.SetLabHero(ChoosingHero.characterId).passives.First(p => p.id == _pendingSkillId).rank;
-        if (_pendingCard && Lab.Free && _labNext != LabNext.Depart && _clearedLabZones.Count == 1) _firstFreeChoiceTaken = true;
-        if (_pendingCard && Lab.Free && _labNext != LabNext.Depart && _pendingSkillId == "freeHealth")
+        if (_pendingCard && _labNext != LabNext.Depart && _clearedLabZones.Count == 1) _firstFreeChoiceTaken = true;
+        if (_pendingCard && _labNext != LabNext.Depart && _pendingSkillId == "freeHealth")
         {
             int i = _party.MemberList.ToList().FindIndex(m => m.CharacterId == ChoosingHero.characterId);
             _combatService.ApplyLabLevel(i, ChoosingHero.level);
@@ -224,51 +207,42 @@ public partial class RunService
     {
         var saved = _progress.SetLabSnapshot();
         var pending = saved.choice?.pending;
-        ChoosingHero = Lab.Free ? saved.heroes.FirstOrDefault(h => !string.IsNullOrEmpty(pending?.key) && h.characterId == pending.heroId)
-            : saved.heroes.FirstOrDefault(hero => _progress.Lab.Pending(hero) > 0);
+        ChoosingHero = saved.heroes.FirstOrDefault(h => !string.IsNullOrEmpty(pending?.key) && h.characterId == pending.heroId);
         LearningLevel = pending?.level ?? 0;
         ++LabScreenVersion;
         if (ChoosingHero != null)
         {
-            Choices = Lab.Free ? pending.candidateIds.Select(id => Lab.PassivesByOrder.First(p => p.id == id)).ToArray() : _progress.Lab.Roll(saved.passiveSeed, ChoosingHero);
+            Choices = pending.candidateIds.Select(id => Lab.PassivesByOrder.First(p => p.id == id)).ToArray();
             _runModel.SetPhase(RunPhase.SkillChoice);
             return;
         }
         if (_labNext == LabNext.Depart)
         {
-            if (Lab.Free && !_progress.HasFreeAttacker(saved))
+            if (!_progress.HasFreeAttacker(saved))
             {
                 LabFailureReason = Lab.Text("free.noAttack");
                 LabProfile.Switch(LabMode.Main, null, LabReloader);
                 return;
             }
-            if (Lab.Free)
-            {
-                _freeRunId = Guid.NewGuid().ToString("N");
-                saved.settlement = new FreeSettlement { runId = _freeRunId };
-                _savingDeparture = true;
-                _pendingLab = saved;
-                _runModel.SetPhase(RunPhase.SkillChoice);
-                RetryLab();
-                return;
-            }
-            StartLabBattle();
+            _freeRunId = Guid.NewGuid().ToString("N");
+            saved.settlement = new FreeSettlement { runId = _freeRunId };
+            _savingDeparture = true;
+            _pendingLab = saved;
+            _runModel.SetPhase(RunPhase.SkillChoice);
+            RetryLab();
+            return;
         }
         else if (_labNext == LabNext.MapShop)
         {
             _shop.OpenLab(Zone);
-            if (Lab.Free)
-            {
-                saved.choice.displayKey = saved.settlement.lastAppliedKey;
-                saved.choice.displayedWeapons = _shop.DisplayedWeapons();
-                saved.choice.reservations.Clear();
-                _savingDisplay = true;
-                _pendingLab = saved;
-                _runModel.SetPhase(RunPhase.SkillChoice);
-                RetryLab();
-                return;
-            }
-            _runModel.SetPhase(RunPhase.Shop);
+            saved.choice.displayKey = saved.settlement.lastAppliedKey;
+            saved.choice.displayedWeapons = _shop.DisplayedWeapons();
+            saved.choice.reservations.Clear();
+            _savingDisplay = true;
+            _pendingLab = saved;
+            _runModel.SetPhase(RunPhase.SkillChoice);
+            RetryLab();
+            return;
         }
         else
         {

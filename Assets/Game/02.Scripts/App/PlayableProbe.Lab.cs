@@ -28,17 +28,11 @@ public static partial class PlayableProbe
         throw new InvalidOperationException("드래그할 빈 이동 지점을 찾지 못했습니다.");
     }
 
-    public static void TraceNextAutoZone()
+    public static bool StartingWeaponsVisible()
     {
-        if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded += AttachTrace;
-    }
-
-    private static void AttachTrace(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
-    {
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AttachTrace;
-        Resolve<RunSettingsModel>().Set(101, 1);
-        new GameObject("Auto zone trace").AddComponent<AutoZoneTrace>();
+        var views = Resolve<IReadOnlyList<MemberView>>();
+        return views.Count >= 4 && views.Take(4).All(view => view.WeaponRenderer != null &&
+            view.WeaponRenderer.enabled && view.WeaponRenderer.gameObject.activeInHierarchy && view.WeaponRenderer.sprite != null);
     }
 
     public static void SeedNextLabRun(int seed)
@@ -116,7 +110,7 @@ public static partial class PlayableProbe
         {
             string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
             return root.Length > 0 && LabProfile.Free && Resolve<SaveService>().FirstAccessDirectory ==
-                LabProfile.Directory(root, LabProfile.Active, LabRuleSet.Free);
+                LabProfile.Directory(root, LabProfile.Active);
         }
     }
 
@@ -179,35 +173,19 @@ public static partial class PlayableProbe
     public static bool LabCanDepart => GameObject.Find("LabScreen/Depart").GetComponent<Button>().interactable;
     public static bool LabFieldHidden => Resolve<IReadOnlyList<MemberView>>().All(view => !view.gameObject.activeSelf && !view.IsFlashOn);
 
-    // 가장 긴 마력 방벽 설명이 두 번째 구역의 실제 추첨으로 나오게 임시 저장의 추첨 번호만 고정한다.
-    public static void PrepareLabCaptureSeed()
-    {
-        if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
-        var catalog = new LabCatalog(Resolve<ResourceService>());
-        var file = new SaveService(Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command));
-        var progress = Resolve<ProgressService>();
-        var save = progress.LabSnapshot(file.Load(), catalog);
-        var mira = save.heroes.Single(hero => hero.characterId == "mira");
-        save.passiveSeed = Enumerable.Range(1,10000).First(seed => catalog.Roll(seed,mira).Any(p => p.id == "manaBarrier"));
-        if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("추첨 번호 저장 실패");
-    }
-
     public static void PreparePassiveCapture()
     {
         if (!IsTempSave) throw new InvalidOperationException("판정용 저장이 필요합니다");
         var catalog = new LabCatalog(Resolve<ResourceService>());
         var file = new SaveService(Resolve<ISaveFileSystem>(), LabProfile.Directory(SaveService.DefaultDirectory(), LabMode.Command));
         var save = Resolve<ProgressService>().LabSnapshot(file.Load(),catalog);
-        var sample = new[] { "battleCry", "splitArrow", "spreadingEmber", "protectionPrayer" };
-        foreach (string id in sample)
+        string[] sample = { "freeStrike", "freePrecision", "freeMagic", "freeHealing" };
+        for (int i = 0; i < sample.Length; i++)
         {
-            var row = catalog.PassivesByOrder.Single(p => p.id == id);
-            var owner = save.heroes.Single(h => h.characterId == row.characterId);
-            owner.level = 2;
-            owner.passives = new List<PassiveRank> { new PassiveRank { id = id, rank = 1 } };
+            var owner = save.heroes.Single(h => h.characterId == catalog.Rules.heroOrder[i]);
+            owner.level = catalog.Rules.GrowthFor(owner.characterId).firstSkillLevel;
+            owner.passives = new List<PassiveRank> { new PassiveRank { id = sample[i], rank = 1 } };
         }
-        var bruno = save.heroes.Single(h => h.characterId == "bruno");
-        save.passiveSeed = Enumerable.Range(1,1000).First(seed => catalog.Roll(seed,bruno).Any(p => p.id == "battleCry"));
         if (file.TrySave(save,out _) != SaveResult.Saved) throw new InvalidOperationException("판정용 저장 실패");
     }
 
@@ -221,22 +199,10 @@ public static partial class PlayableProbe
         return LabCanDepart && before.SequenceEqual(System.IO.File.ReadAllBytes(path));
     }
 
-    public static void ArmPassiveCapture(string id)
-    {
-        var rules = Resolve<LabPassiveCombatRules>();
-        var catalog = Resolve<ProgressService>().Lab;
-        var row = catalog.PassivesByOrder.Single(p => p.id == id);
-        var owner = rules.Owner(row.characterId);
-        string name = catalog.Text(id + ".name");
-        new GameObject("Capture passive impact").AddComponent<PlayableSkillFreeze>().When = () => owner.PassiveNotice == name;
-    }
-
-    public static bool HasPrayerShield => Resolve<PartyModel>().MemberList.Any(m => m.SkillShield > 0);
-
     public static void ReopenLabEntrance()
     {
         string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
-        if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active, LabProfile.Rules))
+        if (root.Length == 0 || LabProfile.Active == LabMode.Main || Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabProfile.Active))
             throw new InvalidOperationException("판정용 저장이 필요합니다");
         StopBot();
         if (!LabProfile.Switch(LabMode.Main, null, SceneReloader.ToOutGame))
@@ -281,73 +247,6 @@ public static partial class PlayableProbe
         }
     }
 
-    public static int LabSampleBalance { get; private set; }
-    private static string _originalWeapon;
-    private static string _sampleWeapon;
-    public static bool LabSampleAdded => HasItem(_originalWeapon) && LastBoughtItemId == _sampleWeapon && HasItem(LastBoughtItemId) && IsShopSlotSold(LastBuySlot)
-        && LastBuyResult == ShopResult.Moved.ToString() && SoulStones == LabSampleBalance
-        && !Progress.WaitingWeapons.Any(w => w.itemId == _sampleWeapon);
-
-    public static void BuyAndDragLabSample()
-    {
-        PressShopBuy();
-        var bags = Resolve<BagModel>();
-        var service = Resolve<ShopService>();
-        var received = bags.Waiting.LastOrDefault();
-        if (LastBuyResult != ShopResult.NewItem.ToString() || received?.ItemId != _sampleWeapon ||
-            !Progress.WaitingWeapons.Any(w => w.uid == received.Uid) || HasItem(_sampleWeapon))
-            throw new InvalidOperationException("구매 대기 무기 확인 실패");
-        int member = service.WeaponOwner(received.ItemId);
-        var items = Resolve<ItemRepository>();
-        if (!BagRules.FindFirstPlace(bags.GetBag(member), received.Uid, items.Get(received.ItemId).Shape,
-            items, Resolve<BagRulesRepository>().Rules, out var p, allowRotation: false))
-            throw new InvalidOperationException("장착할 빈칸이 없습니다");
-        var device = new GameObject("Lab weapon drag").AddComponent<PlayableCommandDevice>();
-        device.Begin("mouse", () => ScreenRect(ShopView.Waiting.GetCellGraphic(received.X).rectTransform).center,
-            () => ScreenRect(ShopView.Bags[member].GetCellGraphic(p.y * 4 + p.x).rectTransform).center, null);
-    }
-
-    // 임시 프로필에서 지정 아이템이 실제 추첨되는 시드를 찾아 구매 화면을 재현한다.
-    public static void SelectLabWeaponSample(string id)
-    {
-        string root = UnityEditor.SessionState.GetString("Playable.SaveDir", "");
-        if (root.Length == 0 || LabProfile.Active != LabMode.Command ||
-            Resolve<SaveService>().FirstAccessDirectory != LabProfile.Directory(root, LabMode.Command))
-            throw new InvalidOperationException("시험판 판정용 저장이 필요합니다");
-        var service = Resolve<ShopService>();
-        // 이전 견본만 매각해 다음 견본도 같은 빈 공간에서 시험한다.
-        if (_sampleWeapon != null && service.Owned(_sampleWeapon) is BagItem previous)
-        {
-            service.SelectItem(previous.Uid);
-            Click(ShopView.Sell);
-            if (HasItem(_sampleWeapon))
-            {
-                throw new InvalidOperationException(_sampleWeapon);
-            }
-        }
-        _sampleWeapon = id;
-        var run = Resolve<RunModel>();
-        var zone = Resolve<ZoneTravelModel>().CurrentZone.CurrentValue;
-        int previousSeed = run.RunSeed.CurrentValue;
-        for (int seed = 1; seed <= 2000; seed++)
-        {
-            run.SetRunSeed(seed);
-            service.OpenLab(zone);
-            run.SetRunSeed(previousSeed);
-            int index = Shop.Slots.FindIndex(s => s.ItemId == id && s.Grade == 0);
-            if (index < 0) continue;
-            var next = Progress.Snapshot();
-            next.soulStones = 46;
-            if (Resolve<ProgressService>().Commit(next) != SaveResult.Saved) throw new InvalidOperationException(id);
-            TapShopSlot(index);
-            _originalWeapon = service.EquippedWeapon(service.WeaponOwner(id)).ItemId;
-            LabSampleBalance = 46 - Shop.Slots[index].Price;
-            return;
-        }
-        throw new InvalidOperationException(id);
-    }
-
-    public static bool LabHasBarrier => Resolve<RunService>().Choices.Any(p => p.id == "manaBarrier");
     public static string LabChoosing => Resolve<RunService>().ChoosingHero?.characterId;
 }
 
@@ -358,55 +257,6 @@ public sealed class LabResultPointerProbe : MonoBehaviour
     private void LateUpdate()
     {
         if (Confirm()) Destroy(this);
-    }
-}
-
-public sealed class AutoZoneTrace : MonoBehaviour
-{
-    private readonly System.Text.StringBuilder rows = new("time,wave,engaged,kind,id,floorX,floorY,minX,minY,maxX,maxY,inside\n");
-    private float sampled = -1;
-    private void LateUpdate()
-    {
-        var run = PlayableProbe.Resolve<RunModel>();
-        if (run.Phase.CurrentValue != RunPhase.Battle)
-        {
-            if (sampled >= 0)
-            {
-                System.IO.File.WriteAllText("Logs/auto-zone-trace.csv", rows.ToString());
-                Destroy(gameObject);
-            }
-            return;
-        }
-        float time = run.TotalBattleSeconds.CurrentValue;
-        if (time == sampled) return;
-        sampled = time;
-        var camera = PlayableProbe.Resolve<Camera>();
-        var party = PlayableProbe.Resolve<PartyModel>().MemberList;
-        var views = PlayableProbe.Resolve<IReadOnlyList<MemberView>>();
-        var orders = PlayableProbe.Resolve<CommandModel>();
-        var service = PlayableProbe.Resolve<CommandService>();
-        bool engaged = Enumerable.Range(0, party.Count).Any(i => orders[i].Kind == CommandKind.Attack && service.IsEngaged(i));
-        void Sample(string kind, int id, Vector2 floor, SpriteRenderer renderer)
-        {
-            var bounds = renderer.localBounds;
-            Vector2 lo = Vector2.positiveInfinity, hi = Vector2.negativeInfinity;
-            for (int x = -1; x <= 1; x += 2)
-                for (int y = -1; y <= 1; y += 2)
-                {
-                    var world = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(bounds.extents,new Vector3(x,y,0)));
-                    Vector2 uv = camera.WorldToViewportPoint(world);
-                    lo = Vector2.Min(lo, uv);
-                    hi = Vector2.Max(hi, uv);
-                }
-            bool inside = lo.x >= 0 && lo.y >= 0 && hi.x <= 1 && hi.y <= 1;
-            rows.AppendLine(FormattableString.Invariant($"{time},{run.Wave.CurrentValue},{engaged},{kind},{id},{floor.x},{floor.y},{lo.x},{lo.y},{hi.x},{hi.y},{inside}"));
-        }
-        for (int i=0; i<party.Count; i++)
-            if (party[i].IsAlive) Sample("member", i, party[i].Position, views[i].BodyRenderer);
-        var registry = PlayableProbe.Resolve<MonsterViewRegistry>();
-        foreach (var enemy in PlayableProbe.Resolve<MonsterModel>().MonsterList)
-            if (enemy.CanBeTargeted && registry.TryGet(enemy.Id, out var view))
-                Sample("enemy", enemy.Id, enemy.Position, view.BodyRenderer);
     }
 }
 #endif

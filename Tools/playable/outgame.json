@@ -1,87 +1,76 @@
 {
   "schema": 1,
   "scene": "Assets/Game/01.Scene/OutGame.unity",
-  "size": [1920, 1080],
+  "size": [
+    1920,
+    1080
+  ],
   "steps": [
     {
-      "id": "Start", "name": "아웃게임 단독 시작",
+      "id": "Start",
+      "name": "아웃게임 단독 시작",
       "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
-      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabCanDepart && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.OutGamePath && UnityEngine.Object.FindAnyObjectByType<GameSceneLifetimeScope>() == null",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabCanDepart && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.OutGamePath && UnityEngine.Object.FindAnyObjectByType<GameSceneLifetimeScope>() == null && !PlayableProbe.LabShows(\"Legacy\") && !PlayableProbe.LabShows(\"Auto\") && !PlayableProbe.LabShows(\"Command\") && !PlayableProbe.LabShows(\"Free\") && !PlayableProbe.LabShows(\"Back\")",
       "capture": true
     },
     {
-      "id": "Details", "name": "대원 정보",
+      "id": "Details",
+      "name": "대원 정보",
       "do": "PlayableProbe.PressLab(\"Member0\");",
-      "expect": "PlayableProbe.LabShows(\"CloseDetails\")"
+      "expect": "PlayableProbe.LabShows(\"CloseDetails\")",
+      "capture": true
     },
     {
-      "id": "Auto", "name": "기본 자유 장비 자동 전투",
+      "id": "Depart",
+      "name": "선택 없이 반자동 출정",
       "do": "PlayableProbe.PressLab(\"CloseDetails\"); PlayableProbe.PressLab(\"Depart\");",
-      "wait": "PlayableProbe.Screen == \"Battle\"",
-      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Auto && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.MainPath && UnityEngine.Object.FindAnyObjectByType<OutGameLifetimeScope>() == null"
+      "wait": "PlayableProbe.Screen == \"Battle\" && !PlayableProbe.IsTraveling && PlayableProbe.StartingWeaponsVisible()",
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.MainPath && UnityEngine.Object.FindAnyObjectByType<OutGameLifetimeScope>() == null && UnityEngine.GameObject.Find(\"WeaponToggle\") == null",
+      "capture": true
     },
     {
-      "id": "Pause", "name": "일시정지",
+      "id": "Pause",
+      "name": "일시정지",
       "do": "PlayableProbe.PressPause();",
       "wait": "PlayableProbe.IsPauseAbandonVisible"
     },
     {
-      "id": "Result", "name": "원정 포기와 정산",
+      "id": "Result",
+      "name": "원정 포기와 정산",
       "do": "PlayableProbe.PressPauseAbandon();",
       "wait": "PlayableProbe.Screen == \"Result\"",
       "expect": "PlayableProbe.IsAbandoned"
     },
     {
-      "id": "Return", "name": "결과에서 전투 선택 복귀",
+      "id": "Return",
+      "name": "결과에서 출정 준비로 복귀",
       "do": "PlayableProbe.PressResultNext();",
       "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
       "expect": "PlayableProbe.LabCanDepart && PlayableProbe.IsTempSave"
     },
     {
-      "id": "Command", "name": "자유 장비 유지 후 반자동으로 변경",
-      "do": "PlayableProbe.PressLab(\"Command\"); PlayableProbe.PressLab(\"Depart\");",
+      "id": "Restart",
+      "name": "다시 출정",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
       "wait": "PlayableProbe.Screen == \"Battle\"",
       "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command",
       "capture": true
     },
     {
-      "id": "Reopen", "name": "반자동 복귀",
+      "id": "Reopen",
+      "name": "출정 준비 복귀",
       "do": "PlayableProbe.ReopenLabEntrance();",
       "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")"
     },
     {
-      "id": "Legacy", "name": "반자동 유지 후 기존 직업 선택",
-      "do": "PlayableProbe.PressLab(\"Legacy\"); PlayableProbe.PressLab(\"Depart\");",
-      "wait": "PlayableProbe.Screen == \"Battle\"",
-      "expect": "!LabProfile.Free && LabProfile.Active == LabMode.Command"
+      "id": "Lab-cancel-Reset",
+      "name": "Reset 취소 후 저장 비교",
+      "expect": "PlayableProbe.CancelKeepsCommandSave(\"Reset\")"
     },
     {
-      "id": "Select", "name": "기존 직업 복귀",
-      "do": "PlayableProbe.ReopenLabEntrance();",
-      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")"
-    },
-    {
-      "id": "LegacyAuto", "name": "기존 직업 유지 후 자동 선택",
-      "do": "PlayableProbe.PressLab(\"Auto\"); PlayableProbe.PressLab(\"Depart\");",
-      "wait": "PlayableProbe.Screen == \"Battle\"",
-      "expect": "!LabProfile.Free && LabProfile.Active == LabMode.Auto"
-    },
-    {
-      "id": "Exit", "name": "자동 복귀",
-      "do": "PlayableProbe.ReopenLabEntrance();",
-      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Back\")"
-    },
-    {
-      "id": "Camp", "name": "본편 야영지 진입",
-      "do": "PlayableProbe.PressLab(\"Back\");",
-      "wait": "PlayableProbe.Screen == \"Lobby\" && PlayableProbe.CanDepart",
-      "expect": "LabProfile.Active == LabMode.Main && PlayableProbe.IsTempSave"
-    },
-    {
-      "id": "Home", "name": "본편 야영지에서 전투 선택 복귀",
-      "do": "PlayableProbe.PressLabEntry();",
-      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
-      "expect": "PlayableProbe.LabCanDepart && PlayableProbe.IsTempSave"
+      "id": "Lab-cancel-ClearBag",
+      "name": "ClearBag 취소 후 저장 비교",
+      "expect": "PlayableProbe.CancelKeepsCommandSave(\"ClearBag\")"
     }
   ]
 }

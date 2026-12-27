@@ -13,5 +13,4 @@ public enum BagFailReason
     // 없는 Uid(에러 로그)
     NotFound,
     SaveFailed,
-    WeaponOwner,
 }
