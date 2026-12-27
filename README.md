@@ -1,4 +1,6 @@
-> **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
+> **백팩 스쿼드 · 2026-12-27 구현 기준**　[브라우저로 보기](docs/game/gdd.html) · [통합 기획서 v8](docs/game/gdd.md) · [PPT](docs/game/백팩_스쿼드_시스템_기획서_v8.pptx) · [PDF](docs/game/백팩_스쿼드_시스템_기획서_v8.pdf) · [상세 규칙과 수치](docs/game/notes.md) · [대원별 성장 미리보기](docs/features/classless-squad/growth.html)
+
+> **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd-v6.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
 
 > **백팩 스쿼드 · 2026-12-14**　[현재 상태](docs/현재상태.md) · [대원 원화 C3 산들바람](docs/art/아트-기준서-C3-산들바람.md) · [네 대원 비교](docs/art/reference/c3-squad-20261214/Party.png). [1-1 Unity 시험](docs/reviews/h1-unity-20261214.md)은 [H-1 클래식 애니 SD와 2D 전투 맵](docs/art/direction/H1-2D-전환.md)을 유지한다. 다른 스테이지는 기존 HD-2D를 유지한다. 아래는 과거 기록이다.
 

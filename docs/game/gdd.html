@@ -1,0 +1,1010 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>백팩 스쿼드 · 구현 기획서 v8</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0;background:#f9f8f3;color:#213e39;font:16px/1.78 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#11685b;text-underline-offset:4px}a:hover{color:#b14624}header{background:#143e38;color:#fffaf0;border-bottom:5px solid #d8945b}header>div,main,nav div{width:min(1040px,92%);margin:auto}header>div{padding:54px 0 40px}small{letter-spacing:1.4px;font-weight:700;color:#ffc993}h1,h2,h3,p{margin:0}h1{font-size:clamp(36px,6vw,66px);letter-spacing:-.055em;line-height:1.3;margin:10px 0 16px}h1 span{color:#aad7c4;font-size:.38em;white-space:nowrap;letter-spacing:-.02em}header p{max-width:760px;font-size:18px;line-height:1.75;color:#e2f0e6}header strong{color:white}nav{background:#fffdf7;position:sticky;top:0;z-index:2;border-bottom:1px solid #d7ddd5}nav div{display:flex;gap:25px;overflow:auto;white-space:nowrap;font-weight:650;font-size:15px}nav a{display:block;padding:15px 0;text-decoration:none}main{padding:30px 0 80px}section{padding:34px 0 26px;border-top:1px solid #c9d7cd}h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.04em;line-height:1.45;margin-bottom:16px}h3{font-size:21px;margin:28px 0 10px;color:#99522f}p+p,li+li{margin-top:9px}li{padding-left:3px}li::marker{color:#af6131}ul,ol{padding-left:22px}main p{margin-bottom:14px}code{font-size:.86em;background:#e7eee7;padding:2px 5px}.table{overflow:auto;border:1px solid #d1dbd3;border-radius:10px;margin:18px 0 23px;background:white}table{width:100%;border-collapse:collapse;min-width:650px;font-size:15px;line-height:1.65}th,td{padding:11px 14px;text-align:left;vertical-align:top}th{background:#dcebe3;font-size:14px}td{border-top:1px solid #e2e8e2}tr:nth-child(even){background:#f5f8f5}td:first-child{white-space:nowrap;font-weight:650;color:#1a6252}tr:hover td{background:#fff4dc}#s4 td:nth-child(2){width:61%}#gear table:last-child td:not(:first-child),td[align=right]{font-variant-numeric:tabular-nums}.compare{margin:0 0 28px;padding:24px;background:#e1eee7;border-radius:14px}.compare h2{font-size:20px;margin:0}.compare>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0;gap:12px}.metrics div{border-left:2px solid #9fbfb0;padding-left:15px;font-size:14px}.metrics b{display:block;font-size:29px;line-height:1.3;font-variant-numeric:tabular-nums}button{font:inherit;border:1px solid #749f90;border-radius:8px;background:transparent;padding:6px 14px;color:#215849;cursor:pointer}button[aria-pressed=true]{color:white;background:#185347}.compare p{margin:0;font-size:14px}.sep{background:#143e38;color:white;padding:22px;border-radius:9px;margin:16px 0 32px}.sep h2{margin:0}.sep a{color:#ffd3a6}#top{scroll-margin-top:100px}summary{cursor:pointer;color:#18685b}details{margin-bottom:22px}section:target h2{color:#ac4d25}
+@media(max-width:690px){header>div{padding:30px 0 25px}header p,body{font-size:15px}h1 span{display:block;font-size:18px;margin-top:5px}nav div{gap:20px}nav a{padding:12px 0}.metrics{grid-template-columns:1fr 1fr}.compare{padding:16px}.metrics b{font-size:24px}th,td{padding:9px}table{min-width:540px;font-size:14px}td:first-child{white-space:normal;min-width:50px}section{padding:22px 0 20px}main{padding-top:19px}}
+@media print{body{font-size:10pt;background:white}nav,button{display:none}header,header p,header strong,header small,h1 span,.sep,.sep a{background:white;color:black}header>div,section{padding:12px 0}table{min-width:0;font-size:9pt}td,th{padding:5px}h2,h3{break-after:avoid}tr{break-inside:avoid}.table{overflow:visible}a{color:inherit}details{display:none}}
+</style>
+<header id="top"><div><small>들판 1-1　 /　2026.12.27　 /　반자동 전투</small><h1>백팩 스쿼드 <span>통합 기획서 v8</span></h1><p><strong>네 대원의 배낭을 꾸려 들판을 돌파하는 실시간 전략 RPG.</strong> 장검을 앞에 놓은 브루노는 적에게 다가가고, 장궁을 앞에 놓으면 멀리서 쏜다. 같은 두 무기를 들고도 배치에 따라 싸우는 위치와 실제로 쓸 수 있는 무기가 달라진다.</p>
+</div></header>
+<nav aria-label="문서 목차"><div><a href="#top">개요</a><a href="#s4">첫 상점</a><a href="#route">전장</a><a href="#gear">배낭·무기</a><a href="#growth">개인 성장</a><a href="#shop">상점</a><a href="#main">원정 기록</a><a href="../features/classless-squad/growth.html">성장 미리보기 ↗</a></div></nav>
+<main>
+<div class="compare"><div><h2>첫 원정 경로 비교</h2><div><button aria-pressed="true">본길 직행</button> <button aria-pressed="false">샛길 포함</button></div></div>
+<div aria-live="polite"><div class="metrics"><div>완료 구역<b>4</b></div><div>웨이브<b>28</b></div><div>영혼석 수입<b>240</b></div><div>대원별 EXP<b>120</b></div></div>
+<p id="effect">미라가 다음 판 2구역에서 첫 패시브를 배운다.</p></div><p>새 저장으로 완주한 경우. 시작 잔액, 상점 거래, 보스가 소환한 추가 적은 제외한다.</p></div>
+<ul>
+<li>상태: 2026-12-27 확정 규칙 · <code>들판 1-1</code> · <a href="#route">세부 규칙과 수치</a> · <a href="../features/classless-squad/growth.html">성장 미리보기</a></li>
+<li>플랫폼·화면: 모바일 가로형 2D 전장. 탭과 드래그로 대원을 지휘하고 장비를 옮긴다.</li>
+<li>판정 명령: python3 -B Tools/playable.py --route Tools/playable/classless-squad.json</li>
+</ul>
+<section><h2>원정 준비</h2><p>원정 준비에서 <strong>전투 시작</strong>을 누르면 네 대원이 들판 1-1에 출전한다. 첫 원정에는 별도 선택 단계가 없다. 대원 카드를 누르면 장착 장비와 패시브, 경험치와 다음 습득 레벨을 확인할 수 있다.</p><p>네 대원 모두 모든 무기를 사용할 수 있다. 전장에서는 선두 무기를 손에 들고, 두 번째부터는 대원 주위에 표시한다. 장착한 무기는 각각의 사거리와 주기에 따라 자동 발동한다.</p><a href="백팩_스쿼드_시스템_기획서_v8.pptx">편집용 PPT</a> · <a href="백팩_스쿼드_시스템_기획서_v8.pdf">PDF 보기</a></section>
+<section id="s1"><h2>1. 기둥</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>플레이어가 결정하는 것</th>
+<th>하지 않는 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P1</td>
+<td>배낭에서 가장 앞선 무기로 대원의 역할과 접근 거리를 바꾼다</td>
+<td>자유 장비에서 캐릭터별 무기 제한을 두지 않는다</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>무기를 건네거나 합치고, 배운 기술과 장비 조합을 다시 맞춘다</td>
+<td>무기를 건넬 때 개인 패시브가 따라가지 않는다</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>남은 전력으로 보스에게 직행할지 샛길 보상을 더 얻을지 고른다</td>
+<td>샛길을 승리 조건에 넣지 않는다</td>
+</tr>
+</tbody></table></div>
+</section><section id="s2"><h2>2. 핵심 루프</h2>
+<p><strong>출발 → 전투 → 구역 정산 → 해당 시 패시브 선택 → 상점 → 지도·정비 → 다음 전투.</strong> 보스 구역에서는 정산과 선택을 마친 뒤 승리 결과를 먼저 보고 마지막 상점에 간다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>단위</th>
+<th>행동</th>
+<th>얻는 것</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>L1</td>
+<td>초</td>
+<td>적의 공격 예고를 보고 이동할 위치와 공격할 대상을 지시한다</td>
+<td>생존한 대원과 처치 보상</td>
+<td>남은 웨이브와 구역 정산</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>분</td>
+<td>패시브를 고르고 상품을 사서 배낭을 재배치한다</td>
+<td>달라진 사거리·화력·치유력</td>
+<td>다음 구역과 보스전</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>분</td>
+<td>결과를 확인하고 같은 저장으로 다시 출발한다</td>
+<td>누적 성장과 보유 장비</td>
+<td>첫 구역부터 다른 조합 시험</td>
+</tr>
+</tbody></table></div>
+</section><section id="s3"><h2>3. 자원</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>자원</th>
+<th>얻는 곳</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R1</td>
+<td>영혼석</td>
+<td>L1 처치, S4 샛길, S5 판매</td>
+<td>S5 구매</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>개인 경험치</td>
+<td>S4 구역 성공</td>
+<td>S6 레벨과 패시브</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>체력</td>
+<td>S2 치유, S6 최대 체력 증가</td>
+<td>L1 피격과 생존</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>무기·보조품</td>
+<td>S1 시작 장비, S5 구매</td>
+<td>S3 장착·강화, S5 판매</td>
+</tr>
+</tbody></table></div>
+</section><section id="s4"><h2>4. 시스템</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>규칙</th>
+<th>구분</th>
+<th>루프</th>
+<th>첫 판</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>S1</td>
+<td>출발할 때 저장된 네 명의 장비를 복원한다. 생존 대원 중 최소 한 명이 공격 무기를 들어야 한다.</td>
+<td>규칙</td>
+<td>L3</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>반자동 전투에서 적·바닥·아군으로 선을 그어 공격·이동·치유 또는 호위를 지시한다. 수동 명령이 우선하며 장착 무기는 자동 발동한다.</td>
+<td>규칙</td>
+<td>L1</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>개인 배낭 4×4칸, 공용 보관 10칸. 같은 종류·등급의 무기 두 개를 겹치면 한 등급 오른다. 보조품은 중복 구매로 성장한다.</td>
+<td>성장</td>
+<td>L2</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>마지막 웨이브를 비우면 연결된 구역이 열린다. 2구역 뒤에 샛길을 들를 수 있다. 보스 구역을 끝내면 승리한다.</td>
+<td>스테이지 구조</td>
+<td>L1, L2</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>기본 진열은 무기 2칸과 보조품 4칸. 상품을 눌러 구매하거나 원하는 위치에 끈다. 무료 새로고침은 횟수 제한이 없다.</td>
+<td>경제</td>
+<td>L2</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>네 명 모두 성공한 구역당 30 EXP를 받는다. 60 EXP마다 레벨이 오른다. 첫 습득 이후 4레벨마다 최대 3장 중 1장을 고른다.</td>
+<td>성장</td>
+<td>L2, L3</td>
+<td>포함</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>전멸하거나 생존 공격수가 사라지면 패배한다. 포기할 수도 있다. 이미 확정한 보상과 장비는 다음 판에 남는다.</td>
+<td>규칙</td>
+<td>L1, L3</td>
+<td>포함</td>
+</tr>
+</tbody></table></div>
+<h3>첫 상점에서 생기는 선택</h3>
+<p>새 저장에서 슬라임 18마리를 잡으면 시작 30개에 36개가 더해져 <strong>영혼석 66개</strong>가 된다. 브루노는 <strong>휩쓸기·민첩함·정밀 사격</strong> 중 하나를 고른다. 무엇을 골라도 첫 진열에 일반 장검과 장궁이 각각 30개에 나온다.</p>
+<ul>
+<li><strong>근접을 강화한다.</strong> 장검을 한 자루 더 사서 기존 장검과 겹치면 위력이 1.8배가 된다. 따로 놓으면 두 자루가 각자 공격하지만 배낭을 3칸 더 쓴다.</li>
+<li><strong>원거리로 바꾼다.</strong> 정밀 사격을 배우고 장궁을 장검보다 앞에 놓는다. 기본 접근 기준이 2.5m에서 11m로 바뀐다. 가까이 오는 적이 없으면 장검은 닿지 않는다.</li>
+<li><strong>두 자루를 모두 산다.</strong> 6개를 남기고 장궁을 다른 대원에게 줄 수도 있다. 브루노가 배운 정밀 사격은 그에게 남아 다음 원거리 무기에 적용된다.</li>
+</ul>
+</section><section id="s5"><h2>5. 콘텐츠 단위</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>단위</th>
+<th>달라지는 값</th>
+<th>첫 판에 쓰이는 수 또는 후보 수</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C1</td>
+<td>구역</td>
+<td>웨이브, 적 체력·피해 배율, 연결, 보상</td>
+<td>4개 필수 + 샛길 1개</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>적</td>
+<td>접촉·사격·돌진·장갑·보스 패턴</td>
+<td>5종</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>대원</td>
+<td>시작 장비, 시작 EXP, 첫 습득 레벨</td>
+<td>4명</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>무기</td>
+<td>모양, 위력, 간격, 사거리, 계열</td>
+<td>20종</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>보조품</td>
+<td>기본 효과, 인접 조건, 등급</td>
+<td>24종</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>개인 패시브</td>
+<td>적용 대상, 발동 조건, 단계별 효과</td>
+<td>12종, 각 3단계</td>
+</tr>
+</tbody></table></div>
+<p><a href="#route">구역별 전투와 보상</a> · <a href="#gear">전체 무기와 배치</a> · <a href="#growth">성장 시점과 패시브 12종</a></p>
+</section><section id="s6"><h2>6. 화면</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>화면</th>
+<th>확인하거나 조작하는 것</th>
+<th>나가는 길</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>V1</td>
+<td>원정 준비</td>
+<td>네 대원, 레벨, 선두 무기, 영혼석, 상세 정보, 전투 시작</td>
+<td>V2, V3, 끝</td>
+</tr>
+<tr>
+<td>V2</td>
+<td>전투</td>
+<td>웨이브, HP, 명령, 범위, 초상화로 배낭 확인, 배속·일시정지</td>
+<td>V3, V4, V7</td>
+</tr>
+<tr>
+<td>V3</td>
+<td>패시브 선택</td>
+<td>대상 대원, 효과 변화, 적용 무기 수와 입고 예정</td>
+<td>V2, V4, V7</td>
+</tr>
+<tr>
+<td>V4</td>
+<td>상점</td>
+<td>상품 상세, 구매·판매·새로고침, 공용함과 개인 배낭</td>
+<td>V5, V1</td>
+</tr>
+<tr>
+<td>V5</td>
+<td>구역 지도</td>
+<td>열린 길, 목적지, 다음 패시브, 포기</td>
+<td>V2, V6, V7</td>
+</tr>
+<tr>
+<td>V6</td>
+<td>정비</td>
+<td>장착·이동·합성, 선두 무기와 인접 효과</td>
+<td>V5</td>
+</tr>
+<tr>
+<td>V7</td>
+<td>원정 결과</td>
+<td>승패, 처치, 시간, 구역 수, 보상, 쓰러진 인원과 선택 기록</td>
+<td>V4, V1</td>
+</tr>
+</tbody></table></div>
+</section><section id="s7"><h2>7. 기능과 순서</h2>
+<p>기존 구현을 한 판에 필요한 순서로 묶었다. 번호는 이 판 안에서만 사용한다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>기능</th>
+<th>포함하는 것</th>
+<th>앞선 기능</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1</td>
+<td>출발·전투·결과·재출발</td>
+<td>S1, S7, V1, V2, V7, C3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>지휘와 구역 이동</td>
+<td>S2, S4, V5, C1, C2</td>
+<td>F1</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>장비 배치와 거래</td>
+<td>S3, S5, V4, V6, C4, C5</td>
+<td>F2</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>개인 성장과 상품 예약</td>
+<td>S6, V3, C6</td>
+<td>F3</td>
+</tr>
+</tbody></table></div>
+</section><section id="s8"><h2>8. 플레이 가능 판정 경로</h2>
+<p>아래는 승리와 패배를 나누어 확인하는 예시다. <a href="../../Tools/playable/classless-squad.json">자동 검사 경로</a>는 샛길을 포함한 진행과 재출발, 패배를 다룬다. </p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>종류</th>
+<th>하는 일</th>
+<th>화면</th>
+<th>통과 조건</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>G1</td>
+<td>시작</td>
+<td>새 자유 장비 저장으로 출발</td>
+<td>V1, V2</td>
+<td>네 명이 1구역 첫 웨이브에 진입</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>진행</td>
+<td>1구역을 끝내고 카드를 고른다</td>
+<td>V3, V4</td>
+<td>브루노 선택 후 장궁과 장검이 진열됨</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>진행</td>
+<td>장궁 구매 후 정비에서 선두 무기를 바꾸고 출발</td>
+<td>V4, V5, V6, V2</td>
+<td>보유 영혼석 36개, 장궁 선두 표시 11m, 다음 전투 진입</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>승리</td>
+<td>본길을 따라 보스 구역의 적을 모두 처치</td>
+<td>V7, V4</td>
+<td>승리 결과 뒤 마지막 상점 열림</td>
+</tr>
+<tr>
+<td>G5</td>
+<td>패배</td>
+<td>별도 판에서 최종 웨이브 완료 전에 공격수 전원 전투 불능</td>
+<td>V2, V7</td>
+<td>치유 대원이 남아도 패배하고 상점 없이 원정 준비로 복귀</td>
+</tr>
+<tr>
+<td>G6</td>
+<td>다시 시작</td>
+<td>원정 준비에서 전투 시작</td>
+<td>V1, V2</td>
+<td>장비·성장을 유지하고 1구역에서 다시 시작</td>
+</tr>
+</tbody></table></div>
+</section><section id="s9"><h2>9. 목표값</h2>
+<p>현재 규칙에서 계산한 비교 기준이다. 전투 시간이나 승률을 뜻하지 않는다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>목표</th>
+<th>범위</th>
+<th>재는 방법</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>M1</td>
+<td>새 저장 첫 상점 잔액</td>
+<td>66개</td>
+<td>첫 구매 전 잔액</td>
+<td>레퍼런스 <a href="../../Assets/Game/03.Resources/Resources/Data/Shop/shop_1_1.json">1-1 상점 데이터</a></td>
+</tr>
+<tr>
+<td>M2</td>
+<td>본길 / 샛길 포함 성공 시 개인 EXP 증가</td>
+<td>120 / 150</td>
+<td>시작 EXP를 빼고 레벨 증가분을 60씩 환산</td>
+<td>레퍼런스 <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/classless_rules.json">자유 장비 규칙</a></td>
+</tr>
+<tr>
+<td>M3</td>
+<td>새 저장 첫 완주에서 패시브를 고른 대원</td>
+<td>두 경로 모두 2명</td>
+<td>브루노와 레나가 선택하고 미라는 누적 6구역째에 선택</td>
+<td>레퍼런스 <a href="#growth">성장표</a></td>
+</tr>
+</tbody></table></div>
+</section><section id="s10"><h2>10. 사람이 플레이해서 볼 것</h2>
+<ul>
+<li>장궁을 샀는데도 브루노가 접근할 때 장검의 위치를 먼저 확인하는가?</li>
+<li>샛길에 들르면 미라의 첫 패시브가 한 구역 빨라진다. 이 보상을 위해 전투를 한 번 더 치를 만한가?</li>
+</ul>
+</section><section id="s11"><h2>11. 가정</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>번호</th>
+<th>예시에 둔 가정</th>
+<th>조건이 달라질 때</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A1</td>
+<td>새 저장, 기본 적 수, 별도 지급 없이 진행</td>
+<td>기존 저장의 잔액·레벨·보류 카드에 따라 첫 진열과 선택 시점이 달라진다.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>본길은 4구역, 우회는 샛길까지 5구역을 성공한다</td>
+<td>도중 패배하면 성공한 구역까지만 경험치가 쌓인다.</td>
+</tr>
+</tbody></table></div>
+</section><section id="s12"><h2>12. 나중과 하지 않는 것</h2>
+<p>출전 대원과 전투 방식은 고정한다. 첫 원정 튜토리얼과 후속 지역은 이번 범위에서 제외한다.</p>
+</section><section id="s13"><h2>13. 사람이 정할 것</h2>
+<p>현재 원정의 출전 방식은 확정했다. 여러 무기를 장착했을 때 선두 무기와 추가 무기가 전투 중에도 쉽게 구분되는지 플레이로 확인한다.</p>
+</section>
+<div class="sep"><h2>상세 규칙과 수치</h2><a href="#top">처음으로 ↑</a></div>
+<section id="route"><h2>1. 들판에서 어느 길로 갈까</h2>
+<p><strong>1구역 → 2구역 → (샛길) → 3구역 → 보스.</strong> 2구역을 끝내면 3구역과 샛길이 함께 열린다. 지도는 열린 샛길을 우선 선택한다. 샛길을 마치면 이미 열어 둔 3구역으로 이어 갈 수 있다. 3구역부터 갔어도 보스에 들어가기 전까지 미완료 샛길을 선택할 수 있다. 완료한 구역은 같은 판에 반복하지 않는다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>구역</th>
+<th align="right">웨이브</th>
+<th align="right">기본 적 수</th>
+<th align="right">웨이브 간격</th>
+<th>적과 전술</th>
+<th align="right">영혼석</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td align="right">4</td>
+<td align="right">18</td>
+<td align="right">2초</td>
+<td>슬라임이 3·4·5·6마리씩 나온다. 접근 전에 처치할 화력을 확인한다.</td>
+<td align="right">36</td>
+</tr>
+<tr>
+<td>2</td>
+<td align="right">7</td>
+<td align="right">32</td>
+<td align="right">1.5초</td>
+<td>슬라임에 사격하는 버섯과 돌진하는 멧돼지가 합류한다.</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>샛길</td>
+<td align="right">8</td>
+<td align="right">24</td>
+<td align="right">1.3초</td>
+<td>슬라임과 가시 바위. 30 EXP를 한 번 더 얻고 보조품 진열이 한 칸 늘어난다.</td>
+<td align="right">78</td>
+</tr>
+<tr>
+<td>3</td>
+<td align="right">8</td>
+<td align="right">33</td>
+<td align="right">1.2초</td>
+<td>2구역과 같은 세 종류가 더 짧은 간격으로 나온다.</td>
+<td align="right">66</td>
+</tr>
+<tr>
+<td>보스</td>
+<td align="right">9</td>
+<td align="right">28</td>
+<td align="right">0.8초</td>
+<td>마지막에 슬라임 3마리와 우두머리 멧돼지가 등장한다. 포효와 추가 소환에 대응한다.</td>
+<td align="right">74</td>
+</tr>
+</tbody></table></div>
+<p><strong>본길은 28웨이브·111마리·240석, 샛길까지 가면 36웨이브·135마리·318석</strong>이다. 일반 적 2석, 보스 20석, 샛길 완료 30석을 합한 기본 처치·완료 수입이다. 시작 잔액과 거래, 추가로 소환한 적은 제외했다. 예를 들어 샛길은 24 × 2 + 30 = 78석이다.</p>
+<ul>
+<li>모든 적이 나오고 살아 있는 적이 없어야 다음 웨이브로 간다. 보스를 먼저 잡아도 남은 적을 정리해야 한다.</li>
+<li>HP와 전투 불능은 다음 구역으로 이어진다. 레벨이 오른 생존자는 최대 HP 증가분만큼 현재 HP도 늘어난다. 쓰러진 대원의 장비는 원정 도중 바꿀 수 없다. 승리 후 마지막 상점에서는 모두 정비할 수 있다.</li>
+<li>전멸을 먼저 판정한다. 공격 가능한 대원만 모두 쓰러졌을 때는 해당 구역의 마지막 웨이브를 동시에 끝냈다면 구역 성공을 처리한다. 그 외에는 패배한다. 지도와 일시정지 중인 전투에서 포기할 수 있다.</li>
+<li><strong>패배·포기</strong> 시 이전 구역에서 확정한 재화·성장은 유지한다. 이번 구역의 미정산 처치 영혼석은 절반만 받고 소수점은 버린다. 경험치와 구역 완료 보상은 없다. 예를 들어 첫 상점에서 30석을 쓴 뒤 다음 구역에서 일반 적 5마리를 잡고 패배하면 36 + 5 = 41석이 남는다.</li>
+</ul>
+<p>근거 · <a href="../../Assets/Game/03.Resources/Resources/Data/Stage/stage_1_1.json">맵 연결</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/classless_rules.json">원정 웨이브</a> · <a href="../../Assets/Game/02.Scripts/Features/Stage/Registry/StageRepository.cs">전장 적용 순서</a> · <a href="../../Assets/Game/02.Scripts/Features/Stage/Service/ZoneMapService.cs">이동 가능 구역</a> · <a href="../../Assets/Game/02.Scripts/Features/Run/Service/RunService.cs">승패</a> · <a href="../../Assets/Game/02.Scripts/Features/Lab/RunService.Lab.cs">정산</a></p>
+</section><section id="gear"><h2>2. 배낭이 전투를 바꾸는 방식</h2>
+<h3>이동과 공격</h3>
+<p>배낭을 맨 윗줄 왼쪽에서 오른쪽으로, 그다음 줄 순으로 읽는다. 보조품을 건너뛰고 처음 만난 무기가 <strong>선두 무기</strong>다. 여러 칸을 차지한 무기는 그중 가장 앞선 칸으로 비교한다. 선두는 자동 이동과 접근 거리의 기준이고, 다른 무기도 각자의 사거리와 발동 간격을 쓴다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>상황</th>
+<th>대원이 하는 일</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>공격 무기가 선두</td>
+<td>현재 표적이 살아 있으면 추적한다. 새 표적을 정할 때는 사거리 안의 적과 동료가 교전 중인 적, 탐지 범위 내의 적을 살핀다.</td>
+</tr>
+<tr>
+<td>치유 무기가 선두</td>
+<td>부상자 중 HP 비율이 가장 낮은 아군에게 접근한다. 부상자가 없으면 공격 가능한 동료를 우선해 따라간다.</td>
+</tr>
+<tr>
+<td>무기 없이 보조품만 장착</td>
+<td>다른 동료를 따라간다. 공격수로 계산하지 않는다.</td>
+</tr>
+<tr>
+<td>반자동 지휘</td>
+<td>대원이나 하단 초상화로 선택하고 전장에서 선을 긋는다. 바닥은 이동, 적은 공격, 아군은 치유 무기가 있으면 치유하고 없으면 호위한다. 유효한 수동 명령을 우선한다.</td>
+</tr>
+</tbody></table></div>
+<p>대원은 0.5초마다 표적을 확인한다. 공격 무기의 탐지 반경은 선두 무기 사거리의 1.5배다. 실제 타격은 각 무기의 사거리 안에서 발생한다. 선두 무기는 손에 들고, 추가 무기는 대원 주위에 표시한다. 첫 슬라임의 HP는 140이다. 전투 중 1배·2배속, 일시정지, 범위 표시를 쓸 수 있다. 초상화로 배낭을 열어도 전투가 계속되며 장비 편집은 상점과 정비에서 한다.</p>
+<h3>무기 20종</h3>
+<p>일반 등급의 보정 전 수치다. 간격 단위는 초, 사거리는 m다. 근접과 활·투척은 물리 계열이다. 활·투척과 마법은 모두 원거리로 판정한다. 치유 무기의 위력은 회복량에 쓰인다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>계열</th>
+<th>무기</th>
+<th align="right">점유 칸</th>
+<th align="right">위력</th>
+<th align="right">간격</th>
+<th align="right">사거리</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>근접</td>
+<td>장검</td>
+<td align="right">3</td>
+<td align="right">14</td>
+<td align="right">1</td>
+<td align="right">2.5</td>
+</tr>
+<tr>
+<td>근접</td>
+<td>전투 도끼</td>
+<td align="right">4</td>
+<td align="right">22</td>
+<td align="right">1.6</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>근접</td>
+<td>대검</td>
+<td align="right">3</td>
+<td align="right">30</td>
+<td align="right">2.1</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>근접</td>
+<td>장창</td>
+<td align="right">3</td>
+<td align="right">13</td>
+<td align="right">1</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td>근접</td>
+<td>철퇴</td>
+<td align="right">4</td>
+<td align="right">17</td>
+<td align="right">1.3</td>
+<td align="right">2.5</td>
+</tr>
+<tr>
+<td>활·투척</td>
+<td>단궁</td>
+<td align="right">3</td>
+<td align="right">9</td>
+<td align="right">0.7</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>활·투척</td>
+<td>쇠뇌</td>
+<td align="right">4</td>
+<td align="right">18</td>
+<td align="right">1.4</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>활·투척</td>
+<td>장궁</td>
+<td align="right">3</td>
+<td align="right">21</td>
+<td align="right">1.6</td>
+<td align="right">11</td>
+</tr>
+<tr>
+<td>활·투척</td>
+<td>연발 석궁</td>
+<td align="right">3</td>
+<td align="right">5.5</td>
+<td align="right">0.42</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>활·투척</td>
+<td>투척 단검</td>
+<td align="right">3</td>
+<td align="right">10</td>
+<td align="right">0.7</td>
+<td align="right">5.5</td>
+</tr>
+<tr>
+<td>마법</td>
+<td>화염 지팡이</td>
+<td align="right">4</td>
+<td align="right">11</td>
+<td align="right">1.3</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>마법</td>
+<td>번개 완드</td>
+<td align="right">3</td>
+<td align="right">10</td>
+<td align="right">1.2</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>마법</td>
+<td>운석 지팡이</td>
+<td align="right">3</td>
+<td align="right">17</td>
+<td align="right">2</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>마법</td>
+<td>별빛 구슬</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">0.9</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>마법</td>
+<td>폭풍 마도서</td>
+<td align="right">4</td>
+<td align="right">9</td>
+<td align="right">1.1</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td>치유</td>
+<td>치유 성물</td>
+<td align="right">4</td>
+<td align="right">6</td>
+<td align="right">1.5</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td>치유</td>
+<td>성스러운 향로</td>
+<td align="right">4</td>
+<td align="right">5</td>
+<td align="right">1.3</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>치유</td>
+<td>은빛 성배</td>
+<td align="right">4</td>
+<td align="right">10</td>
+<td align="right">2.4</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>치유</td>
+<td>치유의 하프</td>
+<td align="right">4</td>
+<td align="right">5</td>
+<td align="right">1.2</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>치유</td>
+<td>빛의 망치</td>
+<td align="right">4</td>
+<td align="right">5</td>
+<td align="right">1.5</td>
+<td align="right">4.5</td>
+</tr>
+</tbody></table></div>
+<h3>배치와 합성</h3>
+<ul>
+<li><strong>장착</strong>　개인 배낭 16칸 안에 모양이 맞도록 회전·이동한다. 공용 인벤토리는 모양과 관계없이 한 개당 한 칸을 쓰며 보관품은 전투에 참여하지 않는다. 마지막 생존 공격 무기는 보관·판매로 제거할 수 없다.</li>
+<li><strong>인접</strong>　상하좌우로 변을 맞댄 칸만 인정한다. 일반 숫돌은 공격 보너스 6%를 주며, 맞닿은 공격 무기에는 14%를 더한다. 대각선에는 추가 효과가 없다.</li>
+<li><strong>합성</strong>　같은 무기·같은 등급 두 개를 개인 배낭이나 공용함에서 겹치면 대상 하나가 승급한다. 전설은 합성할 수 없다. 등급이 한 단계 오를 때마다 기본 위력에 1.8을 곱한다.</li>
+<li><strong>예시</strong>　다른 보정이 없는 Lv.2 브루노의 일반 장궁 위력은 21 × 1.05 = 22.05다. 정밀 사격 1단계까지 적용하면 26.46이다. 일반 장검 두 자루는 각각 14.7이고 합친 고급 장검 한 자루는 26.46이다. 실제 피해에는 대상의 방어 등도 관여한다.</li>
+</ul>
+<p>근거 · <a href="../../Assets/Game/02.Scripts/Features/Command/Service/CommandService.cs">지휘</a> · <a href="../../Assets/Game/02.Scripts/Features/Item/Registry/ItemRepository.cs">선두와 무기 위력</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/weapon_basics.json">무기 수치</a> · <a href="../../Assets/Game/02.Scripts/Features/Bag/Service/BagService.cs">장비 이동과 합성</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/whetstone.json">숫돌</a></p>
+</section><section id="growth"><h2>3. 대원별 성장</h2>
+<p><strong>레벨이 올라도 매번 카드를 고르지는 않는다.</strong> 네 대원은 모두 Lv.1, 최대 HP 190, 공격 배율 1.00, 방어율 5%에서 출발한다. 레벨당 최대 HP 19, 공격 배율 0.05, 방어율 0.5%p가 더해진다. 레벨과 잔여 EXP는 다음 판에 남는다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>대원</th>
+<th>시작 무기</th>
+<th align="right">시작 EXP / 60</th>
+<th>패시브 습득 레벨</th>
+<th align="right">첫 선택까지 누적 성공</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>브루노</td>
+<td>장검</td>
+<td align="right">45</td>
+<td>2 → 6 → 10 → 14</td>
+<td align="right">1구역</td>
+</tr>
+<tr>
+<td>레나</td>
+<td>단궁</td>
+<td align="right">30</td>
+<td>3 → 7 → 11 → 15</td>
+<td align="right">3구역</td>
+</tr>
+<tr>
+<td>미라</td>
+<td>화염 지팡이</td>
+<td align="right">15</td>
+<td>4 → 8 → 12 → 16</td>
+<td align="right">6구역</td>
+</tr>
+<tr>
+<td>볼트</td>
+<td>치유 성물</td>
+<td align="right">0</td>
+<td>5 → 9 → 13 → 17</td>
+<td align="right">8구역</td>
+</tr>
+</tbody></table></div>
+<p>성공할 때마다 전투 불능을 포함한 네 명이 똑같이 30 EXP를 받는다. 누가 적을 처치했는지는 무관하다. 새 저장에서 누적 성공 횟수를 n이라 할 때, 시작 EXP에 30 × n을 더해 60으로 나눈 몫에 1을 더하면 레벨이고 나머지가 잔여 EXP다.</p>
+<p>각 칸은 레벨과 남은 EXP를 표시한다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th align="right">누적 성공</th>
+<th>브루노</th>
+<th>레나</th>
+<th>미라</th>
+<th>볼트</th>
+<th>패시브를 고르는 대원</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td>Lv.1 · 45</td>
+<td>Lv.1 · 30</td>
+<td>Lv.1 · 15</td>
+<td>Lv.1 · 0</td>
+<td>—</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td>Lv.2 · 15</td>
+<td>Lv.2 · 0</td>
+<td>Lv.1 · 45</td>
+<td>Lv.1 · 30</td>
+<td>브루노</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>Lv.2 · 45</td>
+<td>Lv.2 · 30</td>
+<td>Lv.2 · 15</td>
+<td>Lv.2 · 0</td>
+<td>—</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>Lv.3 · 15</td>
+<td>Lv.3 · 0</td>
+<td>Lv.2 · 45</td>
+<td>Lv.2 · 30</td>
+<td>레나</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>Lv.3 · 45</td>
+<td>Lv.3 · 30</td>
+<td>Lv.3 · 15</td>
+<td>Lv.3 · 0</td>
+<td>—</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td>Lv.4 · 15</td>
+<td>Lv.4 · 0</td>
+<td>Lv.3 · 45</td>
+<td>Lv.3 · 30</td>
+<td>—</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td>Lv.4 · 45</td>
+<td>Lv.4 · 30</td>
+<td>Lv.4 · 15</td>
+<td>Lv.4 · 0</td>
+<td>미라</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td>Lv.5 · 15</td>
+<td>Lv.5 · 0</td>
+<td>Lv.4 · 45</td>
+<td>Lv.4 · 30</td>
+<td>—</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td>Lv.5 · 45</td>
+<td>Lv.5 · 30</td>
+<td>Lv.5 · 15</td>
+<td>Lv.5 · 0</td>
+<td>볼트</td>
+</tr>
+</tbody></table></div>
+<p><strong>첫 판의 샛길 효과</strong>　본길만 마치면 네 명 모두 Lv.3이다. 샛길까지 마치면 브루노와 레나는 Lv.4, 미라와 볼트는 Lv.3이다. 미라의 첫 카드는 누적 여섯 번째 성공 때 열린다. 따라서 첫 판에 샛길을 들렀다면 다음 판 1구역, 직행했다면 다음 판 2구역이다. <a href="../features/classless-squad/growth.html">경로와 판 수를 바꿔 보기</a></p>
+<h3>선택 규칙</h3>
+<p>첫 브루노 선택 이후에는 현재 무기에 맞는 효과, 범용 효과, 다른 장비를 시도할 효과를 우선해 최대 세 장을 제안한다. 후보가 부족하면 다른 적용 가능한 카드로 채운다. 이미 배운 카드를 다시 고르면 한 단계 오르며 3단계는 후보에서 빠진다. 같은 패시브도 대원마다 따로 배운다.</p>
+<p>한 정산에는 한 명만 고른다. 동시에 얻은 선택권은 다음 성공 정산으로 넘긴다. 이미 제시된 카드가 남아 있으면 다음 출발 전에 이어서 선택한다. 장착한 무기로 발동할 수 없는 카드에 입고 예정 상품이 표시되면, 그 카드를 고를 때 해당 무기가 다음 상점 첫 진열에 예약된다. 새 저장에서 브루노의 첫 카드는 무엇을 골라도 첫 무기 칸에 장궁, 둘째 무기 칸에 장검을 진열한다. 두 무기 모두 일반 등급이다. 보스 구역에서도 선택한 뒤 결과로 간다.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>패시브</th>
+<th>적용 조건과 효과</th>
+<th>1 / 2 / 3단계</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>강력한 일격</td>
+<td>근접 피해 증가</td>
+<td>20% / 30% / 40%</td>
+</tr>
+<tr>
+<td>휩쓸기</td>
+<td>근접 3회 명중마다 2m 안의 다른 적에게 가하는 피해 비율</td>
+<td>50% / 70% / 90%</td>
+</tr>
+<tr>
+<td>정밀 사격</td>
+<td>원거리 피해 증가. 마법 포함</td>
+<td>20% / 30% / 40%</td>
+</tr>
+<tr>
+<td>관통</td>
+<td>직선 투사체의 추가 관통 대상 수</td>
+<td>1명 / 2명 / 3명</td>
+</tr>
+<tr>
+<td>마력 증폭</td>
+<td>마법 피해 증가</td>
+<td>20% / 30% / 40%</td>
+</tr>
+<tr>
+<td>연쇄 주문</td>
+<td>마법 3회 명중마다 3m 안의 다른 적 하나에게 가하는 피해 비율</td>
+<td>40% / 60% / 80%</td>
+</tr>
+<tr>
+<td>치유의 손길</td>
+<td>치유량 증가</td>
+<td>25% / 35% / 45%</td>
+</tr>
+<tr>
+<td>축복</td>
+<td>실제로 회복한 아군의 공격 피해가 5초간 증가</td>
+<td>10% / 15% / 20%</td>
+</tr>
+<tr>
+<td>강인함</td>
+<td>기본 최대 HP 증가</td>
+<td>15% / 22% / 30%</td>
+</tr>
+<tr>
+<td>철벽</td>
+<td>적 둘 이상이 겨냥할 때 받는 피해 감소</td>
+<td>12% / 18% / 24%</td>
+</tr>
+<tr>
+<td>민첩함</td>
+<td>공격·치유 속도 증가</td>
+<td>10% / 15% / 20%</td>
+</tr>
+<tr>
+<td>무기 숙련</td>
+<td>장착한 서로 다른 무기 한 종류당 위력 증가. 최대 4종</td>
+<td>3% / 4% / 5%</td>
+</tr>
+</tbody></table></div>
+<p>근거 · <a href="../../Assets/Game/02.Scripts/Features/Lab/ClasslessChoices.cs">카드 제안과 예약</a> · <a href="../../Assets/Game/02.Scripts/Features/Progress/Utils/HeroStatMath.cs">레벨별 능력치</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/classless_passives.json">패시브 데이터</a> · <a href="../../Assets/Game/02.Scripts/Features/Combat/Service/CombatService.cs">전투 적용</a></p>
+</section><section id="shop"><h2>4. 상점과 영혼석</h2>
+<ul>
+<li><strong>진열</strong>　1-1은 기본 6칸이 일반 등급이다. 샛길 직후에는 보조품 한 칸을 더 뽑는다. 추가 칸은 희귀 80%, 영웅 20%다. 후보가 부족하면 진열 수가 줄어든다.</li>
+<li><strong>구매</strong>　버튼으로 새 물건을 사면 공용함의 빈칸으로 들어간다. 상품을 직접 끌면 결제와 장착·보관·합성을 함께 처리한다. 공용함이 꽉 차도 개인 배낭에 바로 놓거나 합칠 수 있다.</li>
+<li><strong>보조품</strong>　같은 종류를 다시 사면 기존 보조품 한 개에 장비 경험치를 더한다. 승급 뒤 남은 경험치는 넘기며 전설에서 멈춘다. 대원의 EXP와 별도다.</li>
+<li><strong>새로고침</strong>　영혼석 0개여도 가능하다. 구매 완료 칸과 추가 칸까지 다시 뽑는다. 같은 상품이 다시 나올 수 있고 예약 진열은 유지되지 않는다. 새 구성이 나오지 않으면 기존 진열을 유지한다.</li>
+</ul>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>등급</th>
+<th align="right">구매 / 판매</th>
+<th align="right">무기 위력 배수</th>
+<th align="right">보조품 중복 구매 EXP</th>
+<th align="right">보조품 다음 등급까지</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>일반</td>
+<td align="right">30 / 15</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>고급</td>
+<td align="right">60 / 30</td>
+<td align="right">1.8</td>
+<td align="right">2</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td>희귀</td>
+<td align="right">120 / 60</td>
+<td align="right">3.24</td>
+<td align="right">4</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>영웅</td>
+<td align="right">240 / 120</td>
+<td align="right">5.832</td>
+<td align="right">8</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>전설</td>
+<td align="right">480 / 240</td>
+<td align="right">10.4976</td>
+<td align="right">16</td>
+<td align="right">최대</td>
+</tr>
+</tbody></table></div>
+<p>근거 · <a href="../../Assets/Game/02.Scripts/Features/Shop/Service/ShopService.cs">상점</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Shop/shop_1_1.json">가격과 확률</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Grade/grades.json">등급</a></p>
+</section><section id="main"><h2>5. 원정 기록과 재출발</h2>
+<h3>어떤 상태가 남는가</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>행동</th>
+<th>남거나 바뀌는 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>다시 출전</td>
+<td>마지막으로 저장한 영혼석, 개인 레벨·잔여 EXP, 패시브, 배낭과 공용함을 복원한다. 전원 살아 있는 상태로 첫 구역부터 시작한다.</td>
+</tr>
+<tr>
+<td>첫 실행과 복귀</td>
+<td>한 개의 원정 기록을 사용한다. 첫 실행 때 초기 장비와 영혼석 30개를 지급하고, 이후에는 마지막 기록을 읽는다.</td>
+</tr>
+<tr>
+<td>개발용 ‘배낭 비우기’</td>
+<td>공용함을 비우고 개인 배낭을 시작 장비로 되돌린다. 잔액과 개인 성장은 보존한다.</td>
+</tr>
+<tr>
+<td>상점·정비에서 공용 인벤토리 비우기</td>
+<td>보관 중인 물건만 제거한다. 개인 배낭은 유지하며 영혼석을 돌려받지 않는다.</td>
+</tr>
+<tr>
+<td>개발용 ‘처음부터 다시’</td>
+<td>현재 원정 기록을 새 상태로 초기화한다.</td>
+</tr>
+<tr>
+<td>정산 저장 실패</td>
+<td>다음 화면으로 넘어가기 전에 재시도를 받는다.</td>
+</tr>
+</tbody></table></div>
+<h3>출발과 복귀</h3><p>남은 패시브 선택이 있으면 출발 전에 처리한다. 승리 후 마지막 상점을 나가거나 패배·포기 결과를 닫으면 원정 준비로 돌아온다.</p>
+</section>
+</main>
+<script>
+const buttons=document.querySelectorAll('button')
+buttons.forEach((b,i)=>b.onclick=()=>{
+ buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+ document.querySelectorAll('.metrics b').forEach((el,j)=>el.textContent=[[4,28,240,120],[5,36,318,150]][i][j])
+ document.getElementById('effect').textContent='미라가 다음 판 '+(2-i)+'구역에서 첫 패시브를 배운다.'
+})
+</script></html>
