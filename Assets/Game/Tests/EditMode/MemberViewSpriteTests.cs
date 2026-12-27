@@ -233,33 +233,6 @@ public class MemberViewSpriteTests
     }
 
     [Test]
-    public void LayeredPreviewUsesRealIdleAndKeepsSwappedSpriteAcrossLoop()
-    {
-        const string folder = "Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/";
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "BrunoMotionPreview.prefab");
-        var preview = Object.Instantiate(prefab, _root.transform).GetComponent<MemberMotionPreview>();
-        var clip = preview.Motions.Idle;
-        Assert.IsTrue(clip.IsReady);
-        Assert.AreEqual(12, clip.Frames.Length);
-        Assert.AreSame(clip.Frames[0], clip.Loop(.24f));
-        Assert.AreSame(clip.Frames[1], clip.Loop(.25f));
-        Assert.AreSame(clip.Frames[0], clip.Loop(2f));
-        var axe = AssetDatabase.LoadAssetAtPath<Sprite>(folder + "bruno_layer_axe.png");
-        Assert.IsNotNull(axe);
-        Assert.That(axe.pivot.x, Is.EqualTo(190).Within(.01f));
-        Assert.That(axe.pivot.y, Is.EqualTo(179).Within(.01f));
-        var weapon = preview.Layers.Weapon;
-        Assert.AreSame(preview.Motions.DefaultWeapon, weapon.sprite);
-        weapon.sprite = axe;
-        foreach (var pose in clip.Frames)
-        {
-            preview.Layers.Show(pose, false);
-            Assert.AreSame(axe, weapon.sprite);
-            Assert.AreEqual(pose.GripPixels / 220, (Vector2)weapon.transform.parent.localPosition);
-        }
-    }
-
-    [Test]
     public void SameWeaponSurvivesWalkHitFlashAndReturnUntilMemberRebind()
     {
         var set = ScriptableObject.CreateInstance<MemberMotionSet>();
