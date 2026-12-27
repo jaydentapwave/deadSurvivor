@@ -121,7 +121,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
     private void ToggleInventory(int member)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Battle) return;
+        if (!_battleHudView.UsesPortraitCards || _runModel.Phase.CurrentValue != RunPhase.Battle) return;
         if (member == _inspectedMember || member >= _bags.MemberCount || member >= _partyModel.MemberList.Count)
         {
             CloseInventory();

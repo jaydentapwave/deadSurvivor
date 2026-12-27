@@ -49,6 +49,34 @@ public class SkillButtonPresenterTests
         }
     }
 
+    [Test]
+    public void CampaignCardSelectsMemberWithoutOpeningLabInventory()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
+        var c = new TestRunContext();
+        c.RunService.StartRun(1, 0);
+        using var atlas = new SpriteAtlasService(c.ResourceService);
+        atlas.LoadH1();
+        using var presenter = new BattleHudPresenter(c.RunModel, c.RunService, c.RunRules, c.PartyModel,
+            c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel, c.BagModel,
+            c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
+        var commands = new CommandInputPresenter(c.Command, c.Commands,
+            c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
+            c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+        commands.Initialize();
+        presenter.Initialize();
+        presenter.LateTick();
+
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+        Assert.Greater(c.BagModel.MemberCount, 1);
+        hud.MemberStatusViews[1].CardButton.onClick.Invoke();
+        presenter.LateTick();
+        Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
+        Assert.IsNull(hud.transform.Find("PortraitInventory"));
+    }
+
     [TestCase(LabMode.Auto, LabRuleSet.Legacy)]
     [TestCase(LabMode.Command, LabRuleSet.Legacy)]
     [TestCase(LabMode.Auto, LabRuleSet.Free)]
