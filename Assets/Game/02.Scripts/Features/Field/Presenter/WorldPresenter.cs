@@ -12,7 +12,7 @@ using VContainer.Unity;
 // 움직임 시계는 전투 중·일시정지 아님일 때만 흐르고, 멈춘 프레임에는 방향·움직임을 그대로 둔다(판 시작 리셋·쓰러진 대원 정리는 늘).
 // 이동량은 시뮬레이션(30Hz 고정 걸음)이 진행된 프레임에만 본다. 걸음이 없는 그리기 프레임은 이동량이 0이라 멈춤으로 보면
 // 걷는 중에도 대기·hop 오프셋이 프레임마다 깜빡이므로, 그 프레임은 지난 방향·이동 여부를 그대로 쓴다.
-public class WorldPresenter : IInitializable, ILateTickable, IDisposable
+public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
 {
     private static readonly Vector2 FootPivot = new(0.5f, 0f);
     private static readonly Matrix4x4 FlipMatrix = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -28,11 +28,13 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly List<MonsterView> _dqDeathList = new();
     public int DQDeathCount => _dqDeathList.Count;
     public IReadOnlyList<MonsterView> DQDeathViews => _dqDeathList;
-    private readonly List<string> _dqHitRows = new();
-    private readonly Queue<string> _dqHitAudit = new();
-    public string DQHitAudit => string.Join("\n", _dqHitAudit);
     private bool _disposed;
-    public string DQHitObservations => string.Join("\n", _dqHitRows);
+
+    // 에디터에서만 구현한다. 플레이어에서는 호출과 인수 평가가 모두 생략된다.
+    partial void ObserveHit(int memberIndex, DQHitRecord hit);
+    partial void ObserveRender(int memberIndex, long attackId);
+    partial void ObserveBuffer(int memberIndex, DQHitBuffer buffer);
+
     public int DQHitsPending
     {
         get
@@ -75,10 +77,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             if (e.MemberIndex >= 0 && e.MemberIndex < _dqHits.Length)
             {
                 _dqHits[e.MemberIndex].Add(e.Hit);
-                if (_dqHitRows.Count < 512)
-                {
-                    _dqHitRows.Add($"receive,{Time.frameCount},{e.MemberIndex},{e.Hit.AttackId},{e.Hit.Step},{e.Hit.Facing.Label}");
-                }
+                ObserveHit(e.MemberIndex, e.Hit);
             }
         }
         catch (Exception error)
@@ -117,10 +116,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         {
             if (_appliedHitIds[i] > 0 && _memberViewList[i].gameObject.activeInHierarchy)
             {
-                if (_dqHitRows.Count < 512)
-                {
-                    _dqHitRows.Add($"render,{Time.frameCount},{i},{_appliedHitIds[i]},{_memberViewList[i].DQFrame},{_memberViewList[i].Facing.Label}");
-                }
+                ObserveRender(i, _appliedHitIds[i]);
                 _dqHits[i].Acknowledge(_appliedHitIds[i]);
                 _appliedHitIds[i] = 0;
                 DQHitsRendered++;
@@ -242,15 +238,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         for (var i = 0; i < _dqHits.Length; i++)
         {
             _dqHits[i] = new DQHitBuffer();
-            var memberIndex = i;
-            _dqHits[i].Recorded += entry =>
-            {
-                if (_dqHitAudit.Count == 512)
-                {
-                    _dqHitAudit.Dequeue();
-                }
-                _dqHitAudit.Enqueue($"{Time.frameCount},{memberIndex},{entry.Hit.AttackId},{entry.Hit.Step},{entry.Hit.Facing.Label},{entry.Batch},{entry.AppliedAttackId},{entry.Reason}");
-            };
+            ObserveBuffer(i, _dqHits[i]);
         }
         _stage = stage;
         _region = region;

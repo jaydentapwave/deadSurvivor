@@ -15,6 +15,8 @@ public class PartyModel
 
     public void Add(PartyMember member) => _memberList.Add(member);
 
+    internal int IndexOf(PartyMember member) => _memberList.IndexOf(member);
+
     public void Clear() => _memberList.Clear();
 }
 

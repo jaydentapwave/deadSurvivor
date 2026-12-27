@@ -284,7 +284,7 @@ public sealed class CommandService
         {
             if (!enemy.CanBeTargeted) continue;
             var target = MonsterTargetRule.Pick(enemy, _party);
-            if (target == null || (LabProfile.Free ? FreeCanAttack(_party.MemberList.ToList().IndexOf(target)) : target.CharacterId != "bolt")) continue;
+            if (target == null || (LabProfile.Free ? FreeCanAttack(_party.IndexOf(target)) : target.CharacterId != "bolt")) continue;
             float distance = Vector2.Distance(enemy.Position, target.Position);
             if (enemy.Behavior is MonsterBehavior.Contact or MonsterBehavior.Armored &&
                 ContactBehavior.InReach(enemy, distance)) return enemy;
