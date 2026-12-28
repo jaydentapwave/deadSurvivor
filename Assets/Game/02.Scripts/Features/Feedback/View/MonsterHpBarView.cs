@@ -6,10 +6,11 @@ public class MonsterHpBarView : MonoBehaviour
     [SerializeField] private SpriteRenderer backRenderer;
     [SerializeField] private SpriteRenderer fillRenderer;
 
-    // barSprite: 피벗 왼쪽 가운데 흰 상자(막대 폭·높이), barOffset: 막대 왼쪽 끝 자리(뿌리 기준)
-    public void Initialize(Sprite barSprite, Sprite fillSprite, Color backColor, Color fillColor, Vector2 barOffset, Vector2 size)
+    public void Initialize(Sprite frame, Sprite fill, Vector2 fillSize)
     {
-        UiBarUtils.Initialize(backRenderer, fillRenderer, barSprite, fillSprite, size, barOffset, backColor, fillColor);
+        var offset = new Vector2(-fillSize.x * .5f, 0);
+        UiBarUtils.Initialize(backRenderer, fillRenderer, frame, fill, fillSize, offset, Color.white, Color.white);
+        fillRenderer.transform.localScale = Vector3.one;
     }
 
     public void UpdateView(Vector3 worldPosition, float hpRatio)
