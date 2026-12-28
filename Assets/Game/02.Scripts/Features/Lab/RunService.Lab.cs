@@ -33,12 +33,12 @@ public partial class RunService
         return upcoming.FirstOrDefault() ?? "";
     }
     internal int LearningLevel { get; private set; }
-    internal string CardContext(LabPassive skill)
+    internal ItemData CardWeapon(LabPassive skill)
     {
         var saved = _progress.SetLabSnapshot();
         var pending = saved.choice.pending;
         string offer = pending.offerIds[Array.IndexOf(pending.candidateIds, skill.id)];
-        return Lab.Text("free.offer", _bagService.Items.Get(offer).Name);
+        return _bagService.Items.Get(offer);
     }
     private readonly List<SavedItem> _fieldDrops = new();
     private Random _lootRandom;
