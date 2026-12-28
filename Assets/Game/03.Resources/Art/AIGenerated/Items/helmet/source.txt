@@ -1,3 +1,8 @@
+2026-12-28 · helmet · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 5000137a6873c6ffbf2b5ff7900f6583be37b2ecefc077091fae867e46d37d94
+
+이전 이력
 아이템 아이콘 후보 생산 — helmet (Claude 독립 판독 PASS, 사용자 채택 아님)
 제작: Codex 내장 image_gen. 호스트 gpt-6.1-sol, 이미지 백엔드 세부 모델은 도구 미노출. 외부 유료 크레딧 도구 사용 없음.
 세션: 01a1e8a5-c5b9-7aa1-8ff3-dc4c97910b8b

@@ -1,3 +1,8 @@
+2026-12-28 · crossbow · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 2e780b894cd187cae3aa41cbf080fd0dba58643032bc34879dd65dadce776dd1
+
+이전 이력
 아이템 아이콘 생산 — crossbow (후보 선정, Claude 독립 판독 PASS; 사용자 채택 대기)
 제작: Codex 세션 / 내장 image_gen 도구. 호스트 지정 gpt-6.1-sol; 이미지 백엔드 세부 모델은 도구 미노출.
 세션: 01a1e898-dc30-7981-b0e6-6600514eef59

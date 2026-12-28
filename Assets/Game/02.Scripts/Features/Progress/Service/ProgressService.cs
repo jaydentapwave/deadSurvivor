@@ -76,7 +76,10 @@ public sealed partial class ProgressService
         {
             var fresh = LabSnapshot(null, catalog);
             foreach (var hero in data.heroes)
+            {
                 hero.items = fresh.heroes.First(h => h.characterId == hero.characterId).items;
+                hero.bagOverflow.Clear();
+            }
             data.waitingWeapons.Clear();
             data.nextUid = Math.Max(data.nextUid, fresh.nextUid);
         }

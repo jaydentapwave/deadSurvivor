@@ -1,3 +1,13 @@
+2026-12-28 · wand · 16×32 px · 1×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 4ef14023c515264961f78e49b91275ebca381923afec55540167ce2ce75e5036
+
+이전 이력
+2026-12-28 숲길 배낭 · wand · 16×48 px · 3칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 1d9c9f7aa984b36aded83dc56d058f9be4308e3dc25496fb91936cd49af14ce8
+
+이전 그림 이력
 아이템 아이콘 생산 — wand (후보 선정, Claude 독립 판독 PASS; 사용자 채택 대기)
 제작: Codex 세션 / 내장 image_gen 도구. 호스트 지정 gpt-6.1-sol; 이미지 백엔드 세부 모델은 도구 미노출.
 세션: 01a1e898-dc30-7981-b0e6-6600514eef59

@@ -49,23 +49,20 @@ public static partial class PlayableProbe
         LastMoveSucceeded = false;
         for (int member = 1; member < bags.MemberCount; member++)
         {
-            for (int rotation = 0; rotation < 4; rotation++)
+            for (int y = 0; y < rules.BagHeight; y++)
             {
-                for (int y = 0; y < rules.BagHeight; y++)
+                for (int x = 0; x < rules.BagWidth; x++)
                 {
-                    for (int x = 0; x < rules.BagWidth; x++)
+                    if (!service.CanPlace(bags, source.Uid, member, x, y, 0))
                     {
-                        if (!service.CanPlace(bags, source.Uid, member, x, y, rotation))
-                        {
-                            continue;
-                        }
-
-                        BeforeMoveCount = BagItemCount(member);
-                        PressDrop(source.Uid, rotation, BagTarget.Cell(member, x, y));
-                        MoveMember = member;
-                        LastMoveSucceeded = bags.GetBag(member).Any(i => i.Uid == source.Uid);
-                        return;
+                        continue;
                     }
+
+                    BeforeMoveCount = BagItemCount(member);
+                    PressDrop(source.Uid, BagTarget.Cell(member, x, y));
+                    MoveMember = member;
+                    LastMoveSucceeded = bags.GetBag(member).Any(i => i.Uid == source.Uid);
+                    return;
                 }
             }
         }

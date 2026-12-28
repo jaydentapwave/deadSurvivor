@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class SaveData
 {
     public int version;
+    public int bagShapeRevision;
     public int passiveSeed;
     public FreeChoiceState choice;
     public FreeSettlement settlement;
@@ -28,6 +29,7 @@ public sealed class HeroSaveData
     public List<string> activeCards = new();
     public List<PassiveRank> passives = new();
     public List<SavedItem> items = new();
+    public List<SavedItem> bagOverflow = new();
 }
 
 [Serializable]

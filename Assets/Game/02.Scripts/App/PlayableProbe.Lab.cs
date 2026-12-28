@@ -155,7 +155,9 @@ public static partial class PlayableProbe
         // 분배에서는 개인 배낭 사이만 입력 가능하다. 정비 보관 경계는 서비스 검사로 구분한다.
         if (source < 0 || destination < 0)
         {
-            Resolve<ShopService>().TryDrop(item.Uid, destination, destination < 0 ? cell : cell % 4,
+            var service = Resolve<ShopService>();
+            service.SelectMember(source >= 0 ? source : destination);
+            service.TryDrop(item.Uid, destination, destination < 0 ? cell : cell % 4,
                 destination < 0 ? 0 : cell / 4, item.Rotation);
             return;
         }

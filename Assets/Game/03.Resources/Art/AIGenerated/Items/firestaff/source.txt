@@ -1,3 +1,8 @@
+2026-12-28 숲길 배낭 · firestaff · 16×64 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 dad401dfdae3ab48fa612ea5b9ff717f8c06d503152f0056a0fb2f6bf7f84d42
+
+이전 그림 이력
 # firestaff.png — 출처
 
 - 무엇: 시작 아이템 화염 지팡이(firestaff) 가방 아이콘. 아이콘 그림체 견본 묶음(sword·shortbow·firestaff·relic) 중 하나. 칸 모양 (0,0)(0,1)(0,2)(1,2)(docs/features/f3-combat/plan.md C절), 밑그림 docs/art/items/firestaff.svg.

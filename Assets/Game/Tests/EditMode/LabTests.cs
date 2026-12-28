@@ -102,7 +102,7 @@ public class LabProgressTests
         {
             var next = _c.Progress.Snapshot();
             var hero = next.heroes.Single(h => h.characterId == "bruno");
-            hero.items.Add(new SavedItem { uid = next.nextUid++, itemId = "greatsword", x = 0, y = 2 });
+            hero.items.Add(new SavedItem { uid = next.nextUid++, itemId = "greatsword", x = 1, y = 0 });
             Assert.AreEqual(SaveResult.Saved, _c.ProgressService.Commit(next));
             _c = Load();
             _c.RunService.DepartWithChoices(101, 1);
@@ -348,7 +348,7 @@ public class LabProgressTests
         Assert.True(_c.RunService.FinishLoot(true));
         _c.RunService.OpenPrep();
         var sword=_c.BagModel.GetBag(0).Single();
-        Assert.True(_c.BagService.Drop(sword.Uid,0,0,2,0,out _));
+        Assert.True(_c.BagService.Drop(sword.Uid,0,2,1,0,out _));
         _c.RunService.ReturnToMap();
         if (abandon) _c.RunService.Abandon();
         else
@@ -356,7 +356,8 @@ public class LabProgressTests
             _c.RunService.Depart("z2");
             ClearZone();
         }
-        Assert.AreEqual(2,Load().Progress.Hero("bruno").items.Single().y);
+        var moved = Load().Progress.Hero("bruno").items.Single();
+        Assert.AreEqual((2, 1, 0), (moved.x, moved.y, moved.rotation));
     }
 
     [Test]
@@ -904,7 +905,7 @@ public class LabProgressTests
         var source = BuySword();
         Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryDrop(source.Uid, 1, 0, 0, 0));
         Assert.AreEqual(ShopResult.OutOfBag, _c.ShopService.TryDrop(source.Uid, 0, 4, 4, 0));
-        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryDrop(source.Uid, 0, 0, 3, 0));
+        Assert.AreEqual(ShopResult.Overlap, _c.ShopService.TryDrop(source.Uid, 0, 3, 0, 0));
         Assert.AreEqual(1, _c.BagModel.Waiting.Count);
         Assert.AreEqual(ShopResult.Merged, _c.ShopService.TryDrop(source.Uid, 0, cells.Last().x, cells.Last().y, 0));
         Assert.AreEqual(1, _c.BagModel.FindItem(old.Uid, out _).Grade);
@@ -1002,8 +1003,9 @@ public class LabProgressTests
         ClearZone();
         Choose();
         using var copy = _c.BagModel.CreateCopy();
-        for (int y = 1; y < 4; y++)
-            for (int x = 0; x < 3; x++)
+        // 마지막 가로줄만 비워 세로 장검이 회전해야만 들어가는 배치를 만든다.
+        for (int y = 0; y < 3; y++)
+            for (int x = 1; x < 4; x++)
                 copy.AddToBag(0, new BagItem(copy.TakeUid(), "ring", 0, 0, x, y));
         var weapon = new BagItem(copy.TakeUid(), "sword", 0, 0, 0, 0);
         copy.AddWaiting(weapon);
@@ -1020,7 +1022,7 @@ public class LabProgressTests
             using var bags = new BagModel();
             bags.Reset(4);
             bags.AddToBag(member, new BagItem(bags.TakeUid(), id, merged ? 1 : 0, 0, 0, 0));
-            if (!merged) bags.AddToBag(member, new BagItem(bags.TakeUid(), id, 0, 0, 0, 2));
+            if (!merged) bags.AddToBag(member, new BagItem(bags.TakeUid(), id, 0, 0, 2, 0));
             bags.AddWaiting(new BagItem(bags.TakeUid(), id, 4, 0, 0, 0));
             var placement = new BagPlacementInfo(bags, _c.GradeRepository, _c.ItemRepository);
             var ctx = new TestRunContext(_c.ItemRepository, placement, bags, files: new F15.ShopTestFiles());

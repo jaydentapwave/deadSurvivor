@@ -248,13 +248,18 @@ namespace F15
 
             var offer = ShopTestSetup.Offer(c, row.Id, 1);
             var before = c.BagModel.GetBag(0).ToList();
-            var legal = (
-                from rotation in Enumerable.Range(0, 4)from y in Enumerable.Range(0, 4)from x in Enumerable.Range(0, 4)
-                where BagRules.Fits(before, 0, row.Shape, rotation, x, y, c.ItemRepository, 4, 4, out _)select (rotation, x, y)).First();
             if (needsRotation)
             {
-                Assert.AreNotEqual(0, legal.rotation);
+                Assert.AreEqual(ShopResult.NoSpace, c.ShopService.TryBuy(0));
+                Assert.False(offer.Sold);
+                Assert.AreEqual(500, c.Progress.SoulStones.CurrentValue);
+                CollectionAssert.AreEqual(before, c.BagModel.GetBag(0));
+                return;
             }
+            var legal = (from y in Enumerable.Range(0, 4)
+                         from x in Enumerable.Range(0, 4)
+                         where BagRules.Fits(before, 0, row.Shape, 0, x, y, c.ItemRepository, 4, 4, out _)
+                         select (0, x, y)).First();
 
             Assert.AreEqual(ShopResult.NewItem, c.ShopService.TryBuy(0));
             var item = c.BagModel.GetBag(0).Last();
@@ -343,7 +348,7 @@ namespace F15
                 return;
             }
 
-            Assert.AreEqual((0, 0, 1), (moved.Rotation, moved.X, moved.Y));
+            Assert.AreEqual((0, 1, 0), (moved.Rotation, moved.X, moved.Y));
             foreach (int i in new[]
             {
                 0,
@@ -560,7 +565,7 @@ namespace F15
             c.RunModel.AddReward(7, 0);
             files.FailRead = false;
             c.RunModel.SetPhase(RunPhase.Prep);
-            Assert.False(c.BagService.Drop(c.BagModel.GetBag(0)[0].Uid, 1, 0, 1, 0, out var reason));
+            Assert.False(c.BagService.Drop(c.BagModel.GetBag(0)[0].Uid, 1, 1, 0, 0, out var reason));
             Assert.AreEqual(BagFailReason.SaveFailed, reason);
             Assert.False(c.Save.CanSave);
             c.RunModel.SetPhase(RunPhase.Battle);
@@ -651,7 +656,7 @@ namespace F15
                 next.heroes[0].level = 3;
                 next.heroes[0].exp = 12;
                 next.heroes[0].items.Clear();
-                next.heroes[1].items.Add(new SavedItem { uid = 20, itemId = "sword", grade = 2, exp = 3, rotation = 1, x = 3, y = 0 });
+                next.heroes[1].items.Add(new SavedItem { uid = 20, itemId = "sword", grade = 2, exp = 3, rotation = 0, x = 3, y = 0 });
                 Assert.AreEqual(SaveResult.Saved, c.ProgressService.Commit(next));
                 var loaded = new TestRunContext(saveDirectory: directory);
                 Assert.AreEqual(directory, loaded.Save.FirstAccessDirectory);
@@ -692,10 +697,10 @@ namespace F15
         public void StartItemScansForwardFromConfiguredCellWithoutRotating()
         {
             var c = new TestRunContext();
-            var rules = JsonUtility.FromJson<BagRulesData>("{\"bagWidth\":4,\"bagHeight\":4,\"startCell\":{\"x\":3,\"y\":0}}");
+            var rules = JsonUtility.FromJson<BagRulesData>("{\"bagWidth\":4,\"bagHeight\":4,\"startCell\":{\"x\":3,\"y\":1}}");
             var data = SaveRepairUtils.Restore(null, c.CharacterRepository, c.ItemRepository, rules, 4, 10, new());
             var sword = data.heroes.Single(hero => hero.characterId == "bruno").items.Single();
-            Assert.AreEqual((0, 0, 1), (sword.rotation, sword.x, sword.y));
+            Assert.AreEqual((0, 3, 1), (sword.rotation, sword.x, sword.y));
         }
 
         [TestCase("{"), TestCase("{\"version\":2}")]
@@ -732,7 +737,7 @@ namespace F15
             data.heroes[3].items[0].uid = -1;
             data.heroes[3].items[0].exp = -7;
             data.heroes[0].items.Add(new SavedItem { itemId = "missing" });
-            data.heroes[0].items.Add(new SavedItem { itemId = "sword", y = 2 });
+            data.heroes[0].items.Add(new SavedItem { itemId = "sword", x = 2 });
             data.heroes[0].items.Add(new SavedItem { itemId = "amulet", x = 8 });
             data.heroes[0].items.Add(new SavedItem { itemId = "whetstone", x = 0 });
             data.heroes.Add(new HeroSaveData { characterId = "ghost" });
@@ -821,11 +826,11 @@ namespace F15
             c.RunService.OpenPrep();
             Assert.AreEqual(0, files.Writes);
             var uid = c.BagModel.GetBag(0)[0].Uid;
-            Assert.IsTrue(c.BagService.Drop(uid, 1, 0, 1, 0, out _));
+            Assert.IsTrue(c.BagService.Drop(uid, 1, 1, 0, 0, out _));
             c.RunService.ReturnToMap();
             Assert.AreEqual(1, files.Writes);
             var hero = c.Save.Load().heroes.Single(h => h.characterId == c.PartyModel.MemberList[1].CharacterId);
-            Assert.IsTrue(hero.items.Any(v => v.uid == uid && v.x == 0 && v.y == 1));
+            Assert.IsTrue(hero.items.Any(v => v.uid == uid && v.x == 1 && v.y == 0));
             c.RunService.Abandon();
             Assert.AreEqual(2, files.Writes);
         }

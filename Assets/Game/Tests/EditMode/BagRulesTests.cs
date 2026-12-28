@@ -65,8 +65,8 @@ public class BagRulesTests
         var bag = new List<BagItem> { bow };
         var shape = _repository.Get("b_bow").Shape;
 
-        // 다른 아이템: (2, 0)에 세로로 놓으면 (2, 1)이 겹침
-        Assert.IsFalse(BagRules.Fits(bag, 2, shape, 1, 2, 0, _repository, 4, 4, out var reason));
+        // 같은 방향에서 다른 장비와 겹치는 칸은 거절한다.
+        Assert.IsFalse(BagRules.Fits(bag, 2, shape, 0, 1, 1, _repository, 4, 4, out var reason));
         Assert.AreEqual(BagFailReason.Overlap, reason);
 
         // 같은 아이템을 한 칸 오른쪽으로: 자기 칸 (1,1)(2,1)과 겹치지만 겹침이 아니다

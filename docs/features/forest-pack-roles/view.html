@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4×4 배낭과 장비 선택 · 장비 44종</title>
+<style>
+:root{color-scheme:dark;--gold:#f2ca86;--paper:#fff3d8;--dim:#c0c9bb;--leaf:#add29e;--line:#4a5547;--ink:#121c1a;--panel:#192420;--cell:clamp(44px,4.65vw,69px)}
+*{box-sizing:border-box}html{scroll-padding-top:12px}
+body{margin:0;font:15px/1.52 "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--paper);background:#0e1716;word-break:keep-all}
+body:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:660px;background:linear-gradient(90deg,#0b1514d9,#10181755 60%,#141c1544),linear-gradient(0deg,#0e1716 1%,transparent 82%),url('__BG__') center 56% /cover}
+button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);background:#1b2926;border-radius:6px;padding:8px 12px}
+button,select{cursor:pointer}button:hover:not(:disabled),button:focus-visible,input:focus-visible,summary:focus-visible{border-color:var(--gold);outline:1px solid #edc88777}button:disabled{opacity:.45;cursor:default}
+button.on,button[aria-pressed=true]{background:#eed099;color:#2f2417;border-color:#f3d499;font-weight:700}
+a{color:var(--gold);text-underline-offset:3px}main{width:min(1450px,95%);margin:auto;padding:24px 0 36px}
+h1,h2,h3,p,figure{margin:0}h1{font:700 clamp(29px,3.1vw,43px)/1.3 AppleMyungjo,Georgia,serif;letter-spacing:-.055em;text-shadow:0 2px 10px #111}
+h2{font-size:20px;letter-spacing:-.045em}h3{font-size:16px}small,.small{color:var(--dim);font-size:13px}em{font-style:normal;color:var(--gold)}
+.eyebrow{font:600 12px/1.7 system-ui;color:var(--gold);letter-spacing:.14em}
+.row,.spread,.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}.seg{gap:2px;background:#101918;padding:3px;border:1px solid #4d584c;border-radius:7px}.seg button{padding:5px 10px;font-size:14px;background:transparent;border:1px solid transparent;color:var(--dim)}
+header{padding:0 2px 18px}header p{color:#e6e8d9;margin-top:5px}header a{background:#12201ddb;padding:9px 14px;border:1px solid #69634c;border-radius:6px;text-decoration:none}
+#presets{gap:6px}#presets button{display:flex;align-items:center;padding:4px 13px 4px 9px;gap:9px;background:#172320e6;height:47px;border:1px solid #5a6254}
+#presets button[aria-pressed=true]{background:#443923;color:var(--gold);border-color:var(--gold)}#presets img{height:37px;image-rendering:pixelated}
+.toolbar{margin:0 0 12px;gap:12px}.toolbar .row:last-child button{background:#14221fdf}
+.work{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(274px,3.15fr);gap:12px}
+.panel{border:1px solid var(--line);background:linear-gradient(170deg,#25332dfb,#16211ffb 70%);border-radius:10px;box-shadow:0 10px 20px #0002}
+.pack{padding:17px;display:flex;flex-direction:column;min-width:0}.pack.new{border-color:#9f8355;background:linear-gradient(155deg,#39352aef,#1d2924 57%,#17201d)}
+.pack header{padding:0;min-height:73px}.pack .info{font-size:13px;font-weight:500;margin-top:5px;color:var(--dim)}.num{color:var(--gold);font-variant-numeric:tabular-nums}
+.boardArea{display:flex;justify-content:center;align-items:center;min-height:calc(var(--cell)*4 + 34px);flex:1;padding:12px 3px}
+.frame{width:min(calc(var(--cols)*var(--cell) + 14px),100%);padding:6px;border-radius:6px;background:#312719;border:1px solid #977a4f;box-shadow:inset 0 0 0 3px #1c1811,0 6px 10px #0003;position:relative}
+.frame:after,.frame:before{content:"";position:absolute;top:-3px;left:-3px;width:7px;height:7px;transform:rotate(45deg);background:#e7bf79;box-shadow:0 0 0 1px #553b20}.frame:after{left:auto;top:auto;right:-3px;bottom:-3px}
+.board{position:relative;width:100%;aspect-ratio:var(--cols)/4;touch-action:none;isolation:isolate;user-select:none;cursor:pointer;background:#111613}
+.slot,.foot,.icon,.ghost{position:absolute;pointer-events:none}
+.slot{border:1px solid #3b4137;background:linear-gradient(145deg,#101714,#202823);box-shadow:inset 0 0 8px #0006}
+.slot span{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#81897944}
+.foot{border:1px solid #4c574f;box-shadow:inset 0 0 8px #10101055;background:linear-gradient(135deg,#344540,#293832)}
+.new .foot{border:1px solid #b19865;box-shadow:inset 0 0 0 2px #211b16b0,inset 0 0 18px #15110caa;background:linear-gradient(130deg,#625136,#393428);border-radius:4px}
+.foot.support{background:linear-gradient(130deg,#415248,#26362f);border-color:#708266}.foot.magic{background:linear-gradient(130deg,#494254,#353444);border-color:#857796}
+.foot.active{outline:2px solid #ffdb8b;outline-offset:-2px;filter:brightness(1.22);z-index:2}
+.icon{image-rendering:pixelated;z-index:3;object-fit:contain;filter:drop-shadow(0 2px 1px #0007)}
+.ghost{background:#83c38666;border:2px solid #b9edb7;z-index:4}.ghost.bad{background:#e4786366;border-color:#fb9c88}
+.packFoot{min-height:82px}.linkline{margin-top:7px;font-size:13px;min-height:21px;color:var(--leaf)}.wait{display:flex;gap:4px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff22;padding-top:9px;min-height:38px;color:#c0bda8;font-size:13px}
+.wait button{font-size:13px;padding:3px 7px;color:#ffc18c;border:1px solid #a77955;background:#483628}
+.side{padding:18px;display:flex;flex-direction:column;gap:12px}.side h2{font-size:23px}
+.compare{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center}
+.figure{background:#101916b0;border:1px solid #434c40;border-radius:5px;padding:8px 3px;font-size:13px;color:var(--dim)}
+.figure img{height:82px;width:94%;image-rendering:pixelated;object-fit:contain;display:block;margin:0 auto 6px}.figure:last-child{color:var(--gold)}
+#description{font-size:14px;color:#d9ded3}.side .actions{margin-top:auto}.actions button{padding:6px 11px;font-size:14px}
+#message{color:#e8cd9b;display:block;border-left:2px solid #ae905d;padding-left:10px;min-height:40px;font-size:13px}
+.tip{padding:11px 3px;color:#becbbb;font-size:14px}.shelf{margin-top:4px;padding:17px 18px 18px}
+#catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;margin-top:15px}
+.item{display:grid;justify-items:center;position:relative;grid-template-rows:66px auto auto;padding:10px 4px 7px;background:linear-gradient(145deg,#273631,#192421);border:1px solid #41524a;border-radius:6px;touch-action:pan-y;user-select:none;cursor:grab}
+.item img{image-rendering:pixelated;object-fit:contain;width:80px;height:64px;filter:drop-shadow(0 3px 1px #0006);pointer-events:none}
+.item b{font-size:14px}.item small{font-size:12px;color:#bfccbb}.item.picked{box-shadow:inset 0 0 0 1px #e4b373;background:linear-gradient(135deg,#4e4632,#302e22)}
+.item .mark{position:absolute;top:5px;right:7px;font-size:12px;color:#a6b4a4}.item.chosen .mark{color:#d9d99d}.item.chosen{border-color:#979260}
+#search{font-size:14px;width:166px;padding:7px 10px}
+#mobileTabs{display:none}
+#report{padding:24px 0}.compareStats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.story{padding:22px}.story p,.story li{color:#d1d8cc;line-height:1.75;font-size:14px}.story p{margin-top:10px}.story h3{margin-top:14px;color:var(--gold)}.story ul{padding-left:20px}.stat{display:grid;grid-template-columns:122px 1fr 96px;align-items:center;gap:12px;margin:11px 0;color:#d6ddcf;font-size:14px}.stat i{display:block;border-radius:4px;background:#0f1917;height:10px}.stat i b{height:100%;display:block;background:#91ac93;border-radius:4px}.stat.chosen i b{background:#efc888}.stat.chosen{color:var(--gold);font-weight:bold}.stat span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+footer{padding-top:8px;border-top:1px solid #394940;font-size:13px;color:var(--dim)}.drag{position:fixed;pointer-events:none;z-index:10;width:60px;height:60px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 3px black);opacity:.88}
+@media(max-width:1150px){.work{grid-template-columns:1fr 1fr}.side{grid-column:span 2;display:grid;grid-template-columns:1fr 1.2fr 1.4fr;grid-template-rows:auto auto;align-items:center}.side .compare{grid-row:span 2}.side .actions{margin:0}.side #message{grid-column:3}.boardArea{min-height:255px}:root{--cell:62px}}
+@media(max-width:780px){.pack{padding:12px}.side{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto}.side .compare{grid-row:auto}.side #message{grid-column:span 2}.pack header{min-height:90px}.boardArea{min-height:210px}.compareStats{grid-template-columns:1fr}.seg button{font-size:13px;padding:5px 8px}.item .mark{font-size:11px}.toolbar{gap:8px}#presets button{padding:3px 7px;font-size:13px;gap:5px}#presets img{height:29px}#search{width:135px}}
+@media(max-width:640px){main{padding-top:15px;width:94%}.work{display:block}header a{display:none}.toolbar .row:last-child{width:100%}.toolbar .row:last-child button{padding:6px 9px;font-size:13px}#mobileTabs{display:flex;margin:8px 0}#mobileTabs button{flex:1}.pack.hidden{display:none}.side{margin-top:9px;padding:13px;gap:10px}.side h2{font-size:18px}.figure img{height:55px}.side #description{font-size:13px}.side .actions{display:flex;flex-wrap:wrap;gap:3px}.actions button{font-size:12px;padding:6px 7px}.boardArea{min-height:210px}.pack header{min-height:auto}.packFoot{min-height:55px}.pack .info{margin-top:4px}.wait{padding-top:5px;min-height:27px}#presets{display:grid;grid-template-columns:repeat(4,1fr);width:100%}#presets button{justify-content:center;height:40px;padding:3px;gap:3px}#presets img{height:26px}.tip{font-size:13px}.shelf{padding:12px}.shelf .row{width:100%}#catalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.item b{font-size:13px}.item small{font-size:11px}.story{padding:15px}.stat{font-size:12px;grid-template-columns:96px 1fr 75px;gap:7px}header p{font-size:14px}#search{width:100%}.row.seg{width:auto}.side #message{min-height:auto}.figure{font-size:11px}.new .seg button{padding:4px 6px}}
+
+.seg button[aria-pressed=true]{color:#322316;background:#edcd91;border-color:#f5d597}
+.item .mark{color:#bdcdbb}.item img{max-width:100%}
+@media(max-width:640px){#catalog .item{min-height:100px}.work{scroll-margin-top:5px}.shelf{scroll-margin-top:8px}}
+
+#summary{margin-top:18px}.group{display:grid;grid-template-columns:60px 120px 1fr;align-items:center;gap:12px;border-top:1px solid #455048;margin-top:12px;padding-top:12px}
+.group .mask{display:grid;gap:2px;justify-self:center}.mask i{width:11px;height:11px;background:#e8c382;border-radius:2px}
+.group button{font-size:14px;padding:4px 9px}.group button.changed{color:#ffcf89;border-color:#826c49}
+.group b small{display:block;font-weight:400}.stat{grid-template-columns:86px 1fr 130px}.stat i{overflow:hidden}
+@media(max-width:640px){.group{grid-template-columns:30px 75px 1fr;gap:6px}.group button{font-size:13px;padding:4px 6px}.stat{grid-template-columns:55px 1fr 98px}.story{padding:12px}.group .row{gap:4px}}
+.ways{font-size:13px;color:#e6c891;padding:5px 0 7px}.scenario{padding:10px 14px;margin:0 0 12px;background:#17251fef;border:1px solid #54614a;border-radius:8px;gap:10px;font-size:14px;color:#e4eadf}
+#scenario{flex:1;min-width:210px}#scenario b{color:var(--gold);margin-right:10px}
+#heavy{border-color:#987445;color:var(--gold);font-size:14px;padding:7px 12px}#heavy[aria-pressed=true]{color:#302211}
+#effect{display:block;margin-top:8px;color:#a7cfa8}
+.group{grid-template-columns:50px 126px 1fr}.group .row{gap:6px}.group button{display:flex;align-items:center;gap:7px;text-align:left}
+.group button img{width:30px;height:34px;object-fit:contain;image-rendering:pixelated}
+.group button small{display:block;font-size:11px;color:#b1c5b8}.group button.changed{background:#382f22}.group button.changed small{color:#e2bf89}
+#example{margin-top:14px;color:var(--gold)}#cost{margin-bottom:10px}
+#presets button{font-size:14px}.stat{grid-template-columns:92px 1fr 124px}
+@media(max-width:640px){#scenario{flex-basis:100%;font-size:13px}.scenario{gap:6px;padding:8px 11px}#heavy{font-size:12px;padding:5px 8px}.group{grid-template-columns:27px 64px 1fr}.group button{font-size:12px}.group button img{width:23px;height:28px}.group b{font-size:14px}.group b small{font-size:11px}.stat{grid-template-columns:64px 1fr 96px}.stat span:last-child{white-space:nowrap}#presets button{font-size:12px}#presets img{height:23px}.group .row{gap:4px}header a[href="#summary"]{display:inline-block;font-size:12px;margin-top:6px;padding:4px 7px}}
+</style></head>
+<body><main>
+<header class="spread"><div><div class="eyebrow">백팩 스쿼드　/　숲의 문턱　·　배치 시안</div>
+<h1>4×4 배낭과 장비 선택</h1><p>장비의 모양과 전투 역할에 맞춰 44종을 여덟 가지 크기로 나눴습니다. 회전 없이 16칸에 담아 보세요.</p></div>
+<a href="#summary">44종 규격표 ↓</a></header>
+<div class="spread toolbar"><div class="row" id="presets"></div><div class="row"><button id="undo">↶ 이전으로</button><button id="pack">자동 정리</button><button id="clear">모두 빼기</button></div></div>
+<div class="spread scenario"><div id="scenario"></div><button id="heavy" aria-pressed="false">중갑 시험</button></div>
+<div class="seg" id="mobileTabs"><button data-board="0">이전 규격</button><button data-board="1">역할별 시안</button></div>
+<div class="work">
+<section class="panel pack hidden" id="pack0">
+<header><div class="spread"><h2>이전 규격</h2><span class="num" id="count0"></span></div><div class="info">4 × 4　·　이전 크기 유지　·　회전 없음</div></header>
+<div class="boardArea"><div class="frame" style="--cols:4"><div class="board" id="b0" role="group" aria-label="이전 규격"></div></div></div>
+<div class="packFoot"><div class="ways" id="ways0"></div><div class="wait" id="wait0"></div><div class="linkline" id="link0"></div></div>
+</section>
+<section class="panel pack new" id="pack1">
+<header><div class="spread"><h2 id="heading">역할별 시안</h2><span class="num" id="count1"></span></div>
+<div class="info">4 × 4　·　8가지 크기　·　회전 없음</div></header>
+<div class="boardArea"><div class="frame" style="--cols:4"><div class="board" id="b1" role="group" aria-label="역할별 시안"></div></div></div>
+<div class="packFoot"><div class="ways" id="ways1"></div><div class="wait" id="wait1"></div><div class="linkline" id="link1"></div></div>
+</section>
+<section class="panel side">
+<div><small id="kind" class="eyebrow"></small><h2 id="name"></h2></div>
+<div class="compare" id="pick"></div>
+<div><p id="description"></p><small id="effect"></small></div>
+<div class="actions row"><button id="remove">양쪽에서 빼기</button></div>
+<output id="message" aria-live="polite"></output>
+</section></div>
+<div class="spread tip"><span>목록에서 장비를 누르면 양쪽에 담깁니다. 배낭에서는 끌어 옮기거나 장비와 빈칸을 차례로 누르세요.</span><a href="#report">배치 규칙과 결과</a></div>
+<section id="shelf" class="panel shelf">
+<div class="spread"><h2>장비 보관함 <small id="qty"></small></h2><div class="row">
+<div class="row seg" id="filters"><button data-filter="offer">원정 13</button><button data-filter="all">전체 44</button><button data-filter="changed">규격 변경 5</button><button data-filter="chosen">담은 장비</button></div>
+<input type="search" id="search" aria-label="장비 이름 또는 역할 검색" placeholder="이름이나 역할 검색"></div></div>
+<div class="small" style="margin-top:9px">이전 → 역할별 시안　·　너비 × 높이　·　✓ 선택한 장비</div><div id="catalog"></div>
+</section>
+<section id="summary" class="panel story"><h2>장비 44종 기본 규격표</h2><p>너비 × 높이 순서입니다. <em>금색</em>은 이전 4×4 시안과 크기가 다른 장비입니다. 장비를 누르면 배낭에 추가되고 크기를 정한 이유가 표시됩니다. 중갑 시험은 표와 별도로 적용됩니다.</p><div id="groups"></div></section><div id="report">
+<div class="spread"><h2>몇 가지 조합을 담을 수 있을까?</h2><div class="seg" id="sizes"><button data-n="4">4종 조합</button><button data-n="5">5종 조합</button></div></div>
+<div class="compareStats">
+<section class="panel story"><div id="result"></div><p id="scope"></p><p id="advice"></p><h3>중갑을 상시 적용할까?</h3><p id="cost"></p><button id="example">전위 장비로 중갑 시험하기 ↑</button></section>
+<section class="panel story"><h2>무엇을 함께 담을 수 있을까?</h2>
+<h3>완드 한 칸과 방패 자리</h3><p>장검과 단궁 옆에 1×3 완드를 세우면 방패가 들어갈 2×2 자리가 없습니다. 완드를 1×2로 줄이면 방패를 위아래로 맞댈 수 있습니다.</p>
+<h3>두 열을 쓰는 대검</h3><p>대검을 2×4로 키우면 나머지 두 열에 일반 갑옷과 방패가 꼭 맞습니다. 단검까지 챙기려면 방어구 하나를 빼야 합니다. 대검의 전투 효과가 여덟 칸에 걸맞은지는 추가 확인이 필요합니다.</p><h3>비교할 때 알아둘 점</h3><p>각 장비는 한 번만 담을 수 있습니다. 여섯 종류까지는 대기 장비도 포함해 모두 넣는 배치 수를 표시합니다. 같은 크기라도 다른 장비가 자리를 바꾸면 따로 셉니다. 자동 정리는 장비가 모두 들어가는 배치를 먼저 찾습니다. 공간이 부족하면 가장 많은 종류를 담습니다. 같은 수를 담을 수 있으면 공격 무기를 먼저 고려하고 남은 장비는 대기 목록에 둡니다. 인접 효과를 최대화하는 배치는 직접 조정해 보세요.</p>
+<p>✦ 표시는 상하좌우로 맞닿은 보조품과 대상 무기입니다. 위력과 간격, 사거리는 자유 장비의 기본값입니다. 전투 계산, 합성, 저장은 제외했습니다.</p>
+</section>
+</div></div>
+<footer>4 × 4 고정 배치 실험용 HTML입니다. 본편과 저장 파일은 바뀌지 않습니다.　<a href="../forest-pack-4x4/index.html">이전 4×4 시안</a></footer>
+</main><script>
+const {list,stats,portraits}=__DATA__;
+__ENGINE__
+__APP__
+</script></body></html>

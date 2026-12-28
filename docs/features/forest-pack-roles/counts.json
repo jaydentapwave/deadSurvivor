@@ -1,0 +1,50 @@
+[
+  {
+    "n": 4,
+    "total": 680,
+    "rows": [
+      {
+        "count": 636,
+        "area": 680,
+        "gain": 0,
+        "loss": 0
+      },
+      {
+        "count": 652,
+        "area": 680,
+        "gain": 16,
+        "loss": 0
+      },
+      {
+        "count": 581,
+        "area": 664,
+        "gain": 0,
+        "loss": 71
+      }
+    ]
+  },
+  {
+    "n": 5,
+    "total": 1266,
+    "rows": [
+      {
+        "count": 904,
+        "area": 1095,
+        "gain": 0,
+        "loss": 0
+      },
+      {
+        "count": 1001,
+        "area": 1135,
+        "gain": 97,
+        "loss": 0
+      },
+      {
+        "count": 811,
+        "area": 960,
+        "gain": 0,
+        "loss": 190
+      }
+    ]
+  }
+]

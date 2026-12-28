@@ -1,3 +1,13 @@
+2026-12-28 · meteorstaff · 16×64 px · 1×4칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 67481096fb171f0ea1a955a279f6458e20b227b58a0e73f642c0fe3c7f9de91c
+
+이전 이력
+2026-12-28 숲길 배낭 · meteorstaff · 16×48 px · 3칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 07b6e5fa192e3da02af3878ce6da054f4854722e7a6faa7971e621a05d16cf50
+
+이전 그림 이력
 운석 지팡이 · 시험판 배낭 아이콘
 2026-12-19 로컬에서 도형과 픽셀을 직접 그렸다. 장검 견본의 16픽셀 격자와 갈색 외곽선을 적용했다.
 48×16px · SHA-256 21858710b30a824022917b95951e444b052a120ea2e98b5cacb5515967270383

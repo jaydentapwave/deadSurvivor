@@ -1,3 +1,8 @@
+2026-12-28 · relic · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 d12e208bf54434b4db44e0b222f69c370cd7ca2028e420c1140dda8202a0d199
+
+이전 이력
 # relic.png — 출처
 
 - 무엇: 시작 아이템 치유 성물(relic) 가방 아이콘. 아이콘 그림체 견본 묶음(sword·shortbow·firestaff·relic) 중 하나. 칸 모양 (0,0)(1,0)(2,0)(1,1)(docs/features/f3-combat/plan.md C절), 밑그림 docs/art/items/relic.svg.

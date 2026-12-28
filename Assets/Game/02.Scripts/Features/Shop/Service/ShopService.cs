@@ -50,7 +50,7 @@ public sealed class ShopService
         int stockSeed = unchecked(_run.RunSeed.CurrentValue + roll * 1000003);
         var legendary = new HashSet<string>(Enumerable.Range(0, _bags.MemberCount).SelectMany(i => _bags.GetBag(i)).Where(i => i.Grade == _grades.LastGrade).Select(i => i.ItemId));
         legendary.UnionWith(_bags.Waiting.Where(w => w.Grade == _grades.LastGrade).Select(w => w.ItemId));
-        legendary.UnionWith(BenchedHeroes().SelectMany(h => h.items)
+        legendary.UnionWith(StoredItems()
             .Where(item => item.grade == _grades.LastGrade).Select(item => item.itemId));
         return ShopRollMath.Roll(stockSeed, _rules, _run.ShopBonusSlots.CurrentValue,
             _party.MemberList.Select(m => _characters.Get(m.CharacterId).Role), _items.ItemDataList, legendary);
@@ -127,8 +127,13 @@ public sealed class ShopService
         _shop.Changed();
     }
 
-    private IEnumerable<HeroSaveData> BenchedHeroes() => _characters.CharacterDataList
-        .Where(c => !_party.MemberList.Any(m => m.CharacterId == c.Id)).Select(c => _progress.Hero(c.Id));
+    // 출전 중인 대원의 가방은 실시간 모델을 쓰되, 회수 대기품은 전원 저장본에만 있다.
+    private IEnumerable<SavedItem> Overflow() => _characters.CharacterDataList
+        .SelectMany(c => _progress.Hero(c.Id).bagOverflow);
+
+    private IEnumerable<SavedItem> StoredItems() => _characters.CharacterDataList
+        .Where(c => !_party.MemberList.Any(m => m.CharacterId == c.Id))
+        .SelectMany(c => _progress.Hero(c.Id).items).Concat(Overflow());
 
     public BagItem Owned(string id)
     {
@@ -143,7 +148,7 @@ public sealed class ShopService
             }
         }
 
-        return _bags.Waiting.FirstOrDefault(w => w.ItemId == id) ?? BenchedHeroes().SelectMany(hero => hero.items).FirstOrDefault(item => item.itemId == id)?.ToBagItem();
+        return _bags.Waiting.FirstOrDefault(w => w.ItemId == id) ?? StoredItems().FirstOrDefault(item => item.itemId == id)?.ToBagItem();
     }
 
     internal BagItem FindGear(int uid, out int owner)
@@ -172,6 +177,10 @@ public sealed class ShopService
     {
         if (LabProfile.Active == LabMode.Main) return true;
         int owner = _shop.Member;
+        if (owned != null && Overflow().Any(s => s.uid == owned.Uid))
+        {
+            return owned.Grade < _grades.LastGrade;
+        }
         if (owned != null) _bags.FindItem(owned.Uid, out owner);
         return owner >= 0 && _bagService.CanChange(owner);
     }
@@ -203,6 +212,15 @@ public sealed class ShopService
         if (!weapon && Owned(slot.ItemId) is BagItem existing)
         {
             item = copy.FindGear(existing.Uid, out recipient);
+            if (item == null && Overflow().Any(s => s.uid == existing.Uid))
+            {
+                // 대기품은 화면상 칸이 없어서 강화 버튼으로만 받는다. 미리보기는 사본에 적용한다.
+                if (target.HasValue)
+                {
+                    return ShopResult.Overlap;
+                }
+                item = existing;
+            }
             if (item == null || (recipient >= 0 && !_bagService.CanChange(recipient))) return ShopResult.Locked;
             if (target is BagTarget cell)
             {
@@ -241,7 +259,7 @@ public sealed class ShopService
         if (!_bagService.CanChange(member)) return false;
         var data = _items.Get(slot.ItemId);
         var bag = copy.GetBag(member);
-        if (!BagRules.FindFirstPlace(bag, 0, data.Shape, _items, _size, out var place, allowRotation: false)) return false;
+        if (!BagRules.FindFirstPlace(bag, 0, data.Shape, _items, _size, out var place)) return false;
         var candidate = new BagItem(copy.TakeUid(), data.Id, slot.Grade, 0, place.x, place.y);
         if (data.BonusNeedsAdjacent)
         {
@@ -280,7 +298,7 @@ public sealed class ShopService
     internal bool PreviewEquip(BagModel copy, int member, BagItem item)
     {
         if (!BagRules.FindFirstPlace(copy.GetBag(member), item.Uid, _items.Get(item.ItemId).Shape,
-            _items, _size, out var place, allowRotation: false)) return false;
+            _items, _size, out var place)) return false;
         copy.RemoveWaiting(item);
         (item.X, item.Y, item.Rotation) = (place.x, place.y, place.rotation);
         copy.AddToBag(member, item);
@@ -328,6 +346,12 @@ public sealed class ShopService
                 string change = _progressService.Lab.Text(purchased.Grade > previous.Grade ? "weaponGradeUp" :
                     purchased.Exp > previous.Exp ? "weaponExpUp" : "weaponUnchanged");
                 _shop.LevelUpText = $"{_items.Get(slot.ItemId).Name} · {change}";
+                if (proposed.FindGear(purchased.Uid, out _) == null)
+                {
+                    var next = _bagService.WriteBack(proposed);
+                    UpdateStored(next, purchased);
+                    return Commit(next, null, -slot.Price, result, slot);
+                }
             }
             return Commit(proposed, -slot.Price, result, slot);
         }
@@ -341,9 +365,8 @@ public sealed class ShopService
             if (activeItem == null)
             {
                 var next = _bagService.WriteBack(copy);
-                var hero = next.heroes.First(h => h.items.Any(i => i.uid == owned.Uid));
                 ItemLevelMath.AddDuplicate(owned, slot.Grade, _grades.GradeDataList);
-                hero.items[hero.items.FindIndex(i => i.uid == owned.Uid)] = SavedItem.From(owned);
+                var hero = UpdateStored(next, owned);
                 _shop.LevelUpText = _progressService.Lab?.Text("itemLevelUp", _items.Get(slot.ItemId).Name, _characters.Get(hero.characterId).Name) ?? $"{_items.Get(slot.ItemId).Name} 레벨 업 ({_characters.Get(hero.characterId).Name})";
                 return Commit(next, null, -slot.Price, ShopResult.LevelUp, slot);
             }
@@ -361,6 +384,17 @@ public sealed class ShopService
         }
 
         return Commit(copy, -slot.Price, owned == null ? ShopResult.NewItem : ShopResult.LevelUp, slot);
+    }
+
+    private static HeroSaveData UpdateStored(SaveData next, BagItem upgraded)
+    {
+        var entry = (from hero in next.heroes
+                     from saved in hero.items.Concat(hero.bagOverflow)
+                     where saved.uid == upgraded.Uid
+                     select (hero, saved)).Single();
+        entry.saved.grade = upgraded.Grade;
+        entry.saved.exp = upgraded.Exp;
+        return entry.hero;
     }
 
     public ShopResult TrySell(int uid)

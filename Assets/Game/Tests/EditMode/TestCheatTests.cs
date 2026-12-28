@@ -176,9 +176,11 @@ public class TestCheatTests
         var bruno = Snapshot.heroes.Single(h => h.characterId == "bruno");
         Assert.AreEqual((4, 12, 91), (bruno.level, bruno.exp, bruno.items.Single().uid));
         Assert.AreEqual(170, Snapshot.soulStones);
+        Assert.AreEqual(2, Snapshot.bagShapeRevision);
+        Assert.IsEmpty(bruno.bagOverflow);
         CollectionAssert.AreEqual(new[] { "stage_1_1" }, Snapshot.clearedStageIdList);
-        CollectionAssert.AreEquivalent(new[] { "version","passiveSeed","choice","settlement","soulStones","nextUid","waitingWeapons","heroes","clearedStageIdList","lastSquadIdList" }, typeof(SaveData).GetFields().Select(f => f.Name));
-        CollectionAssert.AreEquivalent(new[] { "characterId","level","exp","items","passives","activeCards" }, typeof(HeroSaveData).GetFields().Select(f => f.Name));
+        CollectionAssert.AreEquivalent(new[] { "version","bagShapeRevision","passiveSeed","choice","settlement","soulStones","nextUid","waitingWeapons","heroes","clearedStageIdList","lastSquadIdList" }, typeof(SaveData).GetFields().Select(f => f.Name));
+        CollectionAssert.AreEquivalent(new[] { "characterId","level","exp","items","bagOverflow","passives","activeCards" }, typeof(HeroSaveData).GetFields().Select(f => f.Name));
         CollectionAssert.AreEquivalent(new[] { "uid","itemId","grade","exp","rotation","x","y" }, typeof(SavedItem).GetFields().Select(f => f.Name));
     }
 

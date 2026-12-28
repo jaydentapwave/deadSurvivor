@@ -1,3 +1,8 @@
+2026-12-28 · spear · 16×64 px · 1×4칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 e877453885ba1cae3f7111f537f78b35ba16d93ba4ac5953404e938ed27fc5ae
+
+이전 이력
 장창 · 시험판 배낭 아이콘
 2026-12-19 로컬에서 도형과 픽셀을 직접 그렸다. 장검 견본의 16픽셀 격자와 갈색 외곽선을 적용했다.
 48×16px · SHA-256 91fa6089f81dc1e4cf53662febe11c8c629145d5c3cfb528325674c52e382249

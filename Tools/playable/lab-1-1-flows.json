@@ -78,8 +78,8 @@
     },
     {
       "id": "Gear-transfer",
-      "name": "브루노의 장검을 레나 셋째 줄로 이동",
-      "do": "PlayableProbe.FreeMove(\"sword\", 0, 1, 8);",
+      "name": "브루노의 장검을 레나 셋째 열로 이동",
+      "do": "PlayableProbe.FreeMove(\"sword\", 0, 1, 2);",
       "expect": "PlayableProbe.FreeOwns(1, \"sword\") && !PlayableProbe.FreeOwns(0, \"sword\")"
     },
     {
@@ -98,7 +98,7 @@
     {
       "id": "Gear-rearm",
       "name": "보관한 세 무기를 다시 장착 · 서비스 검사",
-      "do": "PlayableProbe.FreeMove(\"shortbow\", -1, 1, 0); PlayableProbe.FreeMove(\"sword\", -1, 1, 8); PlayableProbe.FreeMove(\"firestaff\", -1, 2, 0);",
+      "do": "PlayableProbe.FreeMove(\"shortbow\", -1, 1, 0); PlayableProbe.FreeMove(\"sword\", -1, 1, 2); PlayableProbe.FreeMove(\"firestaff\", -1, 2, 0);",
       "expect": "PlayableProbe.FreeOwns(1, \"sword\") && PlayableProbe.FreeOwns(1, \"shortbow\") && PlayableProbe.FreeOwns(2, \"firestaff\")"
     },
     {

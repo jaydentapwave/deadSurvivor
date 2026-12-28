@@ -1,3 +1,8 @@
+2026-12-28 · shortbow · 16×48 px · 1×3칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 6f0c4135ef36982be3246a6ba9547504f48962c16bcfb959c0fe60d581e2431f
+
+이전 이력
 # shortbow.png — 출처
 
 - 무엇: 시작 아이템 단궁(shortbow) 가방 아이콘. 아이콘 그림체 견본 묶음(sword·shortbow·firestaff·relic) 중 하나. 칸 모양 (0,0)(1,0)(2,0)(docs/features/f3-combat/plan.md C절), 밑그림 docs/art/items/shortbow.svg.

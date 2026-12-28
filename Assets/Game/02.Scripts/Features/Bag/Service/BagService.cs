@@ -111,6 +111,11 @@ public class BagService
     // 빈 칸에 놓을 수 있으면 원래 자리에서 빼고 가방 끝에 붙인다.
     public bool TryDrop(BagModel model, int uid, int member, int x, int y, int rotation, out BagFailReason reason, int? hoverUid = null)
     {
+        if (rotation != 0)
+        {
+            reason = BagFailReason.FixedOrientation;
+            return false;
+        }
         var item = model.FindGear(uid, out var owner);
         if (item == null)
         {
@@ -152,7 +157,7 @@ public class BagService
         }
 
         RemoveSource(model, item, owner);
-        item.Rotation = ((rotation % 4) + 4) % 4;
+        item.Rotation = 0;
         item.X = x;
         item.Y = y;
         model.AddToBag(member, item);
@@ -167,6 +172,7 @@ public class BagService
     // 가방 칸에 놓을 수 있는지 원본을 그대로 두고 확인한다
     public bool CanPlace(BagModel model, int uid, int member, int x, int y, int rotation)
     {
+        if (rotation != 0) return false;
         if (member == BagModel.WaitingMember || model.Waiting.Any(w => w.Uid == uid))
         {
             using var copy = model.CreateCopy();

@@ -1,0 +1,34 @@
+[
+  {
+    "n": 4,
+    "total": 680,
+    "rows": [
+      {
+        "rect": false,
+        "count": 332,
+        "area": 518
+      },
+      {
+        "rect": true,
+        "count": 636,
+        "area": 680
+      }
+    ]
+  },
+  {
+    "n": 5,
+    "total": 1266,
+    "rows": [
+      {
+        "rect": false,
+        "count": 285,
+        "area": 451
+      },
+      {
+        "rect": true,
+        "count": 904,
+        "area": 1095
+      }
+    ]
+  }
+]

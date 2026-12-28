@@ -1,3 +1,8 @@
+2026-12-28 · greatsword · 32×64 px · 2×4칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 73a4040477e0b88558ddabba592e212e78fa79517d4f4cad7fa30d089deff9de
+
+이전 이력
 대검 · 시험판 배낭 아이콘
 2026-12-19 로컬에서 도형과 픽셀을 직접 그렸다. 장검 견본의 16픽셀 격자와 갈색 외곽선을 적용했다.
 48×16px · SHA-256 3ad6f8dae7379fba0584dd7021c1c310fa49a8cc15ad3485d517bdb6fa729d55

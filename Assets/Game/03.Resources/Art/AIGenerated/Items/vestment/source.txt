@@ -1,3 +1,13 @@
+2026-12-28 · vestment · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 200cfb447bf54eca982201abfacf1ec8c32f875d98872950d997cf65d788721e
+
+이전 이력
+2026-12-28 숲길 배낭 · vestment · 48×32 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 bd3a39d94a920684767653278eae21d3225f5bee1df2fecb668724403e296e02
+
+이전 그림 이력
 # vestment production source — Claude 판독 PASS
 
 제작일: 2026-11-17. 시작 HEAD: 990b1c4. 생성 스레드: 01a1e8f7-1e48-7812-b1a2-a370f8fb0888.
