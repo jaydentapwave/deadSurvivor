@@ -43,14 +43,17 @@ public partial class RunService
     private readonly List<SavedItem> _fieldDrops = new();
     private Random _lootRandom;
     private ItemData[] _weapons, _ordinaryWeapons, _supports;
-    private bool _usedWeight, _bossDropped;
+    private bool _rolledOrdinaryWeapon, _bossDropped;
+    private int _ordinaryDropCount;
     private FreeReservation _weight;
     internal int FieldDropCount => _fieldDrops.Count;
+    internal IReadOnlyList<SavedItem> FieldDrops => _fieldDrops;
 
     private void BeginFieldLoot()
     {
         _fieldDrops.Clear();
-        _bossDropped = _usedWeight = false;
+        _ordinaryDropCount = 0;
+        _bossDropped = _rolledOrdinaryWeapon = false;
         _weight = _progress.SetLabSnapshot().choice.reservations.LastOrDefault(r => _bagService.Items.CanOffer(r.itemId) &&
             _bagService.Items.Get(r.itemId).Mode != ItemMode.Passive);
         _lootRandom = new Random(unchecked(_runModel.RunSeed.CurrentValue * 16777619 ^ Zone.order));
@@ -62,8 +65,21 @@ public partial class RunService
     private SavedItem DrawFieldItem(bool weapon, bool boss = false)
     {
         var pool = weapon ? (boss ? _weapons : _ordinaryWeapons) : _supports;
-        if (weapon && !boss && _weight != null) _usedWeight = true;
         return new SavedItem { itemId = pool[_lootRandom.Next(pool.Length)].Id, grade = boss ? 1 : 0 };
+    }
+
+    // The two guaranteed items enter the same provisional list as enemy drops.
+    // FinishWave runs once per wave, including when the editor skips a zone.
+    private void CollectWaveLoot(int wave)
+    {
+        if (wave == 1)
+        {
+            _fieldDrops.Add(DrawFieldItem(true));
+        }
+        if (wave == Zone.waves.Length / 2 + 1)
+        {
+            _fieldDrops.Add(DrawFieldItem(false));
+        }
     }
 
     internal void CollectFieldLoot(int ordinary, int bosses)
@@ -73,9 +89,19 @@ public partial class RunService
             _fieldDrops.Add(DrawFieldItem(_lootRandom.Next(2) == 0, true));
             _bossDropped = true;
         }
-        int limit = Zone.kind == "boss" && !_bossDropped ? 3 : 4;
-        for (int i = 0; i < ordinary && _fieldDrops.Count < limit; i++)
-            if (_lootRandom.Next(100) < 4) _fieldDrops.Add(DrawFieldItem(_lootRandom.Next(2) == 0));
+        // Reserve two slots for wave rewards and one in boss zones for the boss.
+        int limit = Zone.kind == "boss" ? 3 : 4;
+        for (int i = 0; i < ordinary && _ordinaryDropCount < limit; i++)
+        {
+            if (_lootRandom.Next(100) >= 4)
+            {
+                continue;
+            }
+            bool weapon = _lootRandom.Next(2) == 0;
+            _rolledOrdinaryWeapon |= weapon;
+            _fieldDrops.Add(DrawFieldItem(weapon));
+            _ordinaryDropCount++;
+        }
     }
 
     private readonly HashSet<string> _clearedLabZones = new();
@@ -156,15 +182,16 @@ public partial class RunService
         {
             next.choice.lootKey = key;
             next.choice.bossLoot = _labNext == LabNext.Boss;
-            next.choice.loot = new List<SavedItem>(_fieldDrops) { DrawFieldItem(true), DrawFieldItem(false) };
+            next.choice.loot = new List<SavedItem>(_fieldDrops);
             foreach (var item in next.choice.loot) item.uid = next.nextUid++;
         }
-        if (_usedWeight && _weight != null)
+        // Early display of the guaranteed weapon must not spend a reservation on defeat.
+        if ((cleared || _rolledOrdinaryWeapon) && _weight != null)
         {
             int used = next.choice.reservations.FindLastIndex(r => r.key == _weight.key && r.itemId == _weight.itemId);
             if (used >= 0) next.choice.reservations.RemoveAt(used);
         }
-        _usedWeight = false;
+        _weight = null;
         _fieldDrops.Clear();
         _pendingLab = next;
         _runModel.SetPhase(RunPhase.SkillChoice);

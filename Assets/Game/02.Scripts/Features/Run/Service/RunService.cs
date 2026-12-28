@@ -212,7 +212,7 @@ public partial class RunService
             return;
         }
         _fieldDrops.Clear();
-        _usedWeight = false;
+        _rolledOrdinaryWeapon = false;
         _runModel.SetWave(0);
         _runModel.SetWaveCount(0);
         _runModel.SetPhase(RunPhase.Battle);
@@ -344,6 +344,10 @@ public partial class RunService
     private void FinishWave()
     {
         _waveOpen = false;
+        if (LabProfile.Free)
+        {
+            CollectWaveLoot(_runModel.Wave.CurrentValue);
+        }
         if (_runModel.Wave.CurrentValue < Zone.waves.Length)
         {
             _gapSteps = _runRules.IntervalSteps(Zone.waveGapSeconds > 0 ? Zone.waveGapSeconds : _runRules.WaveGapSeconds);

@@ -50,9 +50,16 @@
       "wait": "PlayableProbe.CommandKind(0) == \"Move\""
     },
     {
+      "id": "Lab-field-loot",
+      "name": "첫 구역 전투 중 왼쪽에 수집한 장비와 아이콘 표시",
+      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
+      "wait": "PlayableProbe.Screen == \"Battle\" && PlayableProbe.Wave >= 2 && UnityEngine.GameObject.Find(\"FieldLoot/Loot0\") != null",
+      "expect": "UnityEngine.GameObject.Find(\"FieldLoot/Loot0\") != null && UnityEngine.GameObject.Find(\"FieldLoot/Loot0\").GetComponentInChildren<UnityEngine.UI.Text>().text.Length > 0 && UnityEngine.GameObject.Find(\"FieldLoot/Loot0\").transform.Find(\"Slot/Icon\").GetComponent<UnityEngine.UI.Image>().sprite != null",
+      "timeout": 90
+    },
+    {
       "id": "Lab-choice",
       "name": "첫 클리어 · 브루노 카드 세 장",
-      "do": "UnityEngine.Time.timeScale = 6f; PlayableProbe.StartBot(PlayableProbe.BotMode.Command);",
       "wait": "PlayableProbe.LabChoosing == \"bruno\" && PlayableProbe.LabShows(\"Choice2\")",
       "expect": "PlayableProbe.FreeSelections == 0 && PlayableProbe.SoulStones == 66 && PlayableProbe.FreeLearningLevel == 2 && PlayableProbe.HeroLevel(0) == 2 && PlayableProbe.HeroLevel(2) == 1",
       "capture": "all",

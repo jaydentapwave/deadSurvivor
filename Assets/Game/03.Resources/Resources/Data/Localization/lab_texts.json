@@ -10,6 +10,8 @@
     {"key": "out.editCards", "ko": "패시브 정비"},
     {"key": "out.sceneError", "ko": "장면을 열 수 없습니다. 다시 시도해 주세요."},
     {"key": "out.confirm", "ko": "현재 원정 기록에 적용됩니다."},
+    {"key": "fieldLoot.title", "ko": "전리품"},
+    {"key": "fieldLoot.graded", "ko": "{0} {1}"},
     {"key": "portraitInventory.title", "ko": "{0} 배낭"},
     {"key": "weaponAttack", "ko": "{0} [{1}] · 자동 공격\n피해 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},
     {"key": "weaponHeal", "ko": "{0} [{1}] · 자동 치유\n회복 {2:0.##} · {3:0.##}초 간격 · {4:0.##}m"},

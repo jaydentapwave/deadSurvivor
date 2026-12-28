@@ -50,6 +50,68 @@ internal sealed class ShopRerollTests : ClasslessFixture
         Assert.IsEmpty(Load().Progress.Snapshot().choice.loot);
     }
 
+    private void ClearThroughWave(int wave)
+    {
+        for (int i = 0; i < 2000; i++)
+        {
+            foreach (var monster in c.MonsterModel.MonsterList)
+            {
+                monster.Hp = 0;
+            }
+            c.RunService.Step(c.RunRules.SimStep);
+            if (c.RunModel.Wave.CurrentValue == wave && c.RunModel.IsWaveGap.CurrentValue)
+            {
+                break;
+            }
+        }
+        Assert.AreEqual(wave, c.RunModel.Wave.CurrentValue);
+        Assert.True(c.RunModel.IsWaveGap.CurrentValue);
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+    }
+
+    [Test]
+    public void WaveRewardsAccumulateBeforeSettlementAndTransferOnce()
+    {
+        Start();
+        c.RunService.CollectFieldLoot(10000, 0);
+        var loot = c.RunService.FieldDrops;
+        Assert.AreEqual(4, loot.Count);
+        for (int wave = 1; wave <= 3; wave++)
+        {
+            ClearThroughWave(wave);
+            Assert.AreEqual(wave == 3 ? 6 : 5, loot.Count);
+            Assert.IsEmpty(Load().Progress.Snapshot().choice.loot);
+        }
+        Assert.AreNotEqual(ItemMode.Passive, c.ItemRepository.Get(loot[4].itemId).Mode);
+        Assert.AreEqual(ItemMode.Passive, c.ItemRepository.Get(loot[5].itemId).Mode);
+        var collected = loot.Select(i => (i.itemId, i.grade)).ToArray();
+        ClearZone();
+        Assert.IsEmpty(loot);
+        Choose();
+        CollectionAssert.AreEqual(collected, c.Shop.Slots.Select(s => (s.ItemId, s.Grade)));
+        Assert.AreEqual(6, c.Shop.Slots.Select(s => s.LootUid).Distinct().Count());
+        Assert.True(c.RunService.FinishLoot(true));
+        c.RunService.Depart("z2");
+        Assert.IsEmpty(loot);
+    }
+
+    [Test]
+    public void AbandonAfterGuaranteedWeaponDiscardsItWithoutSpendingRecommendation()
+    {
+        var next = c.Progress.Snapshot();
+        next.choice.reservations.Add(new FreeReservation { key = "prior", itemId = "axe" });
+        c.ProgressService.Commit(next);
+        Start();
+        ClearThroughWave(1);
+        Assert.AreEqual(1, c.RunService.FieldDropCount);
+        c.RunModel.SetPaused(true);
+        c.RunService.Abandon();
+        Assert.Zero(c.RunService.FieldDropCount);
+        var saved = Load().Progress.Snapshot().choice;
+        Assert.IsEmpty(saved.loot);
+        Assert.AreEqual("axe", saved.reservations.Single().itemId);
+    }
+
     [Test]
     public void LatestEligibleWeightIsUsedOncePerZoneIncludingDuplicateKeys()
     {

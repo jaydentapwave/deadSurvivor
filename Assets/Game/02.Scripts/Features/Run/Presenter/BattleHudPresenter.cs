@@ -11,6 +11,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     private readonly GradeRepository _grades;
     private readonly BagRulesData _bagRules;
     private UI_PortraitInventoryView _inventory;
+    private UI_FieldLootView _fieldLoot;
     private int _inspectedMember = -1;
     private int _displayedVersion = -1;
     private int _selected;
@@ -62,7 +63,11 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
                 .Subscribe(_ => ToggleInventory(member)).AddTo(_disposables);
         }
         _runModel.Phase.Where(phase => phase != RunPhase.Battle)
-            .Subscribe(_ => CloseInventory()).AddTo(_disposables);
+            .Subscribe(_ =>
+            {
+                CloseInventory();
+                _fieldLoot?.Clear();
+            }).AddTo(_disposables);
         _battleHudView.AbandonButton.OnClickAsObservable().Subscribe(_ => _runService.Abandon()).AddTo(_disposables);
         _battleHudView.SpeedButton.OnClickAsObservable().Subscribe(_ => OnSpeedClicked()).AddTo(_disposables);
         _battleHudView.PauseButton.OnClickAsObservable().Subscribe(_ => OnPauseClicked()).AddTo(_disposables);
@@ -80,8 +85,13 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         if (!_h1Initialized && _spriteAtlasService.H1 != null)
         {
             _battleHudView.InitializeH1(_spriteAtlasService.Forest != null);
+            if (LabProfile.Free)
+            {
+                _fieldLoot = new UI_FieldLootView(_battleHudView.transform, _runService.Lab.Text("fieldLoot.title"));
+            }
             _h1Initialized = true;
         }
+        UpdateFieldLoot();
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
             _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, LabProfile.Free ? _runService.FieldDropCount : -1);
@@ -111,6 +121,25 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
                 _cutIn.Show(cutIn.Elapsed);
             }
         }
+    }
+
+    private void UpdateFieldLoot()
+    {
+        if (_fieldLoot == null)
+        {
+            return;
+        }
+        var drops = _runService.FieldDrops;
+        for (int i = _fieldLoot.Count; i < drops.Count; i++)
+        {
+            var drop = drops[i];
+            var item = _items.Get(drop.itemId);
+            var grade = _grades.Get(drop.grade);
+            UnityEngine.ColorUtility.TryParseHtmlString(grade.Color, out var tint);
+            string label = drop.grade == 0 ? item.Name : _runService.Lab.Text("fieldLoot.graded", grade.Name, item.Name);
+            _fieldLoot.Append(label, _spriteAtlasService.Get(item.Icon), tint);
+        }
+        _fieldLoot.UpdateUI(_runModel.IsPaused.CurrentValue ? 0f : UnityEngine.Time.unscaledDeltaTime);
     }
 
     private void ToggleInventory(int member)
