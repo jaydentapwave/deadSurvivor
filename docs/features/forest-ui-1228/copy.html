@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 화면별 문구 정리안</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+.wrap{max-width:1370px}header .bar{justify-content:space-between;gap:12px;flex-direction:row;align-items:center;padding:0;height:62px}
+.back{font-size:14px;color:var(--muted)}.intro{padding:32px 0 23px}.intro p{color:#c0cccb;margin-top:9px}.kicker{letter-spacing:.5px;color:var(--accent);font-size:14px;display:block;margin-bottom:8px}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-bottom:17px}
+.buttons a,select{font:inherit;color:#c2cece;border:1px solid var(--line);border-radius:8px;padding:9px 16px;background:var(--panel)}
+.buttons span{color:var(--muted);margin-right:8px;font-size:13px}.buttons a[aria-current],.buttons a:hover{border-color:var(--accent);color:var(--accent);background:#182d29}.buttons a[aria-current] span{color:var(--accent)}
+select{margin-left:auto;cursor:pointer}
+#comparison{display:grid;grid-template-columns:1.07fr 1fr;gap:24px;align-items:start}
+b.tag{display:block;color:var(--amber);margin-bottom:8px;font-size:13px}
+#actual{border-radius:10px;width:100%}
+#reason{margin:13px 0;color:#c0caca;line-height:1.7}
+#proposal{border:1px solid #36574b;background:#151f1e;border-radius:12px;padding:20px 23px}
+#proposal .tag{color:var(--accent)}
+#question{font-size:22px;margin-bottom:12px}
+.line{display:grid;grid-template-columns:minmax(105px,27%) 1fr;gap:12px;border-top:1px solid #30403b;padding:11px 0;align-items:baseline;font-size:15px}
+.line b{color:#ceeadc}.line small{display:block;color:var(--amber);font-size:13px;margin-top:3px}
+.line:last-child{padding-bottom:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:19px 0 36px}.row section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:17px 20px}
+.row h3{font-size:15px;color:var(--amber);margin-bottom:6px}.row section+section h3{color:#b3c7eb}.row p{font-size:14px;color:#c7d3d3;line-height:1.7}
+#all{border-top:1px solid var(--line);padding-top:23px}.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 30px;margin-top:15px}
+.list a{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:11px 4px}.list a[aria-current]{color:var(--accent)}.list img{width:86px;height:auto;border-radius:4px}.list small{font-size:14px;color:#b4c0c2;display:block;margin-top:3px}.list a:after{content:'›';margin-left:auto;color:var(--muted);font-size:23px}
+footer{font-size:13px;color:var(--muted);margin-top:22px}footer a{color:var(--accent)}
+@media(max-width:970px){#comparison,.row,.list{grid-template-columns:1fr;gap:10px}.list{gap:0}.buttons a,select{padding:8px 10px;font-size:14px}.buttons{gap:6px}#proposal{padding:16px}.intro{padding-top:20px}}
+@media(max-width:720px){select{margin:4px 0 0;width:100%}.buttons a{padding:7px 9px}.buttons span{display:none}.line{font-size:14px;grid-template-columns:96px 1fr;gap:7px}.back{font-size:12px}.list small{font-size:13px}.row{margin-bottom:22px}.intro p{font-size:14px}#question{font-size:20px}}
+@media print{#paper article{break-inside:avoid}#paper article>div{grid-template-columns:1fr 1fr}#paper p{font-size:11pt}#paper .line{font-size:10pt}#paper .line b,#paper .line small{color:#222}#paper h3{font-size:11pt}}
+</style>
+<header><div class="wrap bar"><a class="brand" href="index.html"><img src="../../../Assets/Game/03.Resources/Art/AIGenerated/Resources/Art/ForestCast/fp_porter.png" alt="">백팩 스쿼드</a><a class="back" href="index.html">UI 도감</a><a class="back" id="newLook" style="color:var(--accent)" href="design.html">새 시안 ↗</a></div></header>
+<main class="wrap">
+ <div class="intro">
+  <b class="kicker">들판 1-1　/　문구 정리안</b>
+  <h1>어떤 정보를 먼저 보여 줄까?</h1>
+  <p>전투에서는 위험을, 선택할 때는 달라지는 결과를 먼저 보여 준다. 장비를 잃거나 기록을 지울 때는 대상과 수량을 다시 확인한다.</p>
+ </div>
+ <div class="buttons" aria-label="우선 검토할 화면">
+  <a href="#skill"><span>01</span>패시브 선택</a><a href="#detail"><span>02</span>아이템 정보</a><a href="#battle"><span>03</span>전투</a><a href="#loot"><span>04</span>분배</a>
+  <select id="select" aria-label="전체 화면에서 선택"></select>
+ </div>
+ <div id="comparison">
+  <section><b class="tag" id="current"></b><a id="source" title="UI 도감에서 크게 보기"><img id="actual" src="frames/skill.png" alt="현재 패시브 선택 화면"></a><p id="reason"></p></section>
+  <section id="proposal" aria-live="polite"><b class="tag">제안　/　처음 보일 내용</b><h2 id="question"></h2><div id="lines"></div></section>
+ </div>
+ <div class="row">
+  <section><h3>필요할 때만 표시</h3><p id="context"></p></section>
+  <section><h3>첫 화면에서 덜어낼 내용</h3><p id="less"></p></section>
+ </div>
+ <section id="all"><h2>플레이 순서로 보기 <small id="screenTotal"></small></h2><div class="list"></div></section>
+ <footer><p>지도는 변경 후 화면이고 전투는 범위 버튼을 제거하기 전의 기록이다. 제안은 화면에 담을 정보와 문구의 예시이며 게임 적용 전이다. 수량과 장비는 촬영한 원정에 따라 다르다.</p><a href="../../game/notes.md">원정 규칙 ↗</a></footer>
+</main>
+<div id="paper"></div>
+<script src="screens.js"></script><script src="copy.js"></script>
+<script>
+const get=id=>document.getElementById(id);
+get('screenTotal').textContent=screens.length+'개 화면';
+const rows=lines=>lines.map(([label,body,weapon])=>'<div class="line"><b>'+label+'</b><div>'+body+(weapon?'<small>'+weapon+'</small>':'')+'</div></div>').join('');
+for(const [id,title] of screens){
+ const [q,lines,context,less,why]=copyPlan[id];
+ get('select').add(new Option(title,id));
+ const src=shot(id);
+ document.querySelector('.list').insertAdjacentHTML('beforeend','<a href="#'+id+'"><img src="'+src+'" alt=""><div><b>'+title+'</b><small>'+q+'</small></div></a>');
+ get('paper').insertAdjacentHTML('beforeend','<article><h2>'+title+'　/　'+q+'</h2><div><div><img src="'+src+'" alt=""><p>'+why+'</p></div><div><h3>처음 보일 내용</h3>'+rows(lines)+'</div></div><h3>필요할 때만 표시</h3><p>'+context+'</p><h3>첫 화면에서 덜어낼 내용</h3><p>'+less+'</p></article>');
+}
+function show(){
+ const [id,title]=screens.find(s=>s[0]===location.hash.slice(1))||screens.find(s=>s[0]==='skill');
+ const [q,lines,context,less,why]=copyPlan[id];
+ get('newLook').href='design.html#'+id;get('current').textContent=(id==='map'?'게임 적용':'이전 캡처')+'　/　'+title;
+ get('select').value=id;get('source').href='index.html#'+id;
+ get('actual').src=shot(id);get('actual').alt='현재 '+title+' 화면';
+ get('reason').textContent=why;get('question').textContent=q;
+ get('lines').innerHTML=rows(lines);
+ get('context').textContent=context;get('less').textContent=less;
+ document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+ });
+ window.scrollTo(0,0);
+}
+get('select').onchange=e=>location.hash=e.target.value;
+document.querySelector('.list').onclick=e=>{if(e.target.closest('a[aria-current]'))window.scrollTo(0,0)};
+window.addEventListener('hashchange',show);show();
+</script>
+</html>

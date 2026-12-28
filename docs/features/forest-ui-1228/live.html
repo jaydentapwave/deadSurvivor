@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 숲길 원정 실제 게임 화면</title>
+<style>
+:root{color-scheme:dark;--paper:#f9f1df;--gold:#efc37b;--dim:#a3ae9e;--rule:#344036;--leaf:#bfde91}
+*{box-sizing:border-box}body{margin:0;color:var(--paper);background:radial-gradient(ellipse at top left,#253126,transparent 62%),#101510;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;min-height:100vh}
+button,a{color:inherit;font:inherit;cursor:pointer;text-decoration:none}button{background:none;border:0;padding:0}button:hover,a:hover{color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{width:min(95%,1800px);margin:auto}header,header strong,.tools,.player,.actions,.meta,dialog footer{display:flex;align-items:center;gap:12px}
+header{padding:17px 0;border-bottom:1px solid var(--rule)}header strong{font-size:20px;letter-spacing:-.8px}header span{color:var(--dim);border-left:1px solid #52604e;padding-left:15px}header small{margin-left:auto;color:var(--leaf);font-size:14px}
+svg{height:1.25em;width:1.25em;display:block}header svg{color:var(--gold);width:29px;height:29px}
+.tools{justify-content:space-between;margin:20px 0 15px}h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,30px);line-height:1.25;letter-spacing:-1px}.player{color:var(--gold);font-size:14px}.player h1{color:var(--paper)}.player b{border-right:1px solid #56664c;padding-right:13px}
+.actions{gap:7px}button.icon,dialog a{height:38px;min-width:38px;display:grid;place-items:center;border:1px solid #465140;background:#212a20;border-radius:7px}button.icon:hover,dialog a:hover{background:#35452f}#count{font-variant-numeric:tabular-nums;color:var(--dim);padding:0 6px}#zoom{margin-left:7px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(226px,18vw,310px);gap:24px;align-items:start}.view{display:grid;width:100%;padding:0;position:relative;background:#080c09;border:1px solid #65563a;border-radius:6px;overflow:hidden}.view img{width:100%;height:auto;max-height:max(52vh,calc(100dvh - 232px));aspect-ratio:16/9;object-fit:contain;display:block}
+.meta{margin:14px 0 20px;align-items:flex-start}.meta b{flex:none;color:var(--gold);font-size:13px;line-height:1.8}.meta p{color:#e1e4d7}.meta small{color:var(--dim);margin-left:auto;white-space:nowrap;font-size:13px}
+nav{background:#111810;border:1px solid var(--rule);border-radius:7px;overflow:hidden}h2{font-size:14px;padding:13px 14px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between}h2 span{color:var(--dim);font-size:12px;font-weight:400}#list{overflow-y:auto;max-height:max(51vh,calc(100dvh - 211px));padding:5px;scrollbar-width:thin;scrollbar-color:#536049 transparent}
+#list a{padding:8px;display:flex;align-items:center;gap:11px;font-size:14px;font-weight:600;border-radius:5px;border:1px solid transparent}#list a:hover{background:#232d22}#list a[aria-current]{color:var(--leaf);background:#293a26;border-color:#5d764b}#list img{width:34%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:3px}#list small{display:block;font-weight:500;color:var(--dim);font-size:11px;letter-spacing:1px}#list a[aria-current] small{color:var(--leaf)}
+dialog{padding:0;border:none;background:#090d09;color:var(--paper);width:100vw;height:100dvh;max-width:none;max-height:none}dialog::backdrop{background:#050805}dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}#large{overflow:auto;display:flex}#large img{display:block;width:100%;height:100%;object-fit:contain;margin:auto;cursor:zoom-in}#large.native img{flex:none;width:1920px;height:1080px;cursor:zoom-out}dialog footer{padding:10px 3vw;justify-content:center;background:#151c15;gap:9px}dialog strong{margin-right:auto;font-size:16px}dialog #size{padding:0 12px;font-size:13px}body:has(dialog[open]){overflow:hidden}#paper{display:none}
+@media(min-width:951px){#list a{padding:4px 8px;height:clamp(46px,calc((100dvh - 223px) / 13),66px)}#list img{height:100%;width:auto;max-width:36%}}
+@media(max-width:950px){main{display:block}#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}nav{margin-bottom:24px}.meta small{display:none}.view img{max-height:none}#list a{font-size:13px}}
+@media(max-width:680px){header{gap:8px;padding:13px 0}header strong{font-size:17px;gap:6px}header span{display:none}header small{font-size:12px}.tools{margin:14px 0;gap:6px}.player b{display:none}h1{font-size:19px}.actions{gap:4px}#count{font-size:13px;padding:0 2px}#zoom{margin-left:2px}button.icon{min-width:34px;height:36px}.meta{font-size:14px;gap:8px;margin:10px 0 16px}.meta b{font-size:12px}#list{grid-template-columns:1fr 1fr}#list a{gap:7px;padding:6px}#list img{width:40%}dialog footer{gap:5px}dialog strong{font-size:13px}dialog #size{padding:0 6px}h2 span{display:none}}
+@page{size:A4 landscape;margin:10mm}@media print{body{background:#fff;color:#222}.wrap,dialog{display:none!important}#paper{display:block}article{break-after:page}article:last-child{break-after:auto}article img{width:100%;display:block;margin:3mm auto}article b{font-size:16pt}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><strong><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 3h5v2h4v4h-2v3H7v-2H5V7H3zM21 2v6h-2v3h-4v2h-3V8h2V5h3V2zM2 12h6v2h3v4H7v-2H4v-2H2zM14 15h4v-2h4v3h-2v2h-5v2h-3v2h-2v-4h2v-2h2z"/></svg>백팩 스쿼드</strong><span>들판 1-1 · 숲길 원정</span><small>Unity 실제 플레이 화면</small></header>
+<div class="tools">
+ <div class="player"><b id="section"></b><h1 id="title" aria-live="polite"></h1></div>
+ <div class="actions"><button class="icon" data-step="-1" aria-label="이전 화면">←</button><span id="count"></span><button class="icon" data-step="1" aria-label="다음 화면">→</button>
+ <button class="icon" id="zoom" title="크게 보기" aria-label="크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
+</div>
+<main><section>
+ <button class="view" id="preview" aria-label="화면 확대"><img id="frame" width="1920" height="1080" alt=""></button>
+ <div class="meta"><b>화면 설명</b><p id="description"></p><small>1920 × 1080 · 2026.12.28</small></div>
+</section>
+<nav aria-label="실제 플레이 순서"><h2>플레이 순서 <span>← → 키로 이동</span></h2><div id="list"></div></nav>
+</main>
+</div>
+<dialog id="viewer" aria-labelledby="caption">
+<div id="large"><img id="original" alt=""></div>
+<footer><strong id="caption"></strong><button class="icon" data-step="-1" aria-label="이전 화면">←</button><button class="icon" data-step="1" aria-label="다음 화면">→</button><button class="icon" id="size">원본 크기</button><button class="icon" id="close" aria-label="닫기">✕</button></footer>
+</dialog>
+<div id="paper"></div>
+<script>
+const scenes=[
+ ['entry','출정','출정 준비','네 대원의 레벨과 시작 장비를 확인하고 들판 1-1로 출발합니다.'],
+ ['member','출정','대원 정보','브루노의 경험치와 기본 능력치, 장착한 장검과 습득한 패시브를 확인하는 화면입니다.'],
+ ['battle','전투','숲길 전투','상단에는 스테이지와 구역, 배속과 일시정지가 있습니다. 하단에는 대원별 체력과 무기가 보입니다.'],
+ ['bag','전투','전투 중 배낭','미라의 초상을 눌러 배낭을 연 장면입니다. 오른쪽 4×4 배낭에 화염 지팡이가 세로로 놓여 있습니다.'],
+ ['skill','성장','패시브 선택','첫 구역을 마치고 레벨 2가 된 브루노의 패시브 세 가지를 비교합니다.'],
+ ['loot','장비','전리품 분배','치유 성물, 단궁, 관통 화살촉을 어느 대원에게 줄지 네 배낭의 빈칸을 보며 결정합니다.'],
+ ['detail','장비','아이템 정보','단궁을 선택해 공격 방식과 대원별 위력, 브루노가 장착했을 때의 변화를 확인합니다.'],
+ ['equip','장비','장착 후 배치','브루노에게 단궁을 장착하고 장검을 레나에게 옮긴 뒤의 배치입니다.'],
+ ['confirm','장비','미분배 확인','남은 전리품 두 개를 포기할지 확인합니다. 이미 받은 장비는 유지됩니다.'],
+ ['map','이동','구역 선택','열린 경로와 대원별 체력, 다음 구역의 적 구성을 확인하고 출발합니다.'],
+ ['zone2','전투','개울 돌다리','2구역 전투 중 레나의 배낭을 연 장면입니다. 단궁과 장검을 함께 장착했습니다.'],
+ ['pause','전투','일시정지','2구역에서 전투를 멈춘 장면입니다. 중앙의 테스트 도구는 Unity 에디터 전용입니다.'],
+ ['result','정산','원정 결과','2구역에서 원정을 포기한 뒤 완료한 구역의 보상과 습득한 패시브를 확인합니다.']
+];
+const $=id=>document.getElementById(id),num=n=>String(n+1).padStart(2,'0');
+const files=Object.fromEntries(scenes.map(([id])=>[id,'frames/forest/'+id+'.png']));
+files.skill='frames/forest/skill-effects.png';
+let current=2;
+for(const [i,[id,section,title,description]] of scenes.entries()){
+ const a=document.createElement('a');a.href='#'+id;
+ a.innerHTML='<img alt=""><span><small>'+num(i)+'</small>'+title+'</span>';
+ a.firstChild.src=files[id];$('list').append(a);
+ const article=document.createElement('article');
+ article.innerHTML='<b>백팩 스쿼드 · '+num(i)+'　'+title+'</b><img alt=""><p>'+description+'</p>';
+ article.querySelector('img').src=files[id];$('paper').append(article);
+}
+function fit(){
+ $('large').classList.remove('native');$('size').textContent='원본 크기';
+}
+function show(){
+ const i=scenes.findIndex(s=>s[0]===location.hash.slice(1));
+ current=i<0?2:i;
+ const [id,section,title,desc]=scenes[current];
+ $('title').textContent=title;$('section').textContent=section;$('description').textContent=desc;
+ $('count').textContent=num(current)+' / '+scenes.length;
+ for(const img of [$('frame'),$('original')]){img.src=files[id];img.alt=title+' · '+desc}
+ $('caption').textContent=num(current)+'　'+title;fit();
+ for(const [j,a] of Array.from($('list').children).entries()){
+  if(j===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ }
+ const active=$('list').children[current],list=$('list');
+ if(list.scrollHeight>list.clientHeight){
+  const dy=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(dy<0)list.scrollTop+=dy;
+  if(dy+active.offsetHeight>list.clientHeight)list.scrollTop+=dy+active.offsetHeight-list.clientHeight;
+ }
+}
+function move(delta){const id=scenes[(current+delta+scenes.length)%scenes.length][0];history.replaceState(null,'','#'+id);show()}
+function expand(){$('viewer').showModal()}
+$('list').onclick=e=>{const a=e.target.closest('a');if(!a||e.metaKey||e.ctrlKey)return;e.preventDefault();history.replaceState(null,'',a.hash);show();if(innerWidth<=950)window.scrollTo(0,0)};
+$('preview').onclick=$('zoom').onclick=expand;
+$('close').onclick=()=>$('viewer').close();$('viewer').onclose=fit;
+$('size').onclick=$('original').onclick=()=>{$('size').textContent=$('large').classList.toggle('native')?'화면 맞춤':'원본 크기'};
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>move(+b.dataset.step));
+addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
+addEventListener('hashchange',show);show();
+</script>
+</body></html>
