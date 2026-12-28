@@ -1,5 +1,6 @@
 # Local OS/editor files
 .DS_Store
+~$*.pptx
 *.swp
 *.tmp
 *.log
