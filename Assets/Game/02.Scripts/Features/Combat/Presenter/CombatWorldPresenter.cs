@@ -64,8 +64,15 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         _skillCanvas?.Dispose();
     }
 
+    private bool ForestWeapons => LabProfile.Free && _stage.id == "stage_1_1" && _skillCanvas != null;
+
     private void OnMonsterHit(MonsterHitRecord hit)
     {
+        // Both weapon hits and skills have their own contact marks.
+        if (ForestWeapons && !string.IsNullOrEmpty(hit.SkillId))
+        {
+            return;
+        }
         _hitList.Add(new HitEffect { Id = --_nextHitId, Position = hit.Position, Frame = Time.frameCount });
     }
 
@@ -77,7 +84,14 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         bool drawSkills = _skillCanvas != null && _runModel.Phase.CurrentValue == RunPhase.Battle;
         if (drawSkills) DrawSkillCues(true);
         SyncProjectileViews(drawSkills);
-        if (drawSkills) DrawSkillCues(false);
+        if (drawSkills)
+        {
+            DrawSkillCues(false);
+            if (ForestWeapons)
+            {
+                DrawForestContacts();
+            }
+        }
         _skillCanvas?.End();
         _aliveBurstIdSet.Clear();
         if (_runModel.Phase.CurrentValue != RunPhase.Battle)
@@ -87,6 +101,10 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
         foreach (var burst in _combatModel.BurstList)
         {
+            if (ForestWeapons && burst.Kind != BurstEffectKind.Pulse)
+            {
+                continue;
+            }
             if (_skillCanvas == null || string.IsNullOrEmpty(burst.SkillId)) DrawBurst(burst);
         }
 
@@ -125,6 +143,25 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    // Paint the hit core last so simultaneous automatic skills cannot cover it.
+    private void DrawForestContacts()
+    {
+        var cues = _combatModel.SkillCues;
+        for (int i = 0; i < cues.Count; i++)
+        {
+            var cue = cues[i];
+            if (!cue.IsBasicWeapon)
+            {
+                continue;
+            }
+            var floor = cue.Member?.Position ?? cue.To;
+            var point = World(floor);
+            var contact = point + TiltedViewMath.UprightOffset(20f / Const.PixelsPerUnit, _viewRules.TiltDegrees);
+            SkillWeaponFx.ForestContact(_skillCanvas, cue, _skillCanvas.Project(point),
+                _skillCanvas.Project(contact), _viewRules.Direction(cue.To, cue.To - cue.From));
+        }
+    }
+
     // Passive marks sit below active weapons when four members activate in the same tick.
     private void DrawSkillCues(bool passive)
     {
@@ -132,6 +169,10 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         for (int i = 0; i < cues.Count; i++)
         {
             var cue = cues[i];
+            if (cue.IsBasicWeapon)
+            {
+                continue;
+            }
             bool caster = cue.Kind == SkillCueKind.Cast || cue.Kind == SkillCueKind.Release;
             // Gather/dust go into the first pass, beneath every projectile and weapon silhouette.
             if (passive ? cue.Kind != SkillCueKind.Passive && !caster : cue.Kind == SkillCueKind.Passive) continue;
@@ -154,7 +195,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
                 SkillPassiveFx.Draw(_skillCanvas, cue, from, to, radius);
             else
                 SkillWeaponFx.Draw(_skillCanvas, cue, from, to, radius, ProjectRadius(fromFloor, cue.AreaTauntRadius),
-                    cue.Kind == SkillCueKind.Release ? GroundAspect(fromFloor) : _viewRules.SinTilt);
+                    cue.Kind == SkillCueKind.Release ? GroundAspect(fromFloor) : _viewRules.SinTilt, ForestWeapons);
         }
     }
 
@@ -186,6 +227,20 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         _aliveProjectileIdSet.Clear();
         foreach (var projectile in _combatModel.ProjectileList)
         {
+            if (ForestWeapons && projectile.Action?.Weapon != null)
+            {
+                if (drawSkills)
+                {
+                    var foot = World(projectile.Position);
+                    var up = TiltedViewMath.UprightOffset(1f, _viewRules.TiltDegrees);
+                    var center = _skillCanvas.Project(foot + up * (20f / Const.PixelsPerUnit));
+                    float scale = (_skillCanvas.Project(foot + up) - _skillCanvas.Project(foot)).magnitude;
+                    var direction = _viewRules.Direction(projectile.Position, projectile.Direction);
+                    var target = projectile.IsExplosion ? _skillCanvas.Project(World(projectile.TargetPosition)) : center;
+                    SkillWeaponFx.ForestFlight(_skillCanvas, projectile, center, direction, target, scale);
+                }
+                continue;
+            }
             string visual = _skillCanvas != null ? ProjectileVisual(projectile) : null;
             bool weapon = !string.IsNullOrEmpty(visual);
             if (drawSkills && weapon)

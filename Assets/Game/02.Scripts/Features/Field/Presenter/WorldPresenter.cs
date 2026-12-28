@@ -220,6 +220,7 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly DQAttackFxLibrary _attackFx;
     private readonly ResourceService _resources;
     private readonly SeolhwaEquipment[] _equipment;
+    private readonly ForestWeaponRack[] _forestWeapons;
 
 
     public WorldPresenter(CombatModel combatModel, StageData stage, RegionData region, ZoneTravelModel travel, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
@@ -230,6 +231,7 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
     {
         _resources = resources;
         _equipment = new SeolhwaEquipment[memberViewList.Count];
+        _forestWeapons = new ForestWeaponRack[memberViewList.Count];
         _attackFx = resources.Load<DQAttackFxLibrary>(DQAttackFxLibrary.ResourcePath);
         _combatModel = combatModel;
         _eventBus = eventBus;
@@ -380,6 +382,12 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
             {
                 _equipment[i]?.Show(_motionClock, _motionClock - lastClock);
                 member.ApplyProjection(_viewRules.Frame, _terrain);
+                if (_forestWeapons[i] != null)
+                {
+                    bool visible = _runModel.Phase.CurrentValue == RunPhase.Battle && !member.IsDowned;
+                    _forestWeapons[i].Show(visible ? _combatModel.MemberStateList[i] : null,
+                        _partyModel.MemberList[i].Position, _viewRules, member.Facing.IsFlipped, _motionClock);
+                }
             }
         }
         SyncMonsterViews(isRunning, hasStepped, frameSeconds, Time.unscaledDeltaTime * frameScale);
@@ -460,6 +468,7 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private void BindCharacter(int index, string characterId)
     {
         _equipment[index]?.Reset();
+        _forestWeapons[index]?.Show(null, default, _viewRules, false, _motionClock);
         _visibleCharacterIds[index] = characterId;
         var view = _memberViewList[index];
         var data = _characterRepository.Get(characterId);
@@ -499,6 +508,10 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
             if (forest?.Member(characterId) is Sprite body)
             {
                 view.InitializeDQ(dq, null);
+                if (LabProfile.Free)
+                {
+                    _forestWeapons[index] ??= new ForestWeaponRack(view.BodyRenderer, _spriteAtlasService);
+                }
                 var forestMotion = forest.Motion(characterId);
                 view.InitializeForest(body, forestMotion == null ? forest.Lighting : forest.MemberLighting, forestMotion);
                 return;

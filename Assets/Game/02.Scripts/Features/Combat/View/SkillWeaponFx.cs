@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 바닥과 비행 좌표는 표시기에서 투영한다. 여기의 두께와 입자 크기는 화면 좌표다.
-public static class SkillWeaponFx
+public static partial class SkillWeaponFx
 {
     private static readonly Color Pearl = new Color32(255, 250, 225, 255);
     private static readonly Color Gold = new Color32(255, 193, 74, 255);
@@ -80,7 +80,7 @@ public static class SkillWeaponFx
         }
     }
 
-    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f)
+    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f, bool forestWeapons = false)
     {
         float t = Mathf.Clamp01(cue.Age / Mathf.Max(.001f, cue.Duration));
         float travel = 1 - (1 - t) * (1 - t);
@@ -95,7 +95,21 @@ public static class SkillWeaponFx
                 Charge(canvas, cue.Id, muzzle, d, t, tint);
                 break;
             case SkillCueKind.Release:
-                Release(canvas, cue, from, muzzle, d, angle, radius, travel, alpha, groundAspect);
+                if (forestWeapons && cue.Id is "sword" or "axe")
+                {
+                    // The weapon already swings through the contact point. Keep the reach
+                    // legible with a thin edge along the actual skill radius.
+                    float span = cue.Id == "axe" ? 330 : Mathf.Clamp(cue.HalfAngle * 2, 45, 180);
+                    float start = angle - span * .5f + span * .13f * travel;
+                    var axes = new Vector2(radius, radius * .56f);
+                    var origin = from + Vector2.up * .18f;
+                    Crescent(canvas, origin, axes, start, span * .87f, .051f, Fade(tint, alpha * .75f));
+                    Crescent(canvas, origin, axes * 1.015f, start, span * .87f, .018f, Fade(Pearl, alpha));
+                }
+                else
+                {
+                    Release(canvas, cue, from, muzzle, d, angle, radius, travel, alpha, groundAspect);
+                }
                 if (tauntRadius > 0)
                     {
                         GroundRipple(canvas, from, tauntRadius, travel, groundAspect, Fade(Scarlet, .84f * alpha));

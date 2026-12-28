@@ -1,0 +1,63 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲길의 전투 효과 · 백팩 스쿼드</title>
+<style>
+:root{color-scheme:dark;--paper:#f5eedc;--muted:#aab3ac;--gold:#edce91;--line:#38413e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 32% 0,#1e2b2a,transparent 64%),#101615;color:var(--paper);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;min-height:100vh}
+main{width:min(94vw,1420px,max(1060px,145vh));margin:auto;padding:2.8vh 0 24px}
+header,.row,.tools,nav,.seg,.bar,.details,.name{display:flex;align-items:center}header,.row,.details{justify-content:space-between;gap:10px}
+.logo{display:flex;align-items:center;gap:14px}.logo svg{width:37px;color:var(--gold)}
+small{font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:700}
+h1{margin:0;letter-spacing:-.035em;font-size:clamp(20px,2vw,27px)}
+button,select{font:inherit;line-height:1.2;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:6px;padding:9px 14px;white-space:nowrap}
+button:hover,select:hover{background:#ffffff0c;color:white}button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+.seg,select{background:#101715;border:1px solid var(--line);border-radius:9px}
+.seg{padding:3px;color:#c4ccc5}.seg button{padding:8px 16px}
+.seg button[aria-pressed=true]{background:#e3c78f;color:#211e18;font-weight:700}
+.tools{gap:12px}select{padding:10px 12px}
+.scene{margin:18px 0;border:1px solid #49504a;border-radius:13px;overflow:hidden;background:#19201f;box-shadow:0 12px 34px #0002}
+.stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%}.stage canvas{aspect-ratio:3}
+.label,.overlay{position:absolute;top:15px;display:flex;align-items:center;border-radius:6px;background:#101714db;backdrop-filter:blur(6px);font-size:13px;gap:10px}
+.label{left:16px;padding:8px 14px}.overlay{right:16px;gap:0}.overlay button{padding:9px 13px}.overlay button[aria-pressed=true]{color:var(--gold);background:#fcdd9522}
+.letter{font:bold 17px Georgia;color:var(--accent)}.label i{border-left:1px solid #ffffff45;height:12px}
+.bar{padding:10px 15px;gap:12px;background:#1b2321;font-size:14px;min-height:58px}.bar button{padding:8px 11px}
+#play{color:#192020;border-radius:50%;width:34px;height:34px;padding:0;background:var(--paper);font:bold 15px Arial}
+#time{color:var(--muted);font:12px monospace;min-width:50px}#seek{min-width:48px;flex:1;height:4px;accent-color:var(--gold);cursor:ew-resize}
+#speed{padding:6px}.marks{display:flex;border-left:1px solid var(--line);padding-left:8px}.marks button{color:#bcc5bc}.marks button.active{color:var(--gold);background:#ebd5aa0c}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:#19211f;border:1px solid #35413b;padding:0;overflow:hidden;border-radius:11px;white-space:normal;text-align:left;transition:border-color .2s}
+.card:hover{background:#232d2a;border-color:#83938a}
+.card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card canvas{aspect-ratio:2.64}.details{padding:13px 16px;font-weight:650}.name{gap:10px}.details em{font-size:13px;font-style:normal;color:var(--muted);font-weight:400}
+footer{color:#89978e;display:flex;justify-content:space-between;gap:16px;margin-top:16px;font-size:12px}
+@media(max-width:900px){.tools{gap:6px}.seg button{padding:8px 10px}.details{padding:10px}.details em{display:none}.marks{padding:0;border:0}.bar{gap:6px;padding:8px}.bar button{padding:6px}.scene{margin:12px 0}}
+@media(max-width:690px){
+main{width:95vw;padding-top:15px}header{align-items:flex-start;flex-direction:column}.tools{width:100%;justify-content:space-between}.seg button,select{font-size:14px}
+.stage canvas{width:155%;margin-left:-27.5%;margin-top:35px}.stage:has(#zoom[aria-pressed=true]) canvas{width:120%;margin-left:-10%}.label,.overlay{top:0;font-size:12px;background:none}.label{left:0}.overlay{right:0}
+.bar{flex-wrap:wrap;justify-content:space-between}.bar .marks{width:100%;justify-content:space-around}.marks button{padding:7px 12px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.details{padding:8px 3px;justify-content:center}.name{font-size:13px;gap:5px}.letter{font-size:14px}
+footer{display:block}footer span:last-child{display:none}
+}
+</style></head>
+<body><main>
+<header><div class="logo"><svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 2C18 18 14 21 2 25Q17 27 20 48Q23 27 38 25C26 21 22 18 20 2Z"/><path d="m20 15 5 10-5 10-5-10z" fill="currentColor"/><path d="M2 9q10 0 11 8Q5 18 2 9ZM38 9q-10 0-11 8Q35 18 38 9Z"/></svg><div><small>BACKPACK SQUAD　/　1–1</small><h1>숲길의 전투 효과</h1></div></div>
+<div class="tools"><nav class="seg" id="attack" aria-label="공격 종류"><button>투사체</button><button>베기</button><button>범위 공격</button></nav>
+<select id="zone" aria-label="전투 배경"><option value="road">숲길</option><option value="brook">개울 돌다리</option><option value="mine">폐광 입구</option><option value="shrine">고목 성소</option><option value="camp">단풍 야영지</option></select></div></header>
+<section class="scene"><div class="stage">
+<canvas id="main" width="1440" height="480" aria-label="선택한 전투 효과"></canvas>
+<div class="label"><b id="title"></b><i></i><span id="phase"></span></div>
+<div class="overlay"><button id="flip" aria-pressed="false">좌우 반전</button><button id="zoom" aria-pressed="false">확대</button></div></div>
+<div class="bar">
+<button id="play" aria-label="일시 정지">Ⅱ</button><span id="time"></span>
+<input id="seek" type="range" min="0" max="1829" step="1" value="0" aria-label="재생 위치">
+<select id="speed" aria-label="재생 속도"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select>
+<div class="marks"><button>준비</button><button>발동</button><button>명중</button><button>잔광</button></div>
+</div></section>
+<div id="styles" class="grid"></div>
+<footer><span>시안을 선택하면 같은 순간의 효과를 크게 볼 수 있습니다.</span><span>A B C　시안 선택　　 Space　재생 / 정지　　 ← →　한 프레임</span></footer>
+</main>
+<script>'use strict';
+const assets=/*IMAGES*/;
+/*SOURCE*/
+</script></body></html>

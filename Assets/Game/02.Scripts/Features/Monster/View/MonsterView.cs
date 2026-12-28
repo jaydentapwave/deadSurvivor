@@ -40,13 +40,20 @@ public class MonsterView : MonoBehaviour
     private Material _preImpactMaterial;
     private bool _impactJustStarted;
     private bool _impactFlashing;
-    private bool HoldingImpactPose => _impactElapsed < ImpactHoldSeconds;
+    private float _impactHold = ImpactHoldSeconds;
+    private float _impactLift;
+    private float _impactPush;
+    private bool HoldingImpactPose => _impactElapsed < _impactHold;
 
     // The simulation foot continues to advance while its rendered card holds the contact pose.
-    public bool BeginSkillImpact(Vector2 screenDirection, Color tint)
+    public bool BeginSkillImpact(Vector2 screenDirection, Color tint, string weaponId = null)
     {
         if (_impactElapsed < ImpactSeconds) return false;
         _impactElapsed = 0;
+        bool forest = _forestMotion != null && weaponId != null;
+        _impactHold = forest ? ForestWeaponRack.Hold(weaponId) : ImpactHoldSeconds;
+        _impactPush = forest ? Mathf.Lerp(4f, 11f, _impactHold / .086f) : 5f;
+        _impactLift = forest ? (_impactHold > .065f ? 5f : 2f) : 0;
         _impactDirection = screenDirection;
         _impactFoot = transform.position;
         _impactTint = tint;
@@ -67,7 +74,7 @@ public class MonsterView : MonoBehaviour
         if (_impactElapsed >= ImpactFlashSeconds) RestoreImpactMaterial();
         else
         {
-            var flash = Color.Lerp(Color.white, _impactTint, Mathf.InverseLerp(.015f, ImpactHoldSeconds, _impactElapsed));
+            var flash = Color.Lerp(Color.white, _impactTint, Mathf.InverseLerp(.015f, _impactHold, _impactElapsed));
             flash.a = bodyRenderer.color.a;
             bodyRenderer.color = flash;
         }
@@ -97,10 +104,13 @@ public class MonsterView : MonoBehaviour
         var anchor = transform.position;
         if (_impactElapsed < ImpactSeconds)
         {
-            float recovery = Mathf.InverseLerp(ImpactHoldSeconds, ImpactSeconds, _impactElapsed);
+            float recovery = Mathf.InverseLerp(_impactHold, ImpactSeconds, _impactElapsed);
             anchor = Vector3.Lerp(_impactFoot, anchor, recovery);
+            float push = _impactLift > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(recovery)) : 1f - recovery;
+            var offset = _impactDirection * (_impactPush * push)
+                + Vector2.up * (_impactLift * Mathf.Sin(Mathf.PI * recovery));
             upright.position = frame.SnapCard(anchor, pivot, bodyRenderer.sprite.pixelsPerUnit, terrain)
-                + frame.PixelOffset(anchor, _impactDirection * (5f * (1f - recovery) * frame.Height / 540f));
+                + frame.PixelOffset(anchor, offset * (frame.Height / 540f));
             return;
         }
         upright.position = frame.SnapCard(anchor, pivot, bodyRenderer.sprite.pixelsPerUnit, terrain);

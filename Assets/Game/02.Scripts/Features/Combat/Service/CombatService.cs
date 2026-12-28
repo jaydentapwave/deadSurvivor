@@ -792,6 +792,15 @@ public class CombatService
                 {
                     var before = target.Hp;
                     _partyService.Heal(target, power, member, skill == null ? HealSource.Basic : HealSource.Skill);
+                    if (action.Weapon != null && target.Hp > before)
+                    {
+                        _combatModel.AddCue(new SkillCue
+                        {
+                            Kind = SkillCueKind.Heal, Id = action.Weapon.Item.Id, IsBasicWeapon = true,
+                            Member = target, From = member.Position, To = target.Position, Duration = .48f,
+                            HealthBefore = before / target.MaxHp, HealthAfter = target.Hp / target.MaxHp
+                        });
+                    }
                     if (skill != null && target.Hp > before)
                         _combatModel.AddCue(new SkillCue { Kind = SkillCueKind.Heal, Id = slot.Item.Id, Member = target,
                             From = member.Position, To = target.Position, HealthBefore = before / target.MaxHp,
@@ -997,9 +1006,18 @@ public class CombatService
         if (LabProfile.Free && action?.Weapon != null)
         {
             var source = _partyModel.MemberList[owner];
+            float hpBefore = target?.Hp ?? 0;
             if (_passives != null) _passives.Hit(source, target, action, power, taunt, direction);
             else if (target?.CanBeTargeted == true)
                 _monsterService.ApplyDamage(target, power, owner, taunt, action.Weapon.Item.Id, source.CharacterId, direction);
+            if (target != null && target.Hp < hpBefore)
+            {
+                _combatModel.AddCue(new SkillCue
+                {
+                    Kind = SkillCueKind.Impact, Id = action.Weapon.Item.Id, IsBasicWeapon = true,
+                    From = target.Position - direction, To = target.Position, Duration = .36f
+                });
+            }
             return;
         }
         _monsterService.ApplyDamage(target, power, owner, taunt, weaponId, characterId, direction);

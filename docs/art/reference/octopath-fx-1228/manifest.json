@@ -1,0 +1,92 @@
+{
+  "schema": "reference-manifest/1",
+  "mode": "study",
+  "reference": "octopath-fx-1228",
+  "retrieved": "2026-12-28 KST",
+  "items": [
+    {
+      "id": "OTFX-system02",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/system/",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/system02.mp4",
+      "file": "output/reference/octopath-fx-1228/system02.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1280,
+      "height": 720,
+      "r_frame_rate": "60000/1001",
+      "duration": "9.175833",
+      "sha256": "e3e05ab5f6ca8fb21ee99a12a8f4c3a4dc16c4f0468ed1889b46af6037c85332"
+    },
+    {
+      "id": "OTFX-system03",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/system/",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/system03.mp4",
+      "file": "output/reference/octopath-fx-1228/system03.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1280,
+      "height": 720,
+      "r_frame_rate": "60000/1001",
+      "duration": "11.678333",
+      "sha256": "49a7580342ae565b147559516a8f745934b2b8209fda300298aa0962651ecb93"
+    },
+    {
+      "id": "OTFX-system06",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/system/",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/system06.mp4",
+      "file": "output/reference/octopath-fx-1228/system06.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60000/1001",
+      "duration": "8.825483",
+      "sha256": "12d9e1d0b9fcd507895533ba58348354e2a36f5773f2466b5723371397efac98"
+    },
+    {
+      "id": "OTFX-traveler_hikari_02",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/traveler/hikari.html",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/traveler_hikari_02.mp4",
+      "file": "output/reference/octopath-fx-1228/traveler_hikari_02.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1314,
+      "height": 740,
+      "r_frame_rate": "60000/1001",
+      "duration": "4.788117",
+      "sha256": "92382bc5d77449b03e32105ffe3ec3f78c392d5fa5fb66dba2175f36a9c1b6c5"
+    },
+    {
+      "id": "OTFX-traveler_hikari_03",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/traveler/hikari.html",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/traveler_hikari_03.mp4",
+      "file": "output/reference/octopath-fx-1228/traveler_hikari_03.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1314,
+      "height": 740,
+      "r_frame_rate": "60000/1001",
+      "duration": "6.389717",
+      "sha256": "c5205d2a01eca202882d4c65a37e034fadc3f4f66b076f2940c22be602bfcfb1"
+    },
+    {
+      "id": "OTFX-traveler_ochette_03",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/traveler/ochette.html",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/traveler_ochette_03.mp4",
+      "file": "output/reference/octopath-fx-1228/traveler_ochette_03.mp4",
+      "transformation": "video stream only, remuxed with ffmpeg",
+      "width": 1314,
+      "height": 740,
+      "r_frame_rate": "60000/1001",
+      "duration": "6.539867",
+      "sha256": "a9d557e63b7aa41180793f6abe7702113e71251a3af0e9e3e6d39397c86d4bee"
+    }
+  ]
+}
