@@ -32,8 +32,7 @@ public class UI_MemberStatusView : MonoBehaviour
     private Image _healGain;
     private Image _selectionFrame;
     private bool _compact;
-    private readonly List<Image> _weaponIcons = new();
-    private readonly List<Image> _weaponFrames = new();
+    private readonly List<UI_AutoWeaponView> _weaponViewList = new();
 
     public static float CardHeight(int faceSize) => faceSize + 20 + UI_SkillButtonView.ActionHeight;
 
@@ -116,40 +115,26 @@ public class UI_MemberStatusView : MonoBehaviour
         }
     }
 
-    public void ShowAutoWeapons(IReadOnlyList<BattleItemSlot> weapons, SpriteAtlasService atlas, bool alive)
+    public void ShowAutoWeapons(MemberCombatState state, SpriteAtlasService atlas, bool alive, float battleSeconds)
     {
+        var weapons = state?.AutoWeapons;
         int count = weapons?.Count ?? 0;
-        while (_weaponIcons.Count < count)
+        while (_weaponViewList.Count < count)
         {
-            var frame = CaravanUi.Layer(transform, "WeaponFrame", CaravanUi.Tile);
-            frame.rectTransform.SetAsLastSibling();
-            frame.raycastTarget = false;
-            frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = frame.rectTransform.pivot = new Vector2(.5f, 0);
-            var icon = CaravanUi.Layer(frame.transform, "WeaponIcon", Color.white, .6f);
-            icon.type = Image.Type.Simple;
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            _weaponFrames.Add(frame);
-            _weaponIcons.Add(icon);
+            _weaponViewList.Add(new UI_AutoWeaponView((RectTransform)transform));
         }
         float width = Mathf.Min(17f, 54f / Mathf.Max(count, 1));
-        for (int i = 0; i < _weaponFrames.Count; i++)
+        int noticeRow = nameText.enabled ? 1 : 0;
+        for (int i = 0; i < _weaponViewList.Count; i++)
         {
-            var frame = _weaponFrames[i];
-            frame.gameObject.SetActive(i < count);
-            if (i >= count)
+            var slot = i < count ? weapons[i] : null;
+            float x = (i - (count - 1) * .5f) * width;
+            var view = _weaponViewList[i];
+            view.UpdateUI(slot, state, atlas, alive, x, width, battleSeconds, noticeRow);
+            if (view.ShowingNotice)
             {
-                continue;
+                noticeRow++;
             }
-            var weapon = weapons[i];
-            bool fired = alive && weapon.FiredSeconds > 0f;
-            frame.rectTransform.anchoredPosition = new Vector2((i - (count - 1) * .5f) * width, 2);
-            frame.rectTransform.sizeDelta = new Vector2(width - 1, 16);
-            frame.color = fired ? CaravanUi.Gold : CaravanUi.Tile;
-            var icon = _weaponIcons[i];
-            icon.sprite = atlas.Get(weapon.Item.Icon);
-            icon.color = fired ? Color.white : alive ? new Color(.83f, .86f, .9f) : Color.gray;
-            icon.rectTransform.localScale = Vector3.one * (fired ? 1.12f : 1f);
         }
     }
 

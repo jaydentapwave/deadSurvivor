@@ -143,7 +143,7 @@ public class SkillButtonPresenterTests
     }
 
     [Test]
-    public void ExpeditionPortraitShowsFiringWeaponsWithoutSkillInput()
+    public void ExpeditionWeaponIconsStaySteadyDuringAttacksWithoutSkillInput()
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
@@ -168,14 +168,92 @@ public class SkillButtonPresenterTests
                 Assert.False(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
             }
             var frame = hud.MemberStatusViews[0].transform.Find("WeaponFrame").GetComponent<Image>();
+            var weaponIcon = frame.transform.Find("WeaponIcon").GetComponent<Image>();
+            var idleColor = weaponIcon.color;
             var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
-            weapon.FiredSeconds = .2f;
-            presenter.LateTick();
-            Assert.AreEqual((Color)CaravanUi.Gold, frame.color);
-            weapon.FiredSeconds = 0f;
-            presenter.LateTick();
-            Assert.AreEqual((Color)CaravanUi.Tile, frame.color);
+            var rim = frame.transform.Find("SkillCooldown").GetComponent<Image>();
+            var notice = frame.transform.parent.Find("WeaponSkillNotice");
+            Assert.False(rim.raycastTarget);
+            Assert.AreEqual(Image.FillMethod.Radial360, rim.fillMethod);
+            weapon.Stats = new CombatStats { Haste = .5f };
+            weapon.SkillCooldown = weapon.Item.Skill.Cooldown / 3;
+            weapon.LastPeriod = .2f;
+            foreach (float remaining in new[] { .18f, .09f, 0f })
+            {
+                weapon.FiredSeconds = remaining;
+                presenter.LateTick();
+                Assert.AreEqual((Color)CaravanUi.Tile, frame.color);
+                Assert.AreEqual(idleColor, weaponIcon.color);
+                Assert.AreEqual(Vector3.one, weaponIcon.rectTransform.localScale);
+                Assert.AreEqual(.5f, rim.fillAmount, .001f);
+                Assert.False(notice.gameObject.activeSelf);
+            }
             Assert.False(c.CombatService.TryUseSkill(0, 0, out _));
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
+            StageSelection.Clear();
+        }
+    }
+
+    [Test]
+    public void DuplicateWeaponsWaitForReleaseAndShowTheirOwnSkillNotices()
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        LabProfile.Switch(LabMode.Command, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel, c.RunService);
+            hud.InitializeH1();
+            var card = hud.MemberStatusViews[0];
+            var state = c.CombatModel.MemberStateList[0];
+            var first = state.AutoWeapons.Single();
+            var second = new BattleItemSlot(first.Item);
+            state.AutoWeapons.Add(second);
+            first.SkillCooldown = 0;
+            second.SkillCooldown = second.Item.Skill.Cooldown * .75f;
+            presenter.LateTick();
+            var rims = card.GetComponentsInChildren<Image>(true).Where(v => v.name == "SkillCooldown").ToArray();
+            var notices = card.GetComponentsInChildren<CanvasGroup>(true).Where(v => v.name == "WeaponSkillNotice").ToArray();
+            Assert.AreEqual(1f, rims[0].fillAmount);
+            Assert.AreEqual(.25f, rims[1].fillAmount, .001f);
+            first.SkillCooldown = first.Item.Skill.Cooldown;
+            state.PendingActionList.Add(new PendingCombatAction(0, first.Item.Mode, "", false, first, 0, 0, Vector2.zero, null, null));
+            presenter.LateTick();
+            Assert.AreEqual(1f, rims[0].fillAmount);
+            state.CancelPendingActions();
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            Assert.AreEqual(1f, rims[0].fillAmount);
+
+            first.SkillCooldown = first.Item.Skill.Cooldown;
+            first.SkillHitCount++;
+            presenter.LateTick();
+            Assert.AreEqual(0f, rims[0].fillAmount);
+            Assert.AreEqual(first.Item.Skill.Name, notices[0].GetComponentInChildren<Text>(true).text);
+            Assert.True(notices[0].gameObject.activeSelf);
+            Assert.False(notices[1].gameObject.activeSelf);
+            card.ShowPassiveStatus(null, "패시브");
+            second.SkillHitCount++;
+            presenter.LateTick();
+            float y = ((RectTransform)notices[0].transform).anchoredPosition.y;
+            Assert.Greater(y, 13);
+            Assert.Greater(((RectTransform)notices[1].transform).anchoredPosition.y, y + 13);
+            c.RunModel.SetTotalBattleSeconds(c.RunModel.TotalBattleSeconds.CurrentValue + 1.3f);
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            second.SkillHitCount++;
+            presenter.LateTick();
+            c.PartyModel.MemberList[0].Hp = 0;
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            Assert.True(rims.All(r => !r.enabled));
         }
         finally
         {
