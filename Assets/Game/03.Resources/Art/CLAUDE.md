@@ -33,6 +33,8 @@
 
 | 경로 | 항목 | 값 | 이유 |
 |---|---|---|---|
+| `Art/AIGenerated/Resources/Art/ForestMotion/motion_*.png` | 종류·피벗 | Texture2D Default, 768×352, NPOT 유지, Point, 무압축, 밉맵 없음, Android·iOS RGBA32 | ForestMemberMotion이 96×88 전신 32칸을 48 PPU, 왼쪽 아래 (48, 6) 기준으로 읽는다. ForestCastImporter.ImportMotion으로 재현 |
+| `Art/AIGenerated/Resources/Art/ForestCast/fp_*.png` | 메시·피벗·PPU | Full Rect, 대원과 적 하단 중앙 48, fp_road만 중앙 1, 상단 680·하단 215 고정 | 1-1 숲길. 대원 얼굴을 같은 텍스처에서 읽고 도로만 늘린다. ForestCastImporter.Import로 재현 |
 | `Art/AIGenerated/Resources/PassiveIcons/passives_*.png` (03.Resources 기준) | 종류·필터·크기·압축 | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 스킬 선택용 RawImage. 대원별 3열 2행, 512px 정사각형, 왼쪽 위부터 행 우선으로 passives.json의 order 1~6 |
 | `Resources/Art/Companions/*/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 레나·미라·볼트 분리 동작. Full Rect, PPU 88. 몸·쓰러짐 256×176 발 (100, 20), 손 192×144 발 (68, 8), 무기 128×192 손잡이 (64, 58). 같은 폴더의 source.txt 참고 |
 | `Resources/Art/H1/*.png` (03.Resources 기준) | Texture2D Default, Bilinear, sRGB, Clamp, NPOT 유지, 밉맵 없음, 2048, 기본 무압축, Android·iOS ASTC 4×4 | 1-1 시안. H1SpriteLibrary에서 Full Rect로 분할. 대원 272×176, PPU 88, 발 (110, 12.5), 슬라임 PPU 210. 개별 그림의 출처는 같은 폴더 source.txt |
