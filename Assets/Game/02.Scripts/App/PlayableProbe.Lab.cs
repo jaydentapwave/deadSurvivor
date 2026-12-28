@@ -103,6 +103,12 @@ public static partial class PlayableProbe
 
     public static void PressLabEntry() => Click(GameObject.Find("LabEntry").GetComponent<Button>());
     public static bool LabShows(string button) => GameObject.Find("LabScreen/" + button)?.GetComponent<Button>() != null;
+    public static bool LabEntryToolsMatch()
+    {
+        var screen = GameObject.Find("LabScreen");
+        return screen != null && LabShows("Reset") && !LabShows("ClearBag") && !LabShows("FontNotice")
+            && !screen.GetComponentsInChildren<Text>().Any(label => label.text.Contains("영혼석"));
+    }
     public static void PressLab(string button) => Click(GameObject.Find("LabScreen/" + button).GetComponent<Button>());
     public static bool FreeTempProfile
     {

@@ -1,18 +1,13 @@
 {
   "entries": [
-    {"key":"out.baseStats","ko":"기본 HP {0}   공격 ×{1:0.##}   방어 {2:0.#}%"},
     {"key": "out.stageName", "ko": "들판 1-1"},
     {"key": "out.guide", "ko": "대원을 선택하고 선을 그어 지휘하세요.\n무기는 사거리 안에서 자동으로 발동합니다."},
     {"key": "out.start", "ko": "전투 시작"},
-    {"key": "out.bag", "ko": "장착 장비"},
-    {"key": "out.passives", "ko": "습득 패시브"},
-    {"key": "out.empty", "ko": "없음"},
 
     {"key": "out.title", "ko": "백팩 스쿼드"},
     {"key": "out.team", "ko": "출전 대원"},
     {"key": "out.stage", "ko": "원정 준비"},
-    {"key": "out.save", "ko": "대원 초상화를 누르면 배낭과 패시브를 확인할 수 있습니다."},
-    {"key": "out.details", "ko": "대원 정보"},
+    {"key": "out.editCards", "ko": "패시브 정비"},
     {"key": "out.sceneError", "ko": "장면을 열 수 없습니다. 다시 시도해 주세요."},
     {"key": "out.confirm", "ko": "현재 원정 기록에 적용됩니다."},
     {"key": "portraitInventory.title", "ko": "{0} 배낭"},
@@ -41,10 +36,6 @@
     {
       "key": "pending",
       "ko": "준비 중"
-    },
-    {
-      "key": "clearBag",
-      "ko": "배낭 비우기"
     },
     {
       "key": "reset",
@@ -81,10 +72,6 @@
     {
       "key": "upgrade",
       "ko": "{0}단계 → {1}단계"
-    },
-    {
-      "key": "stones",
-      "ko": "영혼석 {0}"
     },
     {
       "key": "hero",
@@ -332,8 +319,6 @@
     {"key": "free.applies", "ko": "적용 {0}개"},
     {"key": "free.self", "ko": "자신"},
     {"key": "free.next", "ko": "다음 패시브 · {0} 레벨 {1}"},
-    {"key": "free.growth", "ko": "경험치 {0}/{1} · 다음 패시브 레벨 {2}"},
-    {"key": "free.learnedAll", "ko": "경험치 {0}/{1} · 패시브 학습 완료"},
     {"key": "free.learn", "ko": "{0} Lv.{1} · 패시브"},
     {"key": "free.resume", "ko": "{0} · 보류한 패시브 선택"},
     {"key": "free.anchor", "ko": "선두 {0}m"},

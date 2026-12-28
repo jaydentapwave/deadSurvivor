@@ -44,7 +44,7 @@ internal static class ExpeditionUi
             {
                 CaravanUi.Action(button, CaravanUi.Gold, CaravanUi.Ink);
             }
-            if (name == "Reset" || name == "ClearBag" || name == "Confirm")
+            if (name == "Reset" || name == "Confirm")
             {
                 label.color = CaravanUi.Coral;
                 label.resizeTextMaxSize = 13;

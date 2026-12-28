@@ -53,7 +53,7 @@ dialog{padding:0;border:none;background:#090d09;color:var(--paper);width:100vw;h
 <script>
 const scenes=[
  ['entry','출정','출정 준비','네 대원의 레벨과 시작 장비를 확인하고 들판 1-1로 출발합니다.'],
- ['member','출정','대원 정보','브루노의 경험치와 기본 능력치, 장착한 장검과 습득한 패시브를 확인하는 화면입니다.'],
+ ['member','출정','패시브 정비','패시브를 배운 대원에게만 정비 버튼이 표시됩니다. 장착을 확정하거나 취소하면 이 화면으로 돌아옵니다.'],
  ['battle','전투','숲길 전투','상단에는 스테이지와 구역, 배속과 일시정지가 있습니다. 하단에는 대원별 체력과 무기가 보입니다.'],
  ['bag','전투','전투 중 배낭','미라의 초상을 눌러 배낭을 연 장면입니다. 오른쪽 4×4 배낭에 화염 지팡이가 세로로 놓여 있습니다.'],
  ['skill','성장','패시브 선택','첫 구역을 마치고 레벨 2가 된 브루노의 패시브 세 가지를 비교합니다.'],
@@ -69,7 +69,8 @@ const scenes=[
 const $=id=>document.getElementById(id),num=n=>String(n+1).padStart(2,'0');
 const files=Object.fromEntries(scenes.map(([id])=>[id,'frames/forest/'+id+'.png']));
 files.skill='frames/forest/skill-effects.png';
-for(const id of ['entry','member','bag','loot','detail','equip','confirm','map','zone2','pause','result']) files[id]='frames/forest/'+id+'-v2.png';
+for(const id of ['entry','bag','loot','detail','equip','confirm','map','zone2','pause','result']) files[id]='frames/forest/'+id+'-v2.png';
+files.member='frames/forest/learned.png';
 let current=0,previous=false;
 const originalFiles=Object.fromEntries(scenes.map(([id])=>[id,'frames/forest/'+id+'.png']));
 function compare(){
