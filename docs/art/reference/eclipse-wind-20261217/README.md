@@ -2,7 +2,7 @@
 
 새 전장을 만들 때는 [원화 분리 순서, 메시 좌표와 다음 전장 작업지](../../움직이는-전장-제작.md)를 참고한다.
 
-[원화와 영상 비교](index.html) · [12초 영상](Wind.mp4) · [반복 GIF](Wind.gif) · [Unity 캡처](Wind.png)
+원화와 영상 비교(시안 삭제) · 12초 영상(시안 삭제) · 반복 GIF(시안 삭제) · Unity 캡처(시안 삭제)
 
 [전용 씬](../../../../Assets/Game/01.Scene/Lookdev_EclipseWind.unity)을 16:9로 열어 Play를 누른다. 배경만 쓰려면 [EclipseMeadow 프리팹](../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseWind/EclipseMeadow.prefab)을 사용한다. 대원과 발 그림자는 씬의 별도 `Idle Party`에 있다. 기본 전투, 빌드 목록과 인물 원본 프리팹은 유지했다.
 
@@ -19,7 +19,7 @@
 
 ## 그림을 나누는 기준
 
-[기존 원화](../eclipse-20261217/Field.png)를 바탕으로 가려진 면을 복원하고 움직이는 부분을 다시 그렸다. [원본 폴더](../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseWind/)의 세 텍스처에서 다섯 메시가 필요한 영역만 읽는다. 원본의 픽셀 배치가 바뀌면 메시의 UV와 피벗도 다시 맞춘다.
+기존 원화(시안 삭제)를 바탕으로 가려진 면을 복원하고 움직이는 부분을 다시 그렸다. [원본 폴더](../../../../Assets/Game/03.Resources/Art/AIGenerated/EclipseWind/)의 세 텍스처에서 다섯 메시가 필요한 영역만 읽는다. 원본의 픽셀 배치가 바뀌면 메시의 UV와 피벗도 다시 맞춘다.
 
 | 그림 | 자식 오브젝트 | 고정점과 움직임 |
 |---|---|---|
