@@ -95,3 +95,7 @@ shasum -a 256 -c docs/art/wardrobe-1227/forestpixel/baseline/SHA256
 ### 비교 페이지 보관
 
 [원본 HTML](../art/wardrobe-1227/forestpixel/guide.html)은 옆의 baseline 폴더와 함께 연다. 한 파일로 다시 묶으려면 루트에서 `python3 -B docs/art/wardrobe-1227/forestpixel/pack_guide.py`를 실행한다. [생성기](../art/wardrobe-1227/forestpixel/pack_guide.py)는 지문을 검사하고 10장과 기준·절차·작업지 본문을 `output/direction/wardrobe-1227/forestpixel/guide.html`에 넣는다. 이미지와 본문은 오프라인에서 쓸 수 있고 내려받은 Markdown의 소스 링크는 프로젝트의 원래 문서 위치를 기준으로 한다.
+
+[배경 프랍 모션](../reviews/forest-props-1228.md)은 고정점과 프랍이 가장 멀리 이동한 순간을 같은 크기로 확대해 나란히 본다. 가려졌던 면의 사각 자국, 천의 가로줄, 앞쪽 지지대가 같이 움직이는지를 이 두 컷에서 확인하고 같은 구역의 전체 화면 반복 촬영은 생략한다.
+
+[본편 프랍을 시트로 자른 뒤](../reviews/forest-props-unity-1228.md) 첫 전투 캡처에서 광원 경계가 직선으로 끊기거나 상단 구역 표시가 움직이는 부분을 가리는지 본다. 시트의 가장자리와 중간 투명도는 생성 시점에 확인하고 별도의 배경 단독 플레이는 생략한다.

@@ -12,6 +12,8 @@ public sealed class H1MeadowView
     private Vector2 _size;
     private string _key;
     private Sprite[] _clip;
+    private H1SpriteLibrary.ForestPropLayer[] _layers;
+    private readonly System.Collections.Generic.List<SpriteRenderer> _forestRenderers = new();
 
     public H1MeadowView(Camera camera, H1SpriteLibrary art, ForestCastArt forest = null)
     {
@@ -53,7 +55,7 @@ public sealed class H1MeadowView
             _plate.sprite = _forest.RoadForZone(zone);
             _plate.transform.localScale = Vector3.one;
             _size = _plate.size = new Vector2(_plate.sprite.rect.width, 1320);
-            // The old per-zone effects target landmarks on the Windroad sheets.
+            SetForestProps();
             _air.SetZone(zone ?? "z1", _size);
             return;
         }
@@ -75,6 +77,24 @@ public sealed class H1MeadowView
         _air.SetZone(key, _size);
     }
 
+    private void SetForestProps()
+    {
+        _layers = _art.ForestProps(_plate.sprite.name);
+        while (_forestRenderers.Count < _layers.Length)
+            _forestRenderers.Add(Layer("Forest prop " + _forestRenderers.Count, -999));
+
+        for (int i = 0; i < _forestRenderers.Count; i++)
+        {
+            var renderer = _forestRenderers[i];
+            renderer.enabled = i < _layers.Length;
+            renderer.sprite = null;
+            if (!renderer.enabled) continue;
+            // 소품은 늘어나는 전투로 위에 있어 배경의 좌상단을 따라간다.
+            var layer = _layers[i];
+            renderer.transform.localPosition = new Vector3(layer.x - _size.x / 2, _size.y / 2 - layer.y);
+        }
+    }
+
     public void UpdateView(float progress, string zone, float seconds, bool loot = false)
     {
         var key = PlateKey(zone);
@@ -83,6 +103,14 @@ public sealed class H1MeadowView
         if (_props.enabled)
         {
             _props.sprite = _clip[Mathf.Min(255, (int)(time * 16))];
+        }
+        else if (_layers != null)
+        {
+            for (int i = 0; i < _layers.Length; i++)
+            {
+                var sprite = _layers[i].Sample(time);
+                if (_forestRenderers[i].sprite != sprite) _forestRenderers[i].sprite = sprite;
+            }
         }
         _air.Sample(time / 16);
         float depth = _camera.farClipPlane - 1;

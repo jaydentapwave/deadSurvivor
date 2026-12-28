@@ -6,3 +6,5 @@ motion_*.png는 96×88, 8열 7행, 사용 54칸이다. 대기 0~7, 걷기 8~19, 
 foe_*.png는 128×80, 8열 4행, 32칸이다. 대기 0~3, 이동 4~11, 예고 12~14, 공격 15~19, 피격 20~23, 쓰러짐 24~31.
 공통 피벗은 가로 중앙 및 아래에서 6픽셀이다. 몬스터 제작과 본편 복사는 docs/art/direction/forest-live-1228/bake.cjs --unity를 사용한다.
 에디터에서 ForestCastImporter.ImportMotion()으로 임포트한다. 세부 검증과 제한은 docs/art/direction/forest-live-1228/README.md를 참고한다.
+
+prop_*.png 7장과 props.json은 숲길 1-1 배경용이다. ForestCast/fp_road*.png와 docs/art/direction/forest-props-1228/scenes.js를 입력으로 같은 폴더의 bake.cjs를 실행한다. 시트의 피벗은 왼쪽 위이며, 시트 1픽셀은 원본 2픽셀이다. 각 구역 배치와 주기는 props.json을 따른다.

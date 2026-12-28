@@ -1,0 +1,67 @@
+{
+  "layers": [
+    {
+      "plate": "fp_road",
+      "key": "mill",
+      "x": 374,
+      "y": 272,
+      "columns": 8,
+      "rows": 8,
+      "seconds": 4
+    },
+    {
+      "plate": "fp_road",
+      "key": "banner",
+      "x": 954,
+      "y": 290,
+      "columns": 8,
+      "rows": 6,
+      "seconds": 4
+    },
+    {
+      "plate": "fp_road_brook",
+      "key": "brook",
+      "x": 886,
+      "y": 362,
+      "columns": 8,
+      "rows": 8,
+      "seconds": 4
+    },
+    {
+      "plate": "fp_road_shrine",
+      "key": "shrine",
+      "x": 1052,
+      "y": 172,
+      "columns": 12,
+      "rows": 8,
+      "seconds": 8
+    },
+    {
+      "plate": "fp_road_camp",
+      "key": "flags",
+      "x": 394,
+      "y": 218,
+      "columns": 2,
+      "rows": 16,
+      "seconds": 4
+    },
+    {
+      "plate": "fp_road_camp",
+      "key": "fire",
+      "x": 612,
+      "y": 400,
+      "columns": 8,
+      "rows": 8,
+      "seconds": 4
+    },
+    {
+      "plate": "fp_road_mine",
+      "key": "hoist",
+      "x": 766,
+      "y": 44,
+      "columns": 12,
+      "rows": 8,
+      "seconds": 8
+    }
+  ]
+}

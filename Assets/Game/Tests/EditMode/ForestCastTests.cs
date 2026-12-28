@@ -43,6 +43,8 @@ public sealed class ForestCastTests
             var plate = camera.transform.Find("H1 Meadow/Plate").GetComponent<SpriteRenderer>();
             var props = camera.transform.Find("H1 Meadow/Windroad props").GetComponent<SpriteRenderer>();
             Assert.AreSame(forest.Road, plate.sprite);
+            var first = camera.transform.Find("H1 Meadow/Forest prop 0").GetComponent<SpriteRenderer>();
+            var second = camera.transform.Find("H1 Meadow/Forest prop 1").GetComponent<SpriteRenderer>();
             var spark = atlas.LoadH1().WindroadSprite("spark");
             var renderers = camera.GetComponentsInChildren<SpriteRenderer>();
             void Check(string zone, string name, bool loot = false)
@@ -58,6 +60,34 @@ public sealed class ForestCastTests
                 Assert.AreEqual(new Vector2(1920, 1320), plate.size);
                 Assert.IsFalse(props.enabled);
                 Assert.IsNull(props.sprite);
+                var primary = zone switch
+                {
+                    "z2" => "brook", "z3" => "shrine", "d1" => "hoist", "z4" => "flags", _ => "mill"
+                };
+                Assert.AreEqual("prop_" + primary, first.sprite.texture.name);
+                Assert.AreEqual(zone is "z1" or "z4", second.enabled);
+                if (second.enabled)
+                    Assert.AreEqual(zone == "z1" ? "prop_banner" : "prop_fire", second.sprite.texture.name);
+                else
+                    Assert.IsNull(second.sprite);
+                foreach (var layer in new[] { first, second })
+                {
+                    if (!layer.enabled) continue;
+                    var start = layer.sprite;
+                    Assert.AreEqual(FilterMode.Point, start.texture.filterMode);
+                    Assert.AreEqual(.5f, start.pixelsPerUnit);
+                    Assert.AreEqual(new Vector2(0, start.rect.height), start.pivot);
+                    var anchor = layer.transform.localPosition;
+                    Assert.LessOrEqual(plate.size.y / 2 - anchor.y + start.rect.height * 2, sprite.border.w);
+                    meadow.UpdateView(.8f, zone, 2, loot);
+                    Assert.AreSame(start, layer.sprite);
+                    meadow.UpdateView(.8f, zone, 2.5f, loot);
+                    Assert.AreNotSame(start, layer.sprite);
+                    Assert.AreSame(start.texture, layer.sprite.texture);
+                    Assert.AreEqual(anchor, layer.transform.localPosition);
+                    meadow.UpdateView(.5f, zone, 18, loot);
+                    Assert.AreSame(start, layer.sprite);
+                }
                 var ripples = System.Array.FindAll(renderers, r => r.enabled && r.sprite == spark);
                 Assert.AreEqual(zone == "z2", ripples.Length > 0, zone);
                 foreach (var ripple in ripples)
