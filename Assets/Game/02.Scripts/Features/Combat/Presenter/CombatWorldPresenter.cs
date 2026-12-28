@@ -175,19 +175,26 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         return Mathf.Clamp(Mathf.Abs(far.y - near.y) / (2f * across), .04f, 1f);
     }
 
+    // 자유 장비 완드의 기본탄은 연쇄 타격 전에 날아간다. 기존 완드 효과표에는 타격 그림만 있다.
+    internal static string ProjectileVisual(ProjectileState shot)
+    {
+        return shot.SkillId ?? (LabProfile.Free && shot.ItemId == "wand" ? "wand" : null);
+    }
+
     private void SyncProjectileViews(bool drawSkills)
     {
         _aliveProjectileIdSet.Clear();
         foreach (var projectile in _combatModel.ProjectileList)
         {
-            bool weapon = _skillCanvas != null && !string.IsNullOrEmpty(projectile.SkillId);
+            string visual = _skillCanvas != null ? ProjectileVisual(projectile) : null;
+            bool weapon = !string.IsNullOrEmpty(visual);
             if (drawSkills && weapon)
             {
                 var foot = _skillCanvas.Project(World(projectile.Position));
                 var direction = _viewRules.Direction(projectile.Position, projectile.Direction).normalized;
                 var position = foot + Vector2.up * .30f;
                 var target = _skillCanvas.Project(World(projectile.TargetPosition));
-                SkillWeaponFx.Projectile(_skillCanvas, projectile, projectile.SkillId, position, direction, target);
+                SkillWeaponFx.Projectile(_skillCanvas, projectile, visual, position, direction, target);
             }
             if (weapon) continue;
             _aliveProjectileIdSet.Add(projectile.Id);

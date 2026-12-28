@@ -83,3 +83,22 @@ public class SkillFxCanvasTests
         Assert.AreSame(mesh, root.GetComponent<MeshFilter>().sharedMesh);
     }
 }
+
+internal sealed class LootWeaponVisualTests : ClasslessFixture
+{
+    [Test]
+    public void EquippedWandHasAVisibleBasicShotWithoutChangingSkillOrBow()
+    {
+        var shot = new ProjectileState(1, Vector2.zero, Vector2.right, 1, 1, 5, 0, false, 0, Vector2.zero, "wand");
+        var bow = new ProjectileState(2, Vector2.zero, Vector2.right, 1, 1, 5, 0, false, 0, Vector2.zero, "shortbow");
+        Assert.IsNull(shot.SkillId);
+        Assert.IsNull(CombatWorldPresenter.ProjectileVisual(bow));
+        var visual = CombatWorldPresenter.ProjectileVisual(shot);
+        Assert.AreEqual("wand", visual);
+        using var canvas = new SkillFxCanvas(Resources.Load<Material>("Art/H1/H1Sprite"));
+        canvas.Begin(new PerspectiveFrame(Vector3.back * 10, Quaternion.identity, 20, 16f / 9f, 540));
+        SkillWeaponFx.Projectile(canvas, shot, visual, Vector2.zero, Vector2.right);
+        canvas.End();
+        Assert.Greater(GameObject.Find("Skill effects").GetComponent<MeshFilter>().sharedMesh.vertexCount, 0);
+    }
+}
