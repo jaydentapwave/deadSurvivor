@@ -4,47 +4,48 @@ using UnityEngine;
 // projectile's live floor position and damage/healing already accepted by combat.
 public static partial class SkillWeaponFx
 {
+    // Only advance the drawing clock. The simulation still owns contact and cooldowns.
+    internal const float ForestEffectSpeed = 1.4f;
+
+    // Vertex colors for the warm fringe in the linear combat view.
+    private static readonly Color FlameEdge = new Color32(255, 27, 3, 255);
+    private static readonly Color Honey = new Color32(255, 125, 12, 255);
+
     internal static void ForestFlight(SkillFxCanvas c, ProjectileState shot, Vector2 center,
-        Vector2 direction, Vector2 target, float unit)
+        Vector2 projectedStep, Vector2 target, float unit, float back = 0)
     {
-        string id = shot.Action.Weapon.Item.Id;
-        Vector2 d = Dir(direction);
-        float age = shot.Traveled / Mathf.Max(.001f, shot.Speed);
+        string id = shot.Action.Weapon?.Item.Id ?? shot.SkillId;
+        Vector2 d = Dir(projectedStep);
+        float traveled = shot.Traveled - back;
+        float age = traveled / Mathf.Max(.001f, shot.Speed);
+        if (IsArrow(id))
+        {
+            bool skill = shot.Action.Weapon == null;
+            var offset = ArrowOffset(id, projectedStep, traveled, shot.LaunchDistance, unit, skill, shot.AimAngle, out var facing);
+            DrawArrow(c, id, center + offset, facing, age, skill);
+            return;
+        }
         float distance = shot.IsExplosion ? Vector2.Distance(shot.Position, shot.TargetPosition)
             : shot.Action.Target != null ? Vector2.Distance(shot.Position, shot.Action.Target.Position)
             : Mathf.Max(0, shot.Range - shot.Traveled);
-        float u = shot.Traveled / Mathf.Max(.001f, shot.Traveled + distance);
+        float u = traveled / Mathf.Max(.001f, shot.Traveled + distance);
         if (id == "firestaff")
         {
-            var axes = new Vector2(.22f, .067f) * (.5f + u);
-            Crescent(c, target, axes, 0, 360, .019f, Fade(Fire, .76f));
-            Shard(c, target + Vector2.up * .045f, Vector2.up, .09f * u, .036f, Gold);
+            var axes = new Vector2(.43f, .115f) * (.45f + u);
+            c.Glow(target, axes, Fade(Fire, .32f + .42f * u));
+            c.Glow(target, axes * .45f, Fade(Gold, .32f + .6f * u));
+            Crescent(c, target, axes * .63f, 290 + u * 180, 141, .016f, Fade(Gold, .85f));
+            Crescent(c, target, axes * .63f, 104 + u * 180, 103, .012f, Fade(Pearl, .8f));
             return;
         }
 
-        // Lead out from the floating weapon. Fade the offset before contact so
-        // a piercing shot continues on its real trajectory.
-        float lift = id == "longbow" ? .53f : id == "shortbow" ? .25f : id == "throwingknife" ? .19f : 0;
-        float release = (1 - Mathf.SmoothStep(0, 1, age / .16f)) * (1 - u);
-        Vector2 p = center + unit * (release * (new Vector2(Mathf.Sign(d.x), .74f))
-            + Vector2.up * (lift * Mathf.Sin(u * Mathf.PI)));
-        if (lift > 0)
-        {
-            d = Dir(d + Vector2.up * (lift * Mathf.Cos(u * Mathf.PI)));
-        }
-
+        // The old fixed muzzle offset could unwind faster than a shot moved.
+        // Limit the forward correction to a fraction of actual projected travel.
+        float lift = id == "throwingknife" ? .19f : 0;
+        float remaining = Mathf.Max(0, shot.LaunchDistance - traveled);
+        Vector2 p = center + ForestLaunchOffset(projectedStep, shot.Speed, age, remaining, unit, lift);
         switch (id)
         {
-            case "longbow": case "shortbow": case "crossbow": case "repeater":
-                float length = id == "longbow" ? .38f : id == "shortbow" ? .29f : id == "crossbow" ? .24f : .18f;
-                float width = id == "crossbow" ? .044f : .031f;
-                var tail = p - d * length;
-                var side = Normal(d) * width;
-                c.Line(tail, p, width * .8f, Rock);
-                c.Line(tail + side * .21f, p + side * .21f, .01f, Gold);
-                c.Triangle(p + d * .05f, p - d * .05f + side, p - d * .05f - side, Pearl);
-                c.Triangle(tail + d * .08f, tail - side, tail + side, id == "repeater" ? Gold : Ember);
-                break;
             case "throwingknife":
                 Vector2 blade = Unit(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + u * 360);
                 var grip = p - blade * .05f;
@@ -86,28 +87,119 @@ public static partial class SkillWeaponFx
         }
     }
 
+    internal static bool IsArrow(string id) => id is "shortbow" or "longbow" or "crossbow" or "repeater";
+
+    // One quadratic for both the point and its tangent. The arc lies across the projected
+    // path so it can never send a shot backwards, even towards the top of the screen.
+    internal static Vector2 ArrowOffset(string id, Vector2 step, float traveled, float range,
+        float unit, bool skill, float spread, out Vector2 facing)
+    {
+        Vector2 d = Dir(step);
+        if (traveled >= range || range <= 0)
+        {
+            facing = d;
+            return Vector2.zero;
+        }
+        Vector2 path = step * range;
+        float length = path.magnitude;
+        float t = traveled / range;
+        float reach = id is "crossbow" or "repeater" ? 69 : 46;
+        Vector2 start = skill ? d * .18f + Vector2.up * (.28f - unit * 20 / Const.PixelsPerUnit)
+            : new Vector2(Mathf.Sign(d.x) * reach, 56 - 20) * (unit / Const.PixelsPerUnit);
+        // Keep a short shot between the archer and its target even at point blank range.
+        start = Vector2.ClampMagnitude(start, length * .65f);
+        float rise = id == "longbow" ? .24f : id == "shortbow" ? .105f : 0;
+        Vector2 arc = (Vector2.up - d * d.y) * rise + Normal(d) * Mathf.Clamp(spread, -.16f, .16f);
+        arc *= 4 * Mathf.Min(unit, length * .4f);
+        facing = Dir(path - start + arc * (1 - 2 * t));
+        return (start + arc * t) * (1 - t);
+    }
+
+    private static void DrawArrow(SkillFxCanvas c, string id, Vector2 tip, Vector2 d, float age, bool skill)
+    {
+        float length = id switch { "longbow" => .405f, "crossbow" => .25f, "repeater" => .205f, _ => .335f };
+        float size = skill ? .82f : 1f;
+        Vector2 n = Normal(d);
+        Vector2 tail = tip - d * (length * size);
+        Color accent = skill ? Tint(id) : Gold;
+        Color shade = skill ? Forest : Ember;
+        Color outline = new Color32(22, 13, 14, 255);
+        float trail = Mathf.Min(age * 2.6f, skill ? .25f : .34f);
+        if (trail > .01f)
+        {
+            c.LightStroke(tail - d * trail, tail - d * (trail * .18f), tail + d * .064f,
+                .011f * size, Fade(accent, .72f), Fade(accent, .19f));
+        }
+
+        // Split vanes, lacquered shaft and two faces of a swept metal point.
+        Vector2 neck = tip - d * (.065f * size);
+        c.Line(tail, neck, .023f * size, outline);
+        c.Line(tail, neck, .011f * size, accent);
+        for (int sign = -1; sign <= 1; sign += 2)
+        {
+            Vector2 edge = tail + n * (.033f * size * sign);
+            Vector2 front = tail + d * (.093f * size);
+            c.Quad(tail + d * .024f, edge, edge + d * (.044f * size), front, sign > 0 ? accent : shade);
+            c.Line(edge + d * (.044f * size), front, .006f, Pearl);
+        }
+        c.Glow(neck, .074f * size, Fade(accent, .26f));
+        Vector2 barb = tip - d * (.103f * size);
+        Vector2 flank = n * (.037f * size);
+        c.Triangle(tip, barb + flank, neck, Pearl);
+        c.Triangle(tip, neck, barb - flank, skill ? Mint : Steel);
+        c.Line(barb - flank, neck, .009f * size, outline);
+        c.Line(neck, tip, .008f * size, accent);
+    }
+
+    internal static Vector2 ForestLaunchOffset(Vector2 step, float speed, float age, float remaining, float unit, float lift)
+    {
+        const float release = .42f;
+        float duration = Mathf.Min(release, age + remaining / Mathf.Max(.001f, speed));
+        float progress = Mathf.Clamp01(age / Mathf.Max(.001f, duration));
+        Vector2 d = Dir(step);
+        Vector2 up = Vector2.up - d * d.y;
+        float lead = Mathf.Min(unit, step.magnitude * speed * duration * .3f);
+        float height = .74f * (1 - progress) + lift * Mathf.Sin(progress * Mathf.PI);
+        return d * (lead * (1 - progress)) + up * (height * unit);
+    }
+
     internal static void ForestContact(SkillFxCanvas c, SkillCue cue, Vector2 foot, Vector2 p, Vector2 direction)
     {
         string id = cue.Id;
+        float age = cue.Age * ForestEffectSpeed;
+        if (age >= cue.Duration)
+        {
+            return;
+        }
         if (cue.Kind == SkillCueKind.Heal)
         {
-            ForestHeal(c, id, foot, Mathf.Clamp01(cue.Age / cue.Duration));
+            ForestHeal(c, id, foot, age / cue.Duration);
             return;
         }
         var d = Dir(direction);
         float side = Mathf.Sign(d.x);
-        float age = cue.Age;
+        if (id == "sword" || id == "shortbow")
+        {
+            ForestStrike(c, foot, p, d, age, id == "sword");
+            return;
+        }
+        if (id == "firestaff")
+        {
+            // The ground flame belongs to the burst. Only sparks follow individual hits.
+            ForestSparks(c, p, Vector2.up, age / cue.Duration, .43f, 5, true);
+            return;
+        }
         float force = id switch
         {
             "greatsword" or "meteorstaff" => 1.27f,
             "axe" or "mace" => 1.15f,
-            "shortbow" or "repeater" => .69f,
+            "repeater" => .69f,
             _ => .92f
         };
         var accent = id switch
         {
             "spear" or "crossbow" or "throwingknife" => Steel,
-            "firestaff" or "meteorstaff" => Fire,
+            "meteorstaff" => Fire,
             "wand" => Blue,
             "starorb" or "stormtome" => Violet,
             _ => Gold
@@ -117,11 +209,11 @@ public static partial class SkillWeaponFx
         float a = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         if (flash > 0)
         {
-            if (id is "sword" or "axe" or "greatsword" or "spear" or "throwingknife")
+            if (id is "axe" or "greatsword" or "spear" or "throwingknife")
             {
                 float slope = id switch
                 {
-                    "sword" => .85f, "axe" => -1.22f, "greatsword" => -.83f, "throwingknife" => .26f, _ => 0
+                    "axe" => -1.22f, "greatsword" => -.83f, "throwingknife" => .26f, _ => 0
                 };
                 var edge = id == "spear" ? d : Dir(new Vector2(side, slope));
                 float width = id == "spear" ? .027f : .054f * force;
@@ -147,7 +239,7 @@ public static partial class SkillWeaponFx
             Star(c, p, 7, force * .179f * flash, a, Pearl);
         }
         float reach = 1 - (1 - t) * (1 - t);
-        if (id is "firestaff" or "meteorstaff" or "mace")
+        if (id is "meteorstaff" or "mace")
         {
             var axes = new Vector2(.47f, .117f) * (force * reach);
             Crescent(c, foot, axes, 4, 171, .032f * (1 - t), accent);
@@ -186,6 +278,116 @@ public static partial class SkillWeaponFx
                 Shard(c, dust, Vector2.right, .075f * (1 - t), .041f * (1 - t), Fade(Gold, .58f));
             }
         }
+    }
+
+    private static void ForestStrike(SkillFxCanvas c, Vector2 foot, Vector2 p, Vector2 direction, float age, bool sword)
+    {
+        float t = age / (sword ? .22f : .18f);
+        if (t >= 1)
+        {
+            return;
+        }
+        float sign = Mathf.Sign(direction.x);
+        Vector2 axis = sword ? Dir(new Vector2(sign, .86f)) : direction;
+        float scale = sword ? 1 : .72f;
+        float heat = 1 - t * t;
+        c.Glow(foot, new Vector2(.59f, .145f) * scale, Fade(Fire, .54f * heat));
+        c.Glow(foot, new Vector2(.34f, .065f) * scale, Fade(Gold, .65f * (1 - t)));
+
+        float flash = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.18f, .51f, t));
+        if (flash > 0)
+        {
+            float travel = 1 - Mathf.Pow(1 - Mathf.Clamp01(t / .4f), 2);
+            Vector2 focus = p + axis * (scale * .36f * travel);
+            Vector2 start = p + axis * (scale * Mathf.Lerp(-.44f, .15f, travel));
+            Vector2 end = p + axis * (scale * Mathf.Lerp(.24f, .72f, travel));
+            Vector2 bend = (start + end) * .5f;
+            if (sword)
+            {
+                bend -= Normal(axis) * (sign * .095f);
+            }
+            c.Glow(p, scale * .46f, Fade(Fire, .52f * flash));
+            c.Glow(focus, scale * .26f, Fade(Gold, .87f * flash));
+            c.LightStroke(start, bend, end, scale * .083f * flash, Fade(Pearl, flash), Fade(Fire, .46f * flash));
+            c.LightStroke(start, bend, end, scale * .027f, Fade(Color.white, flash), Fade(Pearl, .83f * flash));
+            c.Glow(focus, scale * .11f, Fade(Color.white, flash));
+            if (sword)
+            {
+                var offset = Normal(axis) * sign;
+                var arc = new Vector2(.34f, .32f) * (.68f + travel * .52f);
+                Crescent(c, p, arc, sign > 0 ? -44 : 107, 117, .014f, Fade(Gold, .84f * flash));
+                c.LightStroke(start + offset * .12f, bend + offset * .016f, end - offset * .033f,
+                    .012f, Fade(Pearl, flash), Fade(Gold, .51f * flash));
+            }
+        }
+        ForestSparks(c, p, axis, t, .62f * scale, sword ? 9 : 6, false);
+    }
+
+    private static void ForestSparks(SkillFxCanvas c, Vector2 p, Vector2 axis, float t, float reach, int count, bool embers)
+    {
+        float angle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
+        for (int i = 0; i < count; i++)
+        {
+            float u = t * (1 + .115f * (i % 4));
+            if (u >= 1)
+            {
+                continue;
+            }
+            float spread = (i * 47 % 109) - 54;
+            var ray = Unit(angle + (i == 0 && !embers ? 158 : spread));
+            float distance = reach * (.5f + .5f * ((i * 7 + 4) % 11) / 10f);
+            var q = p + ray * (distance * (.12f + .88f * u * (2 - u)));
+            q.y += embers ? u * .25f : -u * u * .15f;
+            float fade = 1 - u * u;
+            var color = embers ? FlameEdge : Honey;
+            c.Glow(q, .074f * fade, Fade(color, .76f * fade));
+            Shard(c, q, ray, (.015f + .085f * (1 - u) * (1 - u)) * fade,
+                .013f * fade, Fade(i % 3 == 0 ? color : Pearl, fade));
+        }
+    }
+
+    internal static void ForestFireBurst(SkillFxCanvas c, Vector2 foot, float radius, float aspect, float t)
+    {
+        t *= ForestEffectSpeed;
+        if (t >= 1)
+        {
+            return;
+        }
+        var axes = new Vector2(radius, radius * aspect);
+        float heat = 1 - t * t;
+        c.Glow(foot, axes * 1.16f, Fade(FlameEdge, .77f * heat));
+        c.Glow(foot, axes * .74f, Fade(Honey, .92f * heat));
+        c.Glow(foot, axes * .38f, Fade(Pearl, heat));
+        var ring = axes * (.44f + .54f * t);
+        Crescent(c, foot, ring, 14 + t * 60, 134, .026f, Fade(Gold, heat));
+        Crescent(c, foot, ring, 195 + t * 47, 118, .019f, Fade(Pearl, heat));
+
+        // Shorter outer tongues ignite after the center, then curl away from it.
+        for (int i = -2; i <= 2; i++)
+        {
+            int layer = Mathf.Abs(i);
+            float delay = layer * .105f + (i > 0 ? .042f : 0);
+            float u = Mathf.InverseLerp(delay, .85f + delay * .45f, t);
+            if (u <= 0 || u >= 1)
+            {
+                continue;
+            }
+            float fade = Mathf.SmoothStep(0, 1, u * 6) * (1 - u * u);
+            float height = (.9f - .2f * layer + .095f * Mathf.Sin(i * 4)) * Mathf.SmoothStep(.18f, 1, u * 2.6f);
+            var root = foot + new Vector2(i * radius * .135f, .24f * Mathf.Pow(u, 5));
+            var tip = root + new Vector2(.13f * i * u + .14f * Mathf.Sin(8 * u + i * 2), height);
+            var bend = root + new Vector2(-.17f * Mathf.Cos(7 * u + i * 3), height * .59f);
+            float width = (.145f - .025f * layer) * fade;
+            c.Glow(root + Vector2.up * (height * .32f), new Vector2(.27f, height * .72f), Fade(FlameEdge, .56f * fade));
+            c.LightStroke(root, bend, tip, width, Fade(Honey, fade), Fade(FlameEdge, .79f * fade));
+            Petal(c, root, bend, tip, width * .77f, Fade(FlameEdge, .78f * fade), Fade(Honey, fade));
+            c.LightStroke(root, Vector2.Lerp(root, bend, .7f), Vector2.Lerp(bend, tip, .32f),
+                width * .54f, Fade(Pearl, fade), Fade(Gold, .86f * fade));
+        }
+        var baseLight = foot + Vector2.up * .072f;
+        c.Glow(baseLight, new Vector2(.45f, .24f), Fade(Honey, heat));
+        c.Glow(baseLight, new Vector2(.28f, .14f), Fade(Pearl, heat));
+        ForestSparks(c, foot, Vector2.up, t, 1.06f, 12, true);
     }
 
     private static void ForestHeal(SkillFxCanvas c, string id, Vector2 foot, float t)

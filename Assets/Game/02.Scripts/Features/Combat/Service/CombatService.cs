@@ -991,7 +991,11 @@ public class CombatService
             var heading = Rotate(direction, angle);
             _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), origin, heading,
                 _rules.ProjectileSpeed, power, range, stats.Pierce, false, 0f, Vector2.zero, itemId, owner, taunt,
-                target != null && target.CanBeTargeted && !(LabProfile.Free && action.Weapon != null && _itemRepository.Tagged(action.Weapon.Item.Id, "projectile")) ? target : null, angle) { Action = action });
+                target != null && target.CanBeTargeted && !(LabProfile.Free && action.Weapon != null && _itemRepository.Tagged(action.Weapon.Item.Id, "projectile")) ? target : null, angle)
+            {
+                Action = action,
+                LaunchDistance = target == null ? range : Vector2.Distance(origin, target.Position)
+            });
         }
     }
 

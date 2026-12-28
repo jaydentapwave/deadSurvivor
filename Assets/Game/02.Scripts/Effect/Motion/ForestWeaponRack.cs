@@ -130,7 +130,7 @@ internal sealed class ForestWeaponRack
                 _releasedAt = clock;
             }
             float age = clock - _releasedAt;
-            float recovery = Mathf.Max(0, age - Hold(id));
+            float recovery = Mathf.Max(0, age - Hold(id)) * SkillWeaponFx.ForestEffectSpeed;
             float strike = windup > 0 ? Mathf.SmoothStep(0, 1, windup) : 1 - Mathf.SmoothStep(0, 1, recovery / .27f);
             float pull = Mathf.Sin(windup * Mathf.PI);
             float kick = windup > 0 ? 0 : Mathf.Sin(Mathf.PI * Mathf.Clamp01(recovery / .14f));

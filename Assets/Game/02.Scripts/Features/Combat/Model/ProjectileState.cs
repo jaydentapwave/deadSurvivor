@@ -17,6 +17,8 @@ public class ProjectileState
     public float Damage { get; }
     public float Range { get; }
     public float Traveled { get; set; }
+    // 발사 당시 조준 거리. 표적이 이동하거나 관통해도 비행 연출의 끝점은 다시 잡지 않는다.
+    internal float LaunchDistance { get; set; }
     public int Pierce { get; }
     public PendingCombatAction Action { get; set; }
     public bool IsExplosion { get; }

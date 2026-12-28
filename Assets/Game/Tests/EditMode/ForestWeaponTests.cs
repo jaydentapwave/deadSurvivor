@@ -4,6 +4,64 @@ using UnityEngine;
 
 internal sealed class ForestWeaponTests : ClasslessFixture
 {
+    [TestCase(1f, 0f, 250f)]
+    [TestCase(-1f, .4f, 90f)]
+    [TestCase(0f, -1f, 170f)]
+    public void MuzzleCorrectionKeepsMovingForwardAndEndsAtContact(float x, float y, float range)
+    {
+        var step = new Vector2(x, y * .38f) * .007f;
+        const float speed = 440;
+        var previous = Vector2.zero;
+        for (int i = 0; i <= 30; i++)
+        {
+            float distance = range * i / 30;
+            var point = step * distance + SkillWeaponFx.ForestLaunchOffset(step, speed,
+                distance / speed, range - distance, .62f, .25f);
+            if (i > 0)
+            {
+                Assert.Greater(Vector2.Dot(point - previous, step), 0f);
+            }
+            previous = point;
+        }
+        Assert.Less((previous - step * range).magnitude, .0001f);
+    }
+
+    [TestCase("shortbow", -1f, .15f, 290f, false)]
+    [TestCase("shortbow", 1f, -.32f, 200f, true)]
+    [TestCase("longbow", .1f, .44f, 130f, false)]
+    [TestCase("crossbow", -1f, -.1f, 55f, false)]
+    [TestCase("repeater", 0f, -.38f, 155f, true)]
+    public void ArrowPointsAlongFlightAndStaysOnCourseAfterPiercing(string id, float x, float y, float range, bool skill)
+    {
+        Vector2 step = new Vector2(x, y) * .007f;
+        Vector2 Point(float distance, out Vector2 facing) => step * distance +
+            SkillWeaponFx.ArrowOffset(id, step, distance, range, .62f, skill, skill ? .12f : 0, out facing);
+        for (int i = 1; i < 30; i++)
+        {
+            float distance = range * i / 30;
+            Point(distance, out var facing);
+            Vector2 motion = Point(distance + 1, out _) - Point(distance - 1, out _);
+            Assert.Greater(Vector2.Dot(motion, step), 0);
+            Assert.Greater(Vector2.Dot(facing, motion.normalized), .9999f);
+        }
+        Assert.AreEqual(step * range, Point(range, out _));
+        Assert.AreEqual(step * (range + 10), Point(range + 10, out _));
+    }
+
+    [Test]
+    public void FlightClockFollowsSubframesAndFreezesOnPause()
+    {
+        Start();
+        c.RunService.AdvanceFrame(c.RunRules.SimStep * .5f);
+        Assert.AreEqual(.5f, c.RunService.StepFraction, .0001f);
+        c.RunService.TogglePause();
+        c.RunService.AdvanceFrame(.12f);
+        Assert.AreEqual(.5f, c.RunService.StepFraction, .0001f);
+        c.RunService.TogglePause();
+        c.RunService.AdvanceFrame(c.RunRules.SimStep * .75f);
+        Assert.AreEqual(.25f, c.RunService.StepFraction, .0001f);
+    }
+
     [TestCase(1), TestCase(-1)]
     public void OnlyReleasedSlotSwingsAndUnequipHidesExtraRenderers(int side)
     {

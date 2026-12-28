@@ -9,7 +9,8 @@ public static class SkillCasterFx
     private static readonly Color Bolt = new Color32(132, 255, 213, 255);
     private static readonly Color Dust = new Color32(225, 198, 146, 255);
 
-    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 foot, Vector2 target, float groundAspect)
+    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 foot, Vector2 target, float groundAspect,
+        bool forestWeapons = false)
     {
         if (cue.Member == null) return;
         var tint = cue.Member.CharacterId switch
@@ -31,9 +32,13 @@ public static class SkillCasterFx
             float t = Mathf.Clamp01(cue.Age / cue.Duration);
             Gather(canvas, foot, muzzle, aim, groundAspect, t, tint);
         }
-        else if (cue.Kind == SkillCueKind.Release && cue.Age < .25f)
+        else if (cue.Kind == SkillCueKind.Release)
         {
-            Step(canvas, foot, aim, groundAspect, cue.Age / .25f, tint);
+            float age = cue.Age * (forestWeapons ? SkillWeaponFx.ForestEffectSpeed : 1);
+            if (age < .25f)
+            {
+                Step(canvas, foot, aim, groundAspect, age / .25f, tint);
+            }
         }
     }
 

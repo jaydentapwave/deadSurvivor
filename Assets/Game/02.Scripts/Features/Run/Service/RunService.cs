@@ -26,6 +26,9 @@ public partial class RunService
 
     // 프레임 시간 × 배속을 걸음 단위(double)로 모은다. 프레임마다 반올림하면 같은 시간을 다르게 나눴을 때 걸음 수가 갈린다(AC11)
     private double _accumulatedSteps;
+    // 마지막으로 끝난 걸음 안에서 화면에 보여 줄 비율. 배속과 일시정지를 그대로 따른다.
+    internal float StepFraction => Mathf.Clamp01((float)_accumulatedSteps);
+
     private double _battleSeconds;
     private int _gapSteps;
     private bool _waveOpen;

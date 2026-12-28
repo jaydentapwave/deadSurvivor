@@ -82,7 +82,16 @@ public static partial class SkillWeaponFx
 
     public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f, bool forestWeapons = false)
     {
-        float t = Mathf.Clamp01(cue.Age / Mathf.Max(.001f, cue.Duration));
+        float age = cue.Age;
+        if (forestWeapons && cue.Kind != SkillCueKind.Cast)
+        {
+            age *= ForestEffectSpeed;
+            if (age >= cue.Duration)
+            {
+                return;
+            }
+        }
+        float t = Mathf.Clamp01(age / Mathf.Max(.001f, cue.Duration));
         float travel = 1 - (1 - t) * (1 - t);
         float alpha = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.26f, 1, t));
         Color tint = Tint(cue.Id);

@@ -13,6 +13,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly CombatFeedbackModel _combatFeedbackModel;
     private readonly RunModel _runModel;
     private readonly RunRulesData _runRules;
+    private readonly RunService _runService;
     private readonly ViewRulesData _viewRules;
     private readonly TerrainHeightGrid _terrain;
     private readonly CombatEffectData _effectData;
@@ -35,9 +36,10 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
     public CombatWorldPresenter(CombatModel combatModel, CombatFeedbackModel combatFeedbackModel, RunModel runModel,
         RunRulesData runRules, CombatEffectData effectData, SpriteAtlasService spriteAtlasService,
-        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain, StageData stage)
+        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain, StageData stage, RunService runService)
     {
         _stage = stage;
+        _runService = runService;
         _combatModel = combatModel;
         _combatFeedbackModel = combatFeedbackModel;
         _runModel = runModel;
@@ -82,7 +84,23 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
     {
         _skillCanvas?.Begin(_viewRules.Frame);
         bool drawSkills = _skillCanvas != null && _runModel.Phase.CurrentValue == RunPhase.Battle;
-        if (drawSkills) DrawSkillCues(true);
+        if (drawSkills)
+        {
+            DrawSkillCues(true);
+            if (ForestWeapons)
+            {
+                // An explosion has one ground origin, even if it hits several bodies.
+                foreach (var burst in _combatModel.BurstList)
+                {
+                    if (burst.Kind == BurstEffectKind.Explosion && burst.SkillId == null && burst.ItemId == "firestaff")
+                    {
+                        SkillWeaponFx.ForestFireBurst(_skillCanvas, _skillCanvas.Project(World(burst.Position)),
+                            ProjectRadius(burst.Position, burst.Radius), GroundAspect(burst.Position),
+                            1 - burst.RemainingSeconds / burst.Seconds);
+                    }
+                }
+            }
+        }
         SyncProjectileViews(drawSkills);
         if (drawSkills)
         {
@@ -187,7 +205,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
             var to = _skillCanvas.Project(World(toFloor));
             if (passive && caster)
             {
-                SkillCasterFx.Draw(_skillCanvas, cue, from, to, GroundAspect(fromFloor));
+                SkillCasterFx.Draw(_skillCanvas, cue, from, to, GroundAspect(fromFloor), ForestWeapons);
                 continue;
             }
             var radius = ProjectRadius(fromFloor, cue.Radius);
@@ -227,17 +245,22 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         _aliveProjectileIdSet.Clear();
         foreach (var projectile in _combatModel.ProjectileList)
         {
-            if (ForestWeapons && projectile.Action?.Weapon != null)
+            if (ForestWeapons && (projectile.Action?.Weapon != null || SkillWeaponFx.IsArrow(projectile.SkillId)))
             {
                 if (drawSkills)
                 {
-                    var foot = World(projectile.Position);
+                    // 마지막 한 걸음의 양 끝만 사용한다. 유도탄도 다음 충돌 판정을 앞질러 그리지 않는다.
+                    float back = projectile.IsExplosion ? 0 : Mathf.Min(projectile.Traveled,
+                        projectile.Speed * _runRules.SimStep * (1 - _runService.StepFraction));
+                    var floor = projectile.Position - projectile.Direction * back;
+                    var foot = IsoProjection.FloorToWorld(floor, _runRules.UnitScale, _terrain);
                     var up = TiltedViewMath.UprightOffset(1f, _viewRules.TiltDegrees);
                     var center = _skillCanvas.Project(foot + up * (20f / Const.PixelsPerUnit));
                     float scale = (_skillCanvas.Project(foot + up) - _skillCanvas.Project(foot)).magnitude;
-                    var direction = _viewRules.Direction(projectile.Position, projectile.Direction);
+                    var next = IsoProjection.FloorToWorld(floor + projectile.Direction, _runRules.UnitScale, _terrain);
+                    var direction = _skillCanvas.Project(next + up * (20f / Const.PixelsPerUnit)) - center;
                     var target = projectile.IsExplosion ? _skillCanvas.Project(World(projectile.TargetPosition)) : center;
-                    SkillWeaponFx.ForestFlight(_skillCanvas, projectile, center, direction, target, scale);
+                    SkillWeaponFx.ForestFlight(_skillCanvas, projectile, center, direction, target, scale, back);
                 }
                 continue;
             }
