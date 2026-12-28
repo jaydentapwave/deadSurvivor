@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전리품 분배 · 숲길 원정</title>
+<link rel="stylesheet" href="loot.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="metal" x2="0.25" y2="1">
+  <stop stop-color="#fff4bb"/><stop offset=".18" stop-color="#c59852"/><stop offset=".38" stop-color="#735634"/><stop offset=".68" stop-color="#d3ae6c"/><stop offset=".9" stop-color="#785332"/><stop offset="1" stop-color="#ffd98e"/>
+ </linearGradient>
+ <linearGradient id="leaf" x2=".25" y2="1"><stop stop-color="#ffefae"/><stop offset=".53" stop-color="#c79449"/><stop offset="1" stop-color="#614328"/></linearGradient>
+ <g id="corner" fill="url(#leaf)" stroke="#332016" stroke-width=".95" stroke-linejoin="round">
+  <path d="M0 60V15L15 0H68L62 4H22L5 22V54Z"/>
+  <path d="M6 28Q12 13 30 6Q21 12 22 16L16 22L12 19Z"/>
+  <path d="M12 21C18 33 7 35 9 48Q0 31 12 21M21 12C33 18 35 7 48 9Q31 0 21 12"/>
+  <path d="M30 15Q40 15 57 6Q45 19 30 15M15 30Q15 40 6 57Q19 45 15 30"/>
+  <path d="M5 5L19 3L14 14L3 19Z"/>
+  <path d="M6 6L15 6L11 11L6 15Z" fill="#fff0b1" stroke="none"/>
+ </g>
+ <g id="bough" fill="url(#leaf)">
+  <path d="M0 0C15-1 37-7 62-7C35-5 26 0 0 2Z"/>
+  <path d="M4 0Q14-1 24-16Q24-5 4 0M20-3Q29-6 41-17Q38-7 20-3M36-6Q42-7 56-14Q50-6 36-6M5 1Q20-3 31 7Q16 7 5 1M24-3Q41-5 48 1Q35 5 24-3M45-6Q59-7 68-3Q57 2 45-6M56-7L75-11Q68-5 56-7"/>
+ </g>
+ <g id="crest">
+  <path d="M-135 0H-20L-14 -3L-9 0L-14 3L-20 0 M135 0H20L14 -3L9 0L14 3L20 0" stroke="url(#leaf)" fill="none" stroke-width="1.2"/>
+  <path d="M0-10L10 0L0 10L-10 0Z" fill="#1b151a" stroke="url(#leaf)" stroke-width="2"/>
+  <path d="M0-6L6 0L0 6L-6 0Z" fill="currentColor"/><path d="M0-6L0 0L-6 0Z" fill="white" opacity=".85"/>
+ </g>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="flag" viewBox="0 0 20 20"><path fill="currentColor" d="M3 1h2v18H3zm3 1h12l-3 4 3 4H6z"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" d="m3 12 6 6L21 5"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-width="2" /></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 0 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/></symbol>
+ <symbol id="merge" viewBox="0 0 24 24"><path fill="none" d="m4 20 8-8 8 8M4 12l8-8 8 8" stroke="currentColor" stroke-width="3"/></symbol>
+</defs></svg>
+<main>
+<nav aria-label="시안 비교">
+ <strong>숲길 원정 <span>전리품 분배 시안</span></strong>
+ <div class="tabs"><button id="live" title="현재 게임과 비교 (B)" aria-pressed="false">현재 게임</button><button id="draft" aria-pressed="true">직접 배치</button></div>
+ <button id="reset" title="처음 상태로 (R)">다시 배치</button>
+ <button id="expand" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+</nav>
+<div id="screen">
+ <img id="capture" hidden alt="현재 게임의 전리품 분배 화면" src="../frames/forest/loot-v2.png">
+ <section id="game" aria-label="전리품 분배">
+  <h1><svg viewBox="0 0 180 40"><path d="M3 22H177" stroke="url(#metal)"/><use href="#bough" transform="translate(176 20) scale(-1.26 1.26)"/></svg>전리품 분배<svg viewBox="0 0 180 40"><path d="M3 22H177" stroke="url(#metal)"/><use href="#bough" transform="translate(176 20) scale(-1.26 1.26)"/></svg></h1>
+  <div id="team"></div>
+  <div id="bags"></div>
+  <section id="tray" class="panel">
+   <div id="drops"></div>
+   <div class="finish"><div id="left"></div><button id="finish" class="primary">분배 완료<svg><use href="#arrow"/></svg></button></div>
+  </section>
+  <section id="inspect" class="panel" hidden aria-label="장비 정보"></section>
+  <div id="notice" role="status" hidden></div>
+  <div id="modal" hidden><section role="dialog" aria-modal="true" class="panel" aria-labelledby="question" id="dialog"></section></div>
+ </section>
+</div>
+<footer><span id="hint">전리품을 배낭으로 끌거나, 눌러서 장착할 대원을 고르세요.</span><span><a href="../passive/index.html#game">패시브 선택 ↗</a>　<a href="../bag/index.html">전투 중 배낭 시안 ↗</a></span></footer>
+</main>
+<script src="loot.js"></script></body></html>

@@ -7,6 +7,8 @@ public sealed class UI_TestCheatView : MonoBehaviour
 {
     public Button Toggle { get; private set; }
     public Button Close { get; private set; }
+    public Button ShowWeapons { get; private set; }
+    public Button EffectsOnly { get; private set; }
     public Button ClearZone { get; private set; }
     public Button BattleGrant { get; private set; }
     public Button ShopGrant { get; private set; }
@@ -42,7 +44,12 @@ public sealed class UI_TestCheatView : MonoBehaviour
     {
         var panel = CaravanUi.Layer(hud.transform, "PauseCheats", CaravanUi.Slate);
         panel.transform.SetAsLastSibling();
-        Place(panel.rectTransform, .245f, .385f, .755f, .70f);
+        if (LabProfile.Free)
+        {
+            Place(panel.rectTransform, .285f, .034f, .715f, .243f);
+            ForestLootUi.Skin(panel, "tray");
+        }
+        else Place(panel.rectTransform, .245f, .385f, .755f, .70f);
         _pausePanel = panel.gameObject;
         _balance = Caption(panel.transform, "", CaravanUi.Cream, 14);
         Place(_balance.rectTransform, .035f, .565f, .965f, .97f);
@@ -52,16 +59,56 @@ public sealed class UI_TestCheatView : MonoBehaviour
             CaravanUi.Gold, CaravanUi.Ink);
         Place((RectTransform)BattleGrant.transform, .515f, .115f, .964f, .54f);
 
+        if (LabProfile.Free)
+        {
+            ForestWindow.Action(ClearZone, "back", 11);
+            ForestWindow.Action(BattleGrant, "back", 11);
+            _balance.resizeTextMaxSize = _balance.fontSize = 10;
+            _balance.color = CaravanUi.Muted;
+        }
+
         // 원래 잔액 표시 영역 안에만 에디터용 버튼을 둔다.
         // Wallet은 다른 표기의 복제 원본이므로 자식과 활성 상태를 바꾸지 않는다.
         _wallet = (RectTransform)shop.transform.Find("Wallet");
         _grantPanel = CaravanUi.Layer(shop.transform, "CheatWallet", CaravanUi.Slate).rectTransform;
+        _grantPanel.gameObject.SetActive(!LabProfile.Free);
         _grantPanel.SetSiblingIndex(_wallet.GetSiblingIndex());
         _shopBalance = Caption(_grantPanel, "", CaravanUi.Gold, 14);
         Place(_shopBalance.rectTransform, .01f, .02f, .59f, .98f);
         ShopGrant = Action(_grantPanel, "CheatShopGrant", $"+{TestCheatMath.SoulStonePack:N0}",
             CaravanUi.Teal, CaravanUi.Mint);
         Place((RectTransform)ShopGrant.transform, .6f, .145f, .98f, .855f);
+    }
+
+    internal void CreateForestComparison(UI_BattleHudView hud)
+    {
+        var top = hud.SpeedButton.transform.parent;
+        ShowWeapons = ComparisonButton(top, "ForestA", "A  무기 표시", 6);
+        EffectsOnly = ComparisonButton(top, "ForestB", "B  효과만", 83);
+    }
+
+    private static Button ComparisonButton(Transform top, string name, string label, float x)
+    {
+        var button = Action(top, name, label, CaravanUi.Slate, CaravanUi.Cream);
+        var rect = (RectTransform)button.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+        rect.sizeDelta = new Vector2(74, 32);
+        rect.anchoredPosition = new Vector2(x, -5);
+        rect.SetAsLastSibling();
+        button.GetComponentInChildren<Text>(true).resizeTextMaxSize = 11;
+        return button;
+    }
+
+    internal void ShowForestComparison(bool effectsOnly)
+    {
+        SetSelected(ShowWeapons, !effectsOnly);
+        SetSelected(EffectsOnly, effectsOnly);
+    }
+
+    private static void SetSelected(Button button, bool selected)
+    {
+        button.image.color = selected ? CaravanUi.Gold : CaravanUi.Slate;
+        button.GetComponentInChildren<Text>(true).color = selected ? CaravanUi.Ink : CaravanUi.Cream;
     }
 
     public void ShowPauseTools(bool paused, int balance)

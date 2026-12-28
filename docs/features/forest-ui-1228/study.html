@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 숲길 UI 비교 연구</title>
+<style>
+@font-face{font-family:Line;src:url(../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Rg.ttf)}
+@font-face{font-family:Line;src:url(../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Bd.ttf);font-weight:700}
+:root{color-scheme:dark;--text:#f0efe2;--muted:#afb9af;--line:#374039;--gold:#f1c281;--leaf:#b4db98}
+*{box-sizing:border-box}body{margin:0;background:#101512;color:var(--text);font:15px/1.64 Line,sans-serif;word-break:keep-all}
+button,a{background:none;color:inherit;border:none;cursor:pointer;text-decoration:none;font:inherit;padding:0}a{color:var(--leaf)}button:hover,a:hover{color:#ffe7b6}button:focus-visible,a:focus-visible{outline:2px solid var(--leaf);outline-offset:3px}
+main{max-width:1720px;width:94%;margin:auto}h1,h2,h3,p,figure{margin:0}header,nav,.row,figcaption,.foot,.bar,.controls{display:flex;align-items:center;gap:16px}
+header{padding:14px 0;border-bottom:1px solid var(--line);color:var(--gold);font-weight:700}header small{border-left:1px solid var(--line);padding-left:16px;color:var(--muted);font-weight:400}header a{margin-left:auto;font-weight:400;font-size:14px}
+.intro{padding:23px 0 20px}.intro p{color:#bcc8bb;margin-top:6px;font-size:16px}h1{font-size:clamp(23px,2.2vw,38px);letter-spacing:-1.2px;line-height:1.3}
+nav{gap:7px;flex-wrap:wrap}nav button,.controls button,.bar button{padding:7px 14px;border:1px solid var(--line);border-radius:6px;color:#c0c9bd;font-size:14px}
+nav button[aria-pressed=true]{background:var(--leaf);color:#142116;border-color:var(--leaf);font-weight:700}nav button span{opacity:.67;font-size:12px;margin-right:7px}
+.row{justify-content:space-between;margin:22px 0 11px}h2{font-size:clamp(19px,1.53vw,26px);line-height:1.4;letter-spacing:-.6px}.controls{gap:6px}.controls button{padding:6px 11px;white-space:nowrap}#mark[aria-pressed=true]{color:var(--gold);border-color:#90714c}
+.pair,.advice,.plans{display:grid;gap:22px;grid-template-columns:1fr 1fr}figure{min-width:0}figcaption{justify-content:space-between;color:var(--gold);font-weight:700;font-size:16px;margin-bottom:7px}figure+figure figcaption{color:var(--leaf)}figcaption small{font-size:13px;color:var(--muted);font-weight:400}
+.shot{position:relative;width:100%;display:block;padding:0;cursor:zoom-in;overflow:hidden;background:#080b09;border-radius:4px}.shot img{width:100%;display:block;aspect-ratio:16/9}.box{display:none;position:absolute;border:2px dashed #ffdf8f;box-shadow:0 0 0 1px #161e18, inset 0 0 0 1px #161e18;border-radius:4px;pointer-events:none}.marks .box{display:block}figure+figure .box{border-color:#beffbb}
+figure p{margin-top:10px;color:#d2d9d0;max-width:76ch}figure p em{font-style:normal}.source{display:block;font-size:13px;margin-top:6px}
+.advice{margin-top:16px;padding:17px 20px;background:#1b231d;border:1px solid #304434;border-radius:7px}.advice h3,.plans b{color:var(--leaf);margin-bottom:4px;font-size:15px}.advice div+div{border-left:1px solid var(--line);padding-left:22px;color:#bfc8bc}.advice div+div h3{color:var(--gold)}
+#priority{border-top:1px solid var(--line);padding-top:23px;margin-top:30px}.plans{grid-template-columns:repeat(3,1fr);margin:20px 0 25px;gap:28px}.plans button{color:var(--gold);font-weight:700;font-size:17px}.plans p{margin:6px 0;color:#c6cfc6}.plans small{color:var(--leaf);font-size:14px}
+details{border-top:1px solid var(--line);padding:14px 0;font-size:14px;color:var(--muted)}details p{margin-top:12px}summary{cursor:pointer;color:var(--text)}.foot{flex-wrap:wrap;padding:15px 0 30px;font-size:14px}
+dialog{max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;border:0;padding:0;background:#080b09}dialog[open]{display:grid;grid-template-rows:auto 1fr}.bar{padding:10px 3vw;gap:9px}.bar b{margin-right:auto}#large{display:flex;overflow:auto}#large img{width:100%;height:100%;object-fit:contain;margin:auto;cursor:zoom-in}#large.full img{width:1920px;height:1080px;flex:none;cursor:zoom-out}body:has(dialog[open]){overflow:hidden}
+@media(max-width:850px){.pair,.plans,.advice{grid-template-columns:1fr;gap:16px}.advice div+div{border:0;padding:0}.intro p{font-size:14px}.row{flex-wrap:wrap;gap:9px}header small{display:none}nav button{padding:6px 9px}nav button span{display:none}body{font-size:14px}.bar{gap:6px}.bar button{padding:6px}.bar b{font-size:13px}figcaption{font-size:15px;gap:4px}figcaption small{font-size:12px}header{gap:4px}.advice{padding:14px}.intro{padding:17px 0}.foot{gap:10px}.controls button{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>백팩 스쿼드　/　숲길 UI<small>2026.12.28　·　레퍼런스 4종　·　비교 7건</small><a href="live.html">실제 게임 13장 ↗</a></header>
+<section class="intro"><h1>한 전장에 같은 황동선이 일곱 번</h1>
+<p>숲길은 빛과 안개로 멀고 가까운 곳을 구분합니다. UI에서도 평소의 정보와 지금 고를 대상 사이에 밝기 차이를 두면 어떨까요?</p></section>
+<nav id="tabs" aria-label="비교 장면"></nav>
+<div class="row"><h2 id="question" aria-live="polite"></h2><div class="controls"><button id="mark" aria-pressed="false">비교 위치 표시</button><button id="prev" aria-label="이전 비교">←</button><button id="next" aria-label="다음 비교">→</button></div></div>
+<div class="pair" id="pair"></div>
+<section class="advice"><div><h3>우리 게임에 제안</h3><p id="idea"></p></div><div><h3>적용할 때 지킬 점</h3><p id="limit"></p></div></section>
+<section style="margin-top:28px"><h2>같은 도트인데 왜 따로 보일까?</h2>
+<div class="plans">
+<div><b>빛이 닿는 면</b><p>숲길의 등불과 대원의 머리에는 작은 밝은 면이 있고 나머지는 그늘로 이어집니다. 반면 카드의 밝은 선은 네 변을 거의 같은 강도로 감쌉니다. 금속의 빛은 윗면과 선택한 모서리에만 남겨 봅니다.</p></div>
+<div><b>재질의 차이</b><p>배낭 끈, 천, 머리카락은 명암 덩어리가 다릅니다. 버튼, 빈칸, 정보판은 같은 모서리와 평평한 면을 씁니다. 빈칸은 파인 홈, 누를 곳은 살짝 솟은 면, 읽는 곳은 얇은 바탕으로 나눕니다.</p></div>
+<div><b>실루엣으로 읽는 효과</b><p>장검과 단궁은 작은 배낭 안에서도 모양만으로 구별됩니다. 패시브의 방패 두 개는 대비가 강해도 공격과 보호를 가르기 어렵습니다. 기존 무기 도트를 아이콘의 명암과 윤곽 기준으로 삼습니다.</p></div>
+</div></section><section id="priority"><h2>먼저 손볼 세 화면</h2>
+<div class="plans">
+<div><button data-go="2">01　패시브 선택 ↗</button><p>아이콘과 효과가 맞아야 그림만 봐도 공격과 방어를 구별할 수 있습니다. 첫 세 장만 새로 그려 실제 대원 옆에서 봅니다.</p><small>확인할 점　제목을 가려도 연타와 보호가 구분되는가?</small></div>
+<div><button data-go="0">02　전투 HUD ↗</button><p>선택·저체력·무기 발동을 각기 다른 위치에 표시합니다. 카드 모서리는 선택, 체력 줄은 위험, 무기 아이콘은 발동에 씁니다.</p><small>확인할 점　숲길과 밝은 돌다리에서 같은 대원을 바로 찾는가?</small></div>
+<div><button data-go="4">03　장비 상세 ↗</button><p>선택한 장비의 그림과 장착될 대원을 먼저 묶습니다. 현재 값과 실제 변화량을 같은 행에서 읽게 합니다.</p><small>확인할 점　단궁을 추가해도 선두 사거리가 유지됨을 아는가?</small></div>
+</div></section>
+<details><summary>관찰 방법과 출처</summary><p>왼쪽은 12월 28일 Unity에서 촬영한 숲길 원정입니다. 오른쪽은 각 게임의 공식 Steam 상점에 공개된 스크린샷입니다. 원본은 모두 1920 × 1080이며 전체를 같은 비율로 줄였습니다. 점선은 비교를 위한 대략적인 위치입니다. 이미지를 누르면 원본만 크게 볼 수 있습니다.</p>
+<p>전투 원본에서 황동색 #B5864C가 가로로 45픽셀 이상 이어지는 구간을 찾아 상단 세 곳과 하단 네 곳을 화면과 대조했습니다. 일곱 곳 모두 높이가 3픽셀이었습니다. 이는 우리 게임에서 측정한 값입니다. 정지 화면으로 시선 이동, 조작 속도, 사용자 선호를 측정하지는 않았습니다.</p>
+<p>장면마다 전투 방식, 언어, 밝기, 선택 상태가 다릅니다. 각 비교는 비슷한 판단을 어떻게 돕는지에 한정합니다. 아래 원본은 로컬 연구용이며 게임 리소스에 포함하지 않습니다.</p>
+<div class="foot" id="refs"></div></details>
+<div class="foot"><a href="live.html#battle">숲길 전투</a><a href="live.html#zone2">개울 돌다리</a><a href="live.html#loot">전리품 분배</a><a href="live.html#result">원정 정산</a></div>
+</main>
+<dialog id="viewer" aria-labelledby="caption"><div class="bar"><b id="caption"></b><button id="switch">상대 화면</button><button id="scale">원본 크기</button><button id="close">닫기</button></div><div id="large"><img id="zoomImg" alt=""></div></dialog>
+<script>
+const rows=[
+ ["전투 HUD","battle","OT-S009","화면에서 가장 밝아야 할 것은 무엇인가?",
+ "구역판 하나, 조작 버튼 둘, 대원 카드 넷이 모두 황동색 외곽선을 두른다. 일반 상태에서도 일곱 요소가 동시에 강조된다.",
+ "오른쪽 네 명의 HP·SP는 정렬과 얇은 막대로 한 무리를 이룬다. 전투 효과와 대상 표시가 더 밝고, 상태 줄마다 밝은 테두리를 두르지 않는다.",
+ "구역명은 양끝이 흐려지는 짧은 바탕에 얹는다. 평상시 카드는 어두운 경계선으로 묶고 선택한 대원에게만 황동 모서리를 남긴다.",
+ "턴 순서와 취약점 표시는 턴제 전투의 정보다. 우리 화면에는 실시간 조작에 필요한 배속과 정지를 남긴다.",
+ "테두리 7곳",[ [38,1,24,10],[84,0,16,14],[30,79,40,21] ],"네 명의 상태",[[81,1,18,50]]],
+ ["대원 카드","bag","SS-S001","지금 누구의 배낭을 보고 있나?",
+ "미라 카드의 초록 바탕과 양쪽 표식은 이미 좋은 선택 단서다. 다만 네 초상 아래의 체력 숫자·막대·무기 칸이 같은 비중으로 반복되고, 배낭과 카드는 멀리 떨어져 있다.",
+ "왼쪽 아래에서 얼굴이 상태 막대의 시작점이 된다. 초상과 막대가 하나의 윤곽을 이루고, 각 수치는 늘 같은 열에 놓인다.",
+ "하단 네 명의 위치와 터치 면적은 유지한다. 초상과 체력 막대를 먼저 읽히게 하고 작은 무기 받침을 덜어낸다. 선택한 카드와 배낭 제목에 같은 짧은 표식을 쓴다.",
+ "세로 목록으로 옮기면 한 손으로 누르는 위치가 달라진다. 체력 숫자를 줄이는 안은 위험 상태와 선택 상태를 따로 시험한다.",
+ "선택한 카드와 배낭",[[49,79,12,21],[79,56,21,44]],"초상과 막대",[[1,70,22,29]]],
+ ["패시브","skill","SS-S002","그림만 봐도 효과의 방향을 알 수 있나?",
+ "‘연속 공격’과 ‘보호 본능’이 모두 방패 실루엣이다. 반짝이는 청색 아이콘이 대원 도트보다 매끈하다. 실제 효과보다 ‘다음 구역 무기 추첨’이 먼저 읽히고 첫 카드의 피해량 12는 홀로 줄이 바뀐다.",
+ "검에 손 모양과 빛이 모이고 바로 아래에 공격력 증가가 적혀 있다. 캐릭터와 상세 능력치는 한 번만 배치한다. 나머지 선택지는 형태와 색으로 구분한다.",
+ "연속 공격은 겹친 두 타격 궤적, 묵직한 일격은 내려찍는 한 타, 보호 본능은 방패로 구분한다. 첫 줄은 ‘기본 공격 4회 적중마다 추가 피해 12’, 마지막 줄은 ‘다음 구역 · 투척 단검 추첨 가중치 ×2’로 둔다.",
+ "패시브는 능력치 하나보다 조건이 복잡하다. 세 효과는 동시에 읽히게 두고 ‘가중치 ×2’를 ‘획득 확률 두 배’로 바꾸지 않는다.",
+ "비슷한 그림과 반복 문구",[[5,32,26,35],[68,32,26,35]],"선택과 효과",[[12,22,27,40]]],
+ ["전리품 분배","loot","BH-S001","어디에 놓을 수 있는지가 먼저 보이나?",
+ "네 배낭의 64칸과 전리품 판까지 다섯 개의 큰 틀이 보인다. 장검은 이어져 있지만 밝은 칸 경계와 선두 표시 깃발이 검 옆에 겹친다. 갈색 장비는 바닥과 색이 가깝다.",
+ "가방의 바깥 윤곽은 하나다. 천의 명암과 칸, 여러 칸에 걸친 장비 실루엣이 서로 다르게 보인다. 설명은 작은 판 한 곳에 모인다.",
+ "4×4와 무회전 규칙, 네 배낭 동시 노출은 보존한다. 빈칸은 얕은 홈으로 낮추고 물건 뒤쪽의 칸 경계는 흐리게 한다. 집었을 때만 들어갈 직사각형 전체를 밝힌다.",
+ "한 개의 큰 배낭으로 합치면 대원별 배치 비교가 어렵다. 참고할 것은 빈칸과 장비 사이의 명암 차이다.",
+ "무기와 빈칸",[[2,26,20,34],[78,26,20,34]],"가방 속 실루엣",[[14,4,70,43]]],
+ ["장비 상세","detail","TS-S001","누구에게 무엇이 달라지는가?",
+ "중앙에 단궁, 네 명의 수치, 브루노의 장착 결과가 한 줄씩 이어진다. ‘9.45’는 두 번 나오지만 의미를 알려면 위아래 문장을 함께 읽어야 한다. 제목은 ‘아이템 정보’이고 단궁 그림은 중앙에 없다.",
+ "왼쪽은 대상 인물, 가운데는 무기 강화 선택, 아래는 선택한 효과와 요구 재료다. 데이터가 많아도 구획별로 읽는 방향이 다르다.",
+ "중앙 제목을 단궁 아이콘과 ‘단궁 · 일반’으로 바꾼다. 그 아래 ‘브루노에게 추가 장착’, ‘단궁 위력 9.45 · 사거리 8m’, ‘선두 사거리 2.5m 유지’를 묶는다. 다른 대원 수치는 별도 비교로 둔다.",
+ "단궁을 추가해도 선두 무기가 바뀌지 않을 수 있다. 무기 사거리와 실제 접근 거리를 하나의 증가 화살표로 합치지 않는다.",
+ "긴 수치 목록",[[24,10,52,66]],"대상과 비교 구역",[[1,16,27,77],[28,66,68,28]]],
+ ["포기 확인","confirm","OU-S001","확정하기 직전에 무엇을 잃는가?",
+ "‘2개 포기’로 손실 수량을 명시한 점이 좋다. 제목, 본문, 버튼이 멀리 벌어져 있고 뒤쪽 배낭의 틀까지 보여 시선이 분산된다.",
+ "중앙의 반투명 띠와 가는 구분선이 배경의 깊이를 남긴다. 작은 인물과 대상 정보, 질문, 선택지가 한 축에 놓이고 선택한 답만 빛난다.",
+ "기존 어두운 배경을 유지하고 제목과 본문 사이에 남은 두 물건의 작은 아이콘을 놓는다. 버튼은 ‘분배로 돌아가기’와 ‘2개 포기’로 구분한다.",
+ "원작의 작은 버튼 크기와 예·아니요 표현은 쓰지 않는다. 취소하기 쉬운 위치와 손실 수량이 우선이다.",
+ "제목과 결정 사이",[[22,19,56,62]],"얇은 구분선과 선택",[[26,14,48,70]]],
+ ["구역 지도","map","BH-S002","다음으로 갈 수 있는 곳이 보이나?",
+ "완료·열림·잠김·보스가 모두 같은 크기의 황동 판이다. 본길 세 곳에 ‘구역’이 반복되고 잠긴 길도 열린 길처럼 또렷하다. 오른쪽에는 적과 웨이브, 다음 패시브가 묶여 있다.",
+ "지도 전체가 하나의 표면이다. 굵기가 다른 길, 작은 위치 기호와 큰 목적지 그림이 갈림길의 관계를 만든다. 맵 바깥 캐릭터는 별도 공간에 남는다.",
+ "숲길 배경 위에 노드와 길을 한 겹으로 놓고 열린 목적지만 밝힌다. 현재 위치는 발자국, 완료는 체크, 잠김은 자물쇠로 구분한다. 목적지 이름과 위협은 선택한 지점 옆에 적는다.",
+ "종이 질감을 화면 전체에 덧씌우지 않는다. 샛길의 해금 조건, 대원 체력, 출발과 포기 조작은 보존한다.",
+ "같은 무게의 다섯 판",[[6,16,62,38]],"길과 위치 기호",[[28,4,47,48]]]
+]
+;
+const ref={"OT-S009": {"game": "OCTOPATH TRAVELER II", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_cd859f6ff08f678304dac0d8c36299b0a2f82a32.1920x1080.jpg", "source_page": "https://store.steampowered.com/app/1971650/OCTOPATH_TRAVELER_II/", "file": "output/reference/hd2d-bg-octopath-20261118/OT-S009-ot2-night-field-rock-ledge-battle.jpg"}, "OU-S001": {"game": "OCTOPATH TRAVELER II", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_dd347306294990fbb93e88a9fb6d694a7a2eec13.1920x1080.jpg", "source_page": "https://store.steampowered.com/app/1971650/OCTOPATH_TRAVELER_II/", "file": "output/reference/hd2d-ui-octopath-20261118/OU-S001-ot2-duel-confirm-dialog.jpg"}, "SS-S001": {"game": "Sea of Stars", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_f756ff477590284c7192ffcef99237de056e4aeb.1920x1080.jpg?t=1796951944", "source_page": "https://store.steampowered.com/app/1244090/", "file": "output/reference/forest-ui-1228/SS-S001.jpg"}, "SS-S002": {"game": "Sea of Stars", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_3fe41c00a7122c63aa05b4ea331c6f995e356788.1920x1080.jpg?t=1796951944", "source_page": "https://store.steampowered.com/app/1244090/", "file": "output/reference/forest-ui-1228/SS-S002.jpg"}, "TS-S001": {"game": "TRIANGLE STRATEGY", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850510/ss_c30323ca9f6415f57275d48378f5160ce2446cc9.1920x1080.jpg?t=1797916029", "source_page": "https://store.steampowered.com/app/1850510/", "file": "output/reference/forest-ui-1228/TS-S001.jpg"}, "BH-S001": {"game": "Backpack Hero", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1970580/ss_e39025fae7fd8cc1f0f9c15cc7c66748e92d4773.1920x1080.jpg?t=1795783620", "source_page": "https://store.steampowered.com/app/1970580/", "file": "output/reference/forest-ui-1228/BH-S001.jpg"}, "BH-S002": {"game": "Backpack Hero", "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1970580/ss_35d0be5367e06332d1e7f82bf3d21759c0697cb6.1920x1080.jpg?t=1795783620", "source_page": "https://store.steampowered.com/app/1970580/", "file": "output/reference/forest-ui-1228/BH-S002.jpg"}};
+const $=id=>document.getElementById(id), key=i=>rows[i][1];
+let current=0,side=0;
+function go(i){history.replaceState(null,'','#'+key(i));show()}
+function step(n){go((current+n+rows.length)%rows.length)}
+function show(){
+ current=Math.max(0,rows.findIndex(r=>r[1]===location.hash.slice(1)));
+ const [name,id,src,question,ours,theirs,idea,limit,left,boxesL,right,boxesR]=rows[current],other=ref[src];
+ $('question').textContent=question;$('idea').textContent=idea;$('limit').textContent=limit;
+ Array.from($('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',current===i));
+ $('pair').replaceChildren();
+ for(const [k,label,hint,img,desc,boxes,link,linkText] of [
+  [0,'백팩 스쿼드',left,'frames/forest/'+id+'.png',ours,boxesL,'live.html#'+id,'게임 원본'],
+  [1,other.game,right,'../../../'+other.file,theirs,boxesR,other.source,'상점 원본 · '+src]]){
+  const el=document.createElement('figure');
+  el.innerHTML='<figcaption><b>'+label+'</b><small>'+hint+'</small></figcaption><button class="shot" aria-label="'+label+' 확대"><img src="'+img+'" alt="'+label+' '+name+'">'+boxes.map(([x,y,w,h])=>'<span class="box" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></span>').join('')+'</button><p>'+desc+'</p><a class="source" target="_blank" rel="noreferrer" href="'+link+'">'+linkText+' ↗</a>';
+  el.querySelector('button').onclick=()=>{side=k;zoom();$('viewer').showModal()};
+  $('pair').append(el)
+ }
+}
+function zoom(){
+ $('large').classList.remove('full');$('scale').textContent='원본 크기';
+ const img=document.querySelectorAll('.shot img')[side];$('caption').textContent=img.alt;$('zoomImg').src=img.src;$('zoomImg').alt=img.alt
+}
+$('switch').onclick=()=>{side=1-side;zoom()};
+$('scale').onclick=$('zoomImg').onclick=()=>{$('scale').textContent=$('large').classList.toggle('full')?'화면 맞춤':'원본 크기'};
+$('close').onclick=()=>$('viewer').close();
+$('mark').onclick=()=>{const on=$('pair').classList.toggle('marks');$('mark').setAttribute('aria-pressed',on);$('mark').textContent=on?'비교 위치 숨기기':'비교 위치 표시'};
+$('tabs').innerHTML=rows.map(([name],i)=>'<button data-go="'+i+'"><span>0'+(i+1)+'</span>'+name+'</button>').join('');
+$('refs').innerHTML=Array.from(new Map(Object.values(ref).map(it=>[it.game,it.source_page]))).map(([game,link])=>'<a href="'+link+'" target="_blank" rel="noreferrer">'+game+' ↗</a>').join('');
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(+b.dataset.go);if(b.closest('#priority'))$('tabs').scrollIntoView()});
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;if($('viewer').open)$('switch').click();else step(e.key==='ArrowLeft'?-1:1)});
+addEventListener('hashchange',show);show()
+</script></body></html>

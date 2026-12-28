@@ -14,7 +14,7 @@ public class CombatDataLoadTests
             ("axe", "전투 도끼", ItemMode.Sweep, 4, 35f, 1.8f, 3.5f),
             ("shortbow", "단궁", ItemMode.Projectile, 3, 13f, 0.7f, 8f),
             ("firestaff", "화염 지팡이", ItemMode.Explosion, 4, 24f, 1.7f, 7f),
-            ("wand", "번개 완드", ItemMode.Chain, 3, 17f, 1.4f, 7f),
+            ("wand", "번개 완드", ItemMode.Chain, 2, 17f, 1.4f, 7f),
             ("relic", "치유 성물", ItemMode.Heal, 4, 12f, 2f, 6f),
             ("censer", "성스러운 향로", ItemMode.HealArea, 4, 6f, 2.5f, 4f),
             ("ironshield", "철제 방패", ItemMode.Passive, 4, 0f, 0f, 0f),
@@ -60,7 +60,7 @@ public class CombatDataLoadTests
         Assert.AreEqual(ItemBonusTarget.Any, shield.BonusTarget);
         Assert.IsFalse(shield.BonusNeedsAdjacent);
         var axeCells = repository.Get("axe").Shape.Select(c => (c.X, c.Y)).ToArray();
-        CollectionAssert.AreEqual(new[] { (0, 0), (0, 1), (0, 2), (1, 2) }, axeCells);
+        CollectionAssert.AreEqual(new[] { (0, 0), (1, 0), (0, 1), (1, 1) }, axeCells);
 
         var modes = repository.ItemDataList.Select(item => item.Mode).Distinct().Count();
         Assert.AreEqual(8, modes, "all 8 modes");
@@ -111,7 +111,7 @@ public class CombatDataLoadTests
         Assert.AreEqual(8f, rules.ShieldPeriod);
         Assert.AreEqual(50f, rules.MeleeHalfAngle);
         Assert.AreEqual(90f, rules.SweepHalfAngle);
-        Assert.AreEqual(440f, rules.ProjectileSpeed);
+        Assert.AreEqual(1320f, rules.ProjectileSpeed);
         Assert.AreEqual(0.12f, rules.ProjectileSpread, 1e-6f);
         Assert.AreEqual(75f, rules.ExplosionRadius);
         Assert.AreEqual(5f, rules.ExplosionTriggerGap);

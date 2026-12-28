@@ -18,9 +18,9 @@ public class UI_BattleHudView : MonoBehaviour
     [SerializeField] private Text pauseText;
     [SerializeField] private UI_MemberStatusView[] memberStatusViews;
 
-    public Button WeaponToggle { get; private set; }
-    private Text _weaponCaption;
-    private string _basicLabel, _floatingLabel;
+    private RectTransform _pauseMenu;
+    private UI_ZoneHudView _zone;
+    private Text _location;
 
     public bool UsesPortraitCards { get; private set; }
 
@@ -29,7 +29,7 @@ public class UI_BattleHudView : MonoBehaviour
     public Button PauseButton => pauseButton;
     public IReadOnlyList<UI_MemberStatusView> MemberStatusViews => memberStatusViews;
 
-    public void InitializeH1()
+    public void InitializeH1(bool forest = false)
     {
         var top = waveText.transform.parent;
         foreach (var bar in new[] { top, bottomPanel })
@@ -45,6 +45,7 @@ public class UI_BattleHudView : MonoBehaviour
         counters.anchoredPosition = new Vector2(82, -24);
         waveText.rectTransform.anchoredPosition = new Vector2(48, -23);
         killsText.rectTransform.anchoredPosition = new Vector2(122, -23);
+        if (LabProfile.Free) killsText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 32);
         waveText.alignment = killsText.alignment = TextAnchor.MiddleCenter;
         waveText.fontSize = killsText.fontSize = 11;
         waveText.font = killsText.font = UiTypography.Strong;
@@ -56,64 +57,70 @@ public class UI_BattleHudView : MonoBehaviour
         stage.anchorMin = stage.anchorMax = new Vector2(.5f, 1);
         stage.sizeDelta = new Vector2(118, 47);
         stage.anchoredPosition = new Vector2(0, -26);
-        top.GetComponent<UI_ZoneHudView>().InitializeH1();
+        top.GetComponent<UI_ZoneHudView>().InitializeH1(forest);
+        if (forest)
+        {
+            counters.gameObject.SetActive(false);
+            waveText.enabled = killsText.enabled = remainingText.enabled = false;
+            stage.sizeDelta = new Vector2(152, 32);
+            stage.anchoredPosition = new Vector2(0, -21);
+            CaravanUi.Trim(stage, true);
+            CaravanUi.Trim(speedButton.transform);
+            CaravanUi.Trim(pauseButton.transform);
+        }
         remainingText.color = CaravanUi.Gold;
         remainingText.font = UiTypography.Display;
         remainingText.fontSize = 16;
         CaravanUi.Panel(speedButton.GetComponent<Image>(), CaravanUi.Slate);
         CaravanUi.Panel(pauseButton.GetComponent<Image>(), CaravanUi.Slate);
         CaravanUi.Action(abandonButton, CaravanUi.Tile, CaravanUi.Coral);
+        if (forest && LabProfile.Free) BuildPauseMenu(top.GetComponent<UI_ZoneHudView>());
         speedText.color = CaravanUi.Gold;
         pauseIcon.color = CaravanUi.Cream;
-        UsesPortraitCards = LabProfile.Active is LabMode.Auto or LabMode.Command;
-        bool selectByCard = LabProfile.Active == LabMode.Command;
+        UsesPortraitCards = LabProfile.Free;
+        // Keep the front lane above the cards without moving the combat projection.
+        int faceSize = forest ? 28 : 40;
+        int margin = forest ? 4 : 9;
         if (UsesPortraitCards)
         {
-            CreateWeaponToggle((RectTransform)top);
             var layout = bottomPanel.GetComponent<HorizontalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.LowerCenter;
-            layout.padding = new RectOffset(0, 0, 0, 9);
+            layout.padding = new RectOffset(0, 0, 0, margin);
             layout.spacing = 6;
-            bottomPanel.sizeDelta = new Vector2(0, 69 + UI_SkillButtonView.ActionHeight);
-            bottomPanel.GetComponent<Image>().raycastTarget = selectByCard;
+            bottomPanel.sizeDelta = new Vector2(0, margin + UI_MemberStatusView.CardHeight(faceSize));
+            bottomPanel.GetComponent<Image>().raycastTarget = UsesPortraitCards;
         }
         foreach (var card in memberStatusViews)
         {
-            card.InitializeCaravan(UsesPortraitCards, selectByCard);
+            card.InitializeCaravan(UsesPortraitCards, UsesPortraitCards, faceSize);
         }
     }
 
-    private void CreateWeaponToggle(RectTransform top)
+    private void BuildPauseMenu(UI_ZoneHudView zone)
     {
-        var image = CaravanUi.Layer(top, "WeaponToggle", CaravanUi.Teal);
-        image.raycastTarget = true;
-        var rect = image.rectTransform;
-        rect.SetAsLastSibling();
-        rect.anchorMin = rect.anchorMax = Vector2.one;
-        rect.sizeDelta = new Vector2(52, 38);
-        // 좁은 화면에서는 중앙 구역 표시와 겹치지 않게 범위 버튼 아래로 옮긴다.
-        rect.anchoredPosition = top.rect.width < 552 ? new Vector2(-130, -68) : new Vector2(-184, -26);
-        WeaponToggle = image.gameObject.AddComponent<Button>();
-        WeaponToggle.targetGraphic = image;
-
-        _weaponCaption = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-        var label = _weaponCaption.rectTransform;
-        label.SetParent(rect, false);
-        label.anchorMin = Vector2.zero;
-        label.anchorMax = Vector2.one;
-        label.offsetMin = label.offsetMax = Vector2.zero;
-        _weaponCaption.raycastTarget = false;
-        _weaponCaption.font = UiTypography.Strong;
-        _weaponCaption.fontSize = 11;
-        _weaponCaption.alignment = TextAnchor.MiddleCenter;
-    }
-
-    public void SetWeaponLabels(string basic, string floating)
-    {
-        _basicLabel = basic;
-        _floatingLabel = floating;
+        if (_pauseMenu != null) return;
+        _zone = zone;
+        _pauseMenu = ExpeditionUi.Box(transform, "PauseMenu", 0, 0, 1, 1);
+        var veil = _pauseMenu.gameObject.AddComponent<Image>();
+        veil.color = new Color(.025f, .031f, .066f, .61f);
+        veil.raycastTarget = true;
+        var menu = ForestWindow.Panel(_pauseMenu, "Window", "dialog", .306f, .307f, .694f, .769f);
+        ForestWindow.Title(menu.transform, "일시정지", .773f, .89f);
+        _location = ExpeditionUi.Label(menu.transform, "", .1f, .514f, .9f, .692f);
+        _location.resizeTextMaxSize = 12;
+        _location.color = ForestWindow.Sand;
+        var resume = ExpeditionUi.Button(menu.transform, "Resume", "계속하기", .13f, .29f, .87f, .512f,
+            pauseButton.onClick.Invoke);
+        ForestWindow.Action(resume, "finish", 15);
+        abandonButton.transform.SetParent(menu.transform, false);
+        ForestWindow.Place((RectTransform)abandonButton.transform, .22f, .075f, .78f, .239f);
+        ForestWindow.Action(abandonButton, "back", 11);
+        var abandon = abandonButton.GetComponentInChildren<Text>(true);
+        abandon.text = "원정 포기";
+        abandon.color = CaravanUi.Coral;
+        _pauseMenu.gameObject.SetActive(false);
     }
 
     private void LateUpdate()
@@ -141,19 +148,29 @@ public class UI_BattleHudView : MonoBehaviour
     public Button AbandonButton => abandonButton;
     public string EnemiesText => remainingText.text;
 
-    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused, bool floatingWeapons = true)
+    public void UpdateUI(int wave, int waveCount, int kills, int remaining, float speed, bool isPaused, int lootCount = -1)
     {
-        if (UsesPortraitCards)
-        {
-            _weaponCaption.text = floatingWeapons ? _floatingLabel : _basicLabel;
-            _weaponCaption.color = floatingWeapons ? CaravanUi.Mint : CaravanUi.Cream;
-            WeaponToggle.image.color = floatingWeapons ? CaravanUi.Teal : CaravanUi.Slate;
-        }
         waveText.text = $"웨이브 {wave}/{waveCount}";
-        killsText.text = $"처치 {kills}";
+        killsText.text = lootCount < 0 ? $"처치 {kills}" : $"처치 {kills}\n전리품 {lootCount}";
         remainingText.text = $"남은 적 {remaining}";
         pauseIcon.sprite = isPaused ? resumeSprite : pauseSprite;
         abandonButton.gameObject.SetActive(isPaused);
+        if (_pauseMenu != null)
+        {
+            if (isPaused)
+            {
+                _location.text = _zone.Label;
+                if (!_pauseMenu.gameObject.activeSelf)
+                {
+                    _pauseMenu.SetAsLastSibling();
+#if UNITY_EDITOR
+                    var tools = transform.Find("PauseCheats");
+                    if (tools != null) tools.SetAsLastSibling();
+#endif
+                }
+            }
+            _pauseMenu.gameObject.SetActive(isPaused);
+        }
         speedText.text = $"×{speed:0.#}";
         pauseText.text = "";
     }

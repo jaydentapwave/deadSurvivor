@@ -24,6 +24,7 @@ public class UI_BagView : MonoBehaviour
     public Observable<BagTarget?> Dragged => _dragged;
     // 드래그를 끝내고 뗀 곳의 대상(없으면 null)
     public Observable<BagTarget?> Dropped => _dropped;
+    internal bool ActiveLootBag { get; set; }
     public int CellCount => cellViews.Length;
     public UnityEngine.UI.Graphic GetCellGraphic(int index) => cellViews[index].Background;
 

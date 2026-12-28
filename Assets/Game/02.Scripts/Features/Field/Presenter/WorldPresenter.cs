@@ -12,7 +12,7 @@ using VContainer.Unity;
 // 움직임 시계는 전투 중·일시정지 아님일 때만 흐르고, 멈춘 프레임에는 방향·움직임을 그대로 둔다(판 시작 리셋·쓰러진 대원 정리는 늘).
 // 이동량은 시뮬레이션(30Hz 고정 걸음)이 진행된 프레임에만 본다. 걸음이 없는 그리기 프레임은 이동량이 0이라 멈춤으로 보면
 // 걷는 중에도 대기·hop 오프셋이 프레임마다 깜빡이므로, 그 프레임은 지난 방향·이동 여부를 그대로 쓴다.
-public class WorldPresenter : IInitializable, ILateTickable, IDisposable
+public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
 {
     private static readonly Vector2 FootPivot = new(0.5f, 0f);
     private static readonly Matrix4x4 FlipMatrix = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
@@ -28,11 +28,13 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly List<MonsterView> _dqDeathList = new();
     public int DQDeathCount => _dqDeathList.Count;
     public IReadOnlyList<MonsterView> DQDeathViews => _dqDeathList;
-    private readonly List<string> _dqHitRows = new();
-    private readonly Queue<string> _dqHitAudit = new();
-    public string DQHitAudit => string.Join("\n", _dqHitAudit);
     private bool _disposed;
-    public string DQHitObservations => string.Join("\n", _dqHitRows);
+
+    // 에디터에서만 구현한다. 플레이어에서는 호출과 인수 평가가 모두 생략된다.
+    partial void ObserveHit(int memberIndex, DQHitRecord hit);
+    partial void ObserveRender(int memberIndex, long attackId);
+    partial void ObserveBuffer(int memberIndex, DQHitBuffer buffer);
+
     public int DQHitsPending
     {
         get
@@ -75,10 +77,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             if (e.MemberIndex >= 0 && e.MemberIndex < _dqHits.Length)
             {
                 _dqHits[e.MemberIndex].Add(e.Hit);
-                if (_dqHitRows.Count < 512)
-                {
-                    _dqHitRows.Add($"receive,{Time.frameCount},{e.MemberIndex},{e.Hit.AttackId},{e.Hit.Step},{e.Hit.Facing.Label}");
-                }
+                ObserveHit(e.MemberIndex, e.Hit);
             }
         }
         catch (Exception error)
@@ -117,10 +116,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         {
             if (_appliedHitIds[i] > 0 && _memberViewList[i].gameObject.activeInHierarchy)
             {
-                if (_dqHitRows.Count < 512)
-                {
-                    _dqHitRows.Add($"render,{Time.frameCount},{i},{_appliedHitIds[i]},{_memberViewList[i].DQFrame},{_memberViewList[i].Facing.Label}");
-                }
+                ObserveRender(i, _appliedHitIds[i]);
                 _dqHits[i].Acknowledge(_appliedHitIds[i]);
                 _appliedHitIds[i] = 0;
                 DQHitsRendered++;
@@ -224,6 +220,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly DQAttackFxLibrary _attackFx;
     private readonly ResourceService _resources;
     private readonly SeolhwaEquipment[] _equipment;
+    private readonly ForestWeaponRack[] _forestWeapons;
 
 
     public WorldPresenter(CombatModel combatModel, StageData stage, RegionData region, ZoneTravelModel travel, PartyModel partyModel, MonsterModel monsterModel, MonsterService monsterService,
@@ -234,6 +231,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
     {
         _resources = resources;
         _equipment = new SeolhwaEquipment[memberViewList.Count];
+        _forestWeapons = new ForestWeaponRack[memberViewList.Count];
         _attackFx = resources.Load<DQAttackFxLibrary>(DQAttackFxLibrary.ResourcePath);
         _combatModel = combatModel;
         _eventBus = eventBus;
@@ -242,15 +240,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         for (var i = 0; i < _dqHits.Length; i++)
         {
             _dqHits[i] = new DQHitBuffer();
-            var memberIndex = i;
-            _dqHits[i].Recorded += entry =>
-            {
-                if (_dqHitAudit.Count == 512)
-                {
-                    _dqHitAudit.Dequeue();
-                }
-                _dqHitAudit.Enqueue($"{Time.frameCount},{memberIndex},{entry.Hit.AttackId},{entry.Hit.Step},{entry.Hit.Facing.Label},{entry.Batch},{entry.AppliedAttackId},{entry.Reason}");
-            };
+            ObserveBuffer(i, _dqHits[i]);
         }
         _stage = stage;
         _region = region;
@@ -308,7 +298,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         Shader.SetGlobalVector("_HD2DTerrainGrid", TerrainHeightTexture.Parameters(_terrain));
         if (useH1)
         {
-            _meadow = new H1MeadowView(_camera, _spriteAtlasService.LoadH1());
+            var forest = _stage.id == "stage_1_1" ? _spriteAtlasService.LoadForest() : null;
+            _meadow = new H1MeadowView(_camera, _spriteAtlasService.LoadH1(), forest);
             InitializeMemberViews();
             return;
         }
@@ -349,7 +340,8 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         float frameScale = _runModel.SkillCutIn.FrameScale;
         float frameSeconds = Time.deltaTime * frameScale;
         _motionClock = SpriteMotion.Advance(_motionClock, frameSeconds, isRunning);
-        _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id, _motionClock);
+        _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id,
+            _motionClock, LabProfile.Free && _runModel.Phase.CurrentValue == RunPhase.Shop);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
         var hasStepped = _runModel.TotalBattleSeconds.CurrentValue != _lastTotalBattleSeconds;
         _lastTotalBattleSeconds = _runModel.TotalBattleSeconds.CurrentValue;
@@ -390,6 +382,12 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             {
                 _equipment[i]?.Show(_motionClock, _motionClock - lastClock);
                 member.ApplyProjection(_viewRules.Frame, _terrain);
+                if (_forestWeapons[i] != null)
+                {
+                    bool visible = _runModel.Phase.CurrentValue == RunPhase.Battle && !member.IsDowned;
+                    _forestWeapons[i].Show(visible ? _combatModel.MemberStateList[i] : null,
+                        _partyModel.MemberList[i].Position, _viewRules, member.Facing.IsFlipped, _motionClock);
+                }
             }
         }
         SyncMonsterViews(isRunning, hasStepped, frameSeconds, Time.unscaledDeltaTime * frameScale);
@@ -467,9 +465,26 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    // The projections and the rack pose for this frame are ready before combat FX run.
+    internal Vector3? ForestWeaponAnchor(BattleItemSlot slot)
+    {
+        if (slot != null)
+        {
+            for (int i = 0; i < _forestWeapons.Length; i++)
+            {
+                if (_forestWeapons[i]?.AnchorWorld(slot) is Vector3 anchor && _memberViewList[i].gameObject.activeInHierarchy)
+                {
+                    return anchor;
+                }
+            }
+        }
+        return null;
+    }
+
     private void BindCharacter(int index, string characterId)
     {
         _equipment[index]?.Reset();
+        _forestWeapons[index]?.Show(null, default, _viewRules, false, _motionClock);
         _visibleCharacterIds[index] = characterId;
         var view = _memberViewList[index];
         var data = _characterRepository.Get(characterId);
@@ -505,6 +520,18 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
         var dq = _spriteAtlasService.DQ.Get(data.Id);
         if (hasArt && dq != null)
         {
+            var forest = _spriteAtlasService.Forest;
+            if (forest?.Member(characterId) is Sprite body)
+            {
+                view.InitializeDQ(dq, null);
+                if (LabProfile.Free)
+                {
+                    _forestWeapons[index] ??= new ForestWeaponRack(view.BodyRenderer, _spriteAtlasService);
+                }
+                var forestMotion = forest.Motion(characterId);
+                view.InitializeForest(body, forestMotion == null ? forest.Lighting : forest.MemberLighting, forestMotion);
+                return;
+            }
             view.InitializeDQ(dq, _attackFx);
             var h1 = _spriteAtlasService.H1;
             if (h1?.Get(characterId) is H1MemberClips clips)
@@ -619,7 +646,7 @@ public class WorldPresenter : IInitializable, ILateTickable, IDisposable
             }
 
             _equipment[i]?.Equip(_combatModel.MemberStateList[i],
-                LabProfile.Active != LabMode.Main && _runModel.FloatingWeapons, _viewRules, member.Position);
+                LabProfile.Free, _viewRules, member.Position);
 
             var position = IsoProjection.FloorToWorldSnapped(member.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
             var delta = member.Position - _lastMemberFloors[i];

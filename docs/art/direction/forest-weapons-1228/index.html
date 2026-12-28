@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 1-1 · 공중 무기 20종</title>
+<style>
+:root{color-scheme:dark;--text:#f3ecd9;--muted:#acb8ae;--gold:#efce8e;--rule:#3e4840;--panel:#192320}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#22372e,transparent 60%),#0f1715;color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;min-height:100vh}
+main{width:min(94%,1420px,max(1040px,142vh));margin:auto;padding:2.8vh 0 30px}
+header,.tools,.modes,.bar,.badge,.right,footer,.brand{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between}.brand svg{width:40px;color:var(--gold)}h1{margin:0;font-size:clamp(20px,2vw,28px);letter-spacing:-.04em}.brand small{color:var(--gold);font-size:10px;letter-spacing:.18em;font-weight:650}
+button,select{font:inherit;color:inherit;cursor:pointer;white-space:nowrap;background:none;border:0;border-radius:6px;padding:7px 13px}button:hover,select:hover{background:#ffffff10}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}button:disabled{opacity:.44;cursor:default}
+.modes,select{background:#101916;border-radius:8px;border:1px solid var(--rule);padding:3px;gap:2px}
+.modes button[aria-pressed=true]{background:var(--gold);color:#221e15;font-weight:700}select{padding:10px 14px}
+section{background:var(--panel);margin:18px 0;border-radius:12px;border:1px solid #49574c;overflow:hidden;box-shadow:0 14px 30px #0002}
+.stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.badge,.right{background:#121911d9;position:absolute;top:14px;gap:9px;border-radius:6px;font-size:13px}
+.badge{left:14px;padding:9px 13px}.badge b{color:var(--gold)}.badge i{height:10px;border-left:1px solid #ffffff55}.right{right:14px;gap:0}
+.right button[aria-pressed=true]{color:var(--gold);background:#e9c68b12}.right button{padding:9px 12px}
+.bar{padding:10px 14px;font-size:14px;gap:9px}#play{display:grid;place-items:center;width:34px;height:34px;background:#efe9d6;color:#111814;font:bold 15px Arial;padding:0;border-radius:50%}
+#clock{color:var(--muted);font:13px ui-monospace,monospace;min-width:55px}#time{flex:1;min-width:45px;accent-color:var(--gold);height:4px;cursor:ew-resize}
+#speed{padding:6px 10px}#impact{background:#2b3731;color:#f0d6a3}
+#weapons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.card{text-align:left;overflow:hidden;white-space:normal;padding:0 0 13px;border-radius:9px;background:var(--panel);border:1px solid var(--rule)}
+.card[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:#262e23}
+.card:hover{border-color:#aaae93}.card div{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:650;padding:10px 12px 2px}.card span{color:var(--gold);font:13px Georgia}.card small{padding-left:12px;color:var(--muted);font-size:13px}
+footer{font-size:12px;color:#97a69e;margin:14px 0}
+@media(max-width:870px){#weapons{grid-template-columns:repeat(3,1fr);gap:8px}.card canvas{aspect-ratio:2.1;object-fit:cover}.card div{font-size:14px}.card small{font-size:12px}.right button{padding:7px 9px}.bar{gap:5px}footer span:last-child{display:none}}
+@media(max-width:690px){main{padding:14px 0}header{align-items:flex-start;flex-direction:column}.tools{width:100%;justify-content:space-between}.tools button,select{padding:7px 11px;font-size:14px}section{margin:12px 0}.stage{padding-top:38px}#view{width:145%;margin-left:-22.5%}.stage.wide #view{width:100%;margin:0}.right,.badge{top:2px;font-size:12px;background:none}.right{right:3px}.badge{left:2px;gap:6px;padding:7px}.badge #caption,.badge i{display:none}.bar{flex-wrap:wrap;justify-content:space-between;padding:8px}.bar button{padding:6px 8px}.bar #time{flex-basis:calc(100% - 196px)}.card div{padding:8px 6px 2px;gap:4px}.card small{padding:0 5px;font-size:11px}.card canvas{aspect-ratio:1.4}.card{padding-bottom:7px}.card span{font-size:11px}}
+
+.load{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px}
+#count{font:13px ui-monospace,monospace;color:var(--gold)}
+#lineup{border-left:1px solid var(--rule);padding-left:13px;color:#dbdace}
+#next{margin-left:auto;background:#26342e;padding:6px 12px}
+.box{position:relative}.card{width:100%}.slot,.add{position:absolute;top:7px;right:7px;background:#13201ee6;color:#ede6d2;border-radius:6px;border:1px solid #ffffff39;width:29px;height:29px;display:grid;place-items:center;font:20px/1 sans-serif;padding:0}
+.add:hover{background:#45584d}.slot{pointer-events:none;left:7px;right:auto;background:var(--gold);font:600 14px Georgia;color:#363427;width:22px;height:22px}.slot:empty{display:none}
+.equipped .card[aria-pressed=true]{border-color:#857754;box-shadow:none}.box.active .card{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.card div{padding:8px 12px 1px}.card{padding-bottom:10px}.stage.wide #view{width:100%;margin:0}
+@media(max-width:870px){.card canvas{aspect-ratio:auto}.bar{flex-wrap:wrap}.bar #time{min-width:76px}.bar button{font-size:13px}}
+@media(max-width:690px){.load{gap:6px;flex-wrap:wrap;font-size:12px}.card div{font-size:14px;padding:6px 7px 0}.add{width:23px;height:23px;right:4px;top:4px}.slot{left:4px;top:4px;width:17px;height:17px;font-size:11px}.load strong{display:none}#lineup{padding-left:6px}#next{padding:6px}.bar #time{min-width:0;flex-basis:calc(100% - 196px)}.bar #again{padding:6px 3px}}
+@media(max-width:690px){.right button{font-size:11px;padding:8px 5px}.badge{gap:3px}.badge #phase{display:none}.badge #caption{display:none}.right{gap:0}}
+#sound{background:#121a18;color:var(--muted)}
+#sound[aria-pressed=true]{color:var(--gold)}
+@media(max-width:690px){.bar{column-gap:2px}.bar button{padding:7px 4px;font-size:12px}}
+.library{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#groups{flex:1;max-width:560px}#groups button{flex:1}
+#tour{border:1px solid #8e774c;color:var(--gold)}
+#tour[aria-pressed=true]{background:#efce8e;color:#201c15}
+@media(min-width:871px){.card canvas{height:clamp(86px,13.6vh,154px);object-fit:contain;background:#131c18}.card div,.card small{padding-left:10px}}
+@media(max-width:690px){.library button{font-size:12px;padding:7px 4px}#tour{padding:9px 6px}.load{align-items:center}.badge{max-width:31%;white-space:nowrap}}
+</style></head>
+<body><main><header><div class="brand">
+<svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M24 2 44 14V34L24 48 4 34V14Z"/><path d="m11 35 25-22M15 31Q10 15 32 14L14 32Q32 34 36 13M22 26l1-9m0 8 9-1"/></svg>
+<div><small>BACKPACK SQUAD　/　숲길 1–1</small><h1>공중 무기 20종</h1></div></div>
+<div class="tools"><div class="modes" id="mode"><button>개별 시연</button><button>네 명 전투</button></div>
+<select id="scene" aria-label="전투 구역"><option value="road">숲길</option><option value="brook">개울 돌다리</option><option value="shrine">고목 성소</option><option value="camp">단풍 야영지</option><option value="mine">폐광 입구</option></select></div></header>
+<section><div class="stage"><canvas id="view" width="1440" height="480" aria-label="일반 공격 동작"></canvas>
+<div class="badge"><b id="weapon"></b><i></i><span id="caption"></span><span id="phase"></span></div>
+<div class="right"><button id="strong" aria-pressed="true">타격 강조 켬</button><button id="off" aria-pressed="true">효과 켬</button><button id="flip" aria-pressed="false">좌우 반전</button><button id="zoom" aria-pressed="false">확대</button></div></div>
+<div class="bar"><button id="play" aria-label="일시 정지">Ⅱ</button><span id="clock"></span>
+<input type="range" id="time" min="0" max="1449" step="1" aria-label="재생 시각">
+<select id="speed" aria-label="속도"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select><button id="sound" aria-pressed="false">타격음 끔</button><button id="idle">대기 자세</button><button id="impact">타격 순간</button><button id="again">다시 재생</button></div></section>
+<div class="library"><div class="modes" id="groups" aria-label="무기 분류"><button>근접</button><button>원거리</button><button>마법</button><button>회복</button></div><button id="tour" aria-pressed="false">20종 연속 시연</button></div>
+<div class="load"><strong>장착 순서</strong><span id="count"></span><span id="lineup"></span><button id="next">다음 무기　›</button></div>
+<div id="weapons"></div>
+<footer><span id="note"></span><span>1 – 5　무기 선택　　 Space　재생 / 정지　　 ← →　한 프레임</span></footer>
+</main><script>'use strict';
+/*PACK*/
+</script></body></html>

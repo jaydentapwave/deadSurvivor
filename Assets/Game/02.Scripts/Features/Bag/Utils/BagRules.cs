@@ -58,20 +58,16 @@ public static class BagRules
 
     public static bool FindFirstPlace(IReadOnlyList<BagItem> bag, int excludeUid, IReadOnlyList<ItemCell> shape,
         ItemRepository items, BagRulesData size, out (int rotation, int x, int y) place,
-        bool allowRotation = true, int startX = 0, int startY = 0)
+        int startX = 0, int startY = 0)
     {
-        int rotationCount = allowRotation ? 4 : 1;
-        for (int rotation = 0; rotation < rotationCount; rotation++)
+        for (int y = startY; y < size.BagHeight; y++)
         {
-            for (int y = startY; y < size.BagHeight; y++)
+            for (int x = y == startY ? startX : 0; x < size.BagWidth; x++)
             {
-                for (int x = y == startY ? startX : 0; x < size.BagWidth; x++)
+                if (Fits(bag, excludeUid, shape, 0, x, y, items, size.BagWidth, size.BagHeight, out _))
                 {
-                    if (Fits(bag, excludeUid, shape, rotation, x, y, items, size.BagWidth, size.BagHeight, out _))
-                    {
-                        place = (rotation, x, y);
-                        return true;
-                    }
+                    place = (0, x, y);
+                    return true;
                 }
             }
         }
@@ -84,6 +80,11 @@ public static class BagRules
     public static bool Fits(IReadOnlyList<BagItem> bag, int uid, IReadOnlyList<ItemCell> shape, int rotation, int x, int y,
         ItemRepository itemRepository, int width, int height, out BagFailReason reason)
     {
+        if (rotation != 0)
+        {
+            reason = BagFailReason.FixedOrientation;
+            return false;
+        }
         var cellList = new List<Vector2Int>();
         GetPlacedCells(shape, rotation, x, y, cellList);
         foreach (var cell in cellList)

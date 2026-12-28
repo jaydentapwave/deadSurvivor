@@ -67,12 +67,68 @@ internal sealed class WindroadAtmosphere
         }
     }
 
+    private void ForestLights(float q)
+    {
+        void Lamp(float x, float y)
+        {
+            float intensity = .34f + .07f * Sin(q * 19 + x) + .05f * Sin(q * 32 + y);
+            Draw(_glow, x, y, 128, 136, new Color(1, .54f, .14f), intensity);
+        }
+
+        switch (_key)
+        {
+            case "z1":
+                Lamp(1202, 354);
+                Lamp(1101, 482);
+                break;
+            case "z2":
+                Lamp(1201, 355);
+                Lamp(813, 268);
+                Lamp(1426, 269);
+                break;
+            case "z3":
+                Lamp(1059, 500);
+                Lamp(1363, 500);
+                foreach (var point in ShrineStones)
+                {
+                    float pulse = Pow(Max(0, Cos(q * 3 - Abs(point.x - 1197) * .007f)), 4);
+                    Draw(_glow, point.x, point.y, 82, 82, new Color(.41f, 1, .84f), pulse * .7f);
+                }
+                break;
+            case "z4":
+                Lamp(1102, 480);
+                Lamp(1307, 311);
+                Draw(_glow, 747, 524, 292, 156, new Color(1, .45f, .1f), .24f + .07f * Sin(q * 28));
+                break;
+            case "d1":
+                Lamp(1102, 481);
+                Lamp(1118, 366);
+                Lamp(1321, 366);
+                for (int i = 0; i < Ore.Length; i++)
+                {
+                    var point = Ore[i];
+                    float pulse = Pow(Max(0, Cos(q * 3 + point.x * .038f)), 21);
+                    Draw(_glow, point.x, point.y, 46, 46, new Color(.74f, 1, .91f), pulse);
+                }
+                break;
+            default: return;
+        }
+        Lamp(409, _key == "z2" ? 559 : 542);
+    }
+
+    private static readonly Vector2[] ShrineStones =
+    {
+        new(431, 326), new(601, 217), new(704, 433), new(991, 380), new(1467, 297), new(1562, 411)
+    };
+    private static readonly Vector2[] Ore = { new(1178, 458), new(1232, 433), new(1299, 441) };
+
     public void Sample(float time)
     {
         if (_last == time) return;
         _last = time;
         _used = 0;
         float q = time * 2 * PI;
+        ForestLights(q);
         if (_key == "D")
         {
             Glitter(time, 26, 851, 370, 320, 10);
@@ -118,7 +174,15 @@ internal sealed class WindroadAtmosphere
                     Glitter(time,48,756,378,206,45);
                     Glitter(time,17,965,330,142,24);
                 }
-                else Glitter(time,12,591,438,95,11);
+                else if (_key == "z2")
+                {
+                    // FP1 brook under the arch, in the unscaled upper section of the plate.
+                    Glitter(time, 14, 1110, 549, 282, 47);
+                }
+                else if (_key == "A2" || _key == "A")
+                {
+                    Glitter(time, 12, 591, 438, 95, 11);
+                }
                 for (int i = 0; i < 15; i++)
                 {
                     float t = Repeat(Seed(i+30)+time*(i%2+2),1);

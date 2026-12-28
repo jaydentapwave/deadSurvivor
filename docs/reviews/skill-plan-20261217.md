@@ -1,6 +1,6 @@
 # 백팩 스쿼드 전직·무기·스킬 기획 통합 검증
 
-2026-12-17 KST · HEAD `dce1189e` 및 작업 트리 · [게임 기획서 v6](../game/gdd.md) · [전직 원본](../features/class-advancement/notes.md) · [PPT 45장](../game/백팩_스쿼드_콘셉트_기획서_20261217.pptx)
+2026-12-17 KST · HEAD `dce1189e` 및 작업 트리 · [게임 기획서 v6](../game/gdd-v6.md) · [전직 원본](../features/class-advancement/notes.md) · [PPT 45장](../game/백팩_스쿼드_콘셉트_기획서_20261217.pptx)
 
 ## 범위
 

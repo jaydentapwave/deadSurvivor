@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 // One camera-facing mesh for all 1-1 skill marks. One drawing unit spans 100 pixels at 540p.
 public sealed class SkillFxCanvas : IDisposable
 {
-    private const float ViewHeight = 5.4f;
+    internal const float ViewHeight = 5.4f;
     private readonly List<Vector3> _vertices = new(1024);
     private readonly List<Color32> _colors = new(1024);
     private readonly List<int> _indices = new(3072);
@@ -118,6 +118,38 @@ public sealed class SkillFxCanvas : IDisposable
         var rim = color;
         rim.a = 0;
         Fan(center, radii, color, rim);
+    }
+
+    // Tapered quadratic stroke. A narrow hot edge and a much wider falloff
+    // share vertices, so crossing strokes need no extra material or draw pass.
+    internal void LightStroke(Vector2 start, Vector2 bend, Vector2 end, float width, Color hot, Color halo)
+    {
+        var clear = halo;
+        clear.a = 0;
+        const int steps = 10;
+        for (int i = 0; i <= steps; i++)
+        {
+            float u = i / (float)steps;
+            var a = Vector2.Lerp(start, bend, u);
+            var b = Vector2.Lerp(bend, end, u);
+            var p = Vector2.Lerp(a, b, u);
+            var offset = Vector2.Perpendicular(b - a).normalized * (width * 4 * u * (1 - u));
+            int row = _vertices.Count;
+            Vertex(p - offset * 3.6f, clear);
+            Vertex(p - offset, halo);
+            Vertex(p, hot);
+            Vertex(p + offset * .55f, halo);
+            Vertex(p + offset * 2.2f, clear);
+            if (i == 0)
+            {
+                continue;
+            }
+            for (int k = row; k < row + 4; k++)
+            {
+                Face(k - 5, k, k + 1);
+                Face(k - 5, k + 1, k - 4);
+            }
+        }
     }
 
     private void Fan(Vector2 center, Vector2 radii, Color core, Color rim)

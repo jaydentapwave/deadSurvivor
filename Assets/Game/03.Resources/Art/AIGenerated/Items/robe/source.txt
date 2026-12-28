@@ -1,3 +1,13 @@
+2026-12-28 · robe · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 6d0b5a0930a0981dc11dd9403f2e631cb3c7e70b47d8f1df360570b74671b1b4
+
+이전 이력
+2026-12-28 숲길 배낭 · robe · 48×32 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 75eadd5cdd3d47417a20c92174bc64e8ad1e30fe7e2af27986a40f4348c60bad
+
+이전 그림 이력
 # robe production source — Claude 판독 PASS
 
 제작일: 2026-11-17. 시작 HEAD: 391e555. 생성 스레드: 01a1e8ea-50a3-7e20-9924-76367098799f.

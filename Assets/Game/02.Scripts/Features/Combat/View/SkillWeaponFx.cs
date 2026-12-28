@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 바닥과 비행 좌표는 표시기에서 투영한다. 여기의 두께와 입자 크기는 화면 좌표다.
-public static class SkillWeaponFx
+public static partial class SkillWeaponFx
 {
     private static readonly Color Pearl = new Color32(255, 250, 225, 255);
     private static readonly Color Gold = new Color32(255, 193, 74, 255);
@@ -80,22 +80,51 @@ public static class SkillWeaponFx
         }
     }
 
-    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f)
+    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f,
+        bool forestWeapons = false, Vector2? weaponTip = null)
     {
-        float t = Mathf.Clamp01(cue.Age / Mathf.Max(.001f, cue.Duration));
+        float age = cue.Age;
+        if (forestWeapons && cue.Kind != SkillCueKind.Cast)
+        {
+            age *= ForestEffectSpeed;
+            if (age >= cue.Duration)
+            {
+                return;
+            }
+        }
+        float t = Mathf.Clamp01(age / Mathf.Max(.001f, cue.Duration));
         float travel = 1 - (1 - t) * (1 - t);
         float alpha = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.26f, 1, t));
         Color tint = Tint(cue.Id);
         Vector2 d = Dir(to - from);
         float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-        Vector2 muzzle = from + Vector2.up * .28f + d * .18f;
+        Vector2 muzzle = weaponTip ?? (from + Vector2.up * .28f + d * .18f);
+        if (weaponTip.HasValue && IsArrow(cue.Id))
+        {
+            d = Dir(to + Vector2.up * .30f - muzzle);
+            angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        }
         switch (cue.Kind)
         {
             case SkillCueKind.Cast:
                 Charge(canvas, cue.Id, muzzle, d, t, tint);
                 break;
             case SkillCueKind.Release:
-                Release(canvas, cue, from, muzzle, d, angle, radius, travel, alpha, groundAspect);
+                if (forestWeapons && cue.Id is "sword" or "axe")
+                {
+                    // The weapon already swings through the contact point. Keep the reach
+                    // legible with a thin edge along the actual skill radius.
+                    float span = cue.Id == "axe" ? 330 : Mathf.Clamp(cue.HalfAngle * 2, 45, 180);
+                    float start = angle - span * .5f + span * .13f * travel;
+                    var axes = new Vector2(radius, radius * .56f);
+                    var origin = from + Vector2.up * .18f;
+                    Crescent(canvas, origin, axes, start, span * .87f, .051f, Fade(tint, alpha * .75f));
+                    Crescent(canvas, origin, axes * 1.015f, start, span * .87f, .018f, Fade(Pearl, alpha));
+                }
+                else
+                {
+                    Release(canvas, cue, from, muzzle, d, angle, radius, travel, alpha, groundAspect);
+                }
                 if (tauntRadius > 0)
                     {
                         GroundRipple(canvas, from, tauntRadius, travel, groundAspect, Fade(Scarlet, .84f * alpha));
@@ -680,7 +709,7 @@ public static class SkillWeaponFx
     }
 
     public static void Projectile(SkillFxCanvas c, ProjectileState projectile, string id, Vector2 position, Vector2 direction,
-        Vector2? landing = null)
+        Vector2? landing = null, float emergence = 1f)
     {
         Vector2 d = Dir(direction);
         Color tint = Tint(id);
@@ -695,13 +724,15 @@ public static class SkillWeaponFx
                 position = Vector2.Lerp(landing.Value, position, .28f) + Vector2.up * (height + .26f * fraction);
                 d = Dir(landing.Value - position);
             }
-            float r = id == "meteorstaff" ? .18f : .153f;
+            // The fireball opens as it clears the staff. A full trail on the first
+            // frame would cover the shaft and point back through the caster's face.
+            float r = (id == "meteorstaff" ? .18f : .153f) * Mathf.Lerp(.35f, 1, emergence);
             Vector2 side = Normal(d);
             c.Glow(position, r * 2.45f, Fade(Fire, .69f));
-            for (int i = -1; i <= 1; i++)
+            for (int i = -1; i <= 1 && emergence > 0; i++)
             {
                 Vector2 p = position + side * i * r * .50f;
-                Petal(c, p, p - d * r * 1.7f + side * .036f, p - d * r * (i == 0 ? 3.4f : 2.4f),
+                Petal(c, p, p - d * r * 1.7f * emergence + side * .036f, p - d * r * emergence * (i == 0 ? 3.4f : 2.4f),
                     r * .44f, Fire, Gold);
             }
             c.Disc(position, r, Fire);

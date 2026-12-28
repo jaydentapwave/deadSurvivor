@@ -1,3 +1,13 @@
+2026-12-28 · axe · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 7f2597f6f49b623d1e24d0127fb78b718ada0352dd62aa8d90bb82310a498ebc
+
+이전 이력
+2026-12-28 숲길 배낭 · axe · 32×48 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 b169bc9c68edc049360b9130a45fc0cea16cf2c979475530f84d2aac3e4b65d5
+
+이전 그림 이력
 아이템 아이콘 생산 — axe (후보 선정, Claude 독립 판독 PASS; 사용자 채택 대기)
 제작: Codex 세션 / 내장 image_gen 도구. 호스트 지정 gpt-6.1-sol; 이미지 백엔드 세부 모델은 도구 미노출.
 세션: 01a1e898-dc30-7981-b0e6-6600514eef59

@@ -1,0 +1,103 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "forest-ui-1228",
+  "user": "UI 퀄리티가 맵이나 캐릭터에 비해서 떨어지는것 같아,옥토패스 나 다른 래퍼런스 게임들을 먼저 비교분석을 좀해볼래",
+  "mode": "study",
+  "scope": "숲길 UI 전투 정보, 초상, 패시브 선택, 분배, 장비 비교, 포기 확인, 경로 표시를 공식 Steam 상점 정지 화면과 대조",
+  "external_send": "로컬 비교용. 배포와 게임 에셋 전용 및 생성 서비스 입력 금지",
+  "items": [
+    {
+      "id": "OT-S009",
+      "title": "전투: 밤 들판 자갈 바닥, 오른쪽 바위 턱(효과·UI 많음)",
+      "game": "OCTOPATH TRAVELER II",
+      "file": "output/reference/hd2d-bg-octopath-20261118/OT-S009-ot2-night-field-rock-ledge-battle.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 450737,
+      "sha256": "b4529b327a87689a03ee6f733ba6c1c97d6bb46ba679f67c90cdb06e68e74234",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_cd859f6ff08f678304dac0d8c36299b0a2f82a32.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/1971650/OCTOPATH_TRAVELER_II/",
+      "retrieved": "2026-11-18",
+      "original_manifest": "docs/art/reference/hd2d-bg-octopath-20261118/manifest.json"
+    },
+    {
+      "id": "OU-S001",
+      "title": "메뉴: 화면 가운데 세로 띠 판넬(반투명 검정), 머리줄·밑줄, 도트 인물+항목:값 줄, 가운데 마름모 구분선, 예/아니요 육각 버튼과 손가락 커서, 아래 도움말 띠",
+      "game": "OCTOPATH TRAVELER II",
+      "file": "output/reference/hd2d-ui-octopath-20261118/OU-S001-ot2-duel-confirm-dialog.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 225627,
+      "sha256": "7655b195c827ed02fa267cdc1456b1c21a6e65b6a7477a2b40977cbb5405c64f",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_dd347306294990fbb93e88a9fb6d694a7a2eec13.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/1971650/OCTOPATH_TRAVELER_II/",
+      "retrieved": "2026-11-18",
+      "original_manifest": "docs/art/reference/hd2d-ui-octopath-20261118/manifest.json"
+    },
+    {
+      "id": "SS-S001",
+      "game": "Sea of Stars",
+      "title": "설원 전투와 대원 상태",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_f756ff477590284c7192ffcef99237de056e4aeb.1920x1080.jpg?t=1796951944",
+      "source_page": "https://store.steampowered.com/app/1244090/",
+      "file": "output/reference/forest-ui-1228/SS-S001.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 848646,
+      "sha256": "27339800e0960f10a297f29769b74b8d7b161e224d24d5b783ba7247af37813b",
+      "retrieved_at": "2026-12-28T16:43:58.919949+09:00"
+    },
+    {
+      "id": "SS-S002",
+      "game": "Sea of Stars",
+      "title": "레벨 상승 시 능력치 선택",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_3fe41c00a7122c63aa05b4ea331c6f995e356788.1920x1080.jpg?t=1796951944",
+      "source_page": "https://store.steampowered.com/app/1244090/",
+      "file": "output/reference/forest-ui-1228/SS-S002.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 348586,
+      "sha256": "bdf8222b088d49d980db140195243b0d6dbb51311f91e92543812d615a38bde4",
+      "retrieved_at": "2026-12-28T16:43:58.938666+09:00"
+    },
+    {
+      "id": "TS-S001",
+      "game": "TRIANGLE STRATEGY",
+      "title": "무기 강화와 효과·조건",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850510/ss_c30323ca9f6415f57275d48378f5160ce2446cc9.1920x1080.jpg?t=1797916029",
+      "source_page": "https://store.steampowered.com/app/1850510/",
+      "file": "output/reference/forest-ui-1228/TS-S001.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 353010,
+      "sha256": "5e7b2923f10a61fd09f9bd1cd3cce0c4b4a289181a01e836bbb04a4e6d2c7101",
+      "retrieved_at": "2026-12-28T16:43:58.828315+09:00"
+    },
+    {
+      "id": "BH-S001",
+      "game": "Backpack Hero",
+      "title": "장비 칸과 장비 설명",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1970580/ss_e39025fae7fd8cc1f0f9c15cc7c66748e92d4773.1920x1080.jpg?t=1795783620",
+      "source_page": "https://store.steampowered.com/app/1970580/",
+      "file": "output/reference/forest-ui-1228/BH-S001.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 456504,
+      "sha256": "a324f313f9e49930a9b5d3f7f7cff08add159a075df80e4b73cf3790fca727c5",
+      "retrieved_at": "2026-12-28T16:43:58.837962+09:00"
+    },
+    {
+      "id": "BH-S002",
+      "game": "Backpack Hero",
+      "title": "경로 지도와 위치 기호",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1970580/ss_35d0be5367e06332d1e7f82bf3d21759c0697cb6.1920x1080.jpg?t=1795783620",
+      "source_page": "https://store.steampowered.com/app/1970580/",
+      "file": "output/reference/forest-ui-1228/BH-S002.jpg",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 313876,
+      "sha256": "16ae6c8f6678ad3eb9db739ed9d66976ab0c85cf746585f2ec41221929b13eaa",
+      "retrieved_at": "2026-12-28T16:43:59.002773+09:00"
+    }
+  ]
+}

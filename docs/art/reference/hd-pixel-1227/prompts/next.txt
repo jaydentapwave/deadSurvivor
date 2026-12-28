@@ -1,0 +1,12 @@
+Make one NEW cohesive character roster for this same original HD-2D pixel RPG. Use the attached roster.png as the definitive STYLE AND SCALE reference. Replace all four identities. Reproduce its pixel density, luminous material shading, small stature, big heads, small low-set features, calm sense of movement, and layout. Give the new characters their own clothing, hair, faces and silhouettes. No reuse of the reference cast's exact outfits or hair ornaments.
+
+Canvas: single wide 2:1 image. Exactly FOUR full-body sprites standing on a common baseline, spaced across a single row, each centered in its own quarter. Keep the entire silhouettes inside the canvas, clear space between. Ground contact at about 75% height, crown at about 22%, match the reference. All facing three-quarter toward screen RIGHT, both eyes visible, two separate little feet, friendly idle stance, distinct hand positions near the waist. Flat deep midnight blue-green background (#0c252c) and very subtle dark oval contact shadows only. No text, labels, grid, UI, scenery, particles, weapons or held props.
+
+Art: authentic meticulously hand-pixeled, very visible chunky square steps. Aim for the look of a ~44-pixel-high sprite enlarged many times with nearest neighbor. Hair or skull from crown to jaw occupies about 58–60% of total height. Body including shoes is smaller than the head! TINY narrow body and separated stubby boots, tiny mitten hands. Faces are in the lower portion of the head. Expressive upper lids, selective dark eyebrow pixels, luminous shaded irises, one glint, tiny nose implied by one shadow pixel, compact mouth, warm cheek accents. Distinct silhouettes even at 1x. Clusters of light catching top left edges, colored outline in local shadow, cool shadow steps and rich midtones, one or two jewel accents. Breeze toward screen left. No continuous vector lines, no smooth painted illustration, no noisy micro-details, no thick black sticker rim, no 3D plastic look. Don't drift into taller proportions.
+
+Casting: FOUR distinct, fully clothed {CAST} adventurers. Each must read as a different person even with hair and costume covered. Preserve the SAME head-to-body scale across ages. Vary eye shape, gaze, brow angle and weight, mouth shape, cheek and jaw, complexion and age. Don't use a generic same face on all four. The following descriptions are in strict LEFT to RIGHT order.
+ 
+1. {A: age, build, head shape, skin, hair silhouette, eyes, eyebrows, cheeks, mouth, signature expression, garment, accent, stance.}
+2. {B: ...}
+3. {C: ...}
+4. {D: ...}

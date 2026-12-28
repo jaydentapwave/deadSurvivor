@@ -6,6 +6,7 @@ using UnityEngine.UI;
 // 아틀라스는 기존 Characters 설정(회전·tight packing 끔)을 따른다.
 public class UI_ItemIconView : MaskableGraphic
 {
+    internal bool JoinBagCells { get; set; }
     private Sprite _icon;
     private int _rotation;
     private Rect _uvRect;
@@ -46,10 +47,14 @@ public class UI_ItemIconView : MaskableGraphic
             rect.height = height;
         }
 
-        var texels = new Vector2(size.x * ItemIconUtils.CellPixels * _uvRect.width, size.y * ItemIconUtils.CellPixels * _uvRect.height);
-        var scale = UiDotScale.CanvasPerTexel(Mathf.Min(rect.width / texels.x, rect.height / texels.y), canvas.scaleFactor);
-        var integerSize = texels * scale;
-        rect = new Rect(rect.center - integerSize * 0.5f, integerSize);
+        // 여러 칸에 걸친 장비는 각 조각을 따로 내림하면 칸 경계에서 그림이 끊긴다.
+        if (!JoinBagCells || _uvRect.size == Vector2.one)
+        {
+            var texels = new Vector2(size.x * ItemIconUtils.CellPixels * _uvRect.width, size.y * ItemIconUtils.CellPixels * _uvRect.height);
+            var scale = UiDotScale.CanvasPerTexel(Mathf.Min(rect.width / texels.x, rect.height / texels.y), canvas.scaleFactor);
+            var integerSize = texels * scale;
+            rect = new Rect(rect.center - integerSize * 0.5f, integerSize);
+        }
         var outerUv = DataUtility.GetOuterUV(_icon);
         AddVertex(vh, rect, outerUv, Vector2.zero);
         AddVertex(vh, rect, outerUv, Vector2.up);

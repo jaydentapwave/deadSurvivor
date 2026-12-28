@@ -5,6 +5,41 @@ using UnityEngine;
 public sealed class SeolhwaEquipmentTests
 {
     [Test]
+    public void AllMembersDisplayTheSameTwentyWeaponsAndCanGoUnarmed()
+    {
+        var resources = new ResourceService();
+        using var library = new H1SpriteLibrary(resources);
+        var items = new ItemRepository(resources, true);
+        var root = new GameObject("Weapon display");
+        try
+        {
+            var view = CreateMember(root, library.Seolhwa);
+            var equipment = new SeolhwaEquipment(view, library.Seolhwa);
+            foreach (string id in new[] { "bruno", "lena", "mira", "bolt" })
+            {
+                var art = library.Get(id).Motions;
+                equipment.Bind(art);
+                var state = new MemberCombatState();
+                int count = 0;
+                foreach (var item in items.ItemDataList)
+                {
+                    if (item.Mode == ItemMode.Passive) continue;
+                    state.AutoWeapons.Add(new BattleItemSlot(item));
+                    equipment.Equip(state, true);
+                    Assert.IsNotNull(view.WeaponRenderer.sprite, id + "/" + item.Id);
+                    Assert.AreSame(library.Seolhwa.Weapon(item.Id), view.WeaponRenderer.sprite);
+                    state.AutoWeapons.Clear();
+                    count++;
+                }
+                Assert.AreEqual(20, count);
+                equipment.Equip(state, true);
+                Assert.IsNull(view.WeaponRenderer.sprite);
+            }
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    [Test]
     public void StagePortraitAndWeaponClipsKeepTheBrunoContract()
     {
         var resources = new ResourceService();

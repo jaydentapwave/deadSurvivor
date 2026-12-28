@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>등불을 멘 브루노 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101918;color:#f8f0d9;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}main{margin:auto;padding:22px 0;width:min(95%,1320px)}
+header,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1,p{margin:0}h1{font:700 clamp(24px,2.6vw,35px)/1.4 Georgia,"AppleMyungjo",serif;letter-spacing:-.045em}
+small,.label{color:#ecc382;letter-spacing:.12em;font-size:12px;font-weight:600}
+.bar{padding:15px 0 12px;border-top:1px solid #304441;margin-top:15px}nav{gap:5px}
+button{font:inherit;border:1px solid #455751;padding:6px 14px;border-radius:5px;background:#1b2b27;color:#d6dfd4;cursor:pointer}button:hover,button:focus-visible{outline:1px solid #edd19a}
+button[aria-pressed=true]{background:#eed198;color:#17221e;border-color:#eed198}
+#places button[aria-pressed=true]{background:#254c42;color:#dfefe2;border-color:#719e89}
+#display{position:relative;border-radius:7px;overflow:hidden;background:#1b2925}
+canvas{display:block;width:100%;height:auto}#display.compare canvas,#display.zoom canvas{image-rendering:pixelated}#display.compare{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+figure{position:relative;margin:0}figcaption{position:absolute;top:12px;left:12px;padding:4px 12px;border-radius:3px;font-size:13px;background:#13221edb;color:#fff3ca}
+#display.full{max-width:min(100%,calc((100vh - 274px)*1.7778));margin:auto}
+#display.raw{max-width:min(100%,660px);margin:auto}
+footer{font-size:13px;color:#aebdb2;margin:12px 0}#note{color:#edd4a7}
+[hidden]{display:none!important}
+@media(max-width:800px){body{font-size:13px}header{gap:13px}main{padding-top:14px}button{padding:6px 9px}.bar{gap:10px;flex-wrap:wrap}figcaption{top:4px;left:4px;font-size:11px;padding:1px 5px}#display.full{max-width:100%}}
+</style>
+<main><header><div><small>백팩 스쿼드　 /　 캐릭터 시안 03</small><h1>등불을 멘 브루노</h1></div>
+<nav id="views" aria-label="보기 방식"><button>장면 확대</button><button>전투 거리</button><button>전후 비교</button><button>원화</button></nav></header>
+<div class="bar"><nav id="places" aria-label="지역"><button>숲 마을</button><button>풍차 들판</button><button>돌다리</button></nav>
+<nav id="version" aria-label="브루노"><button>이전</button><button>새 시안</button></nav></div>
+<section id="display" aria-live="polite">브루노의 등불을 켜는 중…</section>
+<footer><span id="note"></span><span>← → 시안 전환　·　숫자 1–3 지역 전환　·　정지 합성</span></footer></main>
+<script>
+const sources=__ART__;
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const display=document.querySelector('#display'), note=document.querySelector('#note');
+const navs=[...document.querySelectorAll('nav')],state=[0,0,1];
+const cuts=[[126,131,554,674],[96,118,1110,1090],[982,312,690,492]];
+let art;
+function shadow(ctx,x,y,rx,ry){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'#160f1ce8');g.addColorStop(.42,'#1b1017a0');g.addColorStop(1,'#1e192200');
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+function actor(ctx,img,clip,x,y,h,place){
+ const [left,top,width,height]=clip;
+ const pixels=canvas(Math.round(width*h/height),h), p=pixels.getContext('2d');
+ p.imageSmoothingQuality='high';
+ p.filter=['saturate(88%) contrast(106%)','saturate(90%) brightness(103%)','saturate(78%) brightness(92%)'][place];
+ p.drawImage(img,left,top,width,height,0,0,pixels.width,h);
+ const w=pixels.width*2;
+ p.filter='none';
+ {
+  // Cast the actor's footprint away from the sun, then add the short contact shadow.
+  ctx.save();ctx.translate(x,y);ctx.transform(1,0,place===2?.46:-.48,-.115,0,0);
+  ctx.globalAlpha=.42;ctx.filter='brightness(0) blur(5px)';
+  ctx.drawImage(pixels,-w/2,-2*h,w,2*h);ctx.restore();
+  shadow(ctx,x,y-3,w*.57,h*.12);
+  // Darkest contacts follow opaque runs along the lowest paws or boot soles.
+  const band=Math.ceil(h*.075),data=p.getImageData(0,h-band,pixels.width,band).data;
+  let start=-1,foot=0;
+  for(let u=0;u<=pixels.width;u++){
+   let v=band-1;
+   while(v>=0 && (u===pixels.width||data[4*(v*pixels.width+u)+3]<156))v--;
+   if(v>=0){
+    if(start<0){start=u;foot=0}
+    foot=Math.max(foot,v);
+   }else if(start>=0){
+    if(u-start>=3)shadow(ctx,x-w/2+start+u,y-2*(band-1-foot),1.35*(u-start),h*.052);
+    start=-1;
+   }
+  }
+  // A shared muted skylight in the shade, warmer on upper left planes.
+  const wash=p.createLinearGradient(place===2?pixels.width:0,0,pixels.width*.55,h);
+  const colors=[['#ffdc9c24','#91847114','#302d4240'],['#ffe8a52b','#ffdb8410','#5e39402e'],['#d9ebff3b','#7199b225','#242f4845']][place];
+  wash.addColorStop(0,colors[0]);wash.addColorStop(.55,colors[1]);wash.addColorStop(1,colors[2]);
+  p.globalCompositeOperation='source-atop';p.fillStyle=wash;p.fillRect(0,0,pixels.width,h);
+ }
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(pixels,x-w/2,y-2*h,w,2*h);ctx.restore();
+}
+function scene(version,place){
+ const target=canvas(1920,1080),ctx=target.getContext('2d');
+ ctx.drawImage(art[place],0,0);
+ actor(ctx,art[3+version],cuts[version],892,772,72,place);
+ actor(ctx,art[3],cuts[2],1392,820,63,place);
+ // Soft local light at the visible center of the lantern glass.
+ const x=version?830:845, y=version?711:718;
+ const lamp=ctx.createRadialGradient(x,y,0,x,y,25);
+ lamp.addColorStop(0,'#ffcd6685');lamp.addColorStop(.38,'#ffad3630');lamp.addColorStop(1,'#fda34800');
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.fillStyle=lamp;ctx.fillRect(x-25,y-25,50,50);ctx.restore();
+ return target;
+}
+function crop(src,x,y,w,h){
+ const c=canvas(w,h);c.getContext('2d').drawImage(src,x,y,w,h,0,0,w,h);return c;
+}
+function show(){
+ const [view,place,version]=state;
+ navs.forEach((nav,i)=>[...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',state[i]===j)));
+ navs[1].hidden=view===3;navs[2].hidden=view===2;
+ display.replaceChildren();display.className=['zoom','full','compare','raw'][view];
+ for(const v of view===2?[0,1]:[version]){
+  const frame=document.createElement('figure');let shown;
+  if(view===3){
+   const [x,y,w,h]=cuts[v],n=Math.max(w,h)*1.16;
+   shown=canvas(1100,1100);const ctx=shown.getContext('2d');
+   const g=ctx.createRadialGradient(500,410,40,540,520,800);g.addColorStop(0,'#9a9d7f');g.addColorStop(1,'#344941');ctx.fillStyle=g;ctx.fillRect(0,0,1100,1100);
+   ctx.drawImage(art[3+v],x,y,w,h,550-550*w/n,550-550*h/n,1100*w/n,1100*h/n)
+  }else{
+   const wide=scene(v,place);
+   shown=view===1?wide:view===2?crop(wide,703,559,378,284):crop(wide,595,390,1080,504);
+  }
+  const label=v?'새 시안':'이전 시안';
+  shown.setAttribute('aria-label',label+' 브루노');frame.append(shown);
+  if(view===2){const caption=document.createElement('figcaption'); caption.textContent=label;frame.append(caption)}
+  display.append(frame)
+ }
+ note.textContent=['같은 숲길에서 만난 브루노와 바위등곰','1920 × 1080　·　브루노 144px　·　바위등곰 126px','같은 위치와 높이에서 도끼와 신발 사이를 비교하세요.','배경의 빛과 그림자를 더하기 전의 브루노'][view];
+ if(view===0&&place)note.textContent=['','햇빛 아래 망토와 밀밭의 색 대비','차가운 그늘에서 얼굴과 등불의 밝기'][place];
+}
+Promise.all(sources.map(async s=>{const im=new Image;im.src=s;await im.decode();return im})).then(images=>{
+ art=images;show();
+ navs.forEach((nav,i)=>[...nav.children].forEach((b,j)=>b.onclick=()=>{state[i]=j;show()}));
+ document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(state[0]===2)state[0]=0;state[2]=1-state[2]}
+  else if(['1','2','3'].includes(e.key)){if(state[0]===3)state[0]=0;state[1]=Number(e.key)-1}
+  else return;show()
+ });
+}).catch(e=>{display.textContent='이미지를 불러오지 못했습니다.';console.error(e)});
+</script></html>

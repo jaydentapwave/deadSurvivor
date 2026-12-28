@@ -26,6 +26,9 @@ public partial class RunService
 
     // 프레임 시간 × 배속을 걸음 단위(double)로 모은다. 프레임마다 반올림하면 같은 시간을 다르게 나눴을 때 걸음 수가 갈린다(AC11)
     private double _accumulatedSteps;
+    // 마지막으로 끝난 걸음 안에서 화면에 보여 줄 비율. 배속과 일시정지를 그대로 따른다.
+    internal float StepFraction => Mathf.Clamp01((float)_accumulatedSteps);
+
     private double _battleSeconds;
     private int _gapSteps;
     private bool _waveOpen;
@@ -186,33 +189,14 @@ public partial class RunService
         _combatService.Step(stepSeconds);
         CollectKills();
         _monsterService.TickMove(stepSeconds);
-        if (_combatService.ResolveCounters()) CollectKills();
     }
 
     private void CollectKills()
     {
         int killed = _monsterService.RemoveDead(out int bosses);
+        if (LabProfile.Free && killed > 0) CollectFieldLoot(killed - bosses, bosses);
         _runModel.SetKills(_runModel.Kills.CurrentValue + killed);
         _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
-    }
-
-    public void OpenPrep()
-    {
-        if (InPhase(RunPhase.Map))
-        {
-            _runModel.SetPhase(RunPhase.Prep);
-        }
-    }
-
-    public void ReturnToMap()
-    {
-        if (!InPhase(RunPhase.Prep))
-        {
-            return;
-        }
-
-        _map.SelectDefault();
-        _runModel.SetPhase(RunPhase.Map);
     }
 
     public void Depart(string zoneId)
@@ -227,6 +211,8 @@ public partial class RunService
             GameLogger.LogWarning($"[RunService] Zone unavailable: {zoneId}");
             return;
         }
+        _fieldDrops.Clear();
+        _rolledOrdinaryWeapon = false;
         _runModel.SetWave(0);
         _runModel.SetWaveCount(0);
         _runModel.SetPhase(RunPhase.Battle);
@@ -263,6 +249,7 @@ public partial class RunService
     public void OpenStageMap()
     {
         var phase = _runModel.Phase.CurrentValue;
+        if (LabProfile.Free && phase == RunPhase.Shop) { FinishLoot(false); return; }
         if (_progress.Lab != null && (phase == RunPhase.Shop || phase == RunPhase.Result))
         {
             if (phase == RunPhase.Shop && _runModel.Outcome.CurrentValue == RunOutcome.None)
@@ -285,6 +272,7 @@ public partial class RunService
 
     public void ReturnToLobby()
     {
+        if (LabProfile.Free && _runModel.Phase.CurrentValue == RunPhase.Shop) { FinishLoot(false); return; }
         if (_runModel.Phase.CurrentValue == RunPhase.StageMap)
         {
             _runModel.SetPhase(RunPhase.Lobby);
@@ -345,10 +333,10 @@ public partial class RunService
         _runModel.SetIsWaveGap(false);
         _runModel.SetWave(wave);
         _runModel.SetWaveCount(Zone.waves.Length);
-        _combatService.PrepareWave();
+        _combatService.PrepareWave(firstWave: wave == 1);
+        if (wave == 1 && LabProfile.Free) BeginFieldLoot();
         if (wave == 1) _combatService.BeginPassiveZone(_progress);
-        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale,
-            LabProfile.Active == LabMode.Auto ? Zone : null, Zone.entryInterval);
+        _monsterService.BeginWave(Zone.waves[wave - 1], _enemyCountScale, Zone.entryInterval);
         _runModel.SetEnemiesRemaining(_monsterService.EnemiesRemaining);
         _runModel.SetPhase(RunPhase.Battle);
     }
@@ -356,6 +344,10 @@ public partial class RunService
     private void FinishWave()
     {
         _waveOpen = false;
+        if (LabProfile.Free)
+        {
+            CollectWaveLoot(_runModel.Wave.CurrentValue);
+        }
         if (_runModel.Wave.CurrentValue < Zone.waves.Length)
         {
             _gapSteps = _runRules.IntervalSteps(Zone.waveGapSeconds > 0 ? Zone.waveGapSeconds : _runRules.WaveGapSeconds);
@@ -436,7 +428,11 @@ public partial class RunService
             GameLogger.LogWarning("[RunService] 상점을 열 수 없습니다");
             return;
         }
-        if (_progress.Lab != null) _shop.OpenLab(Zone);
+        if (_progress.Lab != null)
+        {
+            OpenStageMap();
+            return;
+        }
         else _shop.Open();
         _runModel.SetPhase(RunPhase.Shop);
     }

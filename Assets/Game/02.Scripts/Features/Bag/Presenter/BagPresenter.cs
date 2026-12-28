@@ -33,9 +33,8 @@ public class BagPresenter : IInitializable, IDisposable
     private readonly List<Vector2Int> _cellList = new();
     private readonly List<BagCellDisplay> _cellDisplayList = new();
 
-    // 집은 아이템(−1 = 없음)과 집은 동안의 회전
+    // 집은 아이템(−1 = 없음)
     private int _pickedUid = -1;
-    private int _pickedRotation;
     private BagTarget? _previewTarget;
     private BagPreviewResult _previewResult;
     private bool _isDetailShown;
@@ -47,7 +46,6 @@ public class BagPresenter : IInitializable, IDisposable
     private bool _isDragPress;
 
     public int PickedUid => _pickedUid;
-    public int PickedRotation => _pickedRotation;
 
     public BagPresenter(BagModel bagModel, BagService bagService, BagPreviewService bagPreviewService, RunModel runModel,
         PartyModel partyModel, ItemRepository itemRepository, GradeRepository gradeRepository,
@@ -125,7 +123,7 @@ public class BagPresenter : IInitializable, IDisposable
 
     public void Dispose() => _disposables.Dispose();
 
-    // 아이템을 집는다(설명 표시, 회전 = 그 아이템 회전). 쓰러진 대원의 아이템은 집지 않는다
+    // 아이템을 집는다(설명 표시). 쓰러진 대원의 아이템은 집지 않는다
     public void OnItemPressed(int uid)
     {
         var item = Context.Model.FindGear(uid, out var owner);
@@ -145,7 +143,6 @@ public class BagPresenter : IInitializable, IDisposable
         }
 
         _pickedUid = uid;
-        _pickedRotation = item.Rotation;
         _resultLine = "";
         Render();
     }
@@ -206,23 +203,6 @@ public class BagPresenter : IInitializable, IDisposable
         }
 
         Apply(target.Value);
-    }
-
-    internal void RotatePickedItem()
-    {
-        if (_pickedUid < 0)
-        {
-            return;
-        }
-
-        _pickedRotation = (_pickedRotation + 1) % 4;
-        if (_previewTarget.HasValue)
-        {
-            ShowPreview(_previewTarget.Value);
-            return;
-        }
-
-        Render();
     }
 
     public void OnCancelClicked()
@@ -325,7 +305,7 @@ public class BagPresenter : IInitializable, IDisposable
     private void ShowPreview(BagTarget target)
     {
         _previewTarget = target;
-        _previewResult = _bagPreviewService.Preview(Context, _pickedUid, _pickedRotation, target);
+        _previewResult = _bagPreviewService.Preview(Context, _pickedUid, 0, target);
         Render();
     }
 
@@ -333,7 +313,7 @@ public class BagPresenter : IInitializable, IDisposable
     private void Apply(BagTarget target)
     {
         var uid = _pickedUid;
-        var isApplied = Context.Apply(uid, _pickedRotation, target, out var reason);
+        var isApplied = Context.Apply(uid, 0, target, out var reason);
         ClearPick();
         _infoUid = uid;
         _resultLine = isApplied ? "적용했다" : GetReasonText(reason);
@@ -343,7 +323,6 @@ public class BagPresenter : IInitializable, IDisposable
     private void ClearPick()
     {
         _pickedUid = -1;
-        _pickedRotation = 0;
         _isPressPicking = false;
         _isDragPress = false;
         ClearPreview();
@@ -483,8 +462,7 @@ public class BagPresenter : IInitializable, IDisposable
 
         var infoItem = Context.Model.FindGear(_infoUid, out _);
         var icon = infoItem != null ? GetIcon(_itemRepository.Get(infoItem.ItemId)) : null;
-        var rotation = infoItem != null ? infoItem.Uid == _pickedUid ? _pickedRotation : infoItem.Rotation : 0;
-        Context.Info.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, rotation);
+        Context.Info.UpdateUI(description, preview, hasMoreLines, _isDetailShown && hasMoreLines, icon, 0);
     }
 
     // 이름, 등급, 발동 방식, 피해·회복량(× 등급 배수)·간격·사거리(× 사거리 단위), 기본·추가 효과와 조건, 지금 상태
@@ -585,10 +563,9 @@ public class BagPresenter : IInitializable, IDisposable
     {
         switch (reason)
         {
+            case BagFailReason.FixedOrientation: return "장비 방향은 고정입니다";
             case BagFailReason.SaveFailed:
                 return _progress.BagText("saveError");
-            case BagFailReason.WeaponOwner:
-                return _progress.Lab.Text("weaponOwner");
             case BagFailReason.LastAttack: return _progress.BagText("free.noAttack");
             case BagFailReason.Locked:
                 return _progress?.BagText("locked") ?? "쓰러진 대원의 장비는 지금 옮길 수 없습니다";
@@ -619,97 +596,4 @@ public class BagPresenter : IInitializable, IDisposable
 
         public bool IsAdjacent(int memberIndex, int slotA, int slotB) => true;
     }
-}
-
-internal static class ItemEffectText
-{
-    internal static string GetModeText(ItemMode mode)
-    {
-        switch (mode)
-        {
-            case ItemMode.Melee:
-                return "근접";
-            case ItemMode.Sweep:
-                return "휘두르기";
-            case ItemMode.Projectile:
-                return "투사체";
-            case ItemMode.Explosion:
-                return "폭발";
-            case ItemMode.Chain:
-                return "연쇄";
-            case ItemMode.Heal:
-                return "회복";
-            case ItemMode.HealArea:
-                return "범위 회복";
-            default:
-                return "지속 효과";
-        }
-    }
-
-    internal static string GetTargetText(ItemBonusTarget target)
-    {
-        switch (target)
-        {
-            case ItemBonusTarget.Any:
-                return "발동 아이템";
-            case ItemBonusTarget.Attack:
-                return "공격 발동";
-            case ItemBonusTarget.Melee:
-                return "근접";
-            case ItemBonusTarget.Sweep:
-                return "휘두르기";
-            case ItemBonusTarget.Projectile:
-                return "투사체";
-            case ItemBonusTarget.Explosion:
-                return "폭발";
-            case ItemBonusTarget.Chain:
-                return "연쇄";
-            case ItemBonusTarget.Heal:
-                return "회복";
-            default:
-                return "범위 회복";
-        }
-    }
-
-    // 비율 효과(공격·방어·가속·사거리·반경)는 %, 그 밖은 값
-    internal static string GetEffectText(ItemEffectKind kind, float value)
-    {
-        switch (kind)
-        {
-            case ItemEffectKind.Attack:
-                return $"공격 +{P(value)}";
-            case ItemEffectKind.Def:
-                return $"방어 +{P(value)}";
-            case ItemEffectKind.Hp:
-                return $"최대 HP +{F(value)}";
-            case ItemEffectKind.Heal:
-                return $"자기 회복 {F(value)}";
-            case ItemEffectKind.Haste:
-                return $"가속 +{P(value)}";
-            case ItemEffectKind.Range:
-                return $"사거리 +{P(value)}";
-            case ItemEffectKind.Radius:
-                return $"폭발 반경 +{P(value)}";
-            case ItemEffectKind.Shield:
-                return $"보호막 {F(value)}";
-            case ItemEffectKind.StartShield:
-                return $"시작 보호막 {F(value)}";
-            case ItemEffectKind.Pierce:
-                return $"관통 {F(value)}";
-            case ItemEffectKind.ExtraShots:
-                return $"갈래 {F(value)}";
-            case ItemEffectKind.Chain:
-                return $"추가 연쇄 {F(value)}";
-            case ItemEffectKind.Pulse:
-                return $"파동 {F(value)}";
-            case ItemEffectKind.Share:
-                return "회복 나눔";
-            default:
-                return "";
-        }
-    }
-
-    private static string P(float value) => (value * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
-
-    private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

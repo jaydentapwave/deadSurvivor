@@ -6,6 +6,8 @@ public sealed class ShopSlot
 {
     public string ItemId;
     public int Grade;
+    public int LootUid;
+    public string LootKey;
     public int Price;
     public bool Bonus;
     public bool Sold;
@@ -28,7 +30,6 @@ public enum ShopResult
     SaveFailed,
     Locked,
     ReloadedExisting,
-    WeaponOwner,
     LastAttack,
     OutOfBag,
     Overlap,

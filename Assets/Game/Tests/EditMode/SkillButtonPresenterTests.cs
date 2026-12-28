@@ -9,9 +9,8 @@ public class SkillButtonPresenterTests
 {
     private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
 
-    [TestCase(LabMode.Auto)]
     [TestCase(LabMode.Command)]
-    public void ToggleOnlyChangesWeaponPresentation(LabMode mode)
+    public void WeaponDisplayIsFixedAndDoesNotDisturbCooldown(LabMode mode)
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
@@ -30,36 +29,55 @@ public class SkillButtonPresenterTests
             presenter.LateTick();
             var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
             weapon.AttackCooldown = .43f;
-            foreach (var floating in new[] { false, true })
-            {
-                hud.WeaponToggle.onClick.Invoke();
-                presenter.LateTick();
-                Assert.AreEqual(floating, c.RunModel.FloatingWeapons);
-                StringAssert.Contains(floating ? "B" : "A", hud.WeaponToggle.GetComponentInChildren<Text>(true).text);
-                Assert.AreSame(weapon, c.CombatModel.MemberStateList[0].AutoWeapons.Single());
-                Assert.AreEqual(.43f, weapon.AttackCooldown);
-                Assert.IsEmpty(c.CombatModel.MemberStateList[0].SkillSlotList);
-            }
+            presenter.LateTick();
+            Assert.False(hud.GetComponentsInChildren<Button>(true).Any(b => b.name == "WeaponToggle"));
+            Assert.AreSame(weapon, c.CombatModel.MemberStateList[0].AutoWeapons.Single());
+            Assert.AreEqual(.43f, weapon.AttackCooldown);
+            Assert.IsEmpty(c.CombatModel.MemberStateList[0].SkillSlotList);
         }
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = LabMode.Main;
             StageSelection.Clear();
         }
     }
 
-    [TestCase(LabMode.Auto, LabRuleSet.Legacy)]
-    [TestCase(LabMode.Command, LabRuleSet.Legacy)]
-    [TestCase(LabMode.Auto, LabRuleSet.Free)]
-    [TestCase(LabMode.Command, LabRuleSet.Free)]
-    public void PortraitInspectsLiveEquipmentWithoutPausing(LabMode mode, LabRuleSet rules)
+    [Test]
+    public void CampaignCardSelectsMemberWithoutOpeningLabInventory()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
+        var c = new TestRunContext();
+        c.RunService.StartRun(1, 0);
+        using var atlas = new SpriteAtlasService(c.ResourceService);
+        atlas.LoadH1();
+        using var presenter = new BattleHudPresenter(c.RunModel, c.RunService, c.RunRules, c.PartyModel,
+            c.CharacterRepository, atlas, hud, c.Commands, c.CombatModel, c.BagModel,
+            c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
+        var commands = new CommandInputPresenter(c.Command, c.Commands,
+            c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
+            c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
+        commands.Initialize();
+        presenter.Initialize();
+        presenter.LateTick();
+
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
+        Assert.Greater(c.BagModel.MemberCount, 1);
+        hud.MemberStatusViews[1].CardButton.onClick.Invoke();
+        presenter.LateTick();
+        Assert.AreEqual(1, c.Commands.SelectedMember.CurrentValue);
+        Assert.IsNull(hud.transform.Find("PortraitInventory"));
+    }
+
+    [TestCase(LabMode.Command)]
+    public void PortraitInspectsLiveEquipmentWithoutPausing(LabMode mode)
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
         var input = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_CommandInputView>(true)).Single();
-        LabProfile.Switch(mode, "stage_1_1", reload, rules);
+        LabProfile.Switch(mode, "stage_1_1", reload);
         try
         {
             var c = new TestRunContext(files: new F15.ShopTestFiles());
@@ -71,14 +89,14 @@ public class SkillButtonPresenterTests
                 c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
             var commands = new CommandInputPresenter(c.Command, c.Commands,
                 c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
             commands.Initialize();
             presenter.Initialize();
             hud.gameObject.SetActive(true);
             presenter.LateTick();
 
             c.BagModel.Reset(c.PartyModel.MemberList.Count);
-            var sword = new BagItem(c.BagModel.TakeUid(), "sword", 2, 1, 1, 1);
+            var sword = new BagItem(c.BagModel.TakeUid(), "sword", 2, 0, 1, 1);
             c.BagModel.AddToBag(0, sword);
             c.BagModel.IncrementVersion();
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
@@ -95,7 +113,7 @@ public class SkillButtonPresenterTests
             {
                 Assert.AreEqual(grade, panel.Find($"Grid/Cell{cell}").GetComponent<Image>().color);
             }
-            Assert.AreEqual(mode == LabMode.Auto ? -1 : 0, c.Commands.SelectedMember.CurrentValue);
+            Assert.AreEqual(0, c.Commands.SelectedMember.CurrentValue);
             Assert.IsFalse(c.RunModel.IsPaused.CurrentValue);
             c.BagModel.RemoveItem(sword);
             c.BagModel.IncrementVersion();
@@ -107,7 +125,7 @@ public class SkillButtonPresenterTests
             Click(1);
             var name = c.CharacterRepository.Get(c.PartyModel.MemberList[1].CharacterId).Name;
             Assert.AreEqual(c.RunService.Lab.Text("portraitInventory.title", name), panel.Find("Title").GetComponent<Text>().text);
-            Assert.AreEqual(mode == LabMode.Auto ? -1 : 0, c.Commands.SelectedMember.CurrentValue);
+            Assert.AreEqual(0, c.Commands.SelectedMember.CurrentValue);
             Click(1);
             Assert.IsFalse(panel.gameObject.activeSelf);
             Click(0);
@@ -120,18 +138,17 @@ public class SkillButtonPresenterTests
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = LabMode.Main;
             StageSelection.Clear();
         }
     }
 
     [Test]
-    public void AutoPortraitShowsFiringWeaponsWithoutSkillInput()
+    public void ExpeditionWeaponIconsStaySteadyDuringAttacksWithoutSkillInput()
     {
         var reload = new Reload();
         var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
         var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
-        LabProfile.Switch(LabMode.Auto, "stage_1_1", reload);
+        LabProfile.Switch(LabMode.Command, "stage_1_1", reload);
         try
         {
             var c = new TestRunContext(files: new F15.ShopTestFiles());
@@ -151,19 +168,96 @@ public class SkillButtonPresenterTests
                 Assert.False(card.BattleItemViews[0].transform.parent.gameObject.activeSelf);
             }
             var frame = hud.MemberStatusViews[0].transform.Find("WeaponFrame").GetComponent<Image>();
+            var weaponIcon = frame.transform.Find("WeaponIcon").GetComponent<Image>();
+            var idleColor = weaponIcon.color;
             var weapon = c.CombatModel.MemberStateList[0].AutoWeapons.Single();
-            weapon.FiredSeconds = .2f;
-            presenter.LateTick();
-            Assert.AreEqual((Color)CaravanUi.Gold, frame.color);
-            weapon.FiredSeconds = 0f;
-            presenter.LateTick();
-            Assert.AreEqual((Color)CaravanUi.Tile, frame.color);
+            var rim = frame.transform.Find("SkillCooldown").GetComponent<Image>();
+            var notice = frame.transform.parent.Find("WeaponSkillNotice");
+            Assert.False(rim.raycastTarget);
+            Assert.AreEqual(Image.FillMethod.Radial360, rim.fillMethod);
+            weapon.Stats = new CombatStats { Haste = .5f };
+            weapon.SkillCooldown = weapon.Item.Skill.Cooldown / 3;
+            weapon.LastPeriod = .2f;
+            foreach (float remaining in new[] { .18f, .09f, 0f })
+            {
+                weapon.FiredSeconds = remaining;
+                presenter.LateTick();
+                Assert.AreEqual((Color)CaravanUi.Tile, frame.color);
+                Assert.AreEqual(idleColor, weaponIcon.color);
+                Assert.AreEqual(Vector3.one, weaponIcon.rectTransform.localScale);
+                Assert.AreEqual(.5f, rim.fillAmount, .001f);
+                Assert.False(notice.gameObject.activeSelf);
+            }
             Assert.False(c.CombatService.TryUseSkill(0, 0, out _));
         }
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = LabMode.Main;
+            StageSelection.Clear();
+        }
+    }
+
+    [Test]
+    public void DuplicateWeaponsWaitForReleaseAndShowTheirOwnSkillNotices()
+    {
+        var reload = new Reload();
+        var scene = EditorSceneManager.OpenScene("Assets/Game/01.Scene/Main.unity");
+        var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UI_BattleHudView>(true)).Single();
+        LabProfile.Switch(LabMode.Command, "stage_1_1", reload);
+        try
+        {
+            var c = new TestRunContext(files: new F15.ShopTestFiles());
+            c.RunService.DepartWithChoices(101, 1);
+            using var atlas = new SpriteAtlasService(c.ResourceService);
+            var presenter = new SkillButtonPresenter(c.Commands, c.CombatModel, c.CombatService, hud, c.PartyModel, atlas, c.RunModel, c.RunService);
+            hud.InitializeH1();
+            var card = hud.MemberStatusViews[0];
+            var state = c.CombatModel.MemberStateList[0];
+            var first = state.AutoWeapons.Single();
+            var second = new BattleItemSlot(first.Item);
+            state.AutoWeapons.Add(second);
+            first.SkillCooldown = 0;
+            second.SkillCooldown = second.Item.Skill.Cooldown * .75f;
+            presenter.LateTick();
+            var rims = card.GetComponentsInChildren<Image>(true).Where(v => v.name == "SkillCooldown").ToArray();
+            var notices = card.GetComponentsInChildren<CanvasGroup>(true).Where(v => v.name == "WeaponSkillNotice").ToArray();
+            Assert.AreEqual(1f, rims[0].fillAmount);
+            Assert.AreEqual(.25f, rims[1].fillAmount, .001f);
+            first.SkillCooldown = first.Item.Skill.Cooldown;
+            state.PendingActionList.Add(new PendingCombatAction(0, first.Item.Mode, "", false, first, 0, 0, Vector2.zero, null, null));
+            presenter.LateTick();
+            Assert.AreEqual(1f, rims[0].fillAmount);
+            state.CancelPendingActions();
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            Assert.AreEqual(1f, rims[0].fillAmount);
+
+            first.SkillCooldown = first.Item.Skill.Cooldown;
+            first.SkillHitCount++;
+            presenter.LateTick();
+            Assert.AreEqual(0f, rims[0].fillAmount);
+            Assert.AreEqual(first.Item.Skill.Name, notices[0].GetComponentInChildren<Text>(true).text);
+            Assert.True(notices[0].gameObject.activeSelf);
+            Assert.False(notices[1].gameObject.activeSelf);
+            card.ShowPassiveStatus(null, "패시브");
+            second.SkillHitCount++;
+            presenter.LateTick();
+            float y = ((RectTransform)notices[0].transform).anchoredPosition.y;
+            Assert.Greater(y, 13);
+            Assert.Greater(((RectTransform)notices[1].transform).anchoredPosition.y, y + 13);
+            c.RunModel.SetTotalBattleSeconds(c.RunModel.TotalBattleSeconds.CurrentValue + 1.3f);
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            second.SkillHitCount++;
+            presenter.LateTick();
+            c.PartyModel.MemberList[0].Hp = 0;
+            presenter.LateTick();
+            Assert.True(notices.All(n => !n.gameObject.activeSelf));
+            Assert.True(rims.All(r => !r.enabled));
+        }
+        finally
+        {
+            LabProfile.Switch(LabMode.Main, null, reload);
             StageSelection.Clear();
         }
     }
@@ -185,7 +279,7 @@ public class SkillButtonPresenterTests
                 c.PartyModel, atlas, c.RunModel, c.RunService);
             var commands = new CommandInputPresenter(c.Command, c.Commands,
                 c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
             commands.Initialize();
             skills.Initialize();
             hud.gameObject.SetActive(true);
@@ -220,7 +314,6 @@ public class SkillButtonPresenterTests
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = LabMode.Main;
             StageSelection.Clear();
         }
     }

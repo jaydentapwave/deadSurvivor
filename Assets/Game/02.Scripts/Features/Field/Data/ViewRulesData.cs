@@ -4,6 +4,13 @@ using UnityEngine;
 [Serializable]
 public class ViewRulesData
 {
+    // Local to the scene. The editor comparison never changes equipment or save data.
+#if UNITY_EDITOR
+    internal bool ForestEffectsOnly { get; set; }
+#else
+    internal bool ForestEffectsOnly => false;
+#endif
+
     // Projection snapshot supplied by the camera owner. Services never depend on Camera.
     public PerspectiveFrame Frame { get; set; }
     public bool HasFrame => Frame.Height > 0;

@@ -1,3 +1,8 @@
+2026-12-28 · repeater · 32×48 px · 2×3칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 1a16141880f218fedd78ba5b29a0911ba1079871eeec1a38a87ae8100989e92d
+
+이전 이력
 연발 석궁 · 시험판 배낭 아이콘
 2026-12-19 로컬에서 도형과 픽셀을 직접 그렸다. 장검 견본의 16픽셀 격자와 갈색 외곽선을 적용했다.
 48×16px · SHA-256 3b1313cb11130b3e43d373e79beac7d08c3b0d464bcb6cdc2080504320ba3c8f

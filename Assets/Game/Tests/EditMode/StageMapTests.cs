@@ -307,12 +307,58 @@ namespace F16
     public class BuildSettingsTests
     {
         [Test]
-        public void MainSceneInBuildList()
+        public void OutGameOpensFirstAndMainIsTheBattleScene()
         {
             var scenes = EditorBuildSettings.scenes;
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/Game/01.Scene/Main.unity"));
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/DeadSurvivor/Scenes/Map046/Map046_Full.unity"));
-            Assert.IsTrue(scenes.Any(s => s.enabled && s.path == "Assets/DeadSurvivor/Scenes/DeadSurvivor.unity"));
+            Assert.AreEqual(2, scenes.Length);
+            Assert.AreEqual(SceneReloader.OutGamePath, scenes[0].path);
+            Assert.AreEqual(SceneReloader.MainPath, scenes[1].path);
+            foreach (var scene in scenes)
+            {
+                Assert.IsTrue(scene.enabled);
+                Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(scene.path));
+            }
+        }
+
+        private sealed class Destination : ISceneReloader
+        {
+            public bool Available = true;
+            public bool TryReloadActiveScene() => Available;
+        }
+
+        [TestCase(LabMode.Command)]
+        public void BattleAndReturnPreserveCampaignAndRollBackMissingScenes(LabMode mode)
+        {
+            var destination = new Destination { Available = false };
+            var original = StageSelection.Request("stage_1_2", false);
+            try
+            {
+                Assert.IsFalse(LabProfile.Switch(mode, "stage_1_1", destination));
+                Assert.AreEqual(LabMode.Main, LabProfile.Active);
+                Assert.AreEqual("stage_1_2", StageSelection.StageId);
+                Assert.IsFalse(StageSelection.ShouldDepartOnLoad);
+                destination.Available = true;
+                Assert.IsTrue(LabProfile.Switch(mode, "stage_1_1", destination));
+                Assert.AreEqual("stage_1_1", StageSelection.StageId);
+                Assert.IsTrue(StageSelection.ConsumeDepartOnLoad());
+                Assert.IsFalse(StageSelection.ConsumeDepartOnLoad());
+                destination.Available = false;
+                Assert.IsFalse(LabProfile.Switch(LabMode.Main, null, destination));
+                Assert.AreEqual(mode, LabProfile.Active);
+                Assert.True(LabProfile.Free);
+                Assert.AreEqual("stage_1_1", StageSelection.StageId);
+                destination.Available = true;
+                Assert.IsTrue(LabProfile.Switch(LabMode.Main, null, destination));
+                Assert.AreEqual(LabMode.Main, LabProfile.Active);
+                Assert.AreEqual("stage_1_2", StageSelection.StageId);
+                Assert.IsFalse(StageSelection.ShouldDepartOnLoad);
+            }
+            finally
+            {
+                destination.Available = true;
+                LabProfile.Switch(LabMode.Main, null, destination);
+                StageSelection.Restore(original);
+            }
         }
     }
 }

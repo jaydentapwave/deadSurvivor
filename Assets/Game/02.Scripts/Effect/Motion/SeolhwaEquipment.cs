@@ -58,8 +58,8 @@ public sealed class SeolhwaEquipment
         _projection = projection;
         _floor = floor;
         _floatingState = floating && state.AutoWeapons.Count > 0 ? state : null;
-        var slots = _floatingState != null ? state.AutoWeapons : state.SkillSlotList;
-        var id = slots.Count == 0 ? null : slots[0].Item.Id;
+        var slots = floating ? state.AutoWeapons : state.SkillSlotList;
+        var id = slots.Count == 0 ? null : (floating ? state.DisplayWeapon(0) : slots[0]).Item.Id;
         var motions = _art.Motions(id);
         if (_current != motions)
         {
@@ -67,7 +67,7 @@ public sealed class SeolhwaEquipment
             _view.InitializeLayers(motions);
             _view.WeaponRenderer.sharedMaterial = _view.BodyRenderer.sharedMaterial;
         }
-        _view.SetHeldWeapon(id, _art.Weapon(id) ?? motions.DefaultWeapon);
+        _view.SetHeldWeapon(id, floating ? _art.Weapon(id) : _art.Weapon(id) ?? motions.DefaultWeapon);
 
         // 본 게임의 두 번째 스킬 무기는 기존 연출을 유지한다.
         var second = _floatingState == null && slots.Count > 1 ? slots[1] : null;

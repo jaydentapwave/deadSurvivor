@@ -61,11 +61,14 @@ public class HitReactionPresenter : IInitializable, ILateTickable, IDisposable
 
     private void OnMonsterHit(MonsterHitRecord hit)
     {
-        if (string.IsNullOrEmpty(hit.SkillId) || _runModel.Phase.CurrentValue != RunPhase.Battle
+        if (_runModel.Phase.CurrentValue != RunPhase.Battle
             || !_monsterViews.TryGet(hit.MonsterId, out var view)) return;
 
+        view.ReactToForestHit();
+        if (string.IsNullOrEmpty(hit.SkillId)) return;
+
         var direction = (_view.HasFrame ? _view.Direction(hit.Position, hit.Direction) : hit.Direction).normalized;
-        if (view.BeginSkillImpact(direction, DamageNumberMotion.SkillColor(hit.CharacterId, Color.white)) && !_impactedViews.Contains(view))
+        if (view.BeginSkillImpact(direction, DamageNumberMotion.SkillColor(hit.CharacterId, Color.white), LabProfile.Free ? hit.SkillId : null) && !_impactedViews.Contains(view))
             _impactedViews.Add(view);
 
         if (direction == Vector2.zero || _clock - _lastKick < SkillKickInterval) return;

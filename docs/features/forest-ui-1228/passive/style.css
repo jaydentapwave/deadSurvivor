@@ -1,0 +1,201 @@
+@font-face{font-family:Seed;src:url(../../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Rg.ttf)}
+@font-face{font-family:Seed;src:url(../../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Bd.ttf);font-weight:700}
+:root{color-scheme:dark;--paper:#fff3d5;--gold:#f6d395;--dim:#a5b0b0;--display:"AppleMyungjo","Batang","Noto Serif CJK KR","Nanum Myeongjo",Seed,serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;align-items:center;background:#0b1014;color:var(--paper);font:15px/1.45 Seed,sans-serif;word-break:keep-all}
+button{cursor:pointer;background:transparent;font:inherit;color:inherit;border:0;padding:0}button:focus-visible{outline:2px solid #fff1bb;outline-offset:3px}
+button,div,span{-webkit-tap-highlight-color:transparent}.defs{position:absolute;inset:0;width:0;height:0;pointer-events:none}
+main{width:min(98vw,calc((100dvh - 116px) * 16 / 9));margin:auto}
+nav,footer,.modes,nav strong{display:flex;gap:1rem;align-items:center}nav{padding:10px 0 14px;justify-content:space-between}nav strong{font-size:16px;color:var(--gold)}nav strong span{color:#e3ebe9;font-size:14px;padding-left:1rem;border-left:1px solid #455252}
+.modes{gap:2px;background:#101b22;padding:3px;border:1px solid #34464e;border-radius:7px;margin-left:auto}.modes button{padding:6px 16px;border-radius:4px;color:#adbfca;font-size:14px}.modes button:hover{color:#fff}.modes button[aria-pressed=true]{background:#264940;color:#c3ffe5;font-weight:bold}
+#expand{display:grid;place-items:center;width:34px;height:34px;color:var(--gold)}
+footer{padding:12px 0;justify-content:space-between;font-size:14px;color:var(--dim)}footer span{color:#dec69c;white-space:nowrap}#action button{color:var(--gold);margin-left:1em;text-decoration:underline;text-underline-offset:3px}
+#screen{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#0c1114;container-type:inline-size;box-shadow:0 0 0 1px #ffffff1a}
+#screen>div,#screen>div>img{position:absolute;inset:0;width:100%;height:100%}
+#cards{isolation:isolate;user-select:none;overflow:hidden}
+#cards:before,#cards:after{content:"";position:absolute;inset:0;z-index:-1}
+#cards:before{background:center / cover url(../../../../Assets/Game/03.Resources/Art/AIGenerated/Resources/Art/ForestCast/fp_road.png);filter:brightness(.64) saturate(.86) blur(.08cqw);transform:scale(1.01)}
+#cards:after{background:linear-gradient(180deg,#070b12ed,#0b10182b 24%,#080b1829 55%,#0a0c1777 79%,#050912f0),radial-gradient(ellipse at 50% 38%,transparent 25%,#08091518 57%,#070915aa)}
+header{position:absolute;inset:0 0 auto;height:10cqw;display:grid;place-items:center}
+h1,.hero,.weapon{display:flex;justify-content:center;align-items:center}
+h1{margin:0;gap:1.15cqw;color:#fff2cc;font:700 2.53cqw/1.3 var(--display);letter-spacing:.04em;text-shadow:0 .13cqw .16cqw #1d0e04,0 0 1.2cqw #ffd26f66}
+h1 svg{width:11.5cqw;height:2.6cqw;overflow:visible}h1 svg:last-child{transform:scaleX(-1)}
+.hero{position:absolute;left:4.8cqw;gap:.75cqw;line-height:1.2;color:#fff0ca;font-size:1.38cqw;font-weight:bold;text-shadow:0 .14cqw .19cqw #000}
+.hero small{font-family:Georgia,serif;display:block;font-size:1.09cqw;font-weight:400;line-height:1.5;color:var(--gold)}
+.portrait{width:4.4cqw;height:4.4cqw;background:radial-gradient(circle at 49% 66%,#976341,#2e2026 73%);border-radius:50%;border:.13cqw solid #e2be76;box-shadow:0 0 0 .15cqw #221811,0 0 0 .21cqw #ac8c61,0 .2cqw .5cqw #0009;overflow:hidden}
+.portrait img{width:100%;image-rendering:pixelated;display:block;margin-top:.13cqw}
+.choices{position:absolute;inset:12.25cqw 0 auto;display:flex;justify-content:center;gap:2.46cqw}
+.talent{position:relative;isolation:isolate;width:19.2cqw;aspect-ratio:400 / 708;flex-shrink:0;filter:drop-shadow(0 .65cqw .68cqw #030308c9);transition:filter .18s,transform .18s}
+.talent:before,.talent:after,.painting,.book{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.talent:before{content:"";clip-path:polygon(4.5% 0,95.5% 0,100% 2.55%,100% 97.45%,95.5% 100%,4.5% 100%,0 97.45%,0 2.55%);background:radial-gradient(ellipse 94% 35% at 50% 54%,var(--base),transparent),linear-gradient(150deg,#24202a,#141419 80%);z-index:-3}
+.talent:after{content:"";inset:53% 2.5% 2.5%;width:auto;height:auto;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' height='128' width='128'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.57' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' d='M0 0h128v128H0z'/%3E%3C/svg%3E");z-index:-2}
+.painting{inset:1% 1.4% auto;width:97.2%;height:54.9%;background-image:linear-gradient(0deg,#0e0e18b8,transparent 20%),url(forest-talents.png);background-size:100%,300% 100%;background-position:center,var(--pos) center;clip-path:polygon(4% 0,96% 0,100% 4%,100% 94%,75% 95%,50% 98%,25% 95%,0 94%,0 4%);box-shadow:inset 0 0 1.3cqw .12cqw #170c16bc;z-index:-1}
+.book{color:var(--gem);z-index:2;overflow:visible}
+.rank{position:absolute;z-index:1;left:9%;top:1%;width:18%;height:12.5%;display:flex;justify-content:center;align-items:center;padding-bottom:.83cqw;color:#ffe9b6;text-shadow:0 .1cqw .1cqw #140b05;font-size:.98cqw;font-weight:700;background:#d3ab64;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.rank:before{content:"";position:absolute;z-index:-1;inset:0 .09cqw .17cqw;clip-path:inherit;background:linear-gradient(90deg,#12081566,transparent 30%,transparent 74%,#0b06155c),linear-gradient(0deg,#0d091544,transparent 56%,#10080687),var(--flag)}
+.name,.effect,.weapon{position:absolute;left:0;width:100%;text-align:center;text-shadow:0 .15cqw .15cqw #0d0b10;white-space:nowrap}
+.name{top:58.3%;font:700 1.88cqw/1.3 var(--display);letter-spacing:.015em}
+.effect{top:68.3%;color:#eee8db;font-size:1.2cqw;letter-spacing:-.03em;line-height:1.57}
+.effect em{color:var(--gem);font-style:normal;font-weight:700}
+.weapon{top:86%;gap:.58cqw;height:9%;font-size:1.28cqw;color:#e7cfaa}
+.weapon img{width:2.15cqw;height:2.28cqw;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(.06cqw .13cqw .09cqw #000)}
+
+
+
+.talent[aria-pressed=true],.talent:focus-visible{transform:translateY(-.75cqw);filter:drop-shadow(0 0 .11cqw #ffedab) drop-shadow(0 0 .68cqw #ffc65baf);outline:0}
+.talent[aria-pressed=true] .name,.talent:focus-visible .name{color:var(--gem)}
+.choices:has([aria-pressed=true]) .talent[aria-pressed=false]:not(:focus-visible){filter:brightness(.76) drop-shadow(0 .55cqw .6cqw #04030a9c)}
+@media(hover:hover){.choices .talent:hover,.choices:has([aria-pressed=true]) .talent[aria-pressed=false]:hover{transform:translateY(-.62cqw);filter:drop-shadow(0 0 .16cqw #ffe39f) drop-shadow(0 0 .7cqw #ffcc7070)}}
+body:fullscreen main{width:min(100vw,177.7778vh)}body:fullscreen nav,body:fullscreen footer{display:none}
+@media(max-width:850px){nav strong span{display:none}.modes button{font-size:12px;padding:6px 10px}footer{font-size:12px}nav,footer{gap:8px}main{width:99vw}nav,footer{padding:7px 2vw}nav strong{font-size:14px}}
+@media(orientation:landscape) and (max-height:520px){main{width:min(100vw,calc((100dvh - 50px)*16/9))}footer{display:none}nav{padding:4px 0}}
+@media(orientation:portrait) and (max-width:720px){nav{flex-wrap:wrap}nav strong{font-size:12px}.modes button{padding:5px 7px}#expand{width:26px}body{align-items:start}main{margin:0 auto}#screen:has(#cards:not([hidden])){aspect-ratio:auto;height:auto}#screen>#cards{position:relative;height:auto;padding:0 0 6cqw}#cards:before{background-position:60% center}header{position:relative;height:19cqw}h1{font-size:5cqw}h1 svg{width:5.5cqw}.hero{left:3cqw;font-size:2.95cqw;gap:1.8cqw}.hero small{font-size:2.7cqw}.portrait{width:8cqw;height:8cqw}.choices{position:static;flex-direction:column;align-items:center;gap:4cqw}.talent{width:82cqw;height:34cqw;aspect-ratio:auto}.talent:before{clip-path:polygon(2% 0,98% 0,100% 4%,100% 96%,98% 100%,2% 100%,0 96%,0 4%);box-shadow:inset 0 0 0 .5cqw #c49656,inset 0 0 0 1.2cqw #2a1c19,inset 0 0 0 1.4cqw #ab885d}.book{display:none}.talent:after{inset:4% 2% 4% 40%}.painting{inset:1.45cqw;width:29.4cqw;height:31.1cqw;clip-path:none}.rank{left:3.6cqw;top:1.45cqw;width:8.5cqw;height:8.5cqw;font-size:2.55cqw;padding-bottom:1.5cqw}.name,.effect,.weapon{left:37%;width:62%}.name{top:9%;font-size:4.6cqw}.effect{top:33%;font-size:3.15cqw;line-height:1.6}.weapon{top:68%;height:24%;font-size:3.35cqw;gap:1.8cqw;border-top:1px solid #cda16055;width:48%;left:44%}.weapon img{width:6cqw;height:6cqw}footer{flex-wrap:wrap}body:fullscreen main{width:100vw}}
+@media(prefers-reduced-motion:reduce){.talent{transition:none}}
+body.wide main{width:min(100vw,177.7778vh)}
+body.wide footer,body.wide nav>*:not(#expand){display:none}
+body.wide nav{position:fixed;right:1vw;top:1vh;z-index:5}
+
+@media(orientation:landscape) and (max-height:520px){
+ main:has(#cards:not([hidden])){width:min(100vw,calc((100dvh - 50px) * 2.25))}
+ #screen:has(#cards:not([hidden])){aspect-ratio:2.25}
+ .choices{inset:8.25cqw 0 auto;gap:2.2cqw}
+ header{height:6.25cqw}
+ .portrait{height:3.7cqw;width:3.7cqw}
+ .talent{width:23.25cqw;aspect-ratio:400/532}
+ .book{height:100%}
+ .book use{display:none}
+ .talent:before{box-shadow:inset 0 0 0 .22cqw #d9b477,inset 0 0 0 .5cqw #5e4329}
+ .painting{inset:1.5% 2% auto;width:96%;height:47%;background-size:100%,300% auto;border-bottom:1px solid #f2d69a}
+ .name{top:49%;font-size:2.2cqw}
+ .effect{top:61%;font-size:1.45cqw;line-height:1.45}
+ .weapon{top:80%;height:16%;width:76%;left:12%;border-top:1px solid #cda16055;font-size:1.45cqw}
+ .rank{width:19%;font-size:1.18cqw}
+
+ body:fullscreen main:has(#cards:not([hidden])){width:min(100vw,225dvh)}
+}
+footer a{color:#a8e7d4;text-underline-offset:.3em}footer a:hover{color:var(--paper)}
+
+/* 그림의 바깥색을 연장해 폭이 좁은 창에서도 화살과 충격 지점을 보인다. */
+[data-skill=combo]{--ground:#4b2c21}
+[data-skill=heavy]{--ground:#7c3028}
+[data-skill=instinct]{--ground:#143436}
+span.painting canvas{display:none}
+:is([data-art=detail],[data-art=moment],[data-art=effect]) .painting, [data-art=cards] .painting{
+ display:grid;place-items:center;isolation:isolate;
+ background:var(--ground);box-shadow:none;
+}
+:is([data-art=detail],[data-art=moment],[data-art=effect]) .painting canvas, [data-art=cards] .painting::before{
+ content:"";display:block;width:88%;aspect-ratio:1;position:relative;top:-1%;
+ }
+[data-art=cards] .painting::before{
+ background:url(forest-actions.png) var(--pos) center / 300% 100% no-repeat;
+}
+:is([data-art=detail],[data-art=moment],[data-art=effect]) .painting canvas{
+ image-rendering:pixelated;
+ mask-image:linear-gradient(to right,transparent,#000 3% 97%,transparent),linear-gradient(to bottom,transparent,#000 3% 97%,transparent);
+ mask-composite:intersect;
+}
+:is([data-art=detail],[data-art=moment],[data-art=effect]) .painting::after, [data-art=cards] .painting::after{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse at 50% 45%,transparent 43%,#140e1a50 89%),linear-gradient(0deg,#110c1999,transparent 18%);
+ box-shadow:inset 0 0 1.1cqw .09cqw #160d1875;
+}
+@media (orientation:landscape) and (max-height:520px){
+ :is([data-art=detail],[data-art=moment],[data-art=effect]) .painting canvas, [data-art=cards] .painting::before{width:13.3cqw}
+}
+@media(max-width:480px){
+ nav strong{display:none}
+ .modes{margin:0;flex:1}
+ .modes button{flex:1 1 auto;padding:6px 0;white-space:nowrap}
+}
+
+/* 화면 비교용. 그림·틀·터치 영역은 그대로 두고 카드 안의 글자만 가린다. */
+[data-art=effect] .painting canvas:not([data-group=effect]),
+[data-art]:not([data-art=effect]) .painting canvas[data-group=effect],
+[data-art=detail] .painting canvas[data-group=impact],
+[data-art=moment] .talent:not([data-skill=combo]) canvas[data-group=gear]{display:none}
+[data-art=moment] [data-skill=heavy]{--ground:#752b23}
+[data-art=moment] [data-skill=instinct]{--ground:#0d3536}
+#blind{color:#e5c491;font-size:14px;white-space:nowrap}
+#blind:disabled{opacity:.4;cursor:default}
+#blind[aria-pressed=true]{color:#a8e7d4}
+.noLabels :is(.name,.effect,.rank,.weapon){opacity:0}
+@media(max-width:930px){
+ nav strong span{display:none}
+ nav{gap:8px}
+ #blind{font-size:12px}
+ .modes button{padding:6px 8px;font-size:12px}
+}
+@media(max-width:680px){
+ nav strong{display:none}
+ .modes{margin:0;flex:1}
+ .modes button{padding:6px 2px;flex:1 1 auto;white-space:nowrap}
+}
+@media(max-width:410px){
+ nav{gap:4px;padding-inline:1vw}
+ nav .modes button{font-size:11px;padding:6px 1px}
+ #expand{width:21px}
+}
+
+[data-art=effect] [data-skill=combo]{--ground:#48251f}
+[data-art=effect] [data-skill=heavy]{--ground:#6a2321}
+[data-art=effect] [data-skill=instinct]{--ground:#0b3334}
+[data-art=effect] .talent:not([data-skill=instinct]) .painting canvas{
+ mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent),linear-gradient(0deg,transparent 4%,#000 14% 97%,transparent);
+}
+@media(max-width:1100px){nav strong span{display:none}nav .modes button{padding-inline:8px}}
+@media(max-width:680px){nav .modes button{padding-inline:2px}}
+@media(max-width:480px){
+ nav{display:grid;grid-template-columns:1fr auto auto;gap:5px 14px}
+ nav strong{display:flex}
+ nav .modes{grid-row:2;grid-column:1 / -1;width:100%}
+ nav .modes button{font-size:12px}
+}
+
+/* 도감은 각 패시브의 그림과 연계 무기를 함께 보여 준다. */
+#cards [hidden]{display:none}
+#pager{position:absolute;right:4cqw;display:flex;align-items:center;gap:.1cqw;color:#f8da9f;font:700 1.25cqw/1 Seed,sans-serif}
+#pager button{height:3.6cqw;min-width:3.6cqw}
+#prev,#next{font:2.6cqw/1 Georgia,serif}
+#pager button:hover{color:#fff}
+#gallery{position:absolute;inset:9cqw 4.2cqw 4cqw;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1cqw}
+[data-art=all] .hero{display:none}
+.entry{display:grid;position:relative;grid-template-columns:44% 56%;grid-template-rows:54% 46%;align-items:center;background:linear-gradient(115deg,var(--base),#12121bee);border:1px solid #bc905cc9;border-radius:.55cqw;box-shadow:inset 0 0 0 .18cqw #18111f,inset 0 0 0 .23cqw #bf945955,0 .3cqw .8cqw #05050a88;overflow:hidden}
+.entry canvas{grid-row:1/3;grid-column:1;position:static;min-height:0;min-width:0;width:94%;max-height:94%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;justify-self:center;border-radius:.3cqw}
+.entry .name,.entry .weapon{position:static;grid-column:2;width:100%;border:0;height:auto}
+.entry .name{font-size:1.55cqw;align-self:end;color:var(--paper)}
+.entry .weapon{font-size:1.02cqw;gap:.3cqw;align-self:start;margin-top:.45cqw}
+.entry .weapon img{width:1.55cqw;height:1.55cqw}
+.entry:is(:hover,:focus-visible){border-color:#ffdf94;box-shadow:0 0 .8cqw #ffd7816e;outline:0}
+.entry:is(:hover,:focus-visible) .name{color:var(--gem)}
+.noLabels .entry canvas{grid-column:1/3;width:auto;height:94%}
+[data-art=effect] [data-skill=spread] .rank{left:40%}
+[data-art=effect] [data-skill=execute] .rank{left:6%}
+[data-art=effect] [data-skill=blastRadius] .rank{left:6%}
+@media(max-width:1190px){nav strong span{display:none}.modes button{padding-inline:9px}}
+@media(max-width:760px){nav strong{display:none}.modes{margin:0;flex:1}.modes button{padding-inline:2px;flex:1;white-space:nowrap}}
+@media(orientation:landscape) and (max-height:520px){
+ #gallery{inset:6.6cqw 5cqw 1.5cqw;gap:.65cqw}
+ .entry{grid-template-columns:40% 60%}
+ .entry canvas{width:91%}
+ .entry .name{font-size:1.75cqw}
+ .entry .weapon{font-size:1.22cqw}
+ #pager{font-size:1.7cqw}
+ #pager button{width:5.2cqw;height:5cqw}
+ #prev,#next{font-size:3.6cqw}
+}
+@media(orientation:portrait) and (max-width:720px){
+ #gallery{position:relative;inset:auto;margin:0 2cqw;gap:1.6cqw}
+ .entry{height:30.6cqw;grid-template-columns:100%;grid-template-rows:73% 27%;border-radius:1.35cqw}
+ .entry .name{grid-row:2;grid-column:1;font:700 3.2cqw/1 Seed,sans-serif;align-self:center}
+ .entry .weapon{display:none}
+ .entry canvas,.noLabels .entry canvas{grid-area:1/1;width:94%;height:auto;border-radius:.8cqw}
+ .noLabels .entry canvas{grid-row:1/3}
+ #pager{right:1cqw;font-size:2.8cqw}
+ #pager button{min-width:8cqw;height:10cqw}
+ #prev,#next{font-size:6.5cqw}
+ [data-art=effect] [data-skill=spread] .rank{left:12cqw}
+ [data-art=effect] [data-skill=execute] .rank{left:1.6cqw;width:7.6cqw}
+ [data-art=effect] [data-skill=blastRadius] .rank{left:1.6cqw;width:7.6cqw;height:7.2cqw}
+}
+@media(max-width:480px){nav strong{display:flex}.modes button{flex:auto}}
+@media(max-width:360px){nav .modes button{font-size:10px}}

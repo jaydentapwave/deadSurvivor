@@ -1,9 +1,11 @@
 # 배낭으로 만드는 네 사람의 역할
 
-- 상태: 2026-12-24 · 백팩 스쿼드 1-1 자유 장비 · [레벨과 패시브 체험](growth.html)
+> 이 문서는 능력치 추가 전의 설계 기록이다. 현재 위력과 AC4의 변경 기준은 [능력치 구현 명세](../attributes/plan.md)와 [갱신한 첫 상점 예시](index.html)를 따른다.
+
+- 상태: 2026-12-27 · [원정 준비](../expedition-lobby/plan.md) · [기획서 v8](../../game/gdd.md) · [레벨과 패시브 체험](growth.html)
 - 서버 필요: 아니오
-- 작업 규모와 근거: L2. 장비 자격, 자동 전투, 선택 시점과 저장 형식을 함께 바꾼다. 개인별 성장으로 변경.
-- 관련 문서: [게임 기획서 v6](../../game/gdd.md) P2·R4·S2·S11·S16~18, [1-1](../lab-1-1/plan.md), [여러 무기](../lab-multiweapon/plan.md), [무기 합성](../weapon-merge/plan.md), [상점과 공용 인벤토리](../shop-tooltip/plan.md)
+- 작업 규모와 근거: L2. 장비 자격, 반자동 전투, 선택 시점과 저장 형식을 함께 바꾼다. 개인별 성장으로 변경.
+- 관련 문서: [통합 기획서](../../game/gdd.md) · [세부 수치](../../game/notes.md) · [상점 목업](../../game/shop-spec-wireframe.html)
 
 ## 목표
 
@@ -13,7 +15,7 @@
 |---|---|
 | 채택한 방향 | 직업과 전직을 없앤다. 네 명 모두 모든 무기를 쓴다. 공용 목록에서 배운 개인 패시브와 4×4 배낭이 역할을 만든다. 배낭이 주된 선택이며 스킬은 가끔 고른다. |
 | 이번 시험안 | 모두 Lv.1에서 시작한다. 시작 장비와 첫 레벨까지 남은 경험치가 다르다. 구역 보상은 동일하다. 개인별 습득 레벨에 도달할 때 한 명씩 패시브를 고른다. 카드 수치와 진열 보장은 조정 가능하다. |
-| 범위 | 1-1의 네 대원, 두 전투 모드와 별도 저장에 먼저 적용한다. 본편, 기존 전직 문서, 과거 저장, 신규 아트와 추가 스테이지는 유지한다. |
+| 범위 | 네 대원의 자유 장비와 반자동 전투를 적용한다. 원정 준비에서 바로 출전하며 장착 무기를 전장에 표시한다. |
 | 성공의 신호 | 첫 상점에서 플레이어가 “장궁을 브루노에게 주면 강해지니까”라고 구매 이유를 말하고, 같은 장궁을 다른 대원이 쓸 때 차이를 설명할 수 있다. |
 
 ## 첫 상점에서 갈리는 세 가지 선택
@@ -89,7 +91,7 @@
 
 **배낭 맨 윗줄부터 한 줄씩 왼쪽에서 오른쪽으로 읽어 처음 만나는 무기가 이동 기준이다.** 아이템의 첫 점유 칸에 깃발을 표시하고 드래그 중에는 바뀔 거리를 미리 보여 준다. 보조품은 건너뛴다. 이를 바꿔도 다른 무기의 사거리·발동 간격은 독립적이다.
 
-| 같은 장비, 다른 배치 | 자동 전투 | 주의할 점 |
+| 같은 장비, 다른 배치 | 반자동 전투 | 주의할 점 |
 |---|---|---|
 | 장궁 위 · 장검 아래 | 11m 안에서 멈춰 사격한다. 적이 2.5m 안에 오면 장검도 쓴다. | 장검을 쓰려고 더 다가가지 않는다. |
 | 장검 위 · 장궁 아래 | 2.5m까지 접근한다. 멈춘 뒤 둘 다 발동 가능하다. | 이동 중 무기를 발동하지 않는다. |
@@ -140,7 +142,7 @@
 
 ## 저장과 재개
 
-- 본편 및 기존 시험판 저장에 덮어쓰지 않는다. 새 규칙은 자동·반자동 각각 별도 프로필로 시험한다. 시작 장비와 이름·외형은 유지한다. 기존 프로필은 기존 경로로 돌아갈 수 있어야 한다. 기존 직업과 본편의 데이터는 그대로 둔다.
+- 원정 기록은 lab-free-command 한 곳에 저장한다. 이전 저장 파일은 통합하거나 삭제하지 않는다.
 - **클리어 → 제안 저장 → 카드 선택 저장 → 상점** 순서다. 구역 보상과 후보를 한 번에 기록한다. 선택 후 패시브·남은 선택권·진열 예약을 함께 저장한다. 카드가 남은 채 종료하면 다음 출발 전에 같은 사람과 후보를 보여 준다. 선택 후 상점 전에 종료하면 예약은 다음으로 여는 상점 한 번에 사용한다.
 - 기존처럼 전투 중간 장면은 이어 하지 않는다. 재출발은 새 판이며, 미처리 보상을 먼저 해결한다. 재개한 예약이 있으면 첫 클리어의 제안은 기존 장비·공통 후보로만 채운다. 한 번에 한 예약만 허용한다. 진열 기록이 저장되기 전에는 예약을 지우지 않는다.
 - 저장 실패 시 화면을 유지하고 동일 키로 재시도한다. 이중 탭은 첫 유효 입력만 받는다. 취소·포커스 상실·회전 중 드래그는 원위치, 패널 전환 프레임의 입력은 다음 패널에 전달하지 않는다. 배낭만 초기화해도 학습 기록은 유지한다.
@@ -149,9 +151,9 @@
 
 | 위치 | 이름 | 필드 | 타입 | 키와 기본값 | 쓰는 쪽 → 읽는 쪽 |
 |---|---|---|---|---|---|
-| 시험판 JSON | weapon_basics | itemId, tags | string, string[] | 기존 ID, 유효 태그 필수 | 기획 → 전투·상점 |
-| 시험판 JSON | passives | id, tags, slot, values | string, string[], enum, float[3] | 공용 ID, 태그 모두 일치, 공통은 빈 배열 | 기획 → 카드·전투 |
-| 시험판 JSON | classless_rules | startExp[].characterId, exp, firstSkillLevel, skillInterval | 문자열과 정수 | 대원별 시작 EXP·첫 습득 레벨·반복 주기 | 기획 → 정산·대원 |
+| 원정 JSON | weapon_basics | itemId, tags | string, string[] | 기존 ID, 유효 태그 필수 | 기획 → 전투·상점 |
+| 원정 JSON | classless_passives | id, tags, slot, values | string, string[], enum, float[3] | 공용 ID, 태그 모두 일치, 공통은 빈 배열 | 기획 → 카드·전투 |
+| 원정 JSON | classless_rules | startExp[].characterId, exp, firstSkillLevel, skillInterval | 문자열과 정수 | 대원별 시작 EXP·첫 습득 레벨·반복 주기 | 기획 → 정산·대원 |
 | 개인 저장 | heroes[] | characterId, level, exp, passives, items | string, int, int, 배열 2개 | ID, 1, 개인별 시작 EXP, 빈 목록, 시작 장비 | 정산·배치 → 복구·전투 |
 | 프로필 저장 | choice | serial, personalExpApplied, grants, pending, reservations | 정수·불리언·배열·객체·배열 | 선택 수, 시작 보정 완료 여부, 대기 선택권, 미선택 제안, 진열 예약 | 정산 → 선택·상점 |
 | 제안 저장 | pending | key, heroId, level, candidateIds, offerIds | string, string, int, string[], string[] | 판 ID와 구역 ID 조합, 후보별 예고 무기 또는 빈 문자열 | 정산 → 카드·복구 |
@@ -161,15 +163,12 @@
 
 ## 클라 변경
 
-경로 기준은 `Assets/Game/02.Scripts/Features`다. 신규 계산은 Game 어셈블리 안에 두고 Game.Tests.EditMode에서 참조한다. 본편 데이터에 공용 규칙을 역적용하지 않는다.
-
-| 소비처 | 지금 연결된 조건 | 변경 및 확인 |
-|---|---|---|
-| [LabRules](../../../Assets/Game/02.Scripts/Features/Lab/LabRules.cs) · [RunService.Lab](../../../Assets/Game/02.Scripts/Features/Lab/RunService.Lab.cs) | 소유자별 추첨, 레벨에서 미선택 수 계산 | 공용 목록과 검증된 태그, 개인별 습득 레벨, 한 건의 미선택 제안 |
-| [BagService](../../../Assets/Game/02.Scripts/Features/Bag/Service/BagService.cs) · [ShopService](../../../Assets/Game/02.Scripts/Features/Shop/Service/ShopService.cs) | 역할로 장착 가능 여부·상품 결정 | 소유자 제한 해제, 진열 우선순위·미리보기·잠금 검사 일치 |
-| [CombatService](../../../Assets/Game/02.Scripts/Features/Combat/Service/CombatService.cs) · Party | 대원 이름별 발동, 접근, 치유 | 장착본과 효과 소유자를 키로 계산. 두 명의 같은 패시브가 서로 간섭하지 않도록 분리 |
-| [SaveRepairUtils](../../../Assets/Game/02.Scripts/Features/Progress/Utils/SaveRepairUtils.cs) · LabProfile | 직업 불일치 장비와 레벨 초과 학습 복구 | 프로필 격리, 개인별 장비·패시브·선택권·예약 왕복 검사 |
-| LabPresenter · ShopPresenter · UI_BagView | 전용 무기와 연속 카드 | 효과 대상 수·깃발·장착 전후·다음 대상 표시. 장착 무기 기준 이펙트와 툴팁 사용 |
+| 적용 위치 | 규칙 |
+|---|---|
+| 원정 준비 | 네 대원의 상태를 표시한다. 선두 무기는 배낭의 점유 칸 순서로 판정한다. |
+| 상점과 정비 | 모든 대원이 모든 무기를 장착할 수 있다. 사망, 배치 충돌, 마지막 공격 수단과 저장 실패를 검사한다. |
+| 전투 | 선두 무기를 손에 들고 추가 무기는 주위에 표시한다. 이동은 선두의 사거리를 기준으로 하고 개별 무기는 각자 발동한다. |
+| 성장과 저장 | 대원별 레벨, 패시브, 제시 중인 카드와 입고 예정 무기를 저장한다. |
 
 ## 서버 변경과 API 계약
 
@@ -187,36 +186,15 @@
 | AC4 | 장궁 25.2, 화염 지팡이 15.4, 합성 장검 25.2와 3칸, 치유의 공격 보정 제외 | 자동 테스트 | ClasslessStatTests.TagCombination에서 기본 배율 1로 비교한다 |
 | AC5 | 같은 장비의 선두 칸을 바꾸면 11m·2.5m에서 각각 멈추고 경계 거리에서도 발동한다 | 자동 테스트 | ClasslessAiTests.AnchorDistance에서 경계와 그 양옆, 치유 우선, 수동 명령을 비교한다 |
 | AC6 | 선택·구매 저장 실패, 재실행, 연속 탭에도 중복 지급이나 후보 변경이 없다 | 자동 테스트 | ClasslessSaveTests.RetryAndRestore에서 선택 전후와 진열 직전 저장 실패를 주입한다 |
-| AC7 | 자동 경로에서 첫 선택 뒤 바로 상점, 타 대원 장착 허용, 두 번째 구역은 카드 없이 통과 | 플레이 | 아래 시험 경로의 Auto-choice부터 Auto-zone2-shop까지 확인하고 끝까지 진행 |
-| AC8 | 반자동 경로에서 이동 명령 우선, 첫 판 보스에서 습득 레벨 미도달 시 추가 카드 없음, 패배 복귀 가능 | 플레이 | 같은 실행의 Lab-command부터 Lab-defeat-return까지 확인 |
-| AC9 | 노치와 16:9·19.5:9·21:9·4:3에서 세 카드와 무기 수, 가격이 가려지지 않는다 | 플레이 | 묶음 마감 때 시험 경로에 --all-sizes를 추가해 네 캡처 비교 |
-| AC10 | 장궁을 누구에게 주는지와 이유를 설명하고, 두 번째 정비에서 배치로 접근 거리를 바꾼다 | 사람 | 첫 상점에서 설명 없이 지켜보고 선택 이유와 막힌 지점을 기록 |
-| AC11 | 전원 치유 전용 구성은 출발 불가, 전투 중 마지막 공격수 손실 시 교착되지 않는다 | 자동 테스트 | ClasslessAiTests.NoAttack에서 보관·판매·전사와 정산 횟수를 확인한다 |
+| AC7 | 상점에서 다른 대원에게 장비 이동 가능. 마지막 공격 수단은 보호 | 플레이 | [장비 교체와 복수 무기 표시](../../../Tools/playable/lab-1-1-flows.json) |
+| AC8 | 직접 이동 우선, 샛길과 보스 이후 성장 유지, 패배 시 준비 화면 복귀 | 플레이 | [한 판 진행](../../../Tools/playable/classless-squad.json) |
 
-### 기존 테스트와 판정 경로
+### 판정 경로
 
-기대 변경 허용 범위는 아래와 같다. [LabTests.cs](../../../Assets/Game/Tests/EditMode/LabTests.cs)의 기존 프로필 검사는 남기고 새 프로필에서만 기대를 분리한다.
-
-| 테스트 | 지금 기대 | 새 기대 | 근거 |
-|---|---|---|---|
-| BothStagePaths · ReopenBetweenClearAndChoice | 매번 두 명, 첫 선택 뒤 레나 | 첫 선택 뒤 상점, 다음 제안은 레나 Lv.3 | 한 판의 리듬 |
-| IndependentOffersAreRepeatableAndBalanced | 전용 6종에서 균등 추첨 | 후보 자리별 적격성, 중복 없이 같은 시드 재현 | 패시브 후보 |
-| FirstOffersIncludeNewAndMatchingWeapons | 미보유와 합성 재료 | 예고 우선, 다음 칸 합성 재료 | 상점 |
-| FullBagStillAllowsPurchaseAndMerge · DirectPurchaseMergesEvenWhenFullAndOnlyChargesOnSuccessfulSave | 타 직업 배치 거절 | 합법적인 빈칸에는 성공, 실패 검사는 경계 밖으로 분리 | 직업 폐지 |
-| LabWeaponCatalogHasFiveWeaponsPerHeroAndPreservesStartingAttack · RepairRanksFromDisk | 대원별 5종과 레벨·직업별 복구 | 20종과 공용 패시브 ID로 복구 | 저장과 재개 |
-
-[1-1 시험 경로](../../../Tools/playable/lab-1-1-flows.json)는 현재 연속 선택과 이동 거절을 기대한다. 새 프로필용 사본에서 Auto-lena·Lab-lena 등 두 번째 선택은 추가 창 없음, Auto-red·Auto-reject는 타 대원 이동 성공과 마지막 무기 거절로 바꾼다. 새 저장 첫 판에 경유 시 d1에서 레나가 Lv.3에 도달하고 z3·z4에서는 선택하지 않는다. 새 경로와 PlayableProbe의 프로필 진입·선택 횟수·선두 거리 읽기를 함께 만든다. 구현 뒤 실행할 명령은 `python3 -B Tools/playable.py --route Tools/playable/classless-squad.json`이다.
-
-## 게임 기획서에 반영할 것
-
-| 위치 | 승인 후 반영할 내용 |
-|---|---|
-| 7절 신규 기능 | 1-1 직업 없는 스쿼드 시험. 전원 자유 장착·개인 패시브·레벨별 선택·선두 장비·저장 분리 |
-| P2·S2·S11·R4·S16~18 | 전직과 직업 성장, 무기 소유 제한, 상점 조건의 적용 범위를 시험 결과에 따라 개정 |
-| G2~G5 | 기존 본편 경로는 유지한다. 별도 1-1 경로는 상점에 무기가 존재하고 카드 수와 장비 이동 조건이 다르다. |
+[원정 준비](../../../Tools/playable/outgame.json)에서 대원 정보, 출전, 포기와 복귀, 재출전, 초기화 취소를 확인한다. [원정 테스트](../../../Assets/Game/Tests/EditMode/LabTests.cs)에서 무기 20종의 공용 사용, 장비 합성, 저장 실패와 취소를 확인한다.
 
 ## 열린 질문
 
 1. 첫 판에는 두 명만 배워도 괜찮을까? 미라와 볼트의 첫 습득 시점은 다음 판의 경로에 따라 바뀐다. 한 판 안에 네 명 모두 맛보게 하려면 첫 판에만 시작 특성을 지급하는 대안이 있다.
 2. 패시브가 없는 대원이 장비만 바꿔도 역할 전환을 충분히 느낄까? 기본 능력치는 우선 동일하게 두고 실제 반응을 본다. 새 방향의 입고 예고 때문에 그 카드만 고르는지도 확인한다.
-3. 배낭 첫 칸이 이동 거리까지 정하는 규칙이 쉽게 읽힐까? 첫 장비를 옮기는 행동과 자동 전투에서 멈춘 거리를 함께 확인한다.
+3. 배낭 첫 칸이 이동 거리까지 정하는 규칙이 쉽게 읽힐까? 첫 장비를 옮기는 행동과 반자동 전투에서 멈춘 거리를 함께 확인한다.

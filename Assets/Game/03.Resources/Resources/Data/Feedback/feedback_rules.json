@@ -35,7 +35,7 @@
     "maxActive": 40,
     "widthPx": 42,
     "heightPx": 8,
-    "offsetPx": 2,
+    "offsetPx": 9,
     "fillColor": "#bf1420",
     "backColor": "#2a1f1f"
   }

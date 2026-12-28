@@ -237,9 +237,6 @@ public static class HD2DFxMigration
         {
             throw new InvalidOperationException("FX migration requires Edit Mode");
         }
-        var atlas = SpriteAtlasAsset.Load(AtlasPath);
-        atlas.Remove(new UnityEngine.Object[] { AssetDatabase.LoadAssetAtPath<DefaultAsset>("Assets/Game/03.Resources/Art/AIGenerated/Effects") });
-        SpriteAtlasAsset.Save(atlas, AtlasPath);
         foreach (var name in new[] { "BurstView", "ProjectileView", "EnemyShotView", "MonsterView" })
         {
             var path = "Assets/Game/03.Resources/Resources/Prefab/" + name + ".prefab";

@@ -1,3 +1,8 @@
+2026-12-28 · longbow · 16×64 px · 1×4칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 abec25fb1ec8a5c463e3ab93cb6c45da6a49809f3c25a2a05d7a4ef57482ac93
+
+이전 이력
 장궁 · 시험판 배낭 아이콘
 2026-12-19 로컬에서 도형과 픽셀을 직접 그렸다. 장검 견본의 16픽셀 격자와 갈색 외곽선을 적용했다.
 48×16px · SHA-256 02b1a9df9f8f7e49eb4a32077ed95e00033d1559235830df9b288fad01dc1b87

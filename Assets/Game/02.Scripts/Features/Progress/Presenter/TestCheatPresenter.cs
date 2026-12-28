@@ -6,6 +6,8 @@ using VContainer.Unity;
 
 public sealed class TestCheatPresenter : IInitializable, IStartable, IDisposable
 {
+    private readonly ViewRulesData _viewRules;
+    private readonly StageData _stage;
     private readonly RegionRepository _regions;
     private readonly StageRepository _stages;
     private readonly ShopRulesRepository _shops;
@@ -24,8 +26,11 @@ public sealed class TestCheatPresenter : IInitializable, IStartable, IDisposable
 
     public TestCheatPresenter(RegionRepository regions, StageRepository stages, ShopRulesRepository shops,
         ProgressService progress, LobbyPresenter lobby, UI_LobbyView lobbyView,
-        UI_BattleHudView hud, UI_ShopView shopView, ShopModel shop, ProgressModel model, RunModel run, RunService flow)
+        UI_BattleHudView hud, UI_ShopView shopView, ShopModel shop, ProgressModel model, RunModel run, RunService flow,
+        ViewRulesData viewRules, StageData stage)
     {
+        _viewRules = viewRules;
+        _stage = stage;
         _regions = regions;
         _stages = stages;
         _shops = shops;
@@ -56,6 +61,13 @@ public sealed class TestCheatPresenter : IInitializable, IStartable, IDisposable
         _view.Actions["ResetProgress"].onClick.AddListener(() => Show(_progress.CheatResetProgress()));
         _view.UpdateUI(Grant, "", false);
         _view.CreateRunControls(_hud, _shopView);
+        if (LabProfile.Free && _stage.id == "stage_1_1")
+        {
+            _view.CreateForestComparison(_hud);
+            _view.ShowWeapons.onClick.AddListener(() => OnForestComparisonClicked(false));
+            _view.EffectsOnly.onClick.AddListener(() => OnForestComparisonClicked(true));
+            _view.ShowForestComparison(_viewRules.ForestEffectsOnly);
+        }
         _view.ClearZone.onClick.AddListener(() => _flow.CheatClearZone());
         _view.BattleGrant.onClick.AddListener(() => OnGrant(RunPhase.Battle));
         _view.ShopGrant.onClick.AddListener(() => OnGrant(RunPhase.Shop));
@@ -72,6 +84,12 @@ public sealed class TestCheatPresenter : IInitializable, IStartable, IDisposable
     }
 
     public void Dispose() => _subscriptions.Dispose();
+
+    private void OnForestComparisonClicked(bool effectsOnly)
+    {
+        _viewRules.ForestEffectsOnly = effectsOnly;
+        _view.ShowForestComparison(effectsOnly);
+    }
 
     private void OnGrant(RunPhase phase)
     {

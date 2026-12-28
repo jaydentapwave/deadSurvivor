@@ -81,8 +81,6 @@ public class BagPreviewService
             }
 
             var stats = statService.Calculate(member, character, equippedIdList, -1, level);
-            if (LabProfile.Free)
-                stats.MaxHp += HeroStatMath.Resolve(character, level).hp * _itemRepository.PassiveValue(_bagService.SavedHero(character.Id), "freeHealth") * .01f;
             var sheet = new MemberStatSheet { Stats = stats };
             for (var slot = 0; slot < bag.Count; slot++)
             {
@@ -104,7 +102,7 @@ public class BagPreviewService
                         var saved = _bagService.SavedHero(character.Id);
                         power = _itemRepository.FreePower(saved, basic, item.Id, multiplier, actionStats.Attack,
                             HeroStatMath.Resolve(character, level).atk, equippedIdList);
-                        period = basic.Interval / (1 + actionStats.Haste + _itemRepository.PassiveValue(saved, "freeHaste") * .01f);
+                        period = basic.Interval / (1 + actionStats.Haste);
                     }
                     sheet.ActionList.Add(new ActionStat
                     {

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무기 고유 스킬 · 쿨타임 표시 비교</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101511;color:#f8f0dc;font-family:"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(1060px,96vw,calc(98vh + 80px));min-width:min(840px,96vw);margin:0 auto;padding:22px 0}
+header,nav,section{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;flex-wrap:wrap}
+small,b{color:#e7be76;font-size:12px;letter-spacing:.09em}
+h1{font-size:25px;margin:5px 0}h2{font-size:19px;margin:8px 0}
+p,footer{font-size:14px;color:#b8c3b6;line-height:1.5;margin:0}
+button{border:1px solid #535542;border-radius:5px;background:#1c251e;color:#eee8da;padding:9px 13px;font:inherit;font-size:14px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#e4cb96}
+button[aria-pressed=true]{background:#ead298;color:#222}
+section{border:1px solid #394034;background:#19201b;margin:10px 0;border-radius:7px;overflow:hidden;gap:0}
+section:first-of-type{border-color:#8e764b}
+article{padding:0 2.3%;width:29%}
+canvas{width:71%;height:auto;display:block}
+footer{font-size:13px}
+#legend{margin:9px 0 12px;color:#e0d8c2}
+@media(max-width:760px){
+main{padding:10px 0;width:94vw;min-width:0}
+section{display:block}article,canvas{width:100%}article{padding:10px 14px}
+article b,h2{display:inline;font-size:15px;margin-right:10px}
+article p{margin-top:4px;font-size:13px}
+nav{gap:6px;flex-wrap:wrap}button{padding:8px}h1{font-size:21px}
+}
+</style>
+<main>
+<header>
+<div><small>DEAD SURVIVOR　 /　 전투 UI 시안</small><h1>무기 고유 스킬 쿨타임</h1></div>
+<nav aria-label="모의 전투 조작">
+<button id="hold" aria-pressed="false">대상 없음</button>
+<button id="pause">일시정지</button><button id="reset">처음부터</button>
+</nav>
+</header>
+<p id="legend">충전이 끝나면 표시가 멈춥니다. 스킬이 실제로 나갈 때만 카드 위에 이름이 뜹니다.</p>
+<section><article><b>A　/　추천</b><h2>무기 테두리</h2><p>아이콘을 따라 금색 선이 차오릅니다. 무기가 여러 개여도 각 무기의 상태를 바로 짚을 수 있습니다.</p></article><canvas width="800" height="270" aria-label="팔각 테두리 충전"></canvas></section>
+<section><article><b>B</b><h2>하단 게이지</h2><p>카드 아래 선이 왼쪽부터 채워집니다. 잔량을 비교하기 쉽지만 위쪽 체력 바와 헷갈릴 수 있습니다.</p></article><canvas width="800" height="270" aria-label="가로 막대 충전"></canvas></section>
+<section><article><b>C</b><h2>남은 시간</h2><p>무기 옆에 초 단위로 표시합니다. 준비가 끝나면 숫자가 작은 마름모로 바뀝니다.</p></article><canvas width="800" height="270" aria-label="남은 초 표시"></canvas></section>
+<footer>Unity 전투 캡처 위에 같은 시간을 적용한 모의 재생입니다. 시작 잔량은 예시이며 가속과 시전 동작은 생략했습니다.<br><span id="data"></span></footer>
+</main>
+<img hidden id="hud" src="hud.png" alt="">
+<script>
+const $ = id => document.getElementById(id);
+const skills = /*SKILLS*/null;
+const contexts = [...document.querySelectorAll('canvas')].map(c => c.getContext('2d'));
+const initial = [1.4, 4.4, 6.9, 3.0];
+let slots, paused=false, hold=false, previous;
+function reset(){
+  slots=skills.map((s,i)=>({...s,left:initial[i],age:Infinity}));
+  paused=false; hold=false; previous=performance.now();
+  updateLabels();
+}
+function updateLabels(){
+  $('pause').textContent=paused?'재생':'일시정지';
+  $('hold').setAttribute('aria-pressed',String(hold));
+  $('hold').textContent=hold?'대상 복귀':'대상 없음';
+  $('legend').textContent=hold?'대상이 없어도 충전은 계속됩니다. 준비가 끝난 무기는 대상이 돌아올 때까지 기다립니다.':
+    '충전이 끝나면 표시가 멈춥니다. 스킬이 실제로 나갈 때만 카드 위에 이름이 뜹니다.';
+}
+$('pause').onclick=()=>{paused=!paused;updateLabels()};
+$('hold').onclick=()=>{hold=!hold;updateLabels()};
+$('reset').onclick=reset;
+const gold='#ffcb67', ink='#17120c';
+function outline(c,x,y,f){
+  const pts=[[0,-22],[10,-22],[22,-10],[22,10],[10,22],[-10,22],[-22,10],[-22,-10],[-10,-22],[0,-22]];
+  const length=80+48*Math.SQRT2;
+  c.beginPath();
+  for(const [a,b] of pts)c.lineTo(x+a,y+b);
+  c.closePath();c.lineWidth=5;c.strokeStyle=ink;c.stroke();
+  c.setLineDash([length*f,length+1]);c.lineWidth=3;c.strokeStyle=gold;c.stroke();c.setLineDash([]);
+}
+function paint(c,mode){
+  c.drawImage($('hud'),0,0);
+  c.textAlign='center';c.textBaseline='middle';
+  slots.forEach((s,i)=>{
+    const x=121+186*i,y=227,f=1-s.left/s.seconds;
+    if(mode===0)outline(c,x,y,f);
+    if(mode===1){
+      c.fillStyle=ink;c.fillRect(x-57,250,114,9);
+      c.fillStyle='#504332';c.fillRect(x-55,252,110,5);
+      c.fillStyle=gold;c.fillRect(x-55,252,Math.round(110*f),5);
+    }
+    if(mode===2){
+      c.font='bold 21px sans-serif';c.fillStyle=gold;
+      c.fillText(s.left>0?Math.ceil(s.left)+'s':'◆',x+47,y);
+    }
+    if(s.age<1.2){
+      c.save();c.globalAlpha=Math.min(1,(1.2-s.age)*3.5,s.age*12);
+      const h=Math.round(33-9*s.age);
+      c.font='bold 20px "Apple SD Gothic Neo", sans-serif';
+      const w=Math.ceil(c.measureText(s.name).width/2)+14;
+      c.fillStyle=ink;c.fillRect(x-w,h-17,w*2,34);
+      c.fillStyle=gold;c.fillRect(x-w,h+15,w*2,2);c.fillText(s.name,x,h);
+      c.restore();
+    }
+  });
+}
+function tick(now){
+  const dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=now;
+  if(!paused)for(const s of slots){
+    s.age+=dt;
+    s.left=Math.max(0,s.left-dt);
+    if(!hold&&s.left===0){s.age=0;s.left=s.seconds}
+  }
+  contexts.forEach(paint);requestAnimationFrame(tick);
+}
+$('data').textContent=skills.map(s=>s.weapon+' · '+s.name+' '+s.seconds+'초').join('　 /　 ');
+$('hud').decode().then(()=>{reset();requestAnimationFrame(tick)});
+</script>
+</html>

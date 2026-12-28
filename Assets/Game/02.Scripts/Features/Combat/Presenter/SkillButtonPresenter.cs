@@ -55,9 +55,9 @@ public sealed class SkillButtonPresenter : IInitializable, ILateTickable
         {
             for (int i = 0; i < _hud.MemberStatusViews.Count; i++)
             {
-                var weapons = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i].AutoWeapons : null;
-                _hud.MemberStatusViews[i].ShowAutoWeapons(weapons, _atlas,
-                    i < _party.MemberList.Count && _party.MemberList[i].IsAlive);
+                var state = i < _combat.MemberStateList.Count ? _combat.MemberStateList[i] : null;
+                _hud.MemberStatusViews[i].ShowAutoWeapons(state, _atlas,
+                    i < _party.MemberList.Count && _party.MemberList[i].IsAlive, _run.TotalBattleSeconds.CurrentValue);
             }
             return;
         }

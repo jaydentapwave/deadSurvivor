@@ -1,0 +1,42 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲길에서 브루노를 알아보는 법 · 캐릭터 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#111d1d;color:#f6f1de;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;margin:0;word-break:keep-all}
+main{max-width:1260px;width:94%;margin:24px auto 50px}h1,h2,h3,p{margin:0}h1{font:700 clamp(24px,3vw,37px)/1.4 Georgia,"AppleMyungjo",serif;letter-spacing:-.04em}h2{font-size:21px}small,strong,a{color:#f5c883}small{font-size:12px;letter-spacing:.1em}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{gap:6px}
+p{color:#ccd7cd}button{cursor:pointer;color:inherit;background:#20302e;border:1px solid #415551;border-radius:7px;font:inherit;padding:7px 14px}button:hover,button:focus-visible{outline:2px solid #f3c785}nav button[aria-pressed=true]{color:#17221e;background:#f2ce92}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 10px}#cards button{padding:0;overflow:hidden;text-align:left}#cards button[aria-pressed=true]{border-color:#ffc878;box-shadow:0 0 0 1px #ffc878}
+.name{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:9px 12px}.name b{font-size:16px}.name small{letter-spacing:0}
+figure{margin:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#101919}canvas{display:block;width:100%;height:auto}#cards figure{aspect-ratio:2/1}.tiny figure{background:#32403a}.tiny #cards canvas{width:min(100%,180px)}.tiny #cards figure{aspect-ratio:auto;height:110px}.full #cards canvas{width:auto;height:100%;max-width:100%;object-fit:contain}.full #cards figure{aspect-ratio:16/9}
+#analysis{background:#20302e;padding:22px;margin-top:16px;border-radius:9px;display:grid;grid-template-columns:1fr 1.2fr;gap:24px;align-items:center}#analysis figure{max-height:385px}#analysis canvas{max-height:385px;object-fit:contain}#analysis p{margin-top:9px}#analysis strong{padding-right:.6em}.hint{font-size:13px;color:#adbbaf}a{font-size:14px;text-underline-offset:4px}.end{padding:17px 0;border-top:1px solid #3f544b;margin-top:20px}.end p{margin-top:6px}
+@media(max-width:880px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}#analysis{grid-template-columns:1fr;padding:14px}.name{padding:7px;display:grid;gap:0}.name b{font-size:14px}nav button{padding:6px 10px}main{margin-top:12px}}
+</style>
+<main><header><div><small>백팩 스쿼드　 /　 캐릭터 연구　 01</small><h1>숲길에서 브루노를 알아보는 법</h1></div>
+<nav><button>같은 키</button><button>작게 보기</button><button>전체 구도</button></nav></header>
+<p id="desc"></p><section id="cards"></section><p class="hint">인물을 누르면 아래에서 장면과 적용 아이디어를 볼 수 있어요.　← → 게임 전환</p>
+<section id="analysis" aria-live="polite"></section>
+<section class="end"><h2>다음 시안에서 한 번에 하나씩 바꿀 것</h2>
+<p><strong>첫째　</strong>현재 얼굴을 유지한 채 배낭을 올리고, 몸을 조금 앞으로 기울이고, 도끼날을 부츠 밖에 둔다. 무기를 가려도 짐을 멘 앞줄 대원으로 보이는지 확인한다.</p>
+<p><strong>둘째　</strong>같은 자세에서만 머리 비중을 조금 줄인다. 볼의 밝은 면과 작은 눈썹을 남기고 웃는 입의 강조를 줄인다. 작은 화면에서 둘을 비교한다.</p>
+<p class="hint">공식 공개 이미지 7장과 프로젝트 시안 1장 · 내부 관찰용 · 인물 키와 화면 비율은 추정치 · 작게 보기는 기기 실측과 다름 · 정식 채택 전</p></section></main>
+<script>
+const items=__DATA__, urls=__SHEETS__, cards=document.querySelector('#cards'),panel=document.querySelector('#analysis'),modes=document.querySelectorAll('nav button');
+let mode=0,pick=1,imgs=[];
+function frame(i,full){
+ const d=items[i], [x,y,h]=d.focus, im=imgs[i], c=document.createElement('canvas'), f=document.createElement('figure');
+ let w=d.width,v=d.height,l=0,t=0;
+ if(!full){v=h*1.52;w=v*2;l=x-w/2;t=y-.26*h;l=Math.min(Math.max(l,0),d.width-w);t=Math.min(Math.max(t,0),d.height-v)}
+ c.width=Math.round(w);c.height=Math.round(v);c.setAttribute('aria-label',d.game);c.getContext('2d').drawImage(im,12+l,76+t,w,v,0,0,c.width,c.height);f.append(c);return f
+}
+function choose(i){
+ pick=i;[...cards.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ const d=items[i],note=document.createElement('div');
+ note.innerHTML='<div class="line"><small>'+d.id+'　·　'+d.topic+'</small>'+(i?'<a href="'+d.source_page+'" target="_blank" rel="noopener noreferrer">공식 출처 ↗</a>':'')+'</div><h2>'+d.game+'</h2><p class="hint">'+d.width+' × '+d.height+'　·　선택 인물 약 '+d.focus[2]+'px　·　화면 높이의 '+(100*d.focus[2]/d.height).toFixed(1)+'%</p><p><strong>관찰</strong>'+d.obs+'</p><p><strong>브루노에 적용</strong>'+d.try+'</p><p><strong>주의</strong>'+d.limit+'</p>';
+ panel.replaceChildren(frame(i,mode!==2),note)
+}
+function show(m){
+ mode=m;document.body.className=['','tiny','full'][m];modes.forEach((b,i)=>b.setAttribute('aria-pressed',i===m));
+ document.querySelector('#desc').textContent=['머리부터 발끝까지의 높이를 비슷하게 맞췄어요. 얼굴, 어깨, 등짐이 어떤 순서로 보이는지 비교해 보세요.','인물을 약 59 CSS px 이하로 줄였습니다. 표정이 사라져도 남는 특징을 보세요.','원래 화면 안에서 인물이 차지하는 크기를 보세요. 포스트나이트 2는 스토어 홍보 구성입니다.'][m];
+ cards.replaceChildren();items.forEach((d,i)=>{const b=document.createElement('button');b.innerHTML='<span class="name"><b>'+d.game+'</b><small>'+d.tag+'</small></span>';b.prepend(frame(i,m===2));b.onclick=()=>{choose(i);if(panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'})};cards.append(b)});choose(pick)
+}
+Promise.all(urls.map(async s=>{const im=new Image;im.src=s;await im.decode();return im})).then(arr=>{imgs=arr;show(0);modes.forEach((b,i)=>b.onclick=()=>show(i));document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))choose((pick+(e.key==='ArrowLeft'?-1:1)+items.length)%items.length)})}).catch(()=>cards.textContent='그림을 불러오지 못했습니다.')
+</script></html>

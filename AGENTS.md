@@ -58,6 +58,7 @@ Codex·Claude 등 어느 에이전트를 쓰든 이 절이 원본이다. 에이�
 
 | 작업 | 규칙·절차 |
 |---|---|
+| 게임 전체·기능 기획서, 구현 기준 명세, 기획서 PPT·HTML | [game-system-spec](.agents/skills/game-system-spec/SKILL.md)과 [프로젝트 작성 기준](docs/workflows/game-spec-ppt.md)을 적용한다. 전체 기획은 `/game-spec`, 기능 계약은 `/feature-design`의 구조와 승인 절차를 유지한다. |
 | 게임 기능 구현·수정 | 루트 [CLAUDE.md](CLAUDE.md)의 Stack·Folder Rules, `.ai/rules/`(상시: code-style·error-handling·scope-discipline·verify-existing-code·test-before-claim), 작업 규모 `.ai/rules/work-levels.md`, 플레이북 `/director-game`·`/director-run` → `/unity-feature` |
 | 한 판 판정 | `.ai/rules/playable-check.md`, `Tools/playable.py`, 에디터 확인 `Tools/editor_ready.py` |
 | 모든 아트 작업의 우선 규칙 | `.ai/rules/art-core-rules.md` |

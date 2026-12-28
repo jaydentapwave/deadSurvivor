@@ -7,25 +7,25 @@ public class ProjectileState
     private readonly HashSet<int> _hitMonsterIdSet = new();
 
     public string SkillId => Action?.Slot?.Item.Id;
-    internal bool HasPiercingArrow { get; set; }
-    public string PassiveId { get; internal set; }
     public string ItemId { get; }
     public int OwnerMember { get; }
     public bool IsTaunt { get; }
     public int Id { get; }
     public Vector2 Position { get; set; }
-    public Vector2 Direction { get; set; }
+    public Vector2 Direction { get; }
     public float Speed { get; }
     public float Damage { get; }
     public float Range { get; }
     public float Traveled { get; set; }
+    // 발사 당시 조준 거리. 모든 갈래의 도착 시각은 같다.
+    internal float LaunchDistance { get; }
     public int Pierce { get; }
     public PendingCombatAction Action { get; set; }
     public bool IsExplosion { get; }
     public float ExplosionRadius { get; }
     public Vector2 TargetPosition { get; }
     public bool IsDone { get; set; }
-    // 쫓는 적(없으면 직선). 아직 안 맞힌 동안 매 걸음 그 적 쪽 + AimAngle(갈래 각)으로 방향을 다시 잡는다
+    // 발사 순간의 적과 거리로 명중을 예약한다. 이후 이동은 비행 경로와 도착 시각에 영향을 주지 않는다.
     public Monster Target { get; }
     public float AimAngle { get; }
     public ISet<int> HitMonsterIdSet => _hitMonsterIdSet;
@@ -48,7 +48,8 @@ public class ProjectileState
         Pierce = pierce;
         IsExplosion = isExplosion;
         ExplosionRadius = explosionRadius;
-        TargetPosition = targetPosition;
+        TargetPosition = target?.Position ?? targetPosition;
+        LaunchDistance = target == null && !isExplosion ? range : Vector2.Distance(position, TargetPosition);
     }
 }
 

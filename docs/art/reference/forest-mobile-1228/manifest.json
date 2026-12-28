@@ -1,0 +1,60 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "forest-mobile-1228",
+  "mode": "study",
+  "scope": "모바일 패시브 선택 그림의 정보량. 개인 비교용 원본만 보관.",
+  "images": [
+    {
+      "id": "GST-01",
+      "game": "Slay the Spire",
+      "reason": "강한 동작 하나와 색면",
+      "source": "https://play-lh.googleusercontent.com/R2XtQ80O6-oX7hgOlQ3scpkmZM1PpRZxK6GGocIUBl55R4oDneYj7IPqDUo-dzwiwPeMeUWcM9qbz_PhLC2wdw=w1200",
+      "source_page": "https://play.google.com/store/apps/details?id=com.humble.SlayTheSpire&hl=en",
+      "file": "output/reference/forest-mobile-1228/slay-the-spire.png",
+      "width": 1200,
+      "height": 675,
+      "bytes": 621305,
+      "sha256": "41b54c318fa4322ad59ab86a902e68ac734acdf74a1ef46a083922d5085e4525",
+      "retrieved_at": "2026-12-28T17:20:56.137488+09:00"
+    },
+    {
+      "id": "ARCH-01",
+      "game": "궁수의 전설",
+      "reason": "화살 개수와 방향으로 구분하는 세 선택지",
+      "source": "https://static.m-s-y.com/wp-content/uploads/2026/12/archero-985bcc.webp",
+      "source_page": "https://m-s-y.com/en/app/review/archero/",
+      "file": "output/reference/forest-mobile-1228/archero.webp",
+      "width": 300,
+      "height": 667,
+      "bytes": 23836,
+      "sha256": "985bcc7b37a9a9e7bbf0bba182caef280a867937798a5c6647e94a47fd25fc7c",
+      "retrieved_at": "2026-12-28T17:20:56.140216+09:00"
+    },
+    {
+      "id": "GD-01",
+      "game": "Dawncaster",
+      "reason": "공통 액자와 주제의 근접 표현",
+      "source": "https://play-lh.googleusercontent.com/fEW02Tsd0Uy8Htn_h5nkTwqL7Q6HhE_g2-l7AGB7RjTvNzZd6d48jPO-UMKK90UL1vuLzgD04c6OswB_PeCmpw=w1200",
+      "source_page": "https://play.google.com/store/apps/details?id=games.WanderlostInteractive.Dawncaster&hl=en",
+      "file": "output/reference/forest-mobile-1228/dawncaster.png",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 2681837,
+      "sha256": "9cffa6b66ffe89d6b1a07c0f120b5536d06ab08849c6480638d52d0594782881",
+      "retrieved_at": "2026-12-28T17:20:56.143261+09:00"
+    },
+    {
+      "id": "GM-01",
+      "game": "매직 서바이벌",
+      "reason": "효과별 윤곽과 여백",
+      "source": "https://play-lh.googleusercontent.com/P3FL4ki8qpZD4JHwiqsbaoPSyrilf5iXGmbD-GCXe5YrRy80K8Ys8jCGikC88rv1QQ0XH7B7-NW5io8ozV1YFw=w1200",
+      "source_page": "https://play.google.com/store/apps/details?id=com.vkslrzm.Zombie&hl=en",
+      "file": "output/reference/forest-mobile-1228/magic-survival.png",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 118115,
+      "sha256": "4031b0a81fc487d85eb02871f16ec7c730acd2a3727ca2934f1c998030026756",
+      "retrieved_at": "2026-12-28T17:20:56.145667+09:00"
+    }
+  ]
+}

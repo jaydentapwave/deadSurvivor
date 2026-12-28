@@ -1,0 +1,85 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲길의 전투 효과 · 2차 · 백팩 스쿼드</title>
+<style>
+:root{color-scheme:dark;--paper:#f5eedc;--muted:#aab3ac;--gold:#edce91;--line:#38413e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 32% 0,#1e2b2a,transparent 64%),#101615;color:var(--paper);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;min-height:100vh}
+main{width:min(94vw,1420px,max(1060px,145vh));margin:auto;padding:2.8vh 0 24px}
+header,.row,.tools,nav,.seg,.bar,.details,.name{display:flex;align-items:center}header,.row,.details{justify-content:space-between;gap:10px}
+.logo{display:flex;align-items:center;gap:14px}.logo svg{width:37px;color:var(--gold)}
+small{font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:700}
+h1{margin:0;letter-spacing:-.035em;font-size:clamp(20px,2vw,27px)}
+button,select{font:inherit;line-height:1.2;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:6px;padding:9px 14px;white-space:nowrap}
+button:hover,select:hover{background:#ffffff0c;color:white}button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+.seg,select{background:#101715;border:1px solid var(--line);border-radius:9px}
+.seg{padding:3px;color:#c4ccc5}.seg button{padding:8px 16px}
+.seg button[aria-pressed=true]{background:#e3c78f;color:#211e18;font-weight:700}
+.tools{gap:12px}select{padding:10px 12px}
+.scene{margin:18px 0;border:1px solid #49504a;border-radius:13px;overflow:hidden;background:#19201f;box-shadow:0 12px 34px #0002}
+.stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%}.stage canvas{aspect-ratio:3}
+.label,.overlay{position:absolute;top:15px;display:flex;align-items:center;border-radius:6px;background:#101714db;backdrop-filter:blur(6px);font-size:13px;gap:10px}
+.label{left:16px;padding:8px 14px}.overlay{right:16px;gap:0}.overlay button{padding:9px 13px}.overlay button[aria-pressed=true]{color:var(--gold);background:#fcdd9522}
+.letter{font:bold 17px Georgia;color:var(--accent)}.label i{border-left:1px solid #ffffff45;height:12px}
+.bar{padding:10px 15px;gap:12px;background:#1b2321;font-size:14px;min-height:58px}.bar button{padding:8px 11px}
+#play{color:#192020;border-radius:50%;width:34px;height:34px;padding:0;background:var(--paper);font:bold 15px Arial}
+#time{color:var(--muted);font:12px monospace;min-width:50px}#seek{min-width:48px;flex:1;height:4px;accent-color:var(--gold);cursor:ew-resize}
+#speed{padding:6px}.marks{display:flex;border-left:1px solid var(--line);padding-left:8px}.marks button{color:#bcc5bc}.marks button.active{color:var(--gold);background:#ebd5aa0c}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:#19211f;border:1px solid #35413b;padding:0;overflow:hidden;border-radius:11px;white-space:normal;text-align:left;transition:border-color .2s}
+.card:hover{background:#232d2a;border-color:#83938a}
+.card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card canvas{aspect-ratio:2.64}.details{padding:13px 16px;font-weight:650}.name{gap:10px}.details em{font-size:13px;font-style:normal;color:var(--muted);font-weight:400}
+footer{color:#89978e;display:flex;justify-content:space-between;gap:16px;margin-top:16px;font-size:12px}
+@media(max-width:900px){.tools{gap:6px}.seg button{padding:8px 10px}.details{padding:10px}.details em{display:none}.marks{padding:0;border:0}.bar{gap:6px;padding:8px}.bar button{padding:6px}.scene{margin:12px 0}}
+@media(max-width:690px){
+main{width:95vw;padding-top:15px}header{align-items:flex-start;flex-direction:column}.tools{width:100%;justify-content:space-between}.seg button,select{font-size:14px}
+.stage canvas{width:155%;margin-left:-27.5%;margin-top:35px}.stage:has(#zoom[aria-pressed=true]) canvas{width:120%;margin-left:-10%}.label,.overlay{top:0;font-size:12px;background:none}.label{left:0}.overlay{right:0}
+.bar{flex-wrap:wrap;justify-content:space-between}.bar .marks{width:100%;justify-content:space-around}.marks button{padding:7px 12px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.details{padding:8px 3px;justify-content:center}.name{font-size:13px;gap:5px}.letter{font-size:14px}
+footer{display:block}footer span:last-child{display:none}
+}
+
+#mode{display:flex;gap:2px}.modes{display:flex;align-items:center;justify-content:space-between;margin:14px 0 0;gap:12px}
+#hint{font-size:14px;color:#ccd3cb}#mode button{padding:7px 13px;font-size:14px}.scene{margin:10px 0 15px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#14201f}
+#pair>div{position:relative}#pair canvas{width:100%;aspect-ratio:2.5;margin:0}
+#pair b{position:absolute;left:12px;top:12px;padding:6px 12px;background:#121611cb;border-radius:6px;font-size:13px}
+#pair>div+div b{color:#ffda90}
+[hidden]{display:none!important}
+details{margin:15px 0;border-top:1px solid #34433b;color:#c3ccc3;padding:13px 0;font-size:14px;line-height:1.7}summary{cursor:pointer;color:var(--gold)}
+details ul{padding-left:1.5em}a{color:#efdaab;text-underline-offset:3px}
+@media(max-width:800px){.modes{align-items:flex-start;flex-direction:column-reverse;gap:7px}#hint{font-size:13px}#pair{grid-template-columns:1fr}#pair b{top:6px;left:7px;padding:4px 7px;font-size:11px}}
+</style></head>
+<body><main>
+<header><div class="logo"><svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M20 2C18 18 14 21 2 25Q17 27 20 48Q23 27 38 25C26 21 22 18 20 2Z"/><path d="m20 15 5 10-5 10-5-10z" fill="currentColor"/><path d="M2 9q10 0 11 8Q5 18 2 9ZM38 9q-10 0-11 8Q35 18 38 9Z"/></svg><div><small>BACKPACK SQUAD　/　1–1</small><h1>숲길의 전투 효과 · 2차</h1></div></div>
+<div class="tools"><nav class="seg" id="attack" aria-label="공격 종류"><button>투사체</button><button>베기</button><button>범위 공격</button></nav>
+<select id="zone" aria-label="전투 배경"><option value="road">숲길</option><option value="brook">개울 돌다리</option><option value="mine">폐광 입구</option><option value="shrine">고목 성소</option><option value="camp">단풍 야영지</option></select></div></header>
+<div class="modes"><span id="hint"></span><nav class="seg" id="mode" aria-label="효과 비교"><button>1차</button><button>2차</button><button>나란히</button></nav></div>
+<section class="scene">
+<div id="pair"><div><canvas id="before" width="1000" height="400"></canvas><b>1차　기존 시안</b></div><div><canvas id="after" width="1000" height="400"></canvas><b>2차　빛과 잔상</b></div></div>
+<div class="stage" hidden>
+<canvas id="main" width="1440" height="480" aria-label="선택한 전투 효과"></canvas>
+<div class="label"><b id="title"></b><i></i><span id="phase"></span></div>
+<div class="overlay"><button id="flip" aria-pressed="false">좌우 반전</button><button id="zoom" aria-pressed="false">확대</button></div></div>
+<div class="bar">
+<button id="play" aria-label="일시 정지">Ⅱ</button><span id="time"></span>
+<input id="seek" type="range" min="0" max="1829" step="1" value="0" aria-label="재생 위치">
+<select id="speed" aria-label="재생 속도"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select>
+<div class="marks"><button>준비</button><button>발동</button><button>명중</button><button>잔광</button></div>
+</div></section>
+<div id="styles" class="grid"></div>
+<footer><span>세 가지 효과는 모두 2차 시안입니다.</span><span>A B C　시안 선택　　 Space　재생 / 정지　　 ← →　한 프레임</span></footer>
+<details><summary>옥토패스 트래블러 II에서 참고한 장면과 바꾼 점</summary>
+위 두 화면은 모두 백팩 스쿼드의 시안입니다. 아래 링크는 스퀘어 에닉스의 공식 시연 영상입니다.
+<ul>
+<li><a target="_blank" rel="noreferrer" href="https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/traveler_hikari_02.mp4#t=0.2,1.4">히카리의 검격 · 0.2–1.4초</a>　공격의 방향을 한 줄의 밝은 날로 잡고, 명중 뒤에 불티가 남습니다. 2차는 적의 몸 앞을 빠르게 지나는 날에 빛을 모았습니다.</li>
+<li><a target="_blank" rel="noreferrer" href="https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/system06.mp4#t=4.6,6.7">저력 · 4.6–6.7초</a>　밝은 중심선이 끊긴 뒤에도 작은 빛이 진행 방향을 따라 남습니다. 2차 투사체는 날아가는 동안 바닥을 비추고 꼬리부터 부서집니다.</li>
+<li><a target="_blank" rel="noreferrer" href="https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/system03.mp4#t=7.6,11.5">직업과 기술 · 7.6–11.5초</a>　푸른 입자가 모인 자리에서 빛이 솟습니다. 2차 범위기는 지면에서 시작하고 가장 밝은 순간을 짧게 잡았습니다.</li>
+</ul>
+우리 게임의 실시간 전투를 고려해 화면 전체의 암전과 카메라 이동은 생략했습니다.
+</details></main>
+<script>'use strict';
+const assets=/*IMAGES*/;
+/*SOURCE*/
+</script></body></html>

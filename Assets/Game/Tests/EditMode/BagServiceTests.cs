@@ -41,10 +41,25 @@ public class BagServiceTests
         _context.BagService.Drop(whetUid, Lena, 0, 1, 0, out _);
         var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
 
-        Assert.IsTrue(_context.BagService.Drop(bowUid, Lena, 1, 1, 1, out _));
+        Assert.IsTrue(_context.BagService.Drop(bowUid, Lena, 1, 1, 0, out _));
 
         CollectionAssert.AreEqual(new[] { "b_whet", "b_bow" }, _context.PartyModel.MemberList[Lena].EquippedItemIdList);
-        Assert.AreEqual(1, BagTestItems.BagItemAt(_context, Lena, 1).Rotation);
+        Assert.AreEqual(0, BagTestItems.BagItemAt(_context, Lena, 1).Rotation);
+    }
+
+    [Test]
+    public void RotatedMoveAndPreviewAreRejectedWithoutMutation()
+    {
+        var item = BagTestItems.BagItemAt(_context, Lena, 0);
+        var version = _context.BagModel.Version.CurrentValue;
+        Assert.False(_context.BagService.CanPlace(_context.BagModel, item.Uid, Lena, 3, 0, 1));
+        var preview = BagTestItems.CreatePreview(_context).Preview(item.Uid, 1, BagTarget.Cell(Lena, 3, 0));
+        Assert.False(preview.IsSuccess);
+        Assert.AreEqual(BagFailReason.FixedOrientation, preview.Reason);
+        Assert.False(_context.BagService.Drop(item.Uid, Lena, 3, 0, 1, out var reason));
+        Assert.AreEqual(BagFailReason.FixedOrientation, reason);
+        Assert.AreEqual(version, _context.BagModel.Version.CurrentValue);
+        Assert.AreEqual((0, 0, 0), (item.X, item.Y, item.Rotation));
     }
 
     [Test]
@@ -63,7 +78,7 @@ public class BagServiceTests
 
         Assert.IsFalse(_context.BagService.Drop(uid, Lena, 2, 1, 0, out var outReason));
         Assert.AreEqual(BagFailReason.OutOfBag, outReason);
-        Assert.IsFalse(_context.BagService.Drop(uid, Lena, 1, 0, 1, out var overlapReason));
+        Assert.IsFalse(_context.BagService.Drop(uid, Lena, 1, 0, 0, out var overlapReason));
         Assert.AreEqual(BagFailReason.Overlap, overlapReason);
         _context.RunModel.SetPhase(RunPhase.Battle);
         Assert.IsFalse(_context.BagService.Drop(uid, Lena, 0, 1, 0, out var phaseReason));
@@ -83,8 +98,8 @@ public class BagServiceTests
         var bowUid = BagTestItems.BagItemAt(_context, Lena, 0).Uid;
         var sourceUid = BagTestItems.AddToBag(_context, "b_bow");
 
-        // (2, 0)은 단궁의 셋째 칸
-        Assert.IsFalse(_context.BagService.Drop(sourceUid, Lena, 2, 0, 1, out var reason));
+        // 시험용 가로 단궁의 둘째 칸에 겹치고 끝은 경계 안에 둔다.
+        Assert.IsFalse(_context.BagService.Drop(sourceUid, Lena, 1, 0, 0, out var reason));
         Assert.AreEqual(BagFailReason.Overlap, reason);
 
         Assert.AreEqual(1, _context.BagModel.GetBag(Lena).Count);
@@ -134,7 +149,7 @@ public class BagServiceTests
         context.RunService.StartRun(7, 0f);
         context.RunModel.SetPhase(RunPhase.Prep);
         int uid = context.BagModel.GetBag(Bruno)[0].Uid;
-        Assert.IsTrue(context.BagService.Drop(uid, Lena, 0, 1, 0, out _));
+        Assert.IsTrue(context.BagService.Drop(uid, Lena, 1, 0, 0, out _));
         int nextUid = context.BagModel.NextUid;
         context.RunModel.SetPhase(RunPhase.Map);
         context.RunService.Abandon();

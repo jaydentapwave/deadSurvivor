@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소원의 샘을 향해 · 길에 남은 세 소원</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10191b;color:#fff1d7;margin:0;font:15px/1.5 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1560px;width:94%;margin:auto;padding:22px 0 32px}
+header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #374745;padding-bottom:14px}b{font-size:12px;letter-spacing:.14em;color:#edc782}
+h1{font:600 28px/1.3 "AppleMyungjo",serif;margin:5px 0 0}
+section{margin:15px 0}nav{gap:6px;justify-content:start}
+button,a{border:1px solid #344543;padding:7px 12px;border-radius:5px;font:inherit;font-size:14px;color:#d4e1df;background:#1d2b2b;text-decoration:none;cursor:pointer}
+button[aria-pressed=true]{background:#f0cc8b;color:#13201e;font-weight:bold}button:hover,a:hover{border-color:#efc994}
+article{max-width:min(100%,max(830px,calc((100vh - 263px)*1.77778)));margin:auto}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0c1315;border-radius:7px}
+p{margin:12px 0;color:#dae1db}footer{font-size:13px;color:#a3b6b2;border-top:1px solid #374745;padding-top:13px}
+nav#pose button{min-width:90px} #frame{display:block;cursor:zoom-in} #note strong{color:#f6cf8b;margin-right:12px} #note{min-height:24px}
+button:focus-visible{outline:2px solid #8ce3db}#frame{padding:0;border:none;background:none}
+@media(max-width:1070px){button{font-size:13px;padding:6px 8px}nav{gap:4px}h1{font-size:23px}}
+</style>
+<main>
+<header><div><b>백팩 스쿼드　 /　소원의 샘　·　도감 02</b><h1>길에 남은 세 소원</h1></div>
+<nav id="pose" aria-label="자세"></nav></header>
+<section><nav id="stage" aria-label="지역"></nav><nav id="team" aria-label="적 무리"></nav><nav id="view" aria-label="거리"></nav></section>
+<article><a id="frame" target="_blank" rel="noopener" title="큰 화면으로 열기"><img id="art" alt=""></a>
+<p id="note" aria-live="polite"><strong id="focus"></strong><span id="detail"></span></p></article>
+<footer><span>Unity 미리보기　·　정지 자세 시안　·　본편 미적용</span><span>스페이스로 자세 전환　 /　그림을 누르면 크게 열립니다</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const choices={pose:['기본 자세','공격 예고'],stage:['숲의 문턱','풍차 들판','개울 돌다리'],team:['세 종 함께','쥐 둘과 잉어','쥐 둘과 사슴'],view:['전투 거리','몬스터 확대','원화 시트']};
+const state={pose:0,stage:0,view:0,team:0};
+const cache={};
+function show(k,i){
+ if((k==='stage'||k==='team')&&state.view===2)state.view=0;
+ state[k]=i;
+ const {pose,stage,view,team}=state;
+ const sheet=view===2;
+ for(const key in choices)Array.from(el(key).children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===state[key]&&(!sheet||key==='view'||key==='pose'))));
+ const src=p=>{
+  const name=p?'tell':'idle';
+  return sheet?name+'-sheet.png':['ForestPixel','PixelMill','PixelBridge'][stage]+'-'+['trio','wind','bell'][team]+'-'+name+(view?'-near.png':'-full.png')
+ };
+ el('frame').href=el('art').src=src(pose);
+ el('art').alt=(sheet?'':choices.stage[stage]+' · '+choices.team[team]+' · ')+choices.view[view]+' · '+choices.pose[pose];
+ const other=src(1-pose);
+ if(!cache[other]){const image=new Image();image.src=other;cache[other]=image}
+ const id=sheet?0:team;
+ el('focus').textContent=['세 가지 윤곽','직선 공격','무리 회복'][id];
+ el('detail').textContent=(pose?['쥐가 보리 이삭을 세우고, 잉어는 몸을 곧게 폅니다. 사슴은 고개를 젖혀 종을 울립니다.','바람잉어의 지느러미가 뒤로 뻗습니다. 돌풍이 지나갈 줄에 선 대원만 옮기는 상황입니다.','저녁종사슴이 앞발을 딛고 종을 기울입니다. 다친 쥐들이 돌아가기 전에 사슴을 노리는 상황입니다.']:['왼쪽부터 보리꼬리쥐, 바람잉어, 저녁종사슴입니다. 한쪽으로 기운 이삭과 휘어진 천, 뿔 사이의 놋종을 보세요.','앞뒤로 다가오는 쥐 두 마리 너머에 바람잉어가 떠 있습니다.','쥐의 위치를 유지하고 후방의 적을 저녁종사슴으로 바꿨습니다.'])[id];
+}
+for(const [k,labels] of Object.entries(choices))labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(k,i);el(k).append(b)});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();show('pose',1-state.pose)}});
+show('view',0);
+</script></html>

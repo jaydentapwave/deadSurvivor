@@ -1,3 +1,13 @@
+2026-12-28 · banner · 32×48 px · 2×3칸 · 고정 방향
+docs/features/forest-pack-roles/banner.cjs
+SHA-256 220cd92dce4d7c0d7c7d9533a8d60e1a6c40b98ff8fd81acaa8beb5010313197
+
+이전 이력
+2026-12-28 숲길 배낭 · banner · 32×48 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 c0362debce2d229903fe85ae293fc3d48487b92d8dabedbf433215bf467068aa
+
+이전 그림 이력
 # banner production source — Claude 판독 PASS
 
 제작일: 2026-11-17. Codex 세션: 01a1e8bd-c1bc-79d1-83c8-11c5c6a4b15d.

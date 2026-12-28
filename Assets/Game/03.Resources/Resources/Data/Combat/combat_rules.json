@@ -6,7 +6,7 @@
   "shieldPeriod": 8,
   "meleeHalfAngle": 50,
   "sweepHalfAngle": 90,
-  "projectileSpeed": 440,
+  "projectileSpeed": 1320,
   "projectileSpread": 0.12,
   "explosionRadius": 75,
   "explosionTriggerGap": 5,

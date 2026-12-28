@@ -1,0 +1,78 @@
+{
+  "schema": "reference-manifest/1",
+  "mode": "study",
+  "reference": "forest-strikes-1228",
+  "retrieved": "2026-12-28 KST",
+  "items": [
+    {
+      "id": "STR-traveler_hikari_02",
+      "game": "OCTOPATH TRAVELER II",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/octopathtraveler2/traveler/hikari.html",
+      "source": "https://www.jp.square-enix.com/octopathtraveler2/assets/mp4/traveler_hikari_02.mp4",
+      "file": "output/reference/octopath-fx-1228/traveler_hikari_02.mp4",
+      "transformation": "video only, remuxed via ffmpeg",
+      "width": 1314,
+      "height": 740,
+      "r_frame_rate": "60000/1001",
+      "duration": "4.788117",
+      "sha256": "92382bc5d77449b03e32105ffe3ec3f78c392d5fa5fb66dba2175f36a9c1b6c5"
+    },
+    {
+      "id": "STR-battle",
+      "game": "TRIANGLE STRATEGY",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/trianglestrategy/",
+      "source": "https://www.jp.square-enix.com/trianglestrategy/assets/movie/sp/battle.mp4",
+      "file": "output/reference/forest-strikes-1228/battle.mp4",
+      "transformation": "video only, remuxed via ffmpeg",
+      "width": 1080,
+      "height": 1920,
+      "r_frame_rate": "30000/1001",
+      "duration": "34.034000",
+      "sha256": "59065e3eb9628bd0dc688b105a9d3ff940d1d8425ec35c907f2ac8d51adf44c1"
+    },
+    {
+      "id": "STR-trianglestrategy_top",
+      "game": "TRIANGLE STRATEGY",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/trianglestrategy/",
+      "source": "https://www.jp.square-enix.com/trianglestrategy/assets/movie/pc/top.mp4",
+      "file": "output/reference/forest-strikes-1228/trianglestrategy_top.mp4",
+      "transformation": "video only, remuxed via ffmpeg",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "30000/1001",
+      "duration": "10.210200",
+      "sha256": "7a6b9d74cdde54e70597ff6db899709e891d997db170c10bfee33084931f62ea"
+    },
+    {
+      "id": "STR-lal_battle",
+      "game": "LIVE A LIVE",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/lal/",
+      "source": "https://www.jp.square-enix.com/lal/assets/movie/pc/battle.mp4",
+      "file": "output/reference/forest-strikes-1228/lal_battle.mp4",
+      "transformation": "video only, remuxed via ffmpeg",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "30/1",
+      "duration": "17.100000",
+      "sha256": "c6e68024bd293d14ba0d9798aea56161fd1ad777c74a5ed44872cb724d90c1fc"
+    },
+    {
+      "id": "STR-battle03",
+      "game": "LIVE A LIVE",
+      "publisher": "SQUARE ENIX",
+      "source_page": "https://www.jp.square-enix.com/lal/battle/",
+      "source": "https://www.jp.square-enix.com/lal/assets/movie/pc/battle03.mp4",
+      "file": "output/reference/forest-strikes-1228/battle03.mp4",
+      "transformation": "video only, remuxed via ffmpeg",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "30/1",
+      "duration": "6.200000",
+      "sha256": "dab64b6175c243219ee6b6ae7e12c0cc8a55c58278c6ced4f4a5e9b524457dfc"
+    }
+  ]
+}

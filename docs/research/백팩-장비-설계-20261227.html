@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직업 없이 장비로 역할을 만드는 법 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:70px}body{margin:0;background:#f8f8f1;color:#1d3933;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.015em}header{background:#103c35;color:#fffdf3;border-bottom:4px solid #dc995b}header>div,nav>div,main,footer{width:min(1040px,91%);margin:auto}header>div{padding:42px 0 36px}header b{color:#ffd49a;letter-spacing:.04em;font-size:14px}h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4.4vw,49px);line-height:1.25;letter-spacing:-.055em;margin:15px 0}header p{color:#dbefe7;max-width:810px;font-size:18px}nav{background:#fffef9;position:sticky;top:0;border-bottom:1px solid #d5ddd3;z-index:2}nav>div{display:flex;white-space:nowrap;overflow:auto;gap:19px}nav a{text-decoration:none;font-weight:680;padding:13px 0;font-size:15px}a{color:#116354;text-underline-offset:4px}a:hover{color:#b65520}section{padding:38px 0;border-bottom:1px solid #c7d5cd}h2{font-size:clamp(23px,3vw,31px);line-height:1.38;letter-spacing:-.045em;margin-bottom:16px}h2 span{color:#a14e24;font-size:.68em;vertical-align:middle;margin-right:14px;font-weight:600}h3{font-size:20px;line-height:1.45;margin-bottom:12px}p+p,li+li{margin-top:10px}small,.note,footer{font-size:14px;color:#53695f}.pair{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin:20px 0}article{padding:22px;background:white;border:1px solid #d4ded5;border-radius:11px}article em{font-style:normal;font-size:13px;font-weight:700;color:#a14919;display:block;margin-bottom:5px}article p:last-child{padding-top:11px;border-top:1px solid #e0e6e0}strong{color:#115846}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;background:white;line-height:1.65}th,td{padding:12px 15px;vertical-align:top;text-align:left;border-bottom:1px solid #d5ded6}th{background:#dfece3}td:first-child{font-weight:700;width:21%}td:nth-child(2){width:39%}.call{background:#e6efe6;border-left:4px solid #378168;padding:15px 18px;margin:20px 0 0}.kit{display:flex;align-items:center;gap:20px;margin:15px 0}.bag{display:grid;grid-template-columns:repeat(4,31px);gap:3px;padding:5px;background:#153e35;border-radius:7px}.bag i{font-style:normal;font-size:13px;font-weight:700;line-height:31px;border-radius:3px;text-align:center;background:#34564c;color:#edf6eb}.bag .p{background:#efc683;color:#583b15}.bag .b{background:#bad9e9;color:#173d54}.bag .l{background:#eac0b1;color:#703925}.bag .c{background:#cacbe6;color:#30355a}footer{padding:26px 0 48px}footer a{display:inline-block;margin:4px 12px 4px 0}
+@media(max-width:830px){.pair{grid-template-columns:1fr}section{padding:28px 0}article{padding:17px}body{font-size:15px}header p{font-size:16px}.kit{gap:14px}}
+@media screen and (max-width:640px){thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}table,tbody,tr,td{display:block}td,td:first-child,td:nth-child(2){width:auto;border:0;padding:5px 13px}tr{border-bottom:1px solid #c8d3ca;padding:8px 0}td:first-child{color:#135949;background:#e5efe7}td:nth-child(2):before,td:nth-child(3):before{content:attr(data-label);display:block;font-size:12px;font-weight:650;color:#80532a}.kit{flex-wrap:wrap}.kit p{flex:1 1 110px}nav>div{gap:18px}}
+@media print{nav{display:none}body{font-size:10pt;background:white}header,header p,header b{background:white;color:#103c35}header>div{padding:10px 0}h1{font-size:25pt}h2{font-size:17pt}article,tr,.kit{break-inside:avoid}table,footer,.note{font-size:9pt}.pair{display:block}article{margin:10px 0}section{padding:14px 0}h2,h3{break-after:avoid}.bag i{border:1px solid #888;color:#222!important}}
+</style></head>
+<body id="top">
+<header><div><b>백팩 스쿼드　/　장비 설계 조사　·　2026. 12. 27</b>
+<h1>직업 없이 장비로 역할을 만드는 법</h1>
+<p>장비를 바꿨을 때 첫 스킬이 발동하기 전부터 전투 방식이 달라져야 한다. 백팩류 네 게임의 무기와 방어구를 비교하고, 네 대원이 장비를 자유롭게 나눠 갖는 전투에 적용할 방법을 정리했다.</p></div></header>
+<nav aria-label="목차"><div><a href="#ref">게임 4종</a><a href="#compare">장비 비교</a><a href="#current">현재 장비</a><a href="#layout">배낭 예시</a><a href="#traits">속성 9종</a><a href="#ideas">무기 20종</a><a href="#armor">방어구 6종</a><a href="#squad">4인 조합</a><a href="#next">검토 순서</a></div></nav>
+<main>
+<section id="ref"><h2><span>01</span>어떤 선택을 하게 만드는가</h2>
+<p class="note">공개 아이템 도감·공식 도움말·위키를 대조한 자료다. 직접 플레이한 기록은 없다. 직업이나 영웅이 있는 게임에서도 장비 자체의 조건만 골라 비교했다. 위키의 버전별 수치는 밸런스 근거로 쓰지 않았다.</p>
+<div class="pair">
+<article><em>같은 속성, 다른 쓰임 · 공식 도감</em><h3>Backpack Brawl</h3>
+<p><a href="https://www.backpackbrawl.com/items/flaming-sword/">화염검</a>은 명중할 때 화상을 걸고 화상 효과를 발동시킨다. <a href="https://www.backpackbrawl.com/items/conflagration-staff/">화염 지팡이</a>는 적에게 쌓인 화상만큼 피해가 커진다. 지정 칸의 아이템이 발동할 때도 화상을 더할 기회가 생긴다.</p>
+<p><strong>해석</strong>　같은 불이라도 검은 지금 화상 피해를 내는 데, 지팡이는 한 적을 오래 공격하는 데 의미가 있다. ‘발동’과 ‘중첩 소모’는 구분해야 한다.</p></article>
+<article><em>다른 무기가 만든 기회 · 위키</em><h3>Backpack Battles</h3>
+<p><a href="https://backpackbattles.wiki.gg/wiki/Hammer">망치</a>는 적을 기절시킬 수 있다. <a href="https://backpackbattles.wiki.gg/wiki/Dagger">단검</a>은 평소에도 기력을 쓰지 않고 공격하며 적이 기절하면 추가로 찌른다. 망치와 단검은 공용 무기다.</p>
+<p><strong>해석</strong>　‘망치 장착’보다 ‘적 기절’이 넓은 조건이다. 다른 기절 수단으로 바꿔도 단검을 살릴 수 있다. 우리 게임에서는 다른 대원이 만든 기회까지 활용할 수 있다.</p></article>
+<article><em>맞닿는 방향 · 위키</em><h3>Backpack Hero</h3>
+<p><a href="https://backpackhero.wiki.gg/wiki/Purse_Exclusive_Items">왕의 식칼</a>은 사용할 때 이웃한 식칼도 함께 쓴다. <a href="https://backpackhero.wiki.gg/wiki/Cap">모자</a>는 같은 열의 완드를 강화하고 아래에 있는 칸 수에 따라 방어량도 달라진다.</p>
+<p><strong>해석</strong>　식칼은 주변을 채우고 싶은 중심 장비다. 모자는 위쪽에 놓고 그 아래로 완드를 정렬할 이유가 생긴다. 4×4 배낭에서 이런 조건이 많아지면 선두 선택과 충돌할 수 있다.</p></article>
+<article><em>전투 위치와 배낭을 연결 · 공식 소개와 위키</em><h3>God of Weapons</h3>
+<p><a href="https://store.steampowered.com/app/2342950/God_Of_Weapons">자동 공격으로 적 무리를 상대하는 게임</a>이다. <a href="https://godofweapons.wiki.gg/wiki/Spear">창</a>은 인접 무기 수에 따라 사거리가 늘며 장병기와 신속 계열에 함께 속한다. <a href="https://godofweapons.wiki.gg/wiki/Items">정복자의 깃발</a>은 정지 중 인접 방어구의 방어력을 높인다.</p>
+<p><strong>해석</strong>　창 하나가 긴 사거리와 빠른 공격이라는 두 조합을 연결한다. 깃발은 방어구를 어디에 놓을지와 전장에서 언제 멈출지를 함께 묻는다.</p></article>
+</div>
+<p class="call"><strong>설계에 먼저 참고할 게임</strong>　속성별 무기 차이는 Backpack Brawl, 실제 전장과 배낭의 연결은 God of Weapons가 우리 기획에 가장 가깝다. 우리 게임에서 중요한 선택은 한 대원의 배낭에 조합을 완성할지, 네 대원에게 나누고 같은 적을 노릴지다.</p></section>
+<section id="compare"><h2><span>02</span>방어구는 무엇을 기다리는가</h2>
+<p>Backpack Brawl의 아래 세 장비는 모두 2×2칸이다. 같은 공간을 내주더라도 언제 힘을 발휘하는지에 따라 선택이 바뀐다.</p>
+<table><thead><tr><th>장비와 출처</th><th>도감에서 확인한 작동 방식</th><th>선택 기준에 대한 해석</th></tr></thead><tbody>
+<tr><td data-label="장비와 출처"><a href="https://www.backpackbrawl.com/items/leather-armor/">가죽 갑옷</a></td><td data-label="도감에서 확인한 작동 방식">시작할 때 방어와 저항을 얻고, 이후 지정 칸에 놓인 장비 수에 따라 방어를 주기적으로 보충한다.</td><td data-label="선택 기준에 대한 해석">첫 충돌 뒤에도 싸움이 이어지는가? 지정 칸 두 곳을 채울 수 있는가?</td></tr>
+<tr><td data-label="장비와 출처"><a href="https://www.backpackbrawl.com/items/spiked-shield/">가시 방패</a></td><td data-label="도감에서 확인한 작동 방식">시작할 때 방어와 가시를 얻는다. 근접·원거리·펫 공격을 맞으면 확률적으로 피해 일부를 막는다.</td><td data-label="선택 기준에 대한 해석">발동 기회가 많은 잦은 공격을 받아낼 것인가? 가시와 막기의 대상 조건은 따로 본다.</td></tr>
+<tr><td data-label="장비와 출처"><a href="https://www.backpackbrawl.com/items/wizard-robe/">마법사 로브</a></td><td data-label="도감에서 확인한 작동 방식">방어·저항·마나를 얻고, 지정 칸의 장비가 주기적인 마나·재생 공급에 기여한다.</td><td data-label="선택 기준에 대한 해석">주문을 계속 쓸 자원까지 방어구 한 벌로 마련할 것인가?</td></tr>
+<tr><td data-label="장비와 출처"><a href="https://backpackbattles.wiki.gg/wiki/Vampiric_Armor">흡혈 갑옷</a><br><small>별도 사례 · Backpack Battles</small></td><td data-label="도감에서 확인한 작동 방식">전투 시작과 이후 일정 간격에 체력 일부를 방어막으로 전환한다.</td><td data-label="선택 기준에 대한 해석">전투 초반부터 잃은 체력이 생겨 회복을 활용할 수 있다. 아군 자동 치유가 있는 우리 게임에선 치유 대상을 독점할 위험도 있다.</td></tr>
+</tbody></table>
+<p class="note"><a href="https://rapidfire-games.helpshift.com/hc/en/4-backpack-brawl/faq/237-chapter-3-item-system-deep-dive/">Backpack Brawl 공식 배치 규칙</a>에서 별이 있는 지정 칸은 장비를 회전하면 함께 돌아간다. 한 장비가 같은 물건의 별 두 곳에 걸쳐도 두 개로 세지 않는다.</p>
+</section>
+<section id="current"><h2><span>03</span>백팩 스쿼드에서 먼저 구분할 장비</h2>
+<p><strong>현재 구현</strong>　네 대원 모두 무기 20종을 장착할 수 있다. 개인 배낭은 4×4이며 가장 앞선 무기가 접근 거리를 정한다. 다음은 일반 등급 장비 데이터와 자유 장비 전투 계산을 대조한 결과다.</p>
+<table><thead><tr><th>장비</th><th>현재 확인한 차이</th><th>제안하는 차이 · 미확정</th></tr></thead><tbody>
+<tr><td data-label="장비">숫돌 / 마력 수정</td><td data-label="현재 확인한 차이">둘 다 1칸. 공격 보너스 6%와 인접 공격 무기 추가 14%가 일치한다.</td><td data-label="제안하는 차이 · 미확정">숫돌은 물리 무기의 첫 타격을, 수정은 마법으로 남긴 효과의 다음 발동을 강화한다. 교체하면 잘 맞는 무기가 달라진다.</td></tr>
+<tr><td data-label="장비">가죽 조끼 / 쇠사슬 갑옷</td><td data-label="현재 확인한 차이">3칸에 최대 HP +50, 4칸에 +75다. 모양과 효율은 다르지만 둘 다 체력을 늘린다.</td><td data-label="제안하는 차이 · 미확정">가죽은 이동을 마친 뒤 첫 피격에 강하고, 쇠사슬은 제자리에서 연속으로 맞을 때 강하다.</td></tr>
+<tr><td data-label="장비">철제 방패 / 마법 로브</td><td data-label="현재 확인한 차이">방패는 방어율을 더한다. 로브는 방어율과 보호막 보충을 함께 제공한다.</td><td data-label="제안하는 차이 · 미확정">방패는 돌진 한 번을 막고, 로브는 주문이 적에게 상태를 남기면 보호막을 보충한다.</td></tr>
+<tr><td data-label="장비">화염 지팡이 / 번개 완드</td><td data-label="현재 확인한 차이">자유 장비에서 둘 다 원거리·마법으로 분류한다. 기본 공격은 투사체이며 위력·간격·그림이 다르다.</td><td data-label="제안하는 차이 · 미확정">화염은 같은 표적에 불씨를 쌓고 번개는 가까운 다른 적으로 옮겨 간다. 첫 선택이 보스전과 군중전으로 갈린다.</td></tr>
+</tbody></table>
+<p class="note">근거　<a href="../game/gdd.html">v8</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Lab/weapon_basics.json">무기 수치와 분류</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/">공통 장비</a> · <a href="../../Assets/Game/02.Scripts/Features/Combat/Service/EquipmentStatService.cs">착용 효과</a> · <a href="../../Assets/Game/02.Scripts/Features/Item/Registry/ItemRepository.cs">자유 장비의 공격 형식</a></p>
+</section>
+<section id="layout"><h2><span>04</span>같은 대원에게 장창과 단궁을 준다면</h2>
+<p>선두와 무기 사거리는 현행 규칙이다. 방어구의 이동·정지 효과는 제안이다. 아래는 장비의 실제 칸 모양을 사용한 배치 예시다.</p>
+<div class="pair">
+<article><em>앞에서 버티기</em><h3>장창 선두 · 쇠사슬 갑옷</h3>
+<div class="kit"><div class="bag" role="img" aria-label="첫째 줄 장창, 둘째 줄 단궁, 셋째 줄과 넷째 줄에 쇠사슬 갑옷">
+<i class="p">창</i><i class="p">창</i><i class="p">창</i><i>·</i>
+<i class="b">궁</i><i class="b">궁</i><i class="b">궁</i><i>·</i>
+<i class="c">갑</i><i class="c">갑</i><i class="c">갑</i><i>·</i>
+<i>·</i><i class="c">갑</i><i>·</i><i>·</i></div><p><strong>4m까지 접근</strong><br>두 무기 모두 닿는다.<br>남은 공간 6칸</p></div>
+<p>슬라임이 몰려오면 한자리를 지킨다. 더 많은 공격을 받을 위험을 감수하고 두 무기를 동시에 활용한다.</p></article>
+<article><em>거리를 다시 벌리기</em><h3>단궁 선두 · 가죽 조끼</h3>
+<div class="kit"><div class="bag" role="img" aria-label="첫째 줄 단궁, 둘째 줄 장창, 셋째 줄과 넷째 줄에 가죽 조끼">
+<i class="b">궁</i><i class="b">궁</i><i class="b">궁</i><i>·</i>
+<i class="p">창</i><i class="p">창</i><i class="p">창</i><i>·</i>
+<i class="l">가</i><i>·</i><i>·</i><i>·</i>
+<i class="l">가</i><i class="l">가</i><i>·</i><i>·</i></div><p><strong>8m에서 사격</strong><br>4m 안에 들어온 적만 창으로 찌른다.<br>남은 공간 7칸</p></div>
+<p>멧돼지의 돌진 예고를 보고 이동을 지시한다. 재배치 직후의 위험을 가죽 조끼가 줄여 준다. 이동 중에는 공격하지 않는다.</p></article>
+</div>
+<p class="note">배치 근거　<a href="../../Assets/Game/03.Resources/Resources/Data/Lab/Item/spear.json">장창</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/shortbow.json">단궁</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/chainmail.json">쇠사슬 갑옷</a> · <a href="../../Assets/Game/03.Resources/Resources/Data/Item/leather.json">가죽 조끼</a></p>
+</section>
+<section id="traits"><h2><span>05</span>속성과 특성을 나누는 기준</h2>
+<p><strong>적용 제안</strong>　먼저 기본 공격에서 어떤 일이 반복되는지 정한 뒤, 그 특징이 두드러지는 순간을 자동 스킬로 만든다. 화염 지팡이 한 자루를 예로 들면 아래와 같다.</p>
+<table><thead><tr><th>구분</th><th>기획할 때 묻는 질문</th><th>화염 지팡이 예시</th></tr></thead><tbody>
+<tr><td data-label="구분">계열</td><td data-label="기획할 때 묻는 질문">어떤 장비와 패시브의 영향을 받는가?</td><td data-label="화염 지팡이 예시">원거리 · 마법</td></tr>
+<tr><td data-label="구분">속성</td><td data-label="기획할 때 묻는 질문">다른 장비와 무엇을 공유하는가?</td><td data-label="화염 지팡이 예시">화염 · 적에게 남는 불씨</td></tr>
+<tr><td data-label="구분">고유 특성</td><td data-label="기획할 때 묻는 질문">기본 공격을 반복하면 무엇이 달라지는가?</td><td data-label="화염 지팡이 예시">같은 적을 맞힐수록 불씨가 쌓인다.</td></tr>
+<tr><td data-label="구분">자동 스킬</td><td data-label="기획할 때 묻는 질문">쿨타임이 끝나면 어떤 장면을 만드는가?</td><td data-label="화염 지팡이 예시">예를 들어 불씨를 터뜨려 주변 적에게 피해를 준다.</td></tr>
+</tbody></table>
+<p class="note">불씨 폭발은 기존 장판 스킬을 대체할 수 있는 후보 중 하나다. 운석 지팡이에 폭발 역할을 맡기는 안과 비교한다. 두 무기가 같은 불씨를 소비한다면 어느 쪽이 먼저 쓰는지에 따라 손해가 생길 수 있다.</p>
+<h3 style="margin-top:24px">속성·전투 특성 후보 9종</h3>
+<table><thead><tr><th>후보</th><th>주요 작용</th><th>유리한 상황</th></tr></thead><tbody>
+<tr><td data-label="후보">화염</td><td data-label="주요 작용">지속 피해와 중첩 폭발</td><td data-label="유리한 상황">강한 적에게 쌓은 불씨를 주변 무리까지 번지게 할 때</td></tr>
+<tr><td data-label="후보">냉기</td><td data-label="주요 작용">감속과 빙결</td><td data-label="유리한 상황">빠르게 접근하는 적에게서 사격 시간을 벌 때</td></tr>
+<tr><td data-label="후보">번개</td><td data-label="주요 작용">감전과 연쇄 공격</td><td data-label="유리한 상황">적들이 가까이 모여 있어 전류가 건너갈 때</td></tr>
+<tr><td data-label="후보">출혈</td><td data-label="주요 작용">연속 명중으로 상처 누적</td><td data-label="유리한 상황">빠른 무기로 한 적을 계속 때릴 때</td></tr>
+<tr><td data-label="후보">독</td><td data-label="주요 작용">지속 피해와 전염</td><td data-label="유리한 상황">긴 전투에서 다른 적에게 피해를 퍼뜨릴 때</td></tr>
+<tr><td data-label="후보">신성</td><td data-label="주요 작용">회복·보호막·정화</td><td data-label="유리한 상황">동료를 구하거나 다음 피해에 대비할 때</td></tr>
+<tr><td data-label="후보">암흑</td><td data-label="주요 작용">체력 소모와 흡혈</td><td data-label="유리한 상황">위험을 감수하고 공격으로 체력을 되찾을 때</td></tr>
+<tr><td data-label="후보">충격</td><td data-label="주요 작용">기절·방어 파괴·균열</td><td data-label="유리한 상황">단단한 적에게 동료가 집중 공격할 틈을 만들 때</td></tr>
+<tr><td data-label="후보">수호</td><td data-label="주요 작용">막기·반격·피해 분산</td><td data-label="유리한 상황">위협받는 동료를 대신해 앞에서 버틸 때</td></tr>
+</tbody></table>
+<p class="note">아홉 가지 모두를 도입한다는 뜻은 아니다. 처음에는 화염과 충격처럼 서로 다른 공격 순서가 필요한 조합부터 비교한다.</p></section>
+<section id="ideas"><h2><span>06</span>무기 20종의 첫 콘셉트 후보</h2>
+<p><strong>아래는 우리 게임용 아이디어다.</strong> 속성은 여러 장비가 공유하는 소재나 상태다. 특성은 해당 무기를 들면 반복해서 보이는 행동이다. 자동 스킬은 그 행동이 가장 잘 보이는 순간을 키운다. 모든 물리 무기에 원소를 붙일 필요는 없다.</p>
+<table><thead><tr><th>무기</th><th>평소 드러나는 특성 후보</th><th>조합하거나 지휘할 이유</th></tr></thead><tbody>
+<tr><td data-label="무기">장검</td><td data-label="평소 드러나는 특성 후보">맞선 적의 공격을 흘려낸다.</td><td data-label="조합하거나 지휘할 이유">철제 방패로 돌진을 받아내고 반격 기회를 만든다.</td></tr>
+<tr><td data-label="무기">전투 도끼</td><td data-label="평소 드러나는 특성 후보">좌우로 넓게 베어 옆에 붙은 적도 때린다.</td><td data-label="조합하거나 지휘할 이유">같은 줄을 따라오는 적보다 옆으로 퍼진 무리에 강하다.</td></tr>
+<tr><td data-label="무기">대검</td><td data-label="평소 드러나는 특성 후보">체력이 적은 적에게 깊은 상처를 낸다.</td><td data-label="조합하거나 지휘할 이유">아군이 먼저 체력을 깎은 강적을 마무리한다.</td></tr>
+<tr><td data-label="무기">장창</td><td data-label="평소 드러나는 특성 후보">사거리 끝에서 찌를 때 강하다.</td><td data-label="조합하거나 지휘할 이유">선두의 접근 거리와 수동 이동으로 간격을 맞춘다.</td></tr>
+<tr><td data-label="무기">철퇴</td><td data-label="평소 드러나는 특성 후보">때린 곳에 다음 공격이 노릴 균열을 만든다.</td><td data-label="조합하거나 지휘할 이유">다른 대원의 빠른 공격이 이어지도록 같은 적을 지정한다.</td></tr>
+<tr><td data-label="무기">단궁</td><td data-label="평소 드러나는 특성 후보">다른 적으로 조준을 바꾼 첫 화살이 강하다.</td><td data-label="조합하거나 지휘할 이유">약한 적을 연이어 정리할 때 유리하다.</td></tr>
+<tr><td data-label="무기">쇠뇌</td><td data-label="평소 드러나는 특성 후보">앞의 적을 뚫고 뒤를 노린다.</td><td data-label="조합하거나 지휘할 이유">적이 일렬로 겹치는 위치에 사수를 세운다.</td></tr>
+<tr><td data-label="무기">장궁</td><td data-label="평소 드러나는 특성 후보">먼 거리일수록 한 발이 강하다.</td><td data-label="조합하거나 지휘할 이유">앞에서 버티는 동료와 배치하면 긴 사거리를 살린다.</td></tr>
+<tr><td data-label="무기">연발 석궁</td><td data-label="평소 드러나는 특성 후보">같은 적을 계속 맞힐수록 사격이 빨라진다.</td><td data-label="조합하거나 지휘할 이유">단궁과 달리 표적을 유지할 이유가 생긴다. 균열을 빠르게 소모한다.</td></tr>
+<tr><td data-label="무기">투척 단검</td><td data-label="평소 드러나는 특성 후보">처치한 적을 발판으로 다음 적을 노린다.</td><td data-label="조합하거나 지휘할 이유">서로 가까운 빈사 상태의 적부터 정리한다.</td></tr>
+<tr><td data-label="무기">화염 지팡이</td><td data-label="평소 드러나는 특성 후보">같은 적을 맞혀 불씨를 쌓는다.</td><td data-label="조합하거나 지휘할 이유">오래 살아남는 적을 집중 공격한다.</td></tr>
+<tr><td data-label="무기">번개 완드</td><td data-label="평소 드러나는 특성 후보">전류가 근처의 다른 적으로 건너간다.</td><td data-label="조합하거나 지휘할 이유">서로 떨어지기 전에 작은 무리를 노린다.</td></tr>
+<tr><td data-label="무기">운석 지팡이</td><td data-label="평소 드러나는 특성 후보">뒤늦게 떨어지는 한 방으로 불씨를 터뜨린다.</td><td data-label="조합하거나 지휘할 이유">혼자서도 범위 피해를 주고, 화염 지팡이가 있으면 추가 폭발을 얻는다.</td></tr>
+<tr><td data-label="무기">별빛 구슬</td><td data-label="평소 드러나는 특성 후보">동료가 싸우는 지점에 별을 보낸다.</td><td data-label="조합하거나 지휘할 이유">전방과 거리를 유지하면서 동료 주변을 지킨다.</td></tr>
+<tr><td data-label="무기">폭풍 마도서</td><td data-label="평소 드러나는 특성 후보">바람으로 적의 일반 이동을 늦춘다.</td><td data-label="조합하거나 지휘할 이유">운석이 떨어질 때까지 적을 범위 안에 붙잡는다.</td></tr>
+<tr><td data-label="무기">치유 성물</td><td data-label="평소 드러나는 특성 후보">위태로운 아군 한 명을 먼저 구한다.</td><td data-label="조합하거나 지휘할 이유">전방 한 명에게 피해가 집중될 때 강하다.</td></tr>
+<tr><td data-label="무기">성스러운 향로</td><td data-label="평소 드러나는 특성 후보">동료를 따라가며 회복을 이어간다.</td><td data-label="조합하거나 지휘할 이유">움직이는 전열이 뭉칠수록 효율이 오른다.</td></tr>
+<tr><td data-label="무기">은빛 성배</td><td data-label="평소 드러나는 특성 후보">공격 대상이 된 동료에게 피해를 막을 여유를 준다.</td><td data-label="조합하거나 지휘할 이유">한 번의 큰 피해에 대비한다.</td></tr>
+<tr><td data-label="무기">치유의 하프</td><td data-label="평소 드러나는 특성 후보">여러 명이 다치면 회복을 나눈다.</td><td data-label="조합하거나 지휘할 이유">분산된 부상에 대응한다.</td></tr>
+<tr><td data-label="무기">빛의 망치</td><td data-label="평소 드러나는 특성 후보">적과 맞붙은 동료 가까이에서 치유한다.</td><td data-label="조합하거나 지휘할 이유">짧은 거리의 위험을 감수하는 근접 지원 역할이다.</td></tr>
+</tbody></table>
+<p class="note">일부 특성은 <a href="../features/weapon-skills/plan.html">기존 자동 스킬 초안</a>에서 평소 행동으로 옮겨 본 예시다. 두 효과를 중복 적용하는 안은 아니다. 수치·효과·채택 여부 모두 미정이다.</p>
+</section>
+<section id="armor"><h2><span>07</span>방어구를 바꾸면 언제 강해지는가</h2>
+<p>아래 효과는 장비의 역할을 비교하기 위한 제안이다. 기존 효과와 동시에 적용할지는 정하지 않았다.</p>
+<table><thead><tr><th>방어구</th><th>특성 후보</th><th>전투에서 확인할 차이</th></tr></thead><tbody>
+<tr><td data-label="방어구">가죽 조끼</td><td data-label="특성 후보">이동을 마친 뒤 첫 피격 피해 감소</td><td data-label="전투에서 확인할 차이">자주 위치를 바꾸는 대원이 재배치 직후 버틴다.</td></tr>
+<tr><td data-label="방어구">쇠사슬 갑옷</td><td data-label="특성 후보">제자리에서 연속으로 맞을 때 방어력 증가</td><td data-label="전투에서 확인할 차이">한곳에 머물러 여러 적을 받아낸다.</td></tr>
+<tr><td data-label="방어구">철제 방패</td><td data-label="특성 후보">강한 일격을 막으면 반격 기회 생성</td><td data-label="전투에서 확인할 차이">돌진을 받아낸 뒤 공격으로 전환한다.</td></tr>
+<tr><td data-label="방어구">마법 로브</td><td data-label="특성 후보">마법으로 상태를 부여하면 보호막 보충</td><td data-label="전투에서 확인할 차이">공격을 이어가는 동안 방어도 유지한다.</td></tr>
+<tr><td data-label="방어구">성직자의 의복</td><td data-label="특성 후보">최대 HP를 넘긴 회복량을 보호막으로 전환</td><td data-label="전투에서 확인할 차이">체력이 거의 찬 동료에게 들어간 치유도 다음 피해에 도움이 된다.</td></tr>
+<tr><td data-label="방어구">철제 투구</td><td data-label="특성 후보">큰 피해를 주는 단발 공격 완화</td><td data-label="전투에서 확인할 차이">방패와 달리 반격할 수 없는 거리에서도 큰 한 방에 대비한다.</td></tr>
+</tbody></table>
+</section>
+<section id="squad"><h2><span>08</span>네 대원이 장비를 나눠 갖는 예시</h2>
+<p>아래 역할은 장비를 바꾸면 다른 대원도 맡을 수 있다. 전투 중에는 두 대원이 같은 적을 노리는지에 따라 조합의 가치가 달라진다.</p>
+<table><thead><tr><th>대원</th><th>장비 예시</th><th>맡는 역할</th></tr></thead><tbody>
+<tr><td data-label="대원">브루노</td><td data-label="장비 예시">철퇴 + 쇠사슬 갑옷</td><td data-label="맡는 역할">전방에서 버티며 강한 적에게 균열을 남긴다.</td></tr>
+<tr><td data-label="대원">레나</td><td data-label="장비 예시">연발 석궁 + 가죽 조끼</td><td data-label="맡는 역할">브루노가 노리는 적에게 연속 사격해 균열을 활용한다.</td></tr>
+<tr><td data-label="대원">미라</td><td data-label="장비 예시">화염 지팡이 + 운석 지팡이</td><td data-label="맡는 역할">불씨를 쌓고 운석으로 무리를 공격한다.</td></tr>
+<tr><td data-label="대원">볼트</td><td data-label="장비 예시">치유 성물 + 성직자의 의복</td><td data-label="맡는 역할">위험한 동료를 회복하고 남는 치유량으로 다음 타격에 대비한다.</td></tr>
+</tbody></table>
+<p class="call"><strong>같은 적을 노릴 때</strong>　브루노가 멧돼지에게 균열을 남겼을 때 레나도 멧돼지를 조준하면 추가 피해를 낼 수 있다. 레나를 후방 버섯에 붙이면 균열을 덜 쓰는 대신 원거리 위협을 먼저 줄인다.</p></section>
+<section id="next"><h2><span>09</span>먼저 비교할 세 조합</h2>
+<ol>
+<li><strong>철퇴와 연발 석궁</strong>　철퇴가 균열을 남기고 빠른 기본 공격이 소모한다. 두 대원이 같은 적을 공격하도록 지시한 경우와 표적을 나눈 경우를 비교한다.</li>
+<li><strong>화염 지팡이와 운석 지팡이</strong>　불씨를 쌓고 터뜨린다. 화염 지팡이를 폭풍 마도서로 바꿔도 운석 적중률을 높이는 다른 선택이 남아야 한다.</li>
+<li><strong>가죽 조끼와 쇠사슬 갑옷</strong>　같은 장창 대원에게 번갈아 입힌다. 자주 옮겨 다니는 전투와 한자리를 지키는 전투에서 각각 어느 쪽을 고르는지 본다.</li>
+</ol>
+<p class="call"><strong>판단 기준</strong>　자동 스킬이 준비되기 전에도 차이가 보이는가? 짝이 없어도 쓸 만한가? 동료나 배치를 바꾸면 쓰임이 달라지는가? 세 질문에 답이 생긴 뒤 기존 스킬의 효과와 쿨타임을 다시 맞춘다.</p>
+<h3 style="margin-top:24px">권장 기획 순서</h3>
+<p>공통 속성과 특성 선택 → 무기별 고유 행동 정의 → 방어구와 장신구의 역할 구분 → 배낭 배치와 대원 간 연계 설계 → 자동 스킬 조정 → 수치와 밸런스 검증</p></section>
+</main>
+<footer><a href="백팩-장비-설계-20261227.md">마크다운 문서</a><a href="../game/gdd.html">통합 기획서 v8</a><a href="../features/weapon-skills/plan.html">자동 스킬 초안</a><a href="백팩류-아이템-목록-2026-11-29.md">이전 아이템 조사</a><a href="#top">맨 위로 ↑</a></footer>
+</body></html>

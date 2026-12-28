@@ -98,6 +98,11 @@ public class MemberCombatState
     public List<BattleItemSlot> SkillSlotList { get; } = new();
     public BasicAttackData BasicAttack { get; internal set; }
     public List<BattleItemSlot> AutoWeapons { get; } = new();
+
+    // 표시 순서만 선두 무기부터 시작한다. 전투 발동 순서는 그대로 유지한다.
+    internal int HeldWeaponIndex { get; set; }
+    internal BattleItemSlot DisplayWeapon(int index) =>
+        AutoWeapons[index == 0 ? HeldWeaponIndex : index <= HeldWeaponIndex ? index - 1 : index];
     private float _basicCooldown;
 
     // 기존 합류 판단은 마지막으로 발동한 공격의 대기 중에도 표적을 공유한다.
@@ -174,13 +179,25 @@ public class MemberCombatState
         _slotList.AddRange(slots);
     }
 
+    internal void CancelPendingActions()
+    {
+        foreach (var action in PendingActionList)
+        {
+            if (action.Slot?.Basic != null)
+            {
+                action.Slot.SkillCooldown = 0f;
+            }
+        }
+        PendingActionList.Clear();
+        AttackMotion.Stop();
+    }
+
     public void ResetClocks()
     {
         BasicAttackCooldown = 0;
         LastBasicTarget = default;
         PendingAssistTarget = default;
-        AttackMotion.Stop();
-        PendingActionList.Clear();
+        CancelPendingActions();
         HealClock = 0f;
         ShieldClock = 0f;
         ShareClock = 0f;
@@ -247,8 +264,9 @@ public class BattleItemSlot
 public class PendingCombatAction
 {
     public BattleItemSlot Weapon { get; internal set; }
-    internal bool HasWeaponHit;
-    internal bool ChainReady;
+    internal bool HasWeaponHit, Siphoned, Detonated, Slaughtered;
+    internal HashSet<int> PassiveTargets;
+    internal float UnmodifiedPower;
     public BattleItemSlot Slot { get; }
     public ItemMode Mode { get; }
     public string Effect { get; }

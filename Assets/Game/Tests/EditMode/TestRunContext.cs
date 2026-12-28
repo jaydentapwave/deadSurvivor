@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 // 시험용 한 판 객체 묶음. 실제 데이터 파일(Resources)을 읽어 GameSceneLifetimeScope와 같은 의존으로 만든다.
@@ -113,7 +114,7 @@ internal class TestRunContext
             CharacterRepository, EquipmentStatService, CombatRulesRepository, ViewRules, Commands, TravelModel, RunModel, RunRules, passives: Passives);
         BagModel = bagModel ?? new BagModel();
         BagService = new BagService(BagModel, RunModel, PartyModel, PartyService, ItemRepository,
-            BagRulesRepository, Progress, ProgressService, GradeRepository, CharacterRepository);
+            BagRulesRepository, Progress, ProgressService, GradeRepository);
         ShopService = new ShopService(Shop, ShopRules, RunModel, Progress, ProgressService, PartyModel,
             CharacterRepository, BagModel, BagService, BagRulesRepository, ItemRepository, GradeRepository);
         RunService = new RunService(RunModel, TravelModel, RunRules, PartyService, CombatService, MonsterService,
@@ -258,6 +259,16 @@ internal class TestRunContext
             MonsterService.TickSpawn(RunRules.SimStep);
             onStep?.Invoke(++steps * RunRules.SimStep);
         }
+    }
+
+    // 배치 규칙을 특정 장비로 검사할 때도 실제 정산 목록과 같은 UID를 사용한다.
+    internal void SetTestLoot(params string[] ids)
+    {
+        var next = BagService.WriteBack(BagModel);
+        next.choice.loot = ids.Select(id => new SavedItem { itemId = id, uid = BagModel.TakeUid() }).ToList();
+        next.nextUid = BagModel.NextUid;
+        NUnit.Framework.Assert.AreEqual(SaveResult.Saved, ProgressService.Commit(next));
+        ShopService.OpenLoot(next.choice);
     }
 
     public void PrepareZoneClearStep()

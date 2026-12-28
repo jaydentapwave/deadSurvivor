@@ -7,8 +7,8 @@
  "assets": {
   "profile": "midpoly",
   "catalog": "docs/art/dq-env-asset-catalog.json",
-  "content_root": "Assets/Game",
-  "art_root": "Assets/Game/03.Resources/Art/HD2D/RoundDQ3",
+  "content_root": "SourceArt/HD2D/RoundDQ3",
+  "art_root": "SourceArt/HD2D/RoundDQ3",
   "work_root": "output/3d-art/dq-env",
   "shaders": {
    "palette_lit": "DeadSurvivor/LowPolyPalette"

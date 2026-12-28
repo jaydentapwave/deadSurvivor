@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "Assets/Game/03.Resources/Art/HD2D/RoundDQ3"
+SOURCE = ROOT / "SourceArt/HD2D/RoundDQ3"
 # id -> (Converted id, texture file in the model folder)
 FOLIAGE = {
     "dq_tree_round_a_r2": "basecolor-game.png",
@@ -107,7 +108,9 @@ def recolour_flowers():
                 image.putpixel((x, y), tuple(min(255, round(c * t / b)) for c, t, b in zip(atlas.getpixel((x, y)), target, base)))
         target = ART / "Converted" / variant
         target.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / "mesh.json", target / "mesh.json")
+        mesh_dir = SOURCE / "Converted" / variant
+        mesh_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SOURCE / "Converted/flower_white/mesh.json", mesh_dir / "mesh.json")
         image.save(target / "basecolor.png")
         print(variant, "recoloured")
 
@@ -119,17 +122,18 @@ def main(models):
         meshes = list(node_meshes(document, blob))
         if len(meshes) != 1:
             raise ValueError(model_id + " expected one mesh")
-        (ART / "Models" / model_id).mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(folder / "model.glb", ART / "Models" / model_id / "model.glb")
+        (SOURCE / "Models" / model_id).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(folder / "model.glb", SOURCE / "Models" / model_id / "model.glb")
         target = ART / "Converted" / model_id
-        write(target, to_unity(meshes[0][1], False))
+        write(SOURCE / "Converted" / model_id, to_unity(meshes[0][1], False))
+        target.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / texture, target / "basecolor.png")
     document, blob = read_glb(models / "flag" / "model.glb")
-    (ART / "Models" / "flag").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(models / "flag" / "model.glb", ART / "Models" / "flag" / "model.glb")
+    (SOURCE / "Models" / "flag").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(models / "flag" / "model.glb", SOURCE / "Models" / "flag" / "model.glb")
     parts = dict(node_meshes(document, blob))
     for node, part in (("FlagPole", "flag_pole"), ("FlagCloth", "flag_cloth")):
-        write(ART / "Converted" / part, to_unity(parts[node], True, FLAG_POLE_FOOT_GLTF))
+        write(SOURCE / "Converted" / part, to_unity(parts[node], True, FLAG_POLE_FOOT_GLTF))
     recolour_flowers()
 
 

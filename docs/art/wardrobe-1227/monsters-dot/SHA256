@@ -1,0 +1,17 @@
+e7407f4180db68fa8b9c07eb1a7875cf151495378de81937705314d25fe13c55  docs/art/wardrobe-1227/party-dot/D.png
+7c6c6e210dc3c8330336f066d34d755dd8a780c322fd24a6748b3eed7841b931  docs/art/wardrobe-1227/monsters-dot/normal.png
+836ec4298647388b2679f4ddea01f1c1805fa03970e745003e76534b7f0a459c  docs/art/wardrobe-1227/monsters-dot/normal.txt
+7b26d8f41a873a437800db2a73520aa9df7599d2a2b2929e6a439e8ed4e4dc06  docs/art/wardrobe-1227/monsters-dot/alert.png
+81b3870aa9869aff69b6110078f3f40ee77a058ffce51e4c023d81b06270ea68  docs/art/wardrobe-1227/monsters-dot/alert.txt
+9a1e59de158988a24ef5e5f4f489dd0c9080a1d4adffc692c9e9238449e3722f  docs/art/wardrobe-1227/monsters-dot/Bestiary.cs
+4ad4e475c8611855877cc1dc7161c1307d5afc7cc2a9be340bdab60513160904  docs/art/wardrobe-1227/monsters-dot/index.html
+42b82111662f69fc9fcfa6c142789d966e9d3d2075736fc851efdf1a415f08ea  Assets/Game/03.Resources/Resources/Data/Monster/slime.json
+eefa5d8749e72e37088124ca8827c3576ab69776a51f41d8452dbbccef8101c1  Assets/Game/03.Resources/Resources/Data/Monster/mushroom.json
+46be94b8f7eb667309b5e2cccb6e5b254ea782bf4d8e60c9500a2da681269ebb  Assets/Game/03.Resources/Resources/Data/Monster/rock.json
+4f6749f385231da7678b5ed338431c2ca388d02569a0eaf2f74203077f5e8ddb  Assets/Game/03.Resources/Resources/Data/Monster/boar.json
+c60aecd6bbfd1c0b031f573a96685c8608c805ad5c0382244615406360b04b8d  Assets/Game/03.Resources/Resources/Data/Monster/puffer.json
+d29127536895b20b35ffa9edc7c3338f67b7fc11ee7af2f75dba7d7da67fa3e6  Assets/Game/02.Scripts/Editor/../Features/WindStudy/WindFieldStudy.cs
+30ecaa3330955a512568d4cec0daa87fc0a8244cd7275a53e2170dfcfd40259d  Assets/Game/03.Resources/Art/WindStudy/Actor.shader
+dbff9fb5087d0fcfbcdc73320143c4d93d01734c07a2dda8bd8c3c051807aa89  Assets/Game/01.Scene/ForestPixel.unity
+f1d818113b731e26aa77bbbc4a126bd7e06e8d69b2c6d5cc0231a7d5cc630834  Assets/Game/01.Scene/PixelCamp.unity
+98854e7cd929dbdd821b37cc3e7a9fa6b8acc6ecd5a1a31362172920e87b9798  Assets/Game/01.Scene/PixelHarbor.unity

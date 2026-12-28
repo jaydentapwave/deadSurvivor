@@ -234,7 +234,7 @@ namespace F19
             Assert.IsFalse(_c.BagService.TryDrop(_model.Bags,item.Uid,0,occupied.X,occupied.Y,0,out var reason));
             Assert.AreEqual(BagFailReason.Overlap,reason);
             Assert.IsTrue(BagRules.FindFirstPlace(_model.Bags.GetBag(0),item.Uid,_c.ItemRepository.Get(item.ItemId).Shape,
-                _c.ItemRepository,_c.BagRulesRepository.Rules,out var place,allowRotation:false));
+                _c.ItemRepository,_c.BagRulesRepository.Rules,out var place));
             var target = BagTarget.Cell(0,place.x,place.y);
             bags.OnTargetTapped(target);
             Assert.AreEqual("U9_cell_droppable", ((Image)view.Bags[0].GetCellGraphic(place.y * 4 + place.x)).sprite.name);

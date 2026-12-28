@@ -1,0 +1,125 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 · 일반 몬스터 도트 비교</title>
+<style>
+*{box-sizing:border-box}
+body{font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;background:#121b18;color:#ebe3c9;margin:0;word-break:keep-all}
+main{max-width:1376px;margin:auto;padding:20px 3%}
+h1{font:700 clamp(21px,2.2vw,31px)/1.3 Georgia,"AppleMyungjo",serif;margin:2px 0 6px;letter-spacing:-.025em}
+header,nav,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+nav{justify-content:flex-start;gap:5px}
+small{color:#e6be78;letter-spacing:.16em;font-size:12px;font-weight:600}
+button{appearance:none;background:#23322c;border:1px solid #41574c;color:#d5dece;font:inherit;cursor:pointer;padding:7px 13px;border-radius:5px}
+button[aria-pressed=true]{background:#f2d398;border-color:#f2d398;color:#21271d}
+button:hover,button:focus-visible{outline:1px solid #f3d691;outline-offset:2px}
+.bar{border-block:1px solid #36463e;padding:11px 0;margin:12px 0}
+#note,footer{color:#b7c5b6;font-size:13px}
+#arena{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#arena.wide{display:block}#arena.full{width:min(100%,max(570px,(100vh - 252px)*1.778));margin:auto}
+figure{margin:0;overflow:hidden;border-radius:6px;background:#1c2b26;border:1px solid #3c4c40}
+canvas{width:100%;display:block;height:auto}
+#arena:not(.full) canvas{image-rendering:pixelated}
+figcaption{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:16px;font-weight:650}
+em{color:#f0c584;font:500 13px system-ui}
+footer{margin-top:12px}
+#pick{margin:8px 0 14px}
+[hidden]{display:none!important}
+@media(max-width:960px){#arena{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:14px;padding:6px 10px}#arena.trio{grid-template-columns:1fr}}
+@media(max-width:560px){#arena{grid-template-columns:1fr;gap:9px}button{font-size:13px;padding:5px 8px}figcaption{font-size:14px;padding:6px 9px}main{padding:10px 3%}}
+</style>
+<main><header>
+<div><small>숲의 문턱　 /　 일반 몬스터</small><h1>숲길에서 마주친 여섯 종</h1></div>
+<nav id="looks" aria-label="화풍"><button>A　깊은 그늘</button><button>B　굵은 도트</button><button>이전 시안</button></nav>
+</header>
+<div class="bar"><nav id="views" aria-label="보기"><button>솔과 비교</button><button>무리 배치</button><button>한 종씩 비교</button><button>전체 배경</button></nav>
+<span id="note"></span></div><nav id="pick" aria-label="비교할 몬스터" hidden></nav>
+<section id="arena" aria-live="polite">숲길을 불러오는 중…</section>
+<footer><span id="help">숫자 1 · 2 · 3으로 화풍 전환</span><span>백팩 스쿼드　·　정지 시안　/　본편 미적용</span></footer></main>
+<script>
+const {images,crew,species,sheets}=__DATA__;
+const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+const mode=0;
+__LIGHT__
+const [looks,views,pick,arena,note,help]=['looks','views','pick','arena','note','help'].map(id=>document.getElementById(id));
+let art,look=0,view=0,index=1;
+const titles=['A　깊은 그늘','B　굵은 도트','이전 시안'];
+const notes=['몸통을 큰 그늘로 묶고 빛을 받는 가장자리를 남겼습니다.','짧은 팔다리와 큼직한 색면으로 형태를 잡았습니다.','직전 시안의 크기와 명암을 유지했습니다.'];
+const cache=new Map();
+function texture(k,j){
+ const id=k*6+j;
+ if(cache.has(id))return cache.get(id);
+ const sheet=sheets[k],[x,y,w,h]=sheet.boxes[j];
+ const height=species[j].height;
+ const rows=Math.round(height/sheet.step),cols=Math.round(w*rows/h);
+ const grid=canvas(cols,rows),g=grid.getContext('2d');
+ g.imageSmoothingQuality='high';g.drawImage(art[11+k],x,y,w,h,0,0,cols,rows);
+ const px=g.getImageData(0,0,cols,rows);
+ // Keep coverage from the area sample. Let the middle of each texel carry
+ // the value of small features like a glint or a bright toenail.
+ g.clearRect(0,0,cols,rows);g.imageSmoothingEnabled=false;
+ g.drawImage(art[11+k],x,y,w,h,0,0,cols,rows);
+ const point=g.getImageData(0,0,cols,rows).data;
+ for(let p=0;p<px.data.length;p+=4){
+  const amount=point[p+3]>160?.57:0;
+  for(let c=0;c<3;c++){
+   const val=px.data[p+c]*(1-amount)+point[p+c]*amount;
+   const lift=k===0?[17,17,12][c]:[4,6,5][c];
+   px.data[p+c]=val+lift*Math.sin(Math.PI*val/255);
+  }
+  px.data[p+3]=px.data[p+3]<112?0:255;
+ }
+ g.putImageData(px,0,0);
+ const sw=2*Math.round(cols*height/rows/2),sprite=canvas(sw,height),c=sprite.getContext('2d');
+ c.imageSmoothingEnabled=false;c.drawImage(grid,0,0,sw,height);
+ cache.set(id,sprite);return sprite;
+}
+function render(k,j,wide){
+ const frame=canvas(1920,1080),g=frame.getContext('2d');
+ g.drawImage(art[0],0,0);
+ function friend(i,x,y){actor(g,art[i+1],crew[i].box,x,y,crew[i].size,i===3)}
+ function foe(i,x,y){
+  const t=species[i],im=k===2?art[5+i]:texture(k,i);
+  actor(g,im,k===2?t.box:[0,0,im.width,im.height],x,y,t.height/2,false);
+ }
+ if(wide){
+  friend(0,720,748);friend(3,346,752);friend(1,530,812);friend(2,906,821);
+  for(const [x,y,i] of [[1150,730,0],[1420,724,3],[1700,728,1],[1230,849,2],[1510,848,4],[1750,848,5]])foe(i,x,y);
+  if(view===3)return frame;
+ }else{friend(0,926,778);foe(j,1140,778)}
+ const [x,y,w,h]=wide?[232,498,1668,438]:[835,598,440,220];
+ const crop=canvas(w,h);crop.getContext('2d').drawImage(frame,x,y,w,h,0,0,w,h);return crop;
+}
+function draw(){
+ if(!art)return;
+ const many=view===2;
+ looks.hidden=many;pick.hidden=!many;
+ for(const [container,state] of [[looks,look],[views,view],[pick,index]]){
+  [...container.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===state));
+ }
+ note.textContent=many?'같은 발 위치와 높이에서 비교합니다.':notes[look];
+ help.textContent=many?'← → 로 종 바꾸기':'숫자 1 · 2 · 3으로 화풍 전환';
+ arena.className=['','wide','trio','wide full'][view];
+ arena.replaceChildren();
+ function add(k,i,wide){
+  const f=document.createElement('figure'),cap=document.createElement('figcaption'),em=document.createElement('em');
+  cap.textContent=view===0?species[i].name:titles[k];
+  em.textContent=wide?'대원 4명 · 몬스터 6마리':species[i].role;
+  cap.append(em);f.append(render(k,i,wide),cap);arena.append(f);
+ }
+ if(view===0)species.forEach((_,i)=>add(look,i,false));
+ else if(view===2)[0,1,2].forEach(k=>add(k,index,false));
+ else add(look,0,true);
+}
+species.forEach(({name})=>{const b=document.createElement('button');b.textContent=name;pick.append(b)});
+for(const nav of [looks,views,pick]) [...nav.children].forEach((b,i)=>{
+ b.disabled=true;b.onclick=()=>{if(nav===views)view=i;else if(nav===looks)look=i;else index=i;draw()};
+});
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(view===2 && ['ArrowLeft','ArrowRight'].includes(e.key)){index=(index+(e.key==='ArrowLeft'?5:1))%6;draw()}
+ else if(view!==2 && /^[123]$/.test(e.key)){look=Number(e.key)-1;draw()}
+});
+Promise.all(images.map(async src=>{const i=new Image();i.src=src;await i.decode();return i})).then(a=>{
+ art=a;draw();document.querySelectorAll('button').forEach(b=>b.disabled=false);
+}).catch(e=>{arena.textContent='그림을 열 수 없습니다. '+e.message;console.error(e)});
+</script></html>

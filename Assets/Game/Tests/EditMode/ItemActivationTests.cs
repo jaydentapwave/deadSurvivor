@@ -189,7 +189,7 @@ public class ItemActivationTests
     [Test]
     public void ProjectileDoesNotFlyPastRange()
     {
-        // 사거리 126, 1/30초에 14.67씩: 9걸음째에 132까지 가면 147의 적(반지름 18)을 맞히게 된다. 126에서 멈춰야 한다
+        // 사거리 126, 1/30초에 44씩: 3걸음째에 132까지 가면 147의 적(반지름 18)을 맞히게 된다. 126에서 멈춰야 한다
         // 관통 1이라 첫 적(100)을 지나 계속 난다
         var context = Create(new FakePlacementInfo { IsAllAdjacent = true }, "t_shot_test", "t_pierce");
         var origin = context.PartyModel.MemberList[0].Position;

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대원 대기 모션 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1817;color:#f8f2db;font:15px/1.42 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;--gold:#efc782;--stroke:#384944}
+main{width:min(95%,1220px);margin:auto;padding:clamp(12px,3.2vh,36px) 0}header,footer,nav,.tools{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{margin-bottom:18px}small{color:var(--gold);font-weight:650;letter-spacing:.15em}h1{font-size:28px;letter-spacing:-.03em;margin:0}button{font:inherit;background:#20312e;color:inherit;border:1px solid var(--stroke);border-radius:8px;cursor:pointer;padding:10px 17px}button:hover{border-color:var(--gold)}button:focus-visible{outline:2px solid white}button[aria-pressed=true]{border-color:var(--gold);background:#384239;color:#ffda9d;box-shadow:inset 0 0 0 1px #eec582}
+#apply{background:var(--gold);color:#142922;font-weight:700;border-color:var(--gold);min-width:128px}#layout{display:grid;grid-template-columns:39% 1fr;gap:22px}
+#left{display:grid;grid-template-rows:1fr auto;gap:12px}
+figure{position:relative;isolation:isolate;overflow:hidden;min-height:380px;margin:0;border-radius:14px;border:1px solid #6d6448;background:radial-gradient(ellipse at 52% 34%,#817f57,#293b32)}
+figure:before{content:"";position:absolute;inset:-12px;background:linear-gradient(#0719161a,#13251e08 70%,#131f16a6),url('field.png') 37% 23%/auto 190%;filter:blur(3px);opacity:.85;z-index:-2}
+figure:after{content:"";position:absolute;left:18%;right:18%;bottom:4%;height:7%;background:radial-gradient(ellipse,#171609bd,transparent 70%);z-index:-1}
+#fit{position:absolute;inset:3% 0 4%;width:100%;height:93%;object-fit:contain;filter:drop-shadow(1px 6px 5px #0005)}
+figcaption{position:absolute;left:17px;top:15px;border:1px solid #dbc48855;background:#132320d9;color:#ffdaa1;border-radius:4px;padding:5px 11px;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:6px 0 8px;font-size:13px}nav canvas{display:block;height:clamp(80px,12.5vh,122px);max-width:100%;margin:0 auto 3px}
+section{display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}h2{font-size:15px;color:var(--gold);margin:0 0 6px}section button{padding:5px 3px 9px;font-size:14px}section canvas{display:block;width:100%;height:clamp(60px,9.5vh,104px);object-fit:contain;margin-bottom:4px}
+footer{margin-top:19px;border-top:1px solid var(--stroke);padding-top:15px;font-size:14px;color:#bdc9be}#status{color:#efcc90}
+@media(max-width:850px){main{padding:10px 0}#layout{grid-template-columns:1fr;gap:12px}#left{grid-template-columns:1fr 94px;grid-template-rows:1fr}figure{min-height:305px}nav{grid-template-columns:1fr;gap:3px}nav canvas{height:50px}nav button{padding:2px 0;font-size:11px}section{gap:7px}section canvas{height:51px}section button{font-size:11px}.row{gap:4px}h1{font-size:22px}header{margin-bottom:10px}button{padding:7px 10px;font-size:13px}#apply{min-width:82px}h2{font-size:13px}figcaption{font-size:11px;top:5px;left:5px;padding:3px}}
+[hidden]{display:none!important}
+#squad{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2.07;border-radius:15px;background:#333728;border:1px solid #685c40}
+#squad:before{content:"";position:absolute;inset:-10px;background:linear-gradient(0deg,#121c1d30,transparent 35%,#1c2c2845),url('field.png') center 69% / 139% auto;filter:blur(2.5px);z-index:-2}
+#squad:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px #0d170fa6;pointer-events:none}
+#squad button{position:absolute;width:22%;left:var(--left);bottom:var(--bottom);padding:0;background:none;border:none;isolation:isolate}
+#squad button::before{content:"";position:absolute;left:7%;width:100%;bottom:0;height:8%;background:radial-gradient(ellipse,#1d160fce,#201a1466 43%,transparent 71%);z-index:-1}
+#squad button:hover canvas{filter:drop-shadow(0 0 7px #ffdfa8a0)}
+#squad canvas{display:block;width:100%;height:auto;filter:brightness(.93) saturate(.9) drop-shadow(0px 3px 3px #301a1730)}
+#closet>.tools{justify-content:flex-end;margin:0 0 10px}
+#mode{color:var(--gold)}
+@media(max-width:850px){#squad{aspect-ratio:1.48}#squad:before{background-size:cover}#squad button{width:24%}header{justify-content:center}main{padding-top:24px}footer{font-size:12px}}
+</style></head><body><main>
+<header><div><small>백팩 스쿼드</small><h1>대원 대기 모션</h1></div><div class="tools">
+<button id="pause">일시정지</button><button id="speed" aria-pressed="false">0.5배속</button>
+<button id="mode">옷장 열기</button></div></header>
+<div id="squad" aria-label="숲 마을의 대원 네 명"></div>
+<div id="closet" hidden><div class="tools"><button id="reset">이 대원 초기화</button><button id="cancel">취소</button><button id="apply">조합 저장</button></div>
+<div id="layout"><div id="left"><figure><canvas id="fit" width="432" height="724"></canvas><figcaption></figcaption></figure><nav aria-label="대원 선택"></nav></div>
+<section aria-label="코스튬 선택"></section></div>
+</div><footer><span id="status" aria-live="polite">옷장 준비 중…</span><span>숲 마을　·　브라우저와 Unity는 별도로 저장됩니다.</span></footer></main>
+<script src="rig.js"></script><script>
+const $=s=>document.querySelector(s),initial='0000111122223333',key='clover-parts-v1';
+let saved=initial;try{const value=localStorage.getItem(key);if(/^[0-3]{16}$/.test(value))saved=value}catch{}
+let draft=saved,selected=0;
+function make(tag,parent){const node=document.createElement(tag);parent.append(node);return node}
+const eyes=new Image(),insets=new Image(); eyes.src=sheets.eyelids;insets.src=sheets.overlap;
+let playing=true,speed=1,elapsed=0,prev=0,oldTick=-1;
+function changeMode(show){
+ $('#closet').hidden=!show;$('#squad').hidden=show;
+ $('#mode').textContent=show?'네 명 함께 보기':'옷장 열기';
+ redraw();
+}
+function frame(ms){
+ if(playing&&prev)elapsed+=Math.min(ms-prev,100)*speed;
+ prev=ms;
+ const tick=Math.floor(elapsed/50);
+ if(tick!==oldTick){oldTick=tick;render(tick)}
+ requestAnimationFrame(frame);
+}
+function render(tick){
+ const group=$('#squad').children;
+ const tabs=$('nav').children;
+ for(let i=0;i<4;i++){
+  const ctx=group[i].firstChild.getContext('2d');
+  idle(ctx,draft.slice(i*4,i*4+4),i,tick);
+  if(!$('#closet').hidden){
+   const dest=tabs[i].firstChild.getContext('2d');
+   dest.clearRect(0,0,432,724);dest.drawImage(ctx.canvas,0,0);
+   if(i===selected){
+    const large=$('#fit').getContext('2d');
+    large.clearRect(0,0,432,724);large.drawImage(ctx.canvas,0,0);
+   }
+  }
+ }
+}
+function redraw(message){
+ const hero=i=>draft.slice(i*4,i*4+4);
+ render(Math.floor(elapsed/50));
+ $('figcaption').textContent='대원 0'+(selected+1);
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
+ document.querySelectorAll('section button').forEach((b,i)=>b.setAttribute('aria-pressed',i%4===Number(hero(selected)[i>>2])));
+ $('#status').textContent=message||(saved===draft?'대원을 선택하면 옷을 바꿔 볼 수 있습니다.':'바뀐 조합을 미리 보고 있습니다.');
+}
+Promise.all([ready,eyes.decode(),insets.decode()]).then(()=>{
+for(let i=0;i<4;i++){
+ const person=make('button',$('#squad')),actor=make('canvas',person);actor.width=432;actor.height=724;
+ person.setAttribute('aria-label','대원 0'+(i+1)+' 확대');
+ person.style.setProperty('--left',(2.5+24.35*i)+'%');
+ person.style.setProperty('--bottom',[21,10,18,8][i]+'%');
+ person.onclick=()=>{selected=i;changeMode(true)};
+ const tab=make('button',$('nav')),sprite=make('canvas',tab);sprite.width=432;sprite.height=724;tab.append('대원 0'+(i+1));tab.onclick=()=>{selected=i;redraw()};
+ const block=make('div',$('section'));make('h2',block).textContent=['머리','상의','하의','신발'][i];
+ const row=make('div',block);row.className='row';
+ for(let v=0;v<4;v++){
+   const id=i*4+v,b=make('button',row),thumb=make('canvas',b);thumb.width=396;thumb.height=[390,342,236,152][i];const ctx=thumb.getContext('2d');
+   ctx.translate(0,-[0,307,426,573][i]);piece(ctx,id);b.append(parts[id].name);
+   b.onclick=()=>{const pos=selected*4+i;draft=draft.slice(0,pos)+v+draft.slice(pos+1);redraw()}
+ }
+}
+$('#reset').onclick=()=>{const offset=selected*4;draft=draft.slice(0,offset)+initial.slice(offset,offset+4)+draft.slice(offset+4);redraw()};
+$('#cancel').onclick=()=>{draft=saved;redraw('저장된 차림으로 돌아왔습니다.')};
+$('#apply').onclick=()=>{try{localStorage.setItem(key,draft);saved=draft;redraw('네 대원의 코스튬을 이 브라우저에 저장했습니다.')}catch{redraw('저장할 수 없습니다. 브라우저 저장 설정을 확인해 주세요.')}};
+$('#pause').onclick=()=>{playing=!playing;$('#pause').textContent=playing?'일시정지':'재생'};
+$('#speed').onclick=()=>{speed=speed===1?.5:1;$('#speed').setAttribute('aria-pressed',speed===.5)};
+$('#mode').onclick=()=>changeMode($('#closet').hidden);
+document.addEventListener('visibilitychange',()=>{prev=0});
+redraw();requestAnimationFrame(frame)
+}).catch(()=>$('#status').textContent='리소스를 불러오지 못했습니다. 로컬 서버에서 열어 주세요.');
+</script></body></html>

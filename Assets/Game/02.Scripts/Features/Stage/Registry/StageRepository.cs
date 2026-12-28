@@ -14,29 +14,19 @@ public class StageRepository
             return stage;
         }
 
-        var rules = _resources.LoadJson<LabRules>(LabProfile.Free ? "Data/Lab/classless_rules" : "Data/Lab/lab_rules");
+        var rules = _resources.LoadJson<LabRules>("Data/Lab/classless_rules");
         if (id != rules.stageId)
         {
             return stage;
         }
 
-        // 시험판의 맵 미리보기와 실제 전투가 같은 웨이브를 읽는다.
+        // 원정의 맵 미리보기와 실제 전투가 같은 웨이브를 읽는다.
         foreach (var battle in rules.battles)
         {
             var zone = System.Array.Find(stage.zones, z => z.id == battle.id);
             zone.waveGapSeconds = battle.waveGapSeconds;
             zone.entryInterval = battle.entryInterval;
             zone.waves = battle.waves;
-            if (LabProfile.Active == LabMode.Command)
-            {
-                foreach (var wave in zone.waves)
-                {
-                    foreach (var enemy in wave.enemies)
-                    {
-                        enemy.hpScale = enemy.commandHpScale;
-                    }
-                }
-            }
         }
         return stage;
     }

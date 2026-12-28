@@ -1,49 +1,167 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 1-1과 실험판의 공통 표면. 민트는 선택, 금색은 실행과 비용에 쓴다.
+// 숲길 원정의 공통 색상과 픽셀 테두리. 작은 칸은 무채색 명암만, 큰 판은 황동 장식을 더한다.
 internal static class CaravanUi
 {
-    public static readonly Color32 Ink = new(19, 26, 44, 255);
-    public static readonly Color32 Slate = new(38, 50, 76, 255);
-    public static readonly Color32 Tile = new(55, 71, 102, 255);
-    public static readonly Color32 Teal = new(26, 100, 109, 255);
-    public static readonly Color32 Mint = new(109, 246, 210, 255);
-    public static readonly Color32 Cream = new(255, 250, 233, 255);
-    public static readonly Color32 Muted = new(193, 210, 230, 255);
-    public static readonly Color32 Gold = new(255, 201, 79, 255);
-    public static readonly Color32 Coral = new(255, 155, 143, 255);
+    public static readonly Color32 Ink = new(29, 27, 27, 255);
+    public static readonly Color32 Slate = new(40, 51, 44, 255);
+    public static readonly Color32 Tile = new(83, 69, 54, 255);
+    public static readonly Color32 Teal = new(63, 98, 64, 255);
+    public static readonly Color32 Mint = new(179, 226, 131, 255);
+    public static readonly Color32 Cream = new(255, 242, 209, 255);
+    public static readonly Color32 Muted = new(209, 199, 170, 255);
+    public static readonly Color32 Gold = new(247, 192, 96, 255);
+    public static readonly Color32 Coral = new(255, 155, 119, 255);
+    public static readonly Color32 Brass = new(181, 134, 76, 255);
 
     private static Sprite _surface;
+    private static Sprite _trim;
+    private static Sprite _foliage;
 
-    // 모서리와 위쪽 빛, 아래쪽 음영만 고정한다. 크기가 달라도 한 장을 공유한다.
-    private static Sprite Surface()
+    // 640×360 기준 한 칸에 한 픽셀. 가운데만 늘어나므로 모서리와 잎은 크기가 일정하다.
+    private static Sprite Slice(string name, int edge, Color32[] pixels)
     {
-        if (_surface != null) return _surface;
-        const int size = 48, radius = 18;
+        int size = edge * 2 + 1;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
         {
-            name = "CaravanPanel", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point
         };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f, 100, 0,
+            SpriteMeshType.FullRect, Vector4.one * edge);
+        sprite.name = name;
+        return sprite;
+    }
+
+    private static int Distance(int x, int y)
+    {
+        return Mathf.Min(Mathf.Min(x, y), (x + y - 4) / 2);
+    }
+
+    private static Sprite Surface()
+    {
+        if (_surface != null)
+        {
+            return _surface;
+        }
+        const int edge = 8, size = edge * 2 + 1;
         var pixels = new Color32[size * size];
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
             {
-                int dx = Mathf.Max(0, radius - Mathf.Min(x, size - 1 - x));
-                int dy = Mathf.Max(0, radius - Mathf.Min(y, size - 1 - y));
-                float distance = radius - Mathf.Sqrt(dx * dx + dy * dy);
-                float light = distance < 3 ? .38f : y < 9 && distance < 9 ? .68f :
-                    y > size - 8 && distance < 7 ? 1f : .94f;
-                pixels[y * size + x] = new Color(light, light, light, Mathf.Clamp01(distance + .5f));
+                int dx = edge - Mathf.Abs(x - edge);
+                int dy = edge - Mathf.Abs(y - edge);
+                if (dx + dy < 4)
+                {
+                    continue;
+                }
+                int d = Distance(dx, dy);
+                byte light = (byte)(d == 0 ? 76 : y < 3 ? 150 : d == 1 ? 252 : y >= size - 5 ? 247 : 226);
+                pixels[y * size + x] = new Color32(light, light, light, 255);
             }
         }
-        texture.SetPixels32(pixels);
-        texture.Apply(false, true);
-        _surface = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f, 300, 0,
-            SpriteMeshType.FullRect, Vector4.one * 21);
-        _surface.name = texture.name;
+        _surface = Slice("CaravanPanel", edge, pixels);
         return _surface;
+    }
+
+    private static Sprite Inlay(bool leaves)
+    {
+        const int edge = 20, size = edge * 2 + 1;
+        var pixels = new Color32[size * size];
+        var shade = new Color32(85, 52, 33, 255);
+        var bright = new Color32(255, 224, 152, 255);
+        var edgeColor = new Color32(155, 109, 65, 255);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int dx = edge - Mathf.Abs(x - edge);
+                int dy = edge - Mathf.Abs(y - edge);
+                int d = Distance(dx, dy);
+                int corner = dx + dy;
+                if (corner < 4)
+                {
+                    continue;
+                }
+                Color32 color = default;
+                if (d == 0)
+                {
+                    color = Ink;
+                }
+                else if (d == 1)
+                {
+                    color = corner < 12 ? Gold : y >= edge ? Brass : edgeColor;
+                }
+                else if (d == 2)
+                {
+                    color = shade;
+                }
+                if (corner == 8 && dx >= 2 && dy >= 2)
+                {
+                    color = bright;
+                }
+                pixels[y * size + x] = color;
+            }
+        }
+        if (leaves)
+        {
+            // 두 위 모서리에서 판 안쪽으로 뻗는 잎과 황동 못.
+            string[] sprig = {
+                "    ..     ..    ",
+                "   .++..  .++... ",
+                "   .+ggg..+gggo. ",
+                "   .ogoog.oog..  ",
+                " .. .oo#**...    ",
+                ".+o..##**..      ",
+                ".+go.#.*.        ",
+                " .og..           ",
+                " .go.            ",
+                "  ..             "
+            };
+            for (int row = 0; row < sprig.Length; row++)
+            {
+                for (int x = 0; x < sprig[row].Length; x++)
+                {
+                    char mark = sprig[row][x];
+                    if (mark == ' ')
+                    {
+                        continue;
+                    }
+                    var color = mark switch
+                    {
+                        '+' => new Color32(191, 209, 110, 255),
+                        'g' => new Color32(111, 153, 75, 255),
+                        'o' => new Color32(61, 102, 66, 255),
+                        '*' => bright, '#' => Brass, _ => Ink
+                    };
+                    int line = (size - 1 - row) * size;
+                    pixels[line + x] = pixels[line + size - 1 - x] = color;
+                }
+            }
+        }
+        return Slice(leaves ? "ForestSprig" : "BrassInlay", edge, pixels);
+    }
+
+    public static void Trim(Transform parent, bool leaves = false)
+    {
+        if (parent.Find("ForestTrim") != null)
+        {
+            return;
+        }
+        if (leaves && _foliage == null)
+        {
+            _foliage = Inlay(true);
+        }
+        if (!leaves && _trim == null)
+        {
+            _trim = Inlay(false);
+        }
+        var rim = Layer(parent, "ForestTrim", Color.white);
+        rim.sprite = leaves ? _foliage : _trim;
+        rim.transform.SetAsLastSibling();
     }
 
     private static Sprite _readyRim;
@@ -116,6 +234,10 @@ internal static class CaravanUi
             button.transition = Selectable.Transition.ColorTint;
         }
         Panel(face, fill);
+        if (fill == (Color)Gold)
+        {
+            Trim(face.transform);
+        }
         var label = button.GetComponentInChildren<Text>(true);
         label.color = text;
         label.font = UiTypography.Display;

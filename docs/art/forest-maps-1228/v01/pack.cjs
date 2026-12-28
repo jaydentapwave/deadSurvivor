@@ -1,0 +1,10 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const source='Assets/Game/03.Resources/Art/AIGenerated/Resources/Art/';
+const dest='output/direction/forest-maps-1228/v01/';
+const url=p=>'data:image/'+(p.endsWith('.jpg')?'jpeg':'png')+';base64,'+fs.readFileSync(p).toString('base64');
+const maps=['Brook','Camp','Shrine','Mine'].map(k=>['.png','-left.jpg','-right.jpg'].map(s=>url(dest+k+s)));
+maps.unshift([url(source+'ForestCast/fp_road.png')]);
+const sheets=['motion_courier','motion_gatherer','motion_guide','motion_porter','foe_marten','foe_mantis','foe_pangolin','foe_toad','foe_rail'].map(k=>url(source+'ForestMotion/'+k+'.png'));
+const html=fs.readFileSync(path.join(__dirname,'gallery.html'),'utf8');
+fs.writeFileSync(dest+'index.html',html.replace('__ART__',JSON.stringify({maps,sheets})));

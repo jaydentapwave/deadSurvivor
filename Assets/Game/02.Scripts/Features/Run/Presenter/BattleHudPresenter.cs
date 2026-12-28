@@ -11,6 +11,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
     private readonly GradeRepository _grades;
     private readonly BagRulesData _bagRules;
     private UI_PortraitInventoryView _inventory;
+    private UI_FieldLootView _fieldLoot;
     private int _inspectedMember = -1;
     private int _displayedVersion = -1;
     private int _selected;
@@ -62,7 +63,11 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
                 .Subscribe(_ => ToggleInventory(member)).AddTo(_disposables);
         }
         _runModel.Phase.Where(phase => phase != RunPhase.Battle)
-            .Subscribe(_ => CloseInventory()).AddTo(_disposables);
+            .Subscribe(_ =>
+            {
+                CloseInventory();
+                _fieldLoot?.Clear();
+            }).AddTo(_disposables);
         _battleHudView.AbandonButton.OnClickAsObservable().Subscribe(_ => _runService.Abandon()).AddTo(_disposables);
         _battleHudView.SpeedButton.OnClickAsObservable().Subscribe(_ => OnSpeedClicked()).AddTo(_disposables);
         _battleHudView.PauseButton.OnClickAsObservable().Subscribe(_ => OnPauseClicked()).AddTo(_disposables);
@@ -79,18 +84,17 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
         if (!_h1Initialized && _spriteAtlasService.H1 != null)
         {
-            _battleHudView.InitializeH1();
-            if (_battleHudView.UsesPortraitCards)
+            _battleHudView.InitializeH1(_spriteAtlasService.Forest != null);
+            if (LabProfile.Free)
             {
-                _battleHudView.WeaponToggle.OnClickAsObservable().Subscribe(_ => _runService.ToggleWeaponDisplay()).AddTo(_disposables);
-                _battleHudView.SetWeaponLabels(_runService.Lab.Text("weaponDisplay.basic"),
-                    _runService.Lab.Text("weaponDisplay.floating"));
+                _fieldLoot = new UI_FieldLootView(_battleHudView.transform, _runService.Lab.Text("fieldLoot.title"));
             }
             _h1Initialized = true;
         }
+        UpdateFieldLoot();
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
             _runModel.EnemiesRemaining.CurrentValue,
-            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, _runModel.FloatingWeapons);
+            _runRules.SpeedOptions[_runModel.SpeedIndex.CurrentValue], _runModel.IsPaused.CurrentValue, LabProfile.Free ? _runService.FieldDropCount : -1);
         UpdateMemberStatusViews();
         if (_inspectedMember >= 0) RefreshInventory();
         var cutIn = _runModel.SkillCutIn;
@@ -102,7 +106,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         else
         {
             var characterId = cutIn.Cast.Member.CharacterId;
-            var portrait = _spriteAtlasService.H1?.Get(characterId)?.Portrait;
+            var portrait = _spriteAtlasService.BattlePortrait(characterId);
             if (portrait != null)
             {
                 _cutIn ??= new UI_SkillCutIn(_battleHudView.transform);
@@ -119,9 +123,28 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    private void UpdateFieldLoot()
+    {
+        if (_fieldLoot == null)
+        {
+            return;
+        }
+        var drops = _runService.FieldDrops;
+        for (int i = _fieldLoot.Count; i < drops.Count; i++)
+        {
+            var drop = drops[i];
+            var item = _items.Get(drop.itemId);
+            var grade = _grades.Get(drop.grade);
+            UnityEngine.ColorUtility.TryParseHtmlString(grade.Color, out var tint);
+            string label = drop.grade == 0 ? item.Name : _runService.Lab.Text("fieldLoot.graded", grade.Name, item.Name);
+            _fieldLoot.Append(label, _spriteAtlasService.Get(item.Icon), tint);
+        }
+        _fieldLoot.UpdateUI(_runModel.IsPaused.CurrentValue ? 0f : UnityEngine.Time.unscaledDeltaTime);
+    }
+
     private void ToggleInventory(int member)
     {
-        if (_runModel.Phase.CurrentValue != RunPhase.Battle) return;
+        if (!_battleHudView.UsesPortraitCards || _runModel.Phase.CurrentValue != RunPhase.Battle) return;
         if (member == _inspectedMember || member >= _bags.MemberCount || member >= _partyModel.MemberList.Count)
         {
             CloseInventory();
@@ -146,12 +169,12 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             return;
         }
 
-        _inventory.Position();
+        _inventory.Position(_inspectedMember);
         if (_displayedVersion == _bags.Version.CurrentValue) return;
         var character = _partyModel.MemberList[_inspectedMember].CharacterId;
         var title = _runService.Lab.Text("portraitInventory.title", _characterRepository.Get(character).Name);
         _inventory.Show(title, _bags.GetBag(_inspectedMember),
-            _items, _grades, _spriteAtlasService);
+            _items, _grades, _spriteAtlasService, _spriteAtlasService.BattlePortrait(character));
         _displayedVersion = _bags.Version.CurrentValue;
     }
 
@@ -182,7 +205,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
             var member = memberList[i];
             var data = _characterRepository.Get(member.CharacterId);
-            var face = _spriteAtlasService.H1?.Get(member.CharacterId)?.Portrait;
+            var face = _spriteAtlasService.BattlePortrait(member.CharacterId);
             var portraitSprite = face != null ? face : string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
             float healFrom = 0, healTo = 0, healAlpha = 0;

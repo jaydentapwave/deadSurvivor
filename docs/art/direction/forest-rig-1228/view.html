@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 원정대 · 관절 모션 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 48% -10%,#243930,transparent 70%),#0d1717;color:#faf2dc;font:15px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}
+main{width:min(1100px,94%);margin:3vh auto}header,nav,.group,.tools,footer,.steps,aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,nav,footer,aside{justify-content:space-between}small{color:#e8c489;font-weight:700;font-size:11px;letter-spacing:.17em}
+h1{font:700 clamp(24px,3vw,34px) Georgia,"AppleMyungjo",serif;letter-spacing:-.055em;margin:2px 0}nav{margin:16px 0 12px}
+button,select{cursor:pointer;font:inherit;font-size:14px;padding:8px 15px;color:inherit;background:#1a2b28;border:1px solid #40534a;border-radius:7px}
+button:hover,button:focus-visible,select:hover{border-color:#ffd496}button[aria-pressed=true],#play{background:#edcc8a;color:#292418;border-color:#edcc8a;font-weight:700}
+.stage{position:relative;border-radius:12px;overflow:hidden;border:1px solid #4d6050;background:#26322b}
+canvas{width:100%;display:block;image-rendering:pixelated}
+.stage:after{position:absolute;content:"";left:50%;top:0;bottom:0;background:#ffebbf59;width:1px;pointer-events:none}
+.tag{position:absolute;top:5%;padding:5px 12px;color:#fff3da;background:#081717db;border:1px solid #efffce38;border-radius:20px;font-size:13px;transform:translateX(-50%);white-space:nowrap}
+#left{left:25%}#right{left:75%;color:#ffd791}
+#phase{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:1;background:#15211ee6;border-radius:4px;padding:4px 12px;font-size:12px}
+.tools{margin:14px 0}input{accent-color:#edcc8a;flex:1;min-width:70px}
+#counter{font:13px ui-monospace,monospace;color:#ffe1a5}
+.steps{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:5px}
+.steps button{background:#1c2b2a;padding:2px;position:relative;overflow:hidden}
+.steps button[aria-pressed=true]{background:#37483d;box-shadow:inset 0 0 0 1px #edcc8a}
+.steps button.hit:after{position:absolute;right:6px;top:6px;content:'';width:6px;height:6px;border-radius:50%;background:#f5b770}
+.steps canvas{max-width:99px;margin:auto}
+aside{margin-bottom:6px;color:#c4ccbd;font-size:13px}footer{margin-top:16px;padding:12px 0;border-top:1px solid #384c41;font-size:13px;color:#afc0b2}
+@media(max-width:700px){main{width:96%}header,nav{gap:9px}button,select{font-size:13px;padding:6px 9px}.steps{grid-template-columns:repeat(6,1fr)}.tag,#phase{font-size:11px;padding:2px 6px}.tools{gap:4px}#counter{font-size:11px}#phase{bottom:1%}.group{gap:4px}footer,aside{font-size:12px}}
+</style>
+<main>
+<header><div><small>FOREST PIXEL　 /　 MOTION STUDY　 01</small><h1>숲길 원정대 · 관절 모션 비교</h1></div>
+<div class="group" id="actor"><button>짐꾼</button><button>전령</button><button>두 대원 함께</button></div></header>
+<nav><div class="group" id="action"><button>대기</button><button>걷기</button><button>공격</button></div>
+<div class="group"><button id="raw">보정 전과 비교</button><button id="bones">뼈대 표시</button><button id="zoom">확대</button><button id="bg">단색 배경</button></div></nav>
+<section class="stage"><canvas id="stage" width="1104" height="396"></canvas><b class="tag" id="left">기존</b><b class="tag" id="right">관절 + 픽셀 보정</b><span id="phase">불러오는 중</span></section>
+<div class="tools"><button id="play">정지</button><button id="prev" aria-label="이전 프레임">◀</button><button id="next" aria-label="다음 프레임">▶</button>
+<input type="range" min="0" value="0" id="pos" aria-label="프레임"><span id="counter"></span>
+<select aria-label="재생 속도" id="speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></div>
+<aside><strong id="strip"></strong><span id="note"></span></aside><div class="steps" id="steps"></div>
+<footer><span>Spine 4.2 · 15개 부위 · 시험용 시트 재생　/　본편 미적용</span><span>Space 재생·정지　← → 한 장씩　</span></footer>
+</main>
+<script>
+const {items,urls,clips}=__DATA__,$=id=>document.getElementById(id),g=$('stage').getContext('2d');
+const names=['짐꾼','전령'],keys=['porter','courier'],modes=['idle','walk','attack'];
+const original=[[250,250,250,250,250,250,80,420],Array(8).fill(60),[60,60,55,40,100,85,100,100]];
+const links=[['pack','torso','head'],['torso','rearUpper','rearCuff','rearHand'],['torso','rearThigh','rearShin','rearBoot'],['torso','thigh','shin','boot'],['torso','upper','cuff','hand']];
+let art,actor=0,mode=2,playing=true,clock=0,last=0,f=0,flags={raw:false,bones:false,zoom:false,bg:false},frames=[],start=[],duration;
+function sequence(a,t){let i=0;while(i<a.length-1&&t>=a[i])t-=a[i++];return i}
+function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
+function tile(ctx,img,i,x,y,s){
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(img,i%8*96,Math.floor(i/8)*88,96,88,x-48*s,y-82*s,96*s,88*s)
+}
+function pose(c,i,rig,side){
+ const focus=flags.zoom,s=focus?7:4,x=side*552+270-(focus&&mode===2?35:0),y=focus?530:361;
+ const frame=rig?[0,8,20][mode]+i:mode*8+i;
+ g.save();g.beginPath();g.rect(side*552,0,552,396);g.clip();
+ if(!focus){
+  g.save();g.translate(x,y-1);g.scale(1,.18);const a=g.createRadialGradient(0,0,0,0,0,110);
+  a.addColorStop(0,'#100b0bee');a.addColorStop(1,'#160e0c00');g.fillStyle=a;g.fillRect(-110,-110,220,220);g.restore()
+ }
+ tile(g,art[1+c*3+(rig?(side===0&&actor!==2?2:1):0)],frame,x,y,s);
+ if(flags.bones&&rig){
+  const p=items[keys[c]][frame].points;
+  links.forEach((chain,n)=>{
+   g.strokeStyle=n===4?'#ffcb62':n===1||n===2?'#7fd7ff':'#c2ffc3';g.lineWidth=2;
+   let prev;
+   chain.forEach(k=>{
+    let [a,b]=p[k];a=x+(a-48)*s;b=y+(b-82)*s;
+    if(prev){g.beginPath();g.moveTo(...prev);g.lineTo(a,b);g.stroke()}
+    g.beginPath();g.arc(a,b,4,0,Math.PI*2);g.fillStyle='#142220';g.fill();g.stroke();prev=[a,b]
+   })
+  })
+ }
+ g.restore()
+}
+function draw(){
+ const both=actor===2;
+ g.imageSmoothingEnabled=true;
+ for(let side=0;side<2;side++){
+  if(flags.bg){g.fillStyle='#474e50';g.fillRect(side*552,0,552,396)}
+  else g.drawImage(art[0],635,412,690,495,side*552,0,552,396);
+  const rig=side===1||both||flags.raw;
+  pose(both?side:actor,rig?f:sequence(original[mode],clock),rig,side)
+ }
+ $('left').textContent=both?'짐꾼 · 보정 후':flags.raw?'관절 · 보정 전':'기존 전신 시트';
+ $('right').textContent=both?'전령 · 보정 후':'관절 + 픽셀 보정';
+ $('phase').textContent=mode===2?(f===5?'타격 · 215 ms':f<5?'준비':f===6?'타격 유지':'복귀'):mode===0?'대기':'걷기';
+ $('pos').value=f;$('counter').textContent=String(f+1).padStart(2,'0')+' / '+frames.length;
+ [...$('steps').children].forEach((b,i)=>pressed(b,i===f));
+ $('play').textContent=playing?'정지':'재생';
+}
+function configure(){
+ const c=actor===2?1:actor;
+ frames=clips[modes[mode]];duration=0;start=frames.map(ms=>{const t=duration;duration+=ms;return t});
+ $('pos').max=frames.length-1;$('steps').replaceChildren();$('steps').style.setProperty('--count',frames.length);
+ $('strip').textContent=names[c]+' · 보정 후 '+frames.length+'장';
+ $('note').textContent=['숨을 쉴 때 어깨와 가방의 높이','발이 바닥에 닿는 순간과 팔의 교차','금색 점은 타격 순간 · 클릭하면 해당 자세에서 정지'][mode];
+ frames.forEach((ms,i)=>{
+  const b=document.createElement('button'),cv=document.createElement('canvas');cv.width=96;cv.height=88;
+  tile(cv.getContext('2d'),art[c*3+2],[0,8,20][mode]+i,48,82,1);
+  b.append(cv);b.onclick=()=>seek(i);b.setAttribute('aria-label',(i+1)+'번째 자세');
+  if(i===5&&mode===2)b.className='hit';$('steps').append(b)
+ });
+ $('raw').disabled=actor===2;$('raw').style.display=actor===2?'none':'';
+ for(const id of ['actor','action'])[...$(id).children].forEach((b,i)=>pressed(b,i===(id==='actor'?actor:mode)));
+ draw()
+}
+function seek(i){playing=false;f=(i+frames.length)%frames.length;clock=start[f];draw()}
+function tick(t){
+ if(playing){
+  clock=(clock+Math.min(100,t-(last||t))*Number($('speed').value))%(duration+(mode===2?350:0));
+  const nf=sequence(frames,clock);
+  if(nf!==f||actor!==2&&!flags.raw){f=nf;draw()}
+ }
+ last=t;requestAnimationFrame(tick)
+}
+Promise.all(urls.map(async s=>{let im=new Image();im.src=s;await im.decode();return im})).then(imgs=>{
+ art=imgs;
+ [...$('actor').children].forEach((b,i)=>b.onclick=()=>{actor=i;configure()});
+ [...$('action').children].forEach((b,i)=>b.onclick=()=>{mode=i;f=clock=0;playing=true;configure()});
+ for(const id in flags){pressed($(id),false);$(id).onclick=()=>{flags[id]=!flags[id];pressed($(id),flags[id]);draw()}}
+ $('play').onclick=()=>{playing=!playing;draw()};
+ $('next').onclick=()=>seek(f+1);$('prev').onclick=()=>seek(f-1);$('pos').oninput=e=>seek(+e.target.value);
+ document.onkeydown=e=>{
+  if(e.target.matches('select,input')||!['Space','ArrowLeft','ArrowRight'].includes(e.code))return;
+  e.preventDefault();if(e.code==='Space')$('play').click();else seek(f+(e.code==='ArrowRight'?1:-1))
+ };
+ configure();requestAnimationFrame(tick)
+}).catch(e=>{$('phase').textContent='불러오기 실패';console.error(e)})
+</script></html>

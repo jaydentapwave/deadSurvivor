@@ -43,7 +43,6 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
         }
 
         _view.DepartButton.OnClickAsObservable().Subscribe(_ => _flow.Depart(_map.Selected.CurrentValue)).AddTo(_subscriptions);
-        _view.PrepButton.OnClickAsObservable().Subscribe(_ => _flow.OpenPrep()).AddTo(_subscriptions);
         _view.AbandonButton.OnClickAsObservable().Subscribe(_ => _flow.Abandon()).AddTo(_subscriptions);
         _run.Phase.Subscribe(_ => Refresh()).AddTo(_subscriptions);
         _map.Selected.Subscribe(_ => Refresh()).AddTo(_subscriptions);
@@ -70,7 +69,8 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
         if (zone != null)
         {
             var names = _monsters.NamesInZones(new[] { zone });
-            preview = $"{string.Join(", ", names)}\n웨이브 {zone.waves.Length}";
+            preview = string.Join(", ", names);
+            if (!LabProfile.Free) preview += $"\n웨이브 {zone.waves.Length}";
             if (zone.reward.soulStones > 0)
             {
                 preview += $"\n영혼석 +{zone.reward.soulStones}";

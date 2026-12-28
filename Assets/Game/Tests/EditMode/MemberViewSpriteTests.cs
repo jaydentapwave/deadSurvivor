@@ -50,6 +50,98 @@ public class MemberViewSpriteTests
         }
     }
 
+    [TestCase("bruno")]
+    [TestCase("lena")]
+    [TestCase("mira")]
+    [TestCase("bolt")]
+    public void ForestCastMotionFollowsWalkDamageAndRecovery(string id)
+    {
+        var resources = new ResourceService();
+        using var atlas = new SpriteAtlasService(resources);
+        var art = atlas.LoadForest();
+        var set = art.Motion(id);
+        var body = art.Member(id);
+        var attack = new MemberAttackMotion();
+        _view.Initialize(_front, _back, _downed, _bar, _bar, true);
+        _view.InitializeDQ(atlas.DQ.Get(id), null);
+        _view.InitializeForest(body, art.MemberLighting, set);
+        Assert.AreEqual(FilterMode.Point, set[0].texture.filterMode);
+        Assert.AreEqual(1, set[0].texture.mipmapCount);
+        Assert.AreEqual(7, art.MemberLighting.GetFloat("_FrameRows"));
+        var facing = new SpriteFacing(FacingDirection.Right, true);
+        _view.ApplyMotion(facing, Vector2Int.zero, false);
+        for (int i = 0; i <= 12; i++)
+        {
+            _view.ApplyAnimation(true, ForestMemberMotion.WalkPeriod * (i + .25f) / 12, attack);
+            Assert.AreSame(set[8 + i % 12], _body.sprite);
+            Assert.AreEqual(6, _body.sprite.pivot.y, .001f);
+            Assert.IsTrue(_body.flipX);
+            Assert.IsNull(_view.WeaponRenderer);
+        }
+        _view.ApplyMotion(facing, Vector2Int.zero, true);
+        _view.ApplyAnimation(false, 0, attack);
+        Assert.AreSame(set[32], _body.sprite);
+        Assert.AreSame(_body.sprite, _flash.sprite);
+        _view.AdvanceDQClock(0);
+        _view.ApplyAnimation(false, 0, attack);
+        Assert.AreSame(set[32], _body.sprite);
+        _view.ApplyMotion(facing, Vector2Int.zero, false);
+        _view.AdvanceDQClock(.2f);
+        var data = resources.LoadJson<CharacterData>("Data/Character/" + id);
+        foreach (float period in new[] { .2f, 1f })
+        {
+            attack.Start(data.Motion, facing, period);
+            _view.ApplyAnimation(false, 0, attack);
+            Assert.AreSame(set[20], _body.sprite);
+            Assert.IsTrue(attack.Advance(attack.HitSeconds));
+            _view.ApplyAnimation(false, 0, attack);
+            Assert.AreSame(set[25], _body.sprite);
+            attack.Advance(attack.Duration);
+            _view.ApplyDQHit(new DQHitRecord(attack.AttackId, 1, facing));
+            Assert.AreSame(set[25], _body.sprite);
+        }
+        _view.UpdateView(Vector3.zero, 0, false, 0);
+        _view.AdvanceDQClock(2);
+        _view.ApplyAnimation(false, 0, attack);
+        Assert.AreSame(set[45], _body.sprite);
+        Assert.AreEqual(Quaternion.identity, _body.transform.localRotation);
+        _view.UpdateView(Vector3.zero, 1, true, 0);
+        _view.AdvanceDQClock(.15f);
+        _view.ApplyAnimation(false, 0, attack);
+        Assert.AreSame(set[49], _body.sprite);
+        _view.AdvanceDQClock(.2f);
+        _view.ApplyAnimation(false, 0, attack);
+        Assert.Less(_body.sprite.rect.xMin, set[7].rect.xMax);
+        Assert.AreEqual(set[0].rect.y, _body.sprite.rect.y);
+        _view.Initialize(_front, _back, _downed, _bar, _bar, true);
+        Assert.AreSame(_front, _body.sprite);
+    }
+
+    [Test]
+    public void ForestCastKeepsEmptyHandsAtImpactAndAfterRevival()
+    {
+        using var atlas = new SpriteAtlasService(new ResourceService());
+        var art = atlas.LoadForest();
+        var body = art.Member("bruno");
+        _view.Initialize(_front, _back, _downed, _bar, _bar, true);
+        _view.InitializeDQ(atlas.DQ.Get("bruno"), null);
+        _view.InitializeForest(body, art.Lighting);
+        var facing = new SpriteFacing(FacingDirection.Right, true);
+        _view.ApplyDQHit(new DQHitRecord(1, 1, facing));
+        Assert.IsNull(_view.WeaponRenderer);
+        Assert.AreSame(body, _body.sprite);
+        Assert.Less(_view.BodyOffset.x, 0);
+        _view.UpdateView(Vector3.zero, 0, false, 0);
+        _view.AdvanceDQClock(2);
+        _view.ApplyAnimation(false, 0, new MemberAttackMotion());
+        Assert.AreSame(body, _body.sprite);
+        Assert.Greater(Quaternion.Angle(Quaternion.identity, _body.transform.localRotation), 60);
+        _view.UpdateView(Vector3.zero, 1, true, 0);
+        _view.ApplyAnimation(false, 0, new MemberAttackMotion());
+        Assert.AreEqual(Quaternion.identity, _body.transform.localRotation);
+        Assert.AreSame(body, _body.sprite);
+    }
+
     [Test]
     public void ArtStartsFrontRightWithBarAboveCharacterHeight()
     {
@@ -230,33 +322,6 @@ public class MemberViewSpriteTests
         Assert.AreEqual(3, _view.FacingFallbackCount);
         _view.ApplyAnimation(false, 0f, new MemberAttackMotion());
         Assert.AreSame(_bar, _body.sprite);
-    }
-
-    [Test]
-    public void LayeredPreviewUsesRealIdleAndKeepsSwappedSpriteAcrossLoop()
-    {
-        const string folder = "Assets/Game/03.Resources/Art/AIGenerated/BrunoLayeredIdle/";
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "BrunoMotionPreview.prefab");
-        var preview = Object.Instantiate(prefab, _root.transform).GetComponent<MemberMotionPreview>();
-        var clip = preview.Motions.Idle;
-        Assert.IsTrue(clip.IsReady);
-        Assert.AreEqual(12, clip.Frames.Length);
-        Assert.AreSame(clip.Frames[0], clip.Loop(.24f));
-        Assert.AreSame(clip.Frames[1], clip.Loop(.25f));
-        Assert.AreSame(clip.Frames[0], clip.Loop(2f));
-        var axe = AssetDatabase.LoadAssetAtPath<Sprite>(folder + "bruno_layer_axe.png");
-        Assert.IsNotNull(axe);
-        Assert.That(axe.pivot.x, Is.EqualTo(190).Within(.01f));
-        Assert.That(axe.pivot.y, Is.EqualTo(179).Within(.01f));
-        var weapon = preview.Layers.Weapon;
-        Assert.AreSame(preview.Motions.DefaultWeapon, weapon.sprite);
-        weapon.sprite = axe;
-        foreach (var pose in clip.Frames)
-        {
-            preview.Layers.Show(pose, false);
-            Assert.AreSame(axe, weapon.sprite);
-            Assert.AreEqual(pose.GripPixels / 220, (Vector2)weapon.transform.parent.localPosition);
-        }
     }
 
     [Test]

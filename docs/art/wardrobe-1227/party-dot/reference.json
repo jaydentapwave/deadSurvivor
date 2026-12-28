@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-27",
+  "tool": "image_gen",
+  "seed": null,
+  "sourceInputs": [
+    "docs/art/reference/hd-pixel-1227/images/roster.png",
+    "docs/art/reference/hd-pixel-1227/images/men-A.png"
+  ],
+  "prompt": "docs/art/wardrobe-1227/party-dot/D.txt",
+  "styleReference": "docs/art/wardrobe-1227/party-dot/D.png",
+  "size": [
+    1983,
+    793
+  ],
+  "alpha": true,
+  "nextInputs": [
+    "docs/art/wardrobe-1227/party-dot/D.png",
+    "기존 인물일 때만 해당 인물의 기준 전신 추가"
+  ],
+  "template": "docs/art/wardrobe-1227/party-dot/next.txt",
+  "paletteSamples": {
+    "description": "x0 y0 x1 y1, end exclusive, alpha > 245, mode RGB",
+    "3557C8": [
+      83,
+      515,
+      166,
+      583
+    ],
+    "FD8896": [
+      670,
+      171,
+      806,
+      291
+    ],
+    "FDCF58": [
+      1050,
+      172,
+      1173,
+      362
+    ],
+    "9A7EDB": [
+      1242,
+      219,
+      1356,
+      314
+    ],
+    "FCF1DD": [
+      1631,
+      523,
+      1699,
+      563
+    ]
+  }
+}

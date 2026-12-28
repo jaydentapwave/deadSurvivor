@@ -9,7 +9,6 @@ public class ScreenPresenter : IInitializable, IDisposable
     private readonly RunService _run;
     private readonly BagModel _bags;
     private readonly ShopModel _shop;
-    private readonly UI_PrepView _prepView;
     private readonly UI_ShopView _shopView;
     private UI_InventoryClearView _dialog;
     public System.Collections.Generic.IReadOnlyDictionary<RunPhase, UnityEngine.GameObject> ScreenRoots { get; }
@@ -22,7 +21,7 @@ public class ScreenPresenter : IInitializable, IDisposable
         ScreenRoots = new System.Collections.Generic.SortedDictionary<RunPhase, UnityEngine.GameObject>
         {
             [RunPhase.Lobby] = lobbyView.gameObject, [RunPhase.Battle] = battleHudView.gameObject,
-            [RunPhase.Map] = map.gameObject, [RunPhase.Prep] = prepView.gameObject, [RunPhase.Result] = resultView.gameObject,
+            [RunPhase.Map] = map.gameObject, [RunPhase.Result] = resultView.gameObject,
             [RunPhase.Shop] = shop.gameObject, [RunPhase.StageMap] = stageMap.gameObject, [RunPhase.Squad] = squad.gameObject
         };
         _runModel = runModel;
@@ -30,7 +29,7 @@ public class ScreenPresenter : IInitializable, IDisposable
         _bags = bags;
         _shop = shopModel;
         _shopView = shop;
-        _prepView = prepView;
+        prepView.gameObject.SetActive(false);
     }
 
     public void Initialize()
@@ -38,14 +37,12 @@ public class ScreenPresenter : IInitializable, IDisposable
         foreach (var screen in ScreenRoots.Values) UiTypography.Apply(screen);
         FontNoticeUi.Attach(ScreenRoots[RunPhase.Lobby].transform);
         _shopView.Bags[0].ClearRequested += AskClear;
-        _prepView.BagViews[0].ClearRequested += AskClear;
         _runModel.Phase.Subscribe(OnPhaseChanged).AddTo(_disposables);
     }
 
     public void Dispose()
     {
         _shopView.Bags[0].ClearRequested -= AskClear;
-        _prepView.BagViews[0].ClearRequested -= AskClear;
         _disposables.Dispose();
     }
 
@@ -58,15 +55,11 @@ public class ScreenPresenter : IInitializable, IDisposable
         dialog.Ask(_bags.Waiting.Count, () =>
         {
             if (!_run.ClearSharedInventory(phase, version)) return false;
-            if (phase == RunPhase.Shop)
-            {
-                _shopView.ClearArrival();
-                _shop.SelectedUid = _shop.SelectedSlot = -1;
-                _shop.LastResult = null;
-                _shop.Changed();
-                _shopView.ShowHint("공용 인벤토리를 비웠습니다.", CaravanUi.Mint);
-            }
-            else _prepView.CancelButton.onClick.Invoke();
+            _shopView.ClearArrival();
+            _shop.SelectedUid = _shop.SelectedSlot = -1;
+            _shop.LastResult = null;
+            _shop.Changed();
+            _shopView.ShowHint("공용 인벤토리를 비웠습니다.", CaravanUi.Mint);
             return true;
         });
     }

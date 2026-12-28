@@ -9,10 +9,8 @@ public class MonsterBehaviorTests
 
     private sealed class Reload : ISceneReloader { public bool TryReloadActiveScene() => true; }
 
-    [TestCase("slime", LabMode.Auto)]
     [TestCase("slime", LabMode.Command)]
     [TestCase("mushroom", LabMode.Command)]
-    [TestCase("mushroom", LabMode.Auto)]
     public void LabAttackPreparesBeforeEachReleaseAndCancelsOnRangeOrDeath(string id, LabMode mode)
     {
         var reload = new Reload();
@@ -83,7 +81,6 @@ public class MonsterBehaviorTests
         finally
         {
             LabProfile.Switch(LabMode.Main, null, reload);
-            LabProfile.Returning = LabMode.Main;
             StageSelection.Clear();
         }
     }

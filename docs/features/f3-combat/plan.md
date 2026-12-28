@@ -99,43 +99,43 @@ C1. 이 기능이 넣는 대표 8종: 시작 아이템 4종(F1 파일에 칸 추
 
 | id | 이름 | `mode` | `shape` (x, y) | `power` | `interval` | `range` | 기본 효과 | 추가 효과(조건) |
 |---|---|---|---|---|---|---|---|---|
-| sword | 장검 | melee | (0,0)(1,0)(2,0) | 22 | 1.0 | 3 | — | — |
-| axe | 전투 도끼 | sweep | (0,0)(0,1)(0,2)(1,2) | 35 | 1.8 | 3.5 | — | — |
-| shortbow | 단궁 | projectile | (0,0)(1,0)(2,0) | 13 | 0.7 | 8 | — | — |
-| firestaff | 화염 지팡이 | explosion | (0,0)(0,1)(0,2)(1,2) | 24 | 1.7 | 7 | — | — |
-| wand | 번개 완드 | chain | (0,0)(1,0)(2,0) | 17 | 1.4 | 7 | — | — |
-| relic | 치유 성물 | heal | (0,0)(1,0)(2,0)(1,1) | 12 | 2 | 6 | — | — |
-| censer | 성스러운 향로 | healArea | (0,0)(0,1)(0,2)(1,2) | 6 | 2.5 | 4 | — | — |
+| sword | 장검 | melee | (0,0)(0,1)(0,2) | 22 | 1.0 | 3 | — | — |
+| axe | 전투 도끼 | sweep | (0,0)(1,0)(0,1)(1,1) | 35 | 1.8 | 3.5 | — | — |
+| shortbow | 단궁 | projectile | (0,0)(0,1)(0,2) | 13 | 0.7 | 8 | — | — |
+| firestaff | 화염 지팡이 | explosion | (0,0)(0,1)(0,2)(0,3) | 24 | 1.7 | 7 | — | — |
+| wand | 번개 완드 | chain | (0,0)(0,1) | 17 | 1.4 | 7 | — | — |
+| relic | 치유 성물 | heal | (0,0)(1,0)(0,1)(1,1) | 12 | 2 | 6 | — | — |
+| censer | 성스러운 향로 | healArea | (0,0)(1,0)(0,1)(1,1) | 6 | 2.5 | 4 | — | — |
 | ironshield | 철제 방패 | passive | (0,0)(1,0)(0,1)(1,1) | — | — | — | def 0.08 | def 0.08(조건 없음) |
 
 C2. **콘텐츠 대기열이 넣을 나머지 24종**(이 기능이 끝난 뒤 파일 하나에 아이템 하나씩. 코드 수정 없이 데이터만). 값은 예전 값이고 모두 B절 규칙으로 동작한다. "인접"은 `bonusNeedsAdjacent: true`, 괄호 안 대상은 `bonusTarget`.
 
 | id | 이름 | `mode` | `shape` (x, y) | 피해·간격·사거리 / 기본 효과 | 추가 효과(조건) |
 |---|---|---|---|---|---|
-| crossbow | 쇠뇌 | projectile | (0,0)(1,0)(2,0)(1,1) | 32 · 1.6 · 10 | — |
-| chainmail | 쇠사슬 갑옷 | passive | (0,0)(1,0)(2,0)(1,1) | hp 45 | hp 30 |
-| helmet | 철제 투구 | passive | (0,0)(1,0) | def 0.03 | startShield 15 |
+| crossbow | 쇠뇌 | projectile | (0,0)(1,0)(0,1)(1,1) | 32 · 1.6 · 10 | — |
+| chainmail | 쇠사슬 갑옷 | passive | (0,0)(1,0)(0,1)(1,1) | hp 45 | hp 30 |
+| helmet | 철제 투구 | passive | (0,0)(1,0)(0,1)(1,1) | def 0.03 | startShield 15 |
 | whetstone | 숫돌 | passive | (0,0) | attack 0.06 | attack 0.14(attack, 인접) |
-| gauntlet | 전투 장갑 | passive | (0,0)(0,1)(1,1) | haste 0.08 | haste 0.18(attack, 인접) |
-| banner | 수호 깃발 | passive | (0,0)(0,1)(0,2)(1,2) | def 0.04 | shield 20 |
-| quiver | 화살통 | passive | (0,0)(1,0) | haste 0.05 | haste 0.15(projectile, 인접) |
-| pierce | 관통 화살촉 | passive | (0,0)(1,0) | attack 0.05 | pierce 1(projectile, 인접) |
-| split | 갈래 화살촉 | passive | (0,0)(0,1)(1,1) | attack 0.05 | extraShots 1(projectile, 인접) |
+| gauntlet | 전투 장갑 | passive | (0,0)(1,0) | haste 0.08 | haste 0.18(attack, 인접) |
+| banner | 수호 깃발 | passive | (0,0)(1,0)(0,1)(1,1)(0,2)(1,2) | def 0.04 | shield 20 |
+| quiver | 화살통 | passive | (0,0)(0,1) | haste 0.05 | haste 0.15(projectile, 인접) |
+| pierce | 관통 화살촉 | passive | (0,0) | attack 0.05 | pierce 1(projectile, 인접) |
+| split | 갈래 화살촉 | passive | (0,0)(1,0) | attack 0.05 | extraShots 1(projectile, 인접) |
 | feather | 매의 깃털 | passive | (0,0) | range 0.08 | range 0.2(projectile, 인접) |
-| scope | 사냥꾼의 조준경 | passive | (0,0)(1,0)(2,0) | attack 0.08 | attack 0.22(projectile, 인접) |
-| leather | 가죽 조끼 | passive | (0,0)(0,1)(1,1) | hp 30 | hp 20 |
+| scope | 사냥꾼의 조준경 | passive | (0,0)(0,1)(0,2) | attack 0.08 | attack 0.22(projectile, 인접) |
+| leather | 가죽 조끼 | passive | (0,0)(1,0)(0,1)(1,1) | hp 30 | hp 20 |
 | crystal | 마력 수정 | passive | (0,0) | attack 0.06 | attack 0.14(attack, 인접) |
 | spellbook | 마법서 | passive | (0,0)(1,0)(0,1)(1,1) | attack 0.06 | radius 0.4(explosion, 인접) |
 | ring | 집중의 반지 | passive | (0,0) | haste 0.04 | haste 0.1(attack, 인접) |
-| hat | 마법사 모자 | passive | (0,0)(1,0)(2,0)(1,1) | attack 0.05 | chain 2(chain, 인접) |
+| hat | 마법사 모자 | passive | (0,0)(1,0)(0,1)(1,1) | attack 0.05 | chain 2(chain, 인접) |
 | orb | 수정 구슬 | passive | (0,0)(1,0)(0,1)(1,1) | attack 0.08 | pulse 10(`effectInterval` 3, `effectRadius` 100) |
-| robe | 마법 로브 | passive | (0,0)(0,1)(1,1) | def 0.04 | shield 18 |
+| robe | 마법 로브 | passive | (0,0)(1,0)(0,1)(1,1) | def 0.04 | shield 18 |
 | scripture | 성전 | passive | (0,0)(1,0)(0,1)(1,1) | heal 4.8 | share 1 |
-| bell | 축복의 종 | passive | (0,0)(0,1)(1,1) | heal 3.3 | share 1 |
-| rosary | 기도 묵주 | passive | (0,0)(1,0) | heal 2 | share 1 |
+| bell | 축복의 종 | passive | (0,0)(0,1) | heal 3.3 | share 1 |
+| rosary | 기도 묵주 | passive | (0,0)(0,1) | heal 2 | share 1 |
 | amulet | 수호 부적 | passive | (0,0) | heal 1 | share 1 |
-| vestment | 성직자의 의복 | passive | (0,0)(1,0)(2,0) | heal 3 | share 1 |
-| lantern | 성역의 등불 | passive | (0,0)(0,1)(0,2)(1,2) | heal 4.4 | share 1 |
+| vestment | 성직자의 의복 | passive | (0,0)(1,0)(0,1)(1,1) | heal 3 | share 1 |
+| lantern | 성역의 등불 | passive | (0,0)(1,0)(0,1)(1,1) | heal 4.4 | share 1 |
 
 - 대기열 항목의 완료 조건 출발값: 파일 하나 추가, `python3 -B ./tools/check_data.py` OK, 위 표의 값과 같음, EditMode 테스트 통과. 아이콘(`icon`)은 비워 두고 아트 대기열(아트 기준서 3.3 "아이템 아이콘 32")이 채운다.
 - 전리품 가중치(어느 아이템이 얼마나 나오는가, A2)는 F5(S6)가 정한다. 이 기능의 데이터에는 가중치 칸이 없다.
@@ -216,7 +216,7 @@ C2. **콘텐츠 대기열이 넣을 나머지 24종**(이 기능이 끝난 뒤 �
 | 위치 | 이름 | 필드 | 타입 | 키/기본값 | 쓰는 쪽 → 읽는 쪽 |
 |---|---|---|---|---|---|
 | JSON `Item/<id>.json` | 아이템(이 기능 8개, 대기열 뒤 32개). F1 칸 `id`·`name` 그대로 | `mode` | string | `melee`·`sweep`·`projectile`·`explosion`·`chain`·`heal`·`healArea`·`passive` 중 하나 | 데이터 → `ItemRepository` → `EquipmentStatService`·`CombatService`·`BattleItemListPresenter` |
-| | | `shape` | object[] `{x, y}` | 칸 1~16개, 0 ≤ x, y ≤ 3, 겹침 없음, 상하좌우로 이어짐. 좌표 뜻(그릴 방향·회전)은 F5가 정한다 | 데이터 → F5 가방 |
+| | | `shape` | object[] `{x, y}` | 칸 1~16개, 0 ≤ x, y ≤ 3, 겹침 없음, 상하좌우로 이어짐. 원점은 왼쪽 위이며 빈칸 없는 직사각형을 고정 방향으로 쓴다 | 데이터 → F5 가방 |
 | | | `power`, `interval`, `range` | float, float(초), float(칸) | `passive`면 0. 그 밖에는 모두 > 0 | 데이터 → B4·B5 |
 | | | `baseEffect`, `baseValue` | string, float | `""` 또는 `attack`·`def`·`hp`·`heal`·`haste`·`range`. 비지 않으면 값 > 0, 비면 0 | 데이터 → B3 |
 | | | `bonusEffect`, `bonusValue` | string, float | `""` 또는 기본 효과 6가지 + `shield`·`startShield`·`radius`·`pierce`·`extraShots`·`chain`·`pulse`·`share`. 비지 않으면 값 > 0(`pierce`·`extraShots`·`chain`은 정수) | 데이터 → B3·B6 |

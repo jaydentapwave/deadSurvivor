@@ -4,7 +4,7 @@ public partial class RunService
     internal bool ClearSharedInventory(RunPhase phase, int version)
     {
         if (LabProfile.Active == LabMode.Main || Lab == null || !_progress.CanSave ||
-            phase is not (RunPhase.Shop or RunPhase.Prep) || phase != _runModel.Phase.CurrentValue ||
+            phase != RunPhase.Shop || phase != _runModel.Phase.CurrentValue ||
             version != _bags.Version.CurrentValue || _bags.Waiting.Count == 0)
             return false;
 

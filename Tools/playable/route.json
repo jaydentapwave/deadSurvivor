@@ -199,23 +199,9 @@
       }
     },
     {
-      "id": "G3-prep",
-      "name": "지도에서 배낭 정비 열기",
-      "do": "PlayableProbe.PressMapPrep();",
-      "wait": "PlayableProbe.Screen == \"Prep\"",
-      "expect": "PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen"
-    },
-    {
-      "id": "G3-prep-move",
-      "name": "다른 대원 배낭으로 옮기기",
-      "do": "PlayableProbe.MoveFirstItemToOtherMember();",
-      "expect": "PlayableProbe.LastMoveSucceeded && PlayableProbe.BagItemCount(PlayableProbe.MoveMember) == PlayableProbe.BeforeMoveCount + 1 && PlayableProbe.EquippedCount(PlayableProbe.MoveMember) == PlayableProbe.BagItemCount(PlayableProbe.MoveMember)"
-    },
-    {
-      "id": "G3-prep-back",
-      "name": "정비 뒤 지도 복귀",
-      "do": "PlayableProbe.PressPrepToMap();",
-      "wait": "PlayableProbe.Screen == \"Map\" && PlayableProbe.ZoneState(\"z1\") == \"Cleared\""
+      "id": "G3-map-actions",
+      "name": "정비 없이 지도에서 다음 구역 출발 가능",
+      "expect": "UnityEngine.GameObject.Find(\"prep\") == null && UnityEngine.GameObject.Find(\"PrepView\") == null && PlayableProbe.CanPressMapDepart && PlayableProbe.ActiveScreenRoots == PlayableProbe.Screen && PlayableProbe.ZoneState(\"z1\") == \"Cleared\""
     },
     {
       "id": "G3-select",
@@ -247,7 +233,7 @@
       "do": "PlayableProbe.ReleaseBoundaryFreeze();",
       "wait": "PlayableProbe.ZoneOrder == 2 && !PlayableProbe.IsTraveling && PlayableProbe.AreMembersInZone(2)",
       "timeout": 20,
-      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f && PlayableProbe.Kills > 0 && PlayableProbe.AddedInputDeviceCount == 0 && (UnityEngine.InputSystem.Mouse.current == null || UnityEngine.InputSystem.Mouse.current.enabled) && PlayableProbe.Screen == \"Battle\" && PlayableProbe.Wave == 1 && PlayableProbe.BattleItemCount(PlayableProbe.MoveMember) == PlayableProbe.BagItemCount(PlayableProbe.MoveMember)",
+      "expect": "UnityEngine.Mathf.Abs(PlayableProbe.CameraFocusX - PlayableProbe.ZoneAnchor(2)) < .001f && PlayableProbe.Kills > 0 && PlayableProbe.AddedInputDeviceCount == 0 && (UnityEngine.InputSystem.Mouse.current == null || UnityEngine.InputSystem.Mouse.current.enabled) && PlayableProbe.Screen == \"Battle\" && PlayableProbe.Wave == 1 && PlayableProbe.BattleMatchesBags",
       "capture": "all"
     },
     {

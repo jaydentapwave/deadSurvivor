@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>옥토패스 트래블러 0 · 전투 효과 관찰실</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1117;color:#f8f2e4;margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{margin:auto;max-width:1420px;padding:clamp(16px,3vw,44px)}header,section,.controls,#stops{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,35px);letter-spacing:-.05em}
+small,a,time,b{color:#eec58a}small{letter-spacing:.13em;font-weight:700}a{font-size:14px;text-underline-offset:5px}
+section{align-items:stretch;gap:24px}article{flex:2.5;min-width:0}aside{flex:1;min-width:274px}
+video{width:100%;display:block;background:black;aspect-ratio:16/9;cursor:pointer;border-radius:7px}
+button,select{border:1px solid #37414e;background:#1b222c;color:inherit;font:inherit;padding:6px 11px;cursor:pointer;border-radius:6px}
+button:hover,button[aria-pressed=true],select:hover{color:#ffdda6;border-color:#d5a460;background:#30271f}#play{background:#edc48b;color:#181614;font-weight:700;min-width:78px}
+input{accent-color:#edc48b}input[type=range]{width:100%;margin:15px 0;cursor:pointer}output,time{font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+output{margin-left:auto}nav{display:grid;gap:5px}nav button{text-align:left;padding:8px 12px;background:transparent;border-color:transparent;border-bottom-color:#28313a}
+nav time{display:inline-block;width:58px}#stops{gap:6px;margin:14px 0}#stops button{font-size:14px}#stops time{display:block;font-size:12px;margin-bottom:2px}
+h2{font-size:21px;margin-top:22px}p{margin:7px 0;color:#c6cfd8}#idea{border-left:2px solid #b6996c;padding:2px 0 2px 14px;margin-top:12px}b{margin-right:8px}
+footer{border-top:1px solid #323944;padding-top:14px;margin-top:22px;color:#97a3ad;font-size:13px}#error{color:#ffbe91}label{white-space:nowrap}
+@media(max-width:850px){section{display:block}nav{margin-top:22px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}button,select{font-size:14px}output{margin-left:0}.controls{gap:6px}header{margin-bottom:10px}}
+</style>
+<main>
+<header><div><small>OCTOPATH TRAVELER 0　 /　03:30 – 04:30</small><h1>타격의 빛은 어디로 움직일까?</h1></div><a id="source" target="_blank" rel="noreferrer">YouTube에서 구간 열기 ↗</a></header>
+<section><article>
+<video muted playsinline preload="auto" aria-label="전투 효과 관찰용 무음 영상"></video>
+<p id="error" hidden>로컬 영상이 열리지 않습니다. 위 원본 링크로 같은 구간을 볼 수 있습니다.</p>
+<input type="range" aria-label="구간 내 프레임" id="scrub">
+<div class="controls"><button id="play">재생</button><button id="prev">−1프레임</button><button id="next">+1프레임</button>
+<select id="rate" aria-label="재생 속도"><option value=".25">0.25배</option><option value=".5">0.5배</option><option value="1" selected>1배</option></select>
+<label><input type="checkbox" checked id="repeat"> 반복</label><output></output></div>
+<h2></h2><div id="stops"></div><p id="note"></p><p id="idea"></p></article>
+<aside><small>장면 선택　 /　시작 시각</small><nav></nav></aside></section>
+<footer>영상 트랙만 사용한 개인 관찰용 자료입니다. 장면을 고르면 시작점에서 멈춥니다. 아래 시각 버튼은 해당 프레임으로 이동합니다. 원본 영상의 편집 속도와 게임의 실제 시간은 다를 수 있습니다. 섬광이 강한 장면이 있습니다.</footer>
+</main>
+<script>
+const scenes=[
+[210,270,'전체 1분','약점 공격과 브레이크를 보여 준 뒤 BP와 연타, 약점 아이콘, 보스전 순으로 이어진다. 마지막에는 영어 UI의 다른 전투 컷과 설원이 나온다.','발사한 곳과 맞은 곳 중 어느 쪽이 가장 밝은지 보자. 연사와 브레이크를 따로 비교하면 차이가 크다.',[[210,'뇌격'],[212.8,'숲'],[232.4,'연사'],[253.3,'소용돌이'],[260.617,'브레이크']]],
+[210,211.48,'뇌격과 광역 브레이크','이미 섬광이 커진 시점부터 시작한다. 가로로 퍼진 빛이 걷히면 적의 발밑에 서로 다른 밝은 자리가 남는다.','광역기는 각 표적의 발밑으로 빛을 나눠 마지막에 누가 맞았는지 보여 준다.',[[210,'최대 범위 부근'],[210.9,'발밑 분리']]],
+[211.5,216.8,'숲에서 쏜 연사','발밑의 붉은 기운이 번지고 금빛이 왼쪽으로 뻗는다. 풀밭과 나무가 함께 밝아졌다가, 어두워진 숲 위에 청색 조각이 남는다.','단궁의 화살촉과 접점에만 강한 흰빛을 주고, 지면에 짧은 색 번짐을 붙인다.',[[212.5,'준비'],[212.733,'발사'],[213,'숲의 밝기'],[213.55,'파쇄'],[215.3,'잔광']]],
+[217,220.35,'설원에서의 두 타격','눈과 창문이 밝은 배경에서도 첫 타격의 따뜻한 빛과 두 번째 타격의 차가운 파편이 구분된다.','밝은 길에서는 흰 면적을 키우기 전에 주황색 가장자리와 공격 방향을 확인한다.',[[217.2,'준비'],[218.3,'첫 타격'],[218.7,'두 번째'],[219.5,'여운']]],
+[220.4,225.9,'저택의 브레이크와 후속타','첫 타격에서는 카메라가 다가오고 푸른 조각이 퍼진다. 이어지는 두 번의 공격은 다시 넓어진 화면에서 금빛을 남긴다.','같은 상대라도 상태가 변한 순간에만 별도 색을 배정한다.',[[221.5,'확대'],[223,'복귀'],[224.5,'후속타'],[225.5,'잔광']]],
+[225.9,232.2,'BP와 명령 선택','BP 아이콘 확대와 전투 복귀가 이어진다. 메뉴에서 기술을 고르는 동안 화면의 밝기가 안정된다.','자동 전투에서는 이런 대기 시간이 짧다. 평타의 발광은 표적 가까이 제한한다.',[[227,'BP'],[229.5,'복귀'],[231.5,'선택']]],
+[232.2,234.2,'연사 · 빛의 이동','발사 쪽에 있던 흰 덩어리가 표적으로 넘어간다. 두 번째 빛이 첫 번째 파편 위를 지나고, 끝에는 끊어진 금빛 원호 사이로 적이 드러난다.','단궁은 화살의 축을 따라서, 장검은 칼끝이 빠져나가는 쪽으로 파편을 모은다. 연타 사이에 같은 발광이 쌓이지 않게 한다.',[[232.35,'붉은 점'],[232.4,'발사'],[232.65,'접점'],[232.733,'다음 발'],[233.05,'파열'],[233.7,'원호'],[233.95,'복귀']]],
+[235.2,237.8,'두 번의 공격 · 준비와 잔광','붉은 띠가 크게 돌고, 공격자의 짧은 흰 호와 표적 위의 사선이 동시에 보인다. 주황 불티는 주된 빛이 사라진 뒤에도 날아간다.','무기 끝의 짧은 궤적과 피격 지점의 긴 선을 구분한다. 준비 효과는 강화시에만 크게 쓴다.',[[235.5,'준비'],[235.95,'사선'],[236.15,'첫 수치'],[236.55,'다음 타격'],[237.3,'잔광']]],
+[238,245.5,'강화 대기와 연속 타격','명령을 고르는 동안 붉은 기운이 유지된다. 이후 243이 두 번 겹치고 밝은 파편은 빠르게 사라진다.','강화 대기는 무기 주변의 작은 맥동으로 줄인다. 연속 공격의 마지막 타격에만 긴 꼬리를 남긴다.',[[239,'강화'],[242,'대기'],[243.1,'첫 수치'],[243.6,'중첩'],[244.5,'복귀']]],
+[245.5,251.9,'약점과 방패 표시','카메라가 약점 표시를 크게 보여 준다. 아이콘과 방패 수치의 변화를 설명하는 편집 구간이다.','확대된 아이콘의 크기와 지속 시간은 실제 타격 연출을 설계할 때 제외한다.',[[246,'강화'],[248,'약점'],[249.5,'방패 10'],[250,'방패 9']]],
+[251.95,254.65,'초록 소용돌이','바닥에 넓은 빛이 깔린다. 가는 세로선과 겹쳐 도는 띠가 몸 높이 위까지 올라가고, 흰 조각이 흩어진다.','화염 지팡이도 발밑의 면, 솟는 덩어리, 위로 흩어지는 불씨의 순서를 쓴다. 색만으로 회복 여부를 판단하지 않는다.',[[252,'밑면'],[252.5,'회전'],[253.3,'중첩'],[254,'분리']]],
+[254.9,257,'약점과 치명타','큰 적의 몸 위에 금빛 타격과 원호가 생기고 약점과 치명타 문구가 겹친다. 푸른 파쇄는 보이지 않는다.','금빛 고리는 브레이크 전용 표시가 아니다. 치명타는 궤적 길이와 불티로 구분한다.',[[255,'발동'],[255.4,'약점'],[256,'치명타'],[256.5,'복귀']]],
+[260,263.1,'브레이크 · 두 색의 분리','금빛 공격이 닿자 구도가 당겨지고, 타격점 왼쪽으로 청보라색 조각이 갈라진다. 문구와 카메라가 먼저 복귀하고 조각은 여전히 남아 있다.','보스의 중요한 상태 변화에만 차가운 파편과 긴 여운을 남긴다. 자동 전투의 시점은 고정한다.',[[260.3,'직전'],[260.317,'구도 변화'],[260.617,'두 색'],[261.5,'파쇄'],[262.083,'화면 복귀'],[262.55,'잔광']]],
+[263.1,270,'상태 유지와 비교 컷','적의 붉은 점멸과 별이 남는다. 영어 UI와 다른 구도의 큰 기술이 짧게 교차한 뒤 다시 한국어 설원 화면으로 넘어간다.','비교 컷의 화면 전체를 덮는 기술은 숲길 일반 공격의 크기 기준에서 제외한다.',[[264,'점멸'],[267.1,'전환'],[267.45,'대형 기술'],[268.4,'비교 컷'],[269.5,'설원']]]
+];
+const $=s=>document.querySelector(s), v=$('video'), seek=$('#scrub'), play=$('#play');
+const frame=t=>Math.round((t-210)*60),fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0');
+let lo=0,hi=3599,current=0,loops=0;
+function render(n){
+ current=Math.max(lo,Math.min(hi,n));seek.value=current;
+ $('output').textContent=fmt(210+current/60)+(loops?'　↻ '+loops:'');
+}
+function go(n,stop=true){
+ if(stop)v.pause();render(n);if(v.readyState)v.currentTime=2+(current+.15)/60;
+}
+function choose(i){
+ const [a,b,title,note,idea,marks]=scenes[i];lo=frame(a);hi=frame(b)-1;loops=0;seek.min=lo;seek.max=hi;
+ $('h2').textContent=title;$('#note').textContent=note;$('#idea').innerHTML='<b>숲길 제안</b>'+idea;
+ $('#source').href='https://www.youtube.com/watch?v=BpEzl8n_Axs&t='+Math.floor(a)+'s';
+ document.querySelectorAll('nav button').forEach((el,k)=>el.setAttribute('aria-pressed',k===i));
+ $('#stops').replaceChildren(...marks.map(([t,label])=>{
+ const el=document.createElement('button');el.innerHTML='<time>'+fmt(t)+'</time>'+label;el.onclick=()=>go(frame(t));return el}));
+ go(lo);
+}
+scenes.forEach(([t,,title],i)=>{const el=document.createElement('button');el.innerHTML='<time>'+fmt(t).split('.')[0]+'</time>'+title;el.onclick=()=>choose(i);$('nav').append(el)});
+function tick(){
+ if(v.paused)return;
+ if(!v.seeking){
+ const n=Math.floor((v.currentTime-2)*60+.001);
+ if(n>hi){if($('#repeat').checked){loops++;go(lo,false)}else go(hi)}else render(n);
+ }
+ if(!v.paused)requestAnimationFrame(tick);
+}
+play.onclick=v.onclick=()=>{if(!v.paused)return v.pause();if(current>=hi)go(lo);v.play().catch(()=>{$('#error').hidden=false})};
+v.onplay=()=>{play.textContent='정지';requestAnimationFrame(tick)};v.onpause=()=>play.textContent='재생';
+$('#rate').onchange=e=>v.playbackRate=+e.target.value;
+$('#prev').onclick=()=>go(current-1);$('#next').onclick=()=>go(current+1);
+seek.oninput=()=>go(+seek.value);v.onloadedmetadata=()=>go(current);v.onerror=()=>$('#error').hidden=false;
+choose(0);v.src='../../../../output/reference/ot0-battle-1228/BpEzl8n_Axs.mp4';
+</script></html>

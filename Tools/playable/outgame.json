@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/OutGame.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "steps": [
+    {
+      "id": "Start",
+      "name": "아웃게임 단독 시작",
+      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabCanDepart && PlayableProbe.LabEntryToolsMatch() && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.OutGamePath && UnityEngine.Object.FindAnyObjectByType<GameSceneLifetimeScope>() == null && !PlayableProbe.LabShows(\"Legacy\") && !PlayableProbe.LabShows(\"Auto\") && !PlayableProbe.LabShows(\"Command\") && !PlayableProbe.LabShows(\"Free\") && !PlayableProbe.LabShows(\"Back\")",
+      "capture": true
+    },
+    {
+      "id": "MemberCards",
+      "name": "대원 카드 4개는 정보를 표시하고 상세창을 열지 않는다",
+      "expect": "System.Linq.Enumerable.All(System.Linq.Enumerable.Range(0, 4), i => UnityEngine.GameObject.Find(\"LabScreen/Member\"+i+\"/Weapon\") != null && !PlayableProbe.LabShows(\"Member\"+i)) && !PlayableProbe.LabShows(\"CloseDetails\") && PlayableProbe.LabCanDepart"
+    },
+    {
+      "id": "Depart",
+      "name": "선택 없이 반자동 출정",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\" && !PlayableProbe.IsTraveling && System.Linq.Enumerable.Count(UnityEngine.Object.FindObjectsByType<MemberView>(), v => v.BodyRenderer != null && v.BodyRenderer.transform.Find(\"ForestWeapon0\")?.GetComponent<UnityEngine.SpriteRenderer>() is UnityEngine.SpriteRenderer weapon && weapon.enabled && weapon.gameObject.activeInHierarchy && weapon.sprite != null) == 4 && UnityEngine.GameObject.Find(\"ExpeditionFade\") == null",
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command && UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == SceneReloader.MainPath && UnityEngine.Object.FindAnyObjectByType<OutGameLifetimeScope>() == null && UnityEngine.GameObject.Find(\"WeaponToggle\") == null",
+      "capture": true
+    },
+    {
+      "id": "Pause",
+      "name": "일시정지",
+      "do": "PlayableProbe.PressPause();",
+      "wait": "PlayableProbe.IsPauseAbandonVisible"
+    },
+    {
+      "id": "Result",
+      "name": "원정 포기와 정산",
+      "do": "PlayableProbe.PressPauseAbandon();",
+      "wait": "PlayableProbe.Screen == \"Result\"",
+      "expect": "PlayableProbe.IsAbandoned"
+    },
+    {
+      "id": "Return",
+      "name": "결과에서 출정 준비로 복귀",
+      "do": "PlayableProbe.PressResultNext();",
+      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
+      "expect": "PlayableProbe.LabCanDepart && PlayableProbe.IsTempSave"
+    },
+    {
+      "id": "Restart",
+      "name": "다시 출정",
+      "do": "PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\" && UnityEngine.GameObject.Find(\"ExpeditionFade\") == null",
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command",
+      "capture": true
+    },
+    {
+      "id": "Reopen",
+      "name": "출정 준비 복귀",
+      "do": "PlayableProbe.ReopenLabEntrance();",
+      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")"
+    },
+    {
+      "id": "Lab-cancel-Reset",
+      "name": "Reset 취소 후 저장 비교",
+      "expect": "PlayableProbe.CancelKeepsCommandSave(\"Reset\")"
+    },
+    {
+      "id": "Lab-entry-after-cancel",
+      "name": "초기화 취소 후 출정 준비에는 처음부터 다시만 유지",
+      "expect": "PlayableProbe.LabCanDepart && PlayableProbe.LabEntryToolsMatch()"
+    },
+    {
+      "id": "Learned",
+      "name": "패시브를 습득한 대원에게만 정비 버튼 표시",
+      "do": "PlayableProbe.PreparePassiveCapture(); PlayableProbe.PressLab(\"Reset\"); PlayableProbe.PressLab(\"Cancel\");",
+      "expect": "System.Linq.Enumerable.All(System.Linq.Enumerable.Range(0, 4), i => PlayableProbe.LabShows(\"Member\"+i+\"/EditCards\")) && !PlayableProbe.LabShows(\"CloseDetails\")",
+      "capture": true
+    },
+    {
+      "id": "EditCancel",
+      "name": "패시브 정비를 취소하고 출정 준비로 복귀",
+      "do": "PlayableProbe.PressLab(\"Member0/EditCards\"); PlayableProbe.PressLab(\"CancelCards\");",
+      "expect": "PlayableProbe.LabCanDepart && PlayableProbe.LabShows(\"Member0/EditCards\") && !PlayableProbe.LabShows(\"CloseDetails\")"
+    },
+    {
+      "id": "EditSave",
+      "name": "패시브 장착 확정 후 출정 준비로 복귀",
+      "do": "PlayableProbe.PressLab(\"Member0/EditCards\"); PlayableProbe.PressLab(\"SaveCards\");",
+      "expect": "PlayableProbe.LabCanDepart && PlayableProbe.LabShows(\"Member0/EditCards\") && !PlayableProbe.LabShows(\"CloseDetails\")"
+    }
+  ]
+}

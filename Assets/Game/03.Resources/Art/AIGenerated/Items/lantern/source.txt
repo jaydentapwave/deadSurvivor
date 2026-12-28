@@ -1,3 +1,8 @@
+2026-12-28 숲길 배낭 · lantern · 32×32 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 197312047b290f6ee937174b33854a62e816ec0a5ac5850711be6643620f790a
+
+이전 그림 이력
 # lantern production source — Claude 판독 PASS
 
 제작일: 2026-11-17. 시작 HEAD: 990b1c4. 생성 스레드: 01a1e8f7-1e48-7812-b1a2-a370f8fb0888.

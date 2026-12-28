@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 숲길 UI 디자인 제안</title>
+<style>
+@font-face{font-family:Seed;src:url(../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Rg.ttf)}
+@font-face{font-family:Seed;src:url(../../../Assets/Game/03.Resources/Resources/Fonts/LINESeedKR-Bd.ttf);font-weight:700}
+:root{color-scheme:dark;--ink:#0d151f;--slate:#1d2b36;--gold:#ffda94;--mint:#87e9d0;--text:#fff8e1;--dim:#afc3cd;--rule:#32444f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 22% 0,#1c303a,transparent 52%),var(--ink);color:var(--text);font:16px/1.6 Seed,sans-serif;word-break:keep-all}
+main{width:min(94%,1710px);margin:auto}a,button,select{color:inherit;font:inherit;cursor:pointer;text-decoration:none}button{background:none;border:0;padding:0}a{color:var(--mint)}a:hover,button:hover{color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}h1,h2,h3,p,figure{margin:0}header,nav,.tabs,.row,.controls,.switch,figcaption,footer,.key{display:flex;align-items:center;gap:18px}
+header{padding:16px 0;border-bottom:1px solid var(--rule);color:var(--gold);font-size:17px}header strong:before{content:'✦';margin-right:9px}header span,footer{font-size:14px;color:var(--dim)}header span{border-left:1px solid var(--rule);padding-left:18px}header a{margin-left:auto;font-size:14px}.lead{padding:24px 0 18px}h1{font-size:clamp(24px,2.3vw,38px);letter-spacing:-.05em;line-height:1.28}.lead p{color:#c5d2d5;margin-top:8px}
+nav{justify-content:space-between;border-bottom:1px solid var(--rule);margin-bottom:16px}.tabs{gap:26px}.tabs button{color:var(--dim);font-size:17px;border-bottom:3px solid transparent;padding:10px 0;font-weight:700}.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.tabs i{font-size:12px;opacity:.74;font-style:normal;margin-right:7px}
+select{background:#14202a;color:#dfede9;border:1px solid #40525a;border-radius:5px;padding:6px 11px;font-size:14px}
+.row{justify-content:space-between;margin-bottom:13px}h2{font-size:22px;letter-spacing:-.03em}.controls{gap:14px;font-size:14px}.switch{gap:0;padding:3px;border:1px solid #435862;border-radius:6px;background:#0e1821}.switch button{padding:5px 14px;border-radius:3px;color:var(--dim)}.switch button[aria-pressed=true]{background:#285254;color:#c2ffeb;font-weight:700}#zoom{color:var(--gold)}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) clamp(312px,26vw,420px);gap:clamp(22px,2vw,40px);align-items:start}.stage{display:grid;gap:18px}.shot{position:relative;display:block;width:100%;overflow:hidden;cursor:zoom-in;background:#090f14;box-shadow:0 10px 32px #03080c40}.shot img{display:block;width:100%;aspect-ratio:16/9}.shot:after{content:'';position:absolute;inset:0;border:1px solid #efe3bd3d;pointer-events:none}
+figcaption{font-size:13px;justify-content:space-between;color:var(--dim);margin-top:8px}figcaption b{color:var(--mint)}.pair .stage{grid-template-columns:1fr 1fr}.pair .deck{display:block}.pair aside{margin-top:20px;grid-template-columns:repeat(3,1fr);gap:28px}.pair .note{border-top:1px solid var(--rule);padding-top:16px}.pair .note+.note{border-top:1px solid var(--rule);margin-top:0}
+aside{display:grid;font-size:clamp(15px,1.12vw,18px);color:#dbe4e4}.note+.note{border-top:1px solid var(--rule);margin-top:19px;padding-top:16px}.note h3{font-size:14px;letter-spacing:.015em;margin-bottom:6px;color:var(--dim)}.note:nth-child(2) h3{color:var(--gold)}.note:last-child h3{color:var(--mint)}.note p+p{margin-top:9px}.note p b{color:var(--text)}.note small{display:block;color:var(--dim);margin-top:10px;font-size:14px}.key{font-size:13px;color:var(--dim);justify-content:space-between;margin-top:15px}.key button{font-size:15px;color:var(--gold)}
+section{margin-top:34px;border-top:1px solid var(--rule);padding-top:23px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}.cols h3{color:var(--gold);font-size:18px;margin:12px 0 5px}.cols p,li{color:#c3d0d6}section a{font-size:14px}.keyline{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:#ccdadd;margin-top:17px}.keyline i{background:var(--c);display:inline-block;height:12px;width:12px;transform:rotate(45deg);margin:0 9px 0 3px;border:1px solid #fff3}
+ol{padding-left:22px}li{padding-left:5px;margin:7px 0}li b{color:var(--text)}li::marker{color:var(--gold)}footer{padding:24px 0;border-top:1px solid var(--rule);margin-top:24px;justify-content:space-between}
+dialog{margin:0;border:0;background:#080e15;color:var(--text);width:100vw;max-width:none;height:100dvh;max-height:none;padding:0}dialog[open]{display:grid;grid-template-rows:1fr auto}dialog img{height:100%;width:100%;min-height:0;object-fit:contain;cursor:zoom-out}dialog .row{margin:0;padding:12px 3vw;background:var(--ink)}dialog button{color:var(--gold)}body:has(dialog[open]){overflow:hidden}
+@media(max-width:1030px){.deck,.pair .deck{display:block}aside,.pair aside{margin-top:18px;grid-template-columns:repeat(3,1fr);gap:22px}.note+.note,.pair .note+.note,.pair .note{margin:0;padding:0;border:none}.tabs{gap:18px}}
+@media(max-width:750px){main{width:92%}header,nav,.row,footer{gap:10px;flex-wrap:wrap}header span{order:3;width:100%;border:0;padding:0}.lead{padding:21px 0 12px}.lead p{font-size:14px}nav{padding-bottom:10px}.tabs{width:100%;justify-content:space-between;gap:6px}.tabs button{font-size:14px}.tabs i{display:none}select{width:100%}.switch button{padding:5px 10px}.controls{width:100%;justify-content:space-between}.pair .stage,.cols,aside,.pair aside{grid-template-columns:1fr;gap:14px}.key span{display:none}.key{justify-content:flex-end}h2{font-size:20px}.note+.note,.pair .note+.note{padding-top:12px;border-top:1px solid var(--rule)}.note h3{margin-bottom:4px}.keyline{gap:10px}.shot{box-shadow:none}figcaption{font-size:12px}dialog .row{font-size:14px}}
+</style></head>
+<body><main>
+<header><strong>백팩 스쿼드</strong><span>숲길 원정　/　디자인 검토안 · 게임 미적용</span><a href="study.html">레퍼런스 비교 ↗</a></header>
+<div class="lead"><h1>숲길 UI 디자인 제안</h1>
+<p>전투에서는 대원과 체력에, 선택 화면에서는 효과와 장비에 시선을 모읍니다. 먼저 세 화면에서 방향을 정한 뒤 나머지 화면에 확장하는 안입니다.</p></div>
+<nav aria-label="먼저 볼 화면"><div class="tabs">
+<button data-go="battle"><i>01</i>전투</button><button data-go="skill"><i>02</i>패시브 선택</button><button data-go="loot"><i>03</i>전리품 분배</button></div>
+<select id="scenes" aria-label="전체 13개 장면"></select></nav>
+<div class="row"><h2 id="heading" aria-live="polite"></h2>
+<div class="controls"><div class="switch" role="group" aria-label="비교 방식"><button data-mode="forest">현재 게임</button><button data-mode="moon">제안 시안</button><button data-mode="both">나란히</button></div><button id="zoom">확대 ↗</button></div></div>
+<div class="deck"><div><div class="stage" id="stage"></div><div class="key"><span>B　현재 게임과 시안 전환　 ·　← →　장면 이동</span><button id="next"></button></div></div>
+<aside><div class="note"><h3>현재 화면에서 보이는 문제</h3><p id="why"></p></div>
+<div class="note"><h3>추천하는 변경</h3><p id="change"></p><small id="keep"></small></div>
+<div class="note"><h3>시안에서 판단할 점</h3><p id="check"></p><small><a id="original">현재 게임 화면 열기 ↗</a></small></div></aside></div>
+<section><h2>두 게임에서 가져올 기준</h2>
+<div class="cols"><div><h3>옥토패스 트래블러 II · 배경과 정보의 경계</h3><p>상태 정보는 정렬과 가는 선으로 묶습니다. 숲길에서는 구역명 뒤만 어둡게 하고, 전투 중에는 대원 네 명을 하나의 그늘 위에 놓습니다. 금빛은 선택이나 진행처럼 행동이 필요한 곳에 남깁니다.</p><a href="study.html#battle">전투 화면과 비교 ↗</a></div>
+<div><h3>Sea of Stars · 얼굴과 그림으로 구분하는 선택</h3><p>초상을 보면 누구의 상태인지, 아이콘을 보면 어떤 효과인지 알 수 있게 합니다. 장검과 단궁의 도트 크기와 명암을 기준으로 삼고, 발동 조건과 수치는 글로 남깁니다.</p><a href="study.html#bag">대원 초상 비교 ↗</a>　<a href="study.html#skill">효과 아이콘 비교 ↗</a></div></div>
+<div class="keyline"><span><i style="--c:#1d2b36"></i>남색 · 읽는 바탕</span><span><i style="--c:#fff8e1"></i>상아색 · 본문</span><span><i style="--c:#7feace"></i>청록 · 체력과 선택</span><span><i style="--c:#ffd98c"></i>금빛 · 진행과 강조</span><span><i style="--c:#ff9e88"></i>산호색 · 포기와 위험</span></div></section>
+<section><h2>어디까지 먼저 정할까?</h2><ol>
+<li><b>먼저 검토할 세 화면</b>　전투 하단의 테두리를 얼마나 줄일지, 패시브에서 효과를 어디에 놓을지, 전리품에서 선택한 배낭을 어떻게 표시할지 정합니다.</li>
+<li><b>다음 시안에서 확인할 상황</b>　밝은 돌다리에서 저체력과 선택이 동시에 보이는 경우, 긴 강화 설명, 배치 불가와 합성 직전을 비교합니다. 이 상태들은 아직 이번 예시에 모두 담기지 않았습니다.</li>
+<li><b>유지할 규칙</b>　배낭은 4×4, 회전은 허용하지 않습니다. 배낭 정비와 범위 표시 기능은 제외합니다. 전투 중에는 남은 적·처치·웨이브 수를 표시하지 않습니다.</li>
+</ol></section>
+<footer><span>시안은 임시 테스트 때 촬영한 예시입니다. 게임은 변경 전 상태이며 두 장면의 전투 시점은 다를 수 있습니다.</span><a href="live.html">현재 게임 13장 ↗</a></footer></main>
+<dialog id="viewer"><img id="large" alt=""><div class="row"><strong id="caption"></strong><button id="toggle">전환</button><button id="close">닫기 ✕</button></div></dialog>
+<script src="proposal.js"></script></body></html>

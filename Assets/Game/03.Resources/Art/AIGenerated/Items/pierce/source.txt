@@ -1,3 +1,8 @@
+2026-12-28 · pierce · 16×16 px · 1×1칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 41281ddc7b4617a6682075c588e6b99d4d134913cb8a389b319a909660612ce5
+
+이전 이력
 # pierce production source — Claude 판독 PASS
 
 제작일: 2026-11-17. Codex 세션 01a1e8cc-c9eb-73a0-ba76-68ee68bcfe45. 기준 커밋 3ac9fff.

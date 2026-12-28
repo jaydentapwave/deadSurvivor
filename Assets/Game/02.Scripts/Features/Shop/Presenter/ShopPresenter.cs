@@ -61,7 +61,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         _view.Dismiss += _service.ClearInspection;
         _view.OfferDragged += PreviewOffer;
         _view.OfferDropped += DropOffer;
-        _view.Buy.OnClickAsObservable().Subscribe(_ => Buy(_shop.SelectedSlot, null)).AddTo(_subscriptions);
+        _view.Buy.OnClickAsObservable().Subscribe(_ => Buy(_shop.SelectedSlot, _lootTarget)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
@@ -77,7 +77,11 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                 _view.ClearArrival();
                 _service.SelectItem(uid);
             }
-            else if (_flow.Lab != null) _service.ClearInspection();
+            else if (_flow.Lab != null && (!LabProfile.Free || _shop.SelectedSlot < 0)) _service.ClearInspection();
+        }).AddTo(_subscriptions);
+        bag.Tapped.Subscribe(target =>
+        {
+            if (LabProfile.Free && _shop.SelectedSlot >= 0) Buy(_shop.SelectedSlot, target);
         }).AddTo(_subscriptions);
         bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(uid =>
         {
@@ -120,7 +124,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     {
         if (_flow.Lab != null) _view.ClearArrival();
         var result = _service.TryBuy(index, destination);
-        if (_flow.Lab == null || result != ShopResult.NewItem) return;
+        if (_view.Waiting == null || result != ShopResult.NewItem) return;
         var received = _bags.Waiting.FirstOrDefault(w => w.Uid == _shop.SelectedUid);
         if (received != null) _view.Deliver(index, received.X, destination.HasValue);
     }
@@ -179,7 +183,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         var place = target.Value;
         var mark = DropMark(picked, place);
         var item = _items.Get(picked.ItemId);
-        string cost = _dragSlot < 0 ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
+        string cost = _dragSlot < 0 || LabProfile.Free ? "" : $"◆ {_shop.Slots[_dragSlot].Price}  ·  ";
         if (LabProfile.Free && mark != BagCellMark.Invalid && place.Member >= 0)
         {
             using var copy = _bags.CreateCopy();
@@ -217,10 +221,17 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         var offers = _shop.Slots.Select((s, i) =>
         {
             var data = _items.Get(s.ItemId);
+            if (LabProfile.Free)
+            {
+                return new ShopSlotDisplay
+                {
+                    Label = data.Name, Icon = Icon(data), Selected = i == _shop.SelectedSlot, Sold = s.Sold
+                };
+            }
             string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
             if (lab != null)
             {
-                suffix = s.Sold ? lab.Text("sold") : lab.Text("price", s.Price);
+                suffix = _grades.Get(s.Grade).Name;
             }
             return new ShopSlotDisplay
             {
@@ -234,10 +245,20 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             };
         }).ToArray();
         var tabs = _party.MemberList.Select(m => ($"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
-        if (lab?.Free == true)
-            for (int i = 0; i < tabs.Length; i++) tabs[i] += "\n" + _items.AnchorText(_bags.GetBag(i));
         if (lab != null)
         {
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var bag = _bags.GetBag(i);
+                var lead = _items.Anchor(bag).slot;
+                if (LabProfile.Free && lead >= 0)
+                {
+                    var id = _party.MemberList[i].CharacterId;
+                    string level = $"Lv. {_progress.Hero(id).level}";
+                    tabs[i] = $"{Hero(i)}  <size=8><color=#FFDA91>{level}    {_items.RangeMeters(bag[lead].ItemId):0.##}m</color></size>";
+                }
+                else tabs[i] += "\n" + _items.AnchorText(bag);
+            }
             RenderInspection(lab, offers, tabs);
             return;
         }
@@ -250,8 +271,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         {
             var slot = _shop.Slots[_shop.SelectedSlot];
             var owned = _service.Owned(slot.ItemId);
-            int owner = _service.WeaponOwner(slot.ItemId);
-            buying = _service.CanReceive(owned, owner);
+            buying = _service.CanReceive(owned);
             string prediction = lab?.Text("newItem") ?? "새 아이템";
             if (owned != null)
             {
@@ -277,7 +297,6 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             ShopResult.OutOfBag => _service.BagText("bagOutside"),
             ShopResult.Overlap => _service.BagText("bagOverlap"),
             ShopResult.NotEnoughSoulStones => lab?.Text("poor") ?? "영혼석이 모자랍니다",
-            ShopResult.WeaponOwner => lab.Text("weaponOwner"),
             ShopResult.Locked => _service.LockedText,
             ShopResult.LevelUp => _shop.LevelUpText,
             ShopResult.NoSpace => lab?.Text("full") ?? "빈칸이 없습니다",
@@ -290,7 +309,15 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     private void RenderBags()
     {
         var picked = DraggedItem();
-        if (_flow.Lab != null)
+        var preview = _preview;
+        bool automatic = LabProfile.Free && _dragSlot < 0 && _shop.SelectedSlot >= 0 && _lootTarget.HasValue;
+        if (automatic)
+        {
+            var slot = _shop.Slots[_shop.SelectedSlot];
+            picked = new BagItem(_bags.NextUid, slot.ItemId, slot.Grade, 0, 0, 0);
+            preview = _lootTarget;
+        }
+        if (_view.Waiting != null)
         {
             var waiting = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
             for (int i = 0; i < _bags.Waiting.Count; i++)
@@ -337,12 +364,12 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                     };
                 }
             }
-            if (_preview is BagTarget target && target.Member == member && picked != null)
+            if (preview is BagTarget target && target.Member == member && picked != null)
             {
                 var merge = _service.MergeTarget(picked, target);
                 if (merge != null) BagRules.GetItemCells(merge, _items, occupied);
                 else BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
-                var mark = DropMark(picked, target);
+                var mark = automatic ? BagCellMark.Valid : DropMark(picked, target);
                 foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
                 {
                     int index = pos.y * 4 + pos.x;
@@ -352,11 +379,25 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                 }
             }
             if (LabProfile.Free) BagCellDisplay.MarkAnchor(_items, _bags.GetBag(member), cells);
+            bag.ActiveLootBag = member == _shop.Member;
             bag.UpdateUI(cells, false, _flow.Lab != null);
         }
     }
 
-    public void OnToMapClicked() => _flow.OpenStageMap();
+    private UI_InventoryClearView _forfeitDialog;
+    public void OnToMapClicked()
+    {
+        if (!LabProfile.Free) { _flow.OpenStageMap(); return; }
+        int count = _flow.RemainingLoot;
+        if (count == 0)
+        {
+            if (!_flow.FinishLoot(false)) _view.ShowHint(_flow.Lab.Text("saveError"), CaravanUi.Coral);
+            return;
+        }
+        _forfeitDialog ??= new UI_InventoryClearView(_view.transform);
+        var icons = _shop.Slots.Where(slot => !slot.Sold).Select(slot => Icon(_items.Get(slot.ItemId))).ToArray();
+        _forfeitDialog.Ask(count, () => count == _flow.RemainingLoot && _flow.FinishLoot(true), loot: true, icons: icons);
+    }
 
     public void Dispose()
     {

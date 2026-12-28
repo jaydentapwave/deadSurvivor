@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 작은 얼굴과 큰 풍경</title><style>
+*{box-sizing:border-box}body{background:#121b1c;color:#f4efe0;margin:0;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}main{width:min(95%,1500px);margin:auto;padding:22px 0}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}nav{justify-content:start}b,small{color:#f6c482;font-size:13px}h1{font:700 28px/1.35 "AppleMyungjo",serif;margin:3px 0 0}button{background:#1e2e30;border:1px solid #385253;color:inherit;border-radius:6px;font:inherit;padding:7px 14px;cursor:pointer}button:hover,button:focus-visible{border-color:#e6be81}button[aria-pressed=true]{background:#f5c580;color:#182526;font-weight:700}figure{position:relative;overflow:hidden;aspect-ratio:16/9;margin:0;background:#182427}img{position:absolute;max-width:none}#scenes{grid-template-columns:repeat(3,1fr);display:grid;gap:4px;margin:18px 0 10px;border-radius:8px;overflow:hidden}#scenes figure{aspect-ratio:4}mark{position:absolute;bottom:6px;left:8px;background:#10181ad9;color:#fff4df;font-size:13px;padding:3px 8px;border-radius:4px}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:12px 0 18px}.card{text-align:left;padding:0;overflow:hidden;display:block}.card div{padding:10px 14px}.card strong{display:block;font-size:16px}p{margin:3px 0 10px;color:#bdceca}.card small{display:block;font-weight:550}footer{color:#94aba6;font-size:13px}dialog{background:#172426;color:inherit;width:min(94%,1420px);padding:18px;border:1px solid #4f6765;border-radius:11px}dialog::backdrop{background:#030b0ce6}h2{margin:3px 0 10px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:15px 0 8px}.duo figure{border-radius:6px}a{color:#ffcf91;font-size:14px}.info{margin-top:12px;background:#233436;padding:15px 18px;border-radius:6px}.info p{display:inline;color:#f0e7d5}#close{font-size:18px;padding:4px 12px}#detail button{margin-right:4px}
+@media(max-width:980px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}.duo{grid-template-columns:1fr}.card strong{font-size:14px}#scenes figure{aspect-ratio:1.65}.card div{padding:7px}h1{font-size:22px}button{font-size:13px;padding:6px 10px}mark{font-size:11px;bottom:3px;left:2px;padding:1px 3px}body{font-size:14px}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　 캐릭터 레퍼런스　 ·　 8개 게임, 16장</small><h1>작은 얼굴과 큰 풍경</h1></div>
+<nav id="actions"><button value="near">인물 확대</button><button value="wide">전체 화면</button><button id="flip">두 번째 장면</button></nav></header>
+<div id="scenes"></div>
+<div class="row"><span>위는 우리 배경입니다. 아래에서 게임을 고르면 두 장면과 적용 아이디어를 볼 수 있습니다.</span><small id="count"></small></div>
+<div id="cards"></div>
+<footer>공식 Steam 스크린샷을 부분 확대했습니다. 인물의 표시 배율은 장면마다 다릅니다. 모든 원작 그림의 권리는 각 권리자에게 있습니다.</footer>
+<dialog id="panel"><div class="row"><h2></h2><button id="close">닫기 ×</button></div><div id="detail"></div></dialog>
+</main>
+<script>
+const games=/*NOTES*/[], $=s=>document.querySelector(s);
+let full=false, second=0, chosen=0, detailFull=false;
+function photo(a,orig=false,ratio=16/9){
+ let [name,tag,x,y,w]=a;if(orig){x=960;y=540;w=1920}
+ const h=w/ratio; x=Math.max(w/2,Math.min(1920-w/2,x));y=Math.max(h/2,Math.min(1080-h/2,y));
+ return '<figure><img alt="'+tag+'" src="'+name+'.png" style="width:'+1944/w*100+'%;left:'+((w/2-x-12)/w*100)+'%;top:'+((h/2-y-76)/h*100)+'%"></figure>'
+}
+$('#scenes').innerHTML=[['forest','숲 마을'],['mill','풍차 들판'],['bridge','돌다리']].map(([k,t])=>photo([k,t,960,610,1920],false,4).replace('</figure>','<mark>'+t+'</mark></figure>')).join('');
+function cards(){
+ $('#cards').innerHTML=games.map((g,i)=>'<button class="card" data-i="'+i+'">'+photo(g[6+second],full)+'<div><small>0'+(i+1)+'　'+g[3]+'</small><strong>'+g[2]+'</strong></div></button>').join('');
+ $('#flip').textContent=second?'첫 번째 장면':'두 번째 장면';
+ $('#count').textContent=second?'장면 2 / 2':'장면 1 / 2';
+ for(const b of document.querySelectorAll('#actions [value]'))if(b.value)b.setAttribute('aria-pressed',String((b.value==='wide')===full));
+ for(const b of document.querySelectorAll('.card'))b.onclick=()=>{chosen=Number(b.dataset.i);detailFull=full;detail();$('#panel').showModal()}
+}
+function detail(){
+ const g=games[chosen];$('h2').textContent=g[2]+'　·　'+g[3];
+ $('#detail').innerHTML='<p>'+g[4]+'</p><div class="row"><nav><button id="switch">'+(detailFull?'인물 확대':'전체 화면')+'</button><button id="prev">이전 게임</button><button id="next">다음 게임</button></nav><a href="https://store.steampowered.com/app/'+g[1]+'/" target="_blank" rel="noreferrer">Steam 출처 ↗</a></div><div class="duo">'+g.slice(6).map(a=>'<div>'+photo(a,detailFull)+'<p><b>'+a[1]+'　</b>'+a[6]+'</p></div>').join('')+'</div><div class="info"><b>우리 게임에 적용한다면　</b><p>'+g[5]+'</p></div>';
+ $('#switch').onclick=()=>{detailFull=!detailFull;detail()};$('#prev').onclick=()=>{chosen=(chosen+7)%8;detail()};$('#next').onclick=()=>{chosen=(chosen+1)%8;detail()}
+}
+$('#close').onclick=()=>$('#panel').close(); $('#flip').onclick=()=>{second=1-second;cards()};
+for(const b of document.querySelectorAll('button[value]'))b.onclick=()=>{full=b.value==='wide';cards()};cards();
+</script></html>

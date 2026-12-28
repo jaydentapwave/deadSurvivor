@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>백팩 스쿼드 · 등에 업은 세계</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141c22;color:#f6f1e5;font:15px/1.55 system-ui,sans-serif;word-break:keep-all}main{max-width:1440px;width:94%;margin:auto;padding:24px 0}header,nav,.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}nav{justify-content:start}header{border-bottom:1px solid #39454c;padding-bottom:16px}small{letter-spacing:.135em;font-weight:650;color:#f3bc74}h1{font:700 30px/1.25 "AppleMyungjo",serif;margin:2px 0}button,a{color:inherit;background:#243138;border:1px solid #42545a;border-radius:7px;padding:8px 13px;font:inherit;cursor:pointer;text-decoration:none}button[aria-pressed=true]{background:#ffce87;color:#1b2022;border-color:#ffce87;font-weight:700}button:hover,a:hover{border-color:#ffce87}.bar{margin:15px 0 12px}p{color:#c0cfd2;margin:4px 0}
+section{margin:auto;max-width:min(100%,max(720px,calc((100vh - 268px)*1.5)))}.mix{max-width:1310px}.mini{max-width:310px}.mini .labels{font-size:12px}.mini .labels em{display:none}
+.labels{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;margin-bottom:10px;color:#ffce87;font-weight:700}.mix .labels{grid-template-columns:repeat(3,1fr)}em{font-style:normal;color:#f2eadc;margin-left:6px}
+figure{overflow:hidden;position:relative;aspect-ratio:3;background:#f8f8f8;margin:0}img{position:absolute;width:101.333334%;left:-.666667%;top:-12.66667%}figure:first-of-type{border-radius:9px 9px 0 0}figure+figure{margin-top:4px;border-radius:0 0 9px 9px;aspect-ratio:3.7}figure+figure img{top:-27.12%}.mix figure{border-radius:9px}footer{color:#94adb4;font-size:13px;text-align:center;margin-top:15px}footer a{padding:4px 10px;display:inline-block;margin:3px} [hidden]{display:none!important}@media(max-width:760px){h1{font-size:24px}body{font-size:13px}button{padding:6px 8px}em{display:block;margin:0;font-size:11px}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　캐릭터 방향 탐색</small><h1>등에 업은 세계</h1></div>
+<nav><button id="five" aria-pressed="true">A–E　다섯 방향</button><button id="both" aria-pressed="false">A+E　살아 있는 집</button></nav></header>
+<div class="bar"><p id="caption"></p><button id="size" aria-pressed="false">작게 보기</button></div>
+<section><div class="labels"></div><figure><img id="first" alt=""></figure><figure id="second"><img src="tide.png" alt="다섯 가지 심해 탐험가"></figure></section>
+<footer>게임 적용 전 원화 후보　·　전체 시트 보기　<a href="oven.png" target="_blank">제빵사</a><a href="tide.png" target="_blank">심해 탐험가</a><a href="nomads.png" target="_blank">살아 있는 집</a></footer></main>
+<script>
+const el=s=>document.querySelector(s);let mix=false,mini=false;
+function render(){
+const items=mix?['찻집','등대','천문대']:['작은 세계','봉제 인형','정령 혼혈','가면','살아 있는 배낭'];
+el('section').className=(mix?'mix ':'')+(mini?'mini':'');
+el('.labels').innerHTML=items.map((t,i)=>'<span>'+(mix?i+1:'ABCDE'[i])+'<em>'+t+'</em></span>').join('');
+el('#first').src=mix?'nomads.png':'oven.png';el('#first').alt=mix?'집을 업은 세 여행자':'다섯 가지 제빵사';el('#second').hidden=mix;
+el('#caption').textContent=(mix?'창문은 눈이 되고, 문에서는 방울 달린 혀가 나옵니다.':'위는 제빵사, 아래는 심해 탐험가입니다. 같은 열에서 두 직업의 공통점을 비교해 보세요.')+(mini?'　축소 예시이며 게임 캡처는 아닙니다.':'');
+el('#size').textContent=mini?'크게 보기':'작게 보기';
+for(const [id,on] of [['#five',!mix],['#both',mix],['#size',mini]])el(id).setAttribute('aria-pressed',String(on))}
+el('#five').onclick=()=>{mix=false;render()};el('#both').onclick=()=>{mix=true;render()};el('#size').onclick=()=>{mini=!mini;render()};render();
+</script></html>

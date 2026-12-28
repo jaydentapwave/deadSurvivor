@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲의 문턱 · FP1 제작 기준</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101916;color:#f4efe0;font:15px/1.65 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1480px;margin:auto;padding:32px 4vw 52px}header,.line,.tools,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}header{border-bottom:1px solid #3e4c40;padding-bottom:16px}
+small,b{color:#e9c789;font-size:12px;letter-spacing:.12em}h1,h2,p{margin:0}h1{font:600 clamp(30px,4vw,46px)/1.3 Georgia,"AppleMyungjo",serif;margin:22px 0 8px}p{color:#b8c5ba}nav{margin:21px 0 14px;gap:5px}
+button,.pick,a{font:inherit;font-size:14px;padding:7px 13px;border-radius:5px;border:1px solid #43564b;background:#1a2923;color:#e6eadb;cursor:pointer;text-decoration:none}
+button:hover,.pick:hover,a:hover{border-color:#e9c789}button[aria-pressed=true],.pick{color:#17251f;background:#efd59e;border-color:#efd59e;font-weight:650}
+:focus-visible,.pick:focus-within{outline:2px solid #fff;outline-offset:3px}input[type=file]{width:1px;height:1px;position:absolute;opacity:0}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;background:#223128;border-radius:6px;isolation:isolate}figure img,#pins{position:absolute;inset:0;width:100%;height:100%}#divide{position:absolute;height:100%;border-left:2px solid white;filter:drop-shadow(0 0 3px #222);top:0}
+i{position:absolute;transform:translate(-50%,-50%);width:2%;aspect-ratio:1;border:1px solid white;border-radius:50%;background:linear-gradient(#ffe798,#ffe798) center/100% 2px no-repeat,linear-gradient(#ffe798,#ffe798) center/2px 100% no-repeat;filter:drop-shadow(0 1px 1px #111)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px}aside{background:#1a2923;padding:22px;border-radius:6px}h2{font-size:22px;margin:6px 0}hr{border:0;border-top:1px solid #384d41;margin:18px 0}aside p{font-size:14px}
+.tools{margin:14px 0 6px;gap:7px}input[type=range]{flex:1;accent-color:#efce90;min-width:80px}#status{font-size:13px;color:#b8c5ba;overflow-wrap:anywhere}#compare{padding-top:12px}footer{margin-top:30px;border-top:1px solid #415447;padding-top:20px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:14px 0}.steps p{font-size:14px;margin-top:5px}strong{color:#f3dfb5}
+[hidden]{display:none!important}@media(max-width:950px){.grid,.steps{grid-template-columns:1fr}main{padding-top:18px}aside{padding:16px}nav button{padding:5px 9px}.steps{gap:12px}}
+</style>
+<main>
+<header><b>BACKPACK SQUAD　 /　 ART DIRECTION</b><small>FP1　·　2026.12.27</small></header>
+<h1>숲의 문턱</h1>
+<p>작은 대원과 큰 적이 마주 보는 숲길. 다음 지역을 만들 때 이 거리에서 얼굴과 발, 적의 윤곽을 먼저 봅니다.</p>
+<nav aria-label="기준 화면"></nav>
+<div class="grid">
+<section>
+<figure>
+<img id="base" alt="기준 화면"><img id="other" alt="비교 화면" hidden><div id="divide" hidden></div><div id="pins" hidden></div>
+</figure>
+<div id="compare" class="line" hidden><span>기준</span><input aria-label="비교 경계" id="split" type="range" value="50" min="0" max="100"><span id="right">새 시안</span></div>
+<div class="tools">
+<label class="pick">새 시안 불러오기<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<button id="demo">2인과 4인 비교</button><button id="mark" aria-pressed="false">기준 접지점 표시</button><button id="reset" hidden>비교 닫기</button>
+</div>
+<p id="status" role="status"></p>
+</section>
+<aside>
+<small id="meta"></small><h2 id="title"></h2><p id="note"></p>
+<hr><b>유지할 요소</b><p id="hold"></p>
+<hr><b>주의할 점</b><p id="risk"></p>
+</aside>
+</div>
+<footer>
+<div class="line"><h2>다음 지역을 만드는 순서</h2><div class="tools">
+<a href="../../../../docs/art/아트-기준서.md#fp1">미술 기준</a><a href="../../../workflows/forest-pixel.md">제작 절차</a><a href="../../../templates/forest-pixel.md" download="FP1-작업지.md">작업지 받기 ↓</a></div></div>
+<div class="steps">
+<div><b>01　구도</b><p>빈 무대에 새 지역의 실루엣을 놓고 같은 대원을 올립니다. 첫 비교에서는 주제 건물이나 지형 하나를 바꿉니다.</p></div>
+<div><b>02　표면과 빛</b><p>판재의 결, 기와의 끝, 돌의 모서리를 분리합니다. 배경과 대원이 같은 빛을 받는지 다시 전투 거리에서 봅니다.</p></div>
+<div><b>03　판정과 기록</b><p>달라진 부분만 같은 조건에서 확인합니다. 원본과 새 결과, 지시문, 남은 문제를 함께 보관합니다.</p></div>
+</div>
+<p>Unity 독립 장면 <strong>ForestPixel</strong>　·　1 / 2 / 4 대형　·　좌우 시점　·　휠 확대　·　Space 일시정지　·　R 자동 이동</p>
+</footer>
+</main>
+<script>
+const files={};
+const src=f=>files[f]||'baseline/'+f;
+const el=id=>document.getElementById(id);
+const frames=[
+['duel.png','2인 정면','FP1-A　/　0°','전투 거리','왼쪽 두 대원과 오른쪽 수호수의 크기 차이를 봅니다. 인물이 서는 띠가 화면에서 가장 먼저 읽혀야 합니다.','대원 사이의 틈과 발밑 길을 남깁니다. 집과 나무는 한 걸음 물립니다.','십자는 선택한 기준 대형의 지면 위치입니다. 보이는 발끝과 조금 다를 수 있습니다.',[[589,765],[893,771],[1393,820]]],
+['wide.png','빈 무대','FP1-A　/　0°','새 배경의 첫 입력','앞쪽의 어두운 잎에서 밝은 길, 지붕, 푸른 숲까지 시선을 옮겨 봅니다.','전투 길은 좌우로 이어 둡니다. 원경으로 갈수록 색 차이를 줄입니다.','새 배경에 대원과 발밑 그림자가 미리 그려지면 플레이할 때 중복됩니다.'],
+['four-front.jpg','4인 정면','FP1-B　/　0°','대형과 여백','앞뒤 두 줄에서 머리와 발이 분리되는지 봅니다.','대원 간격과 카메라를 유지한 채 주변 풀이나 소품부터 낮춥니다.','십자는 지면 투영점입니다. 원화의 발끝은 별도 좌표로 기록했습니다.',[[428,736],[531,790],[681,746],[809,803],[1393,820]]],
+['squad.png','4인 사선','FP1-C　/　−7°','대형이 겹칠 때','2초 시점의 사선 컷입니다. 앞줄의 머리가 뒷줄의 얼굴과 닿는지 확인합니다.','서로 다른 거리의 대원이 같은 바닥에 서 있어야 합니다.','4인 정면과 시각·각도가 다릅니다.'],
+['left.jpg','왼쪽 끝','FP1-C　/　−15°','가까운 물체','가까운 수레와 나뭇잎이 시점을 따라 얼마나 이동하는지 확인합니다.','중경과 전경의 시차를 살립니다.','측면에서 신발이 가려지면 전경 물체부터 옮깁니다.'],
+['right.jpg','오른쪽 끝','FP1-E　/　+15°','빛과 깊이','지면의 밝은 부분과 건물 그림자를 중심으로 다른 각도와 비교합니다.','그림자와 햇빛은 지형에 붙이고 배경과 대원의 광원을 맞춥니다.','화면에 고정된 밝은 무늬와 옆에서 드러나는 빈틈을 살핍니다.'],
+['lodge.png','건물','FP1-C　/　DETAIL','건물의 깊이','큰 지붕, 그 아래 처마, 창과 벽의 순서로 봅니다.','먼 거리에서도 보이는 두께와 큰 면의 명암을 먼저 만듭니다.','창과 식물을 늘리기 전에 전투 화면에서 집 전체를 확인합니다.'],
+['door.png','현관','FP1-D　/　DETAIL','목재와 석재','판재의 긴 결, 문을 둘러싼 돌 한 개씩의 밝은 면을 봅니다.','나무 절단면과 긴 면의 무늬 방향을 다르게 합니다.','문 주변이나 천에 벽 줄눈이 이어지면 재질 분류를 확인합니다.'],
+['roof.png','기와','FP1-D　/　DETAIL','지붕의 리듬','기와 끝이 층마다 어긋나고 그늘이 아래로 이어집니다.','닳은 끝선과 이끼를 부분적으로 배치합니다.','무늬가 경사면에서 늘어나거나 먼 거리에서 떨리는지 살핍니다.'],
+['grove.png','돌계단','FP1-D　/　DETAIL','식생과 돌','그늘진 돌과 햇빛이 닿은 윗면, 사이를 파고든 풀을 비교합니다.','큰 수관과 중간 덤불, 작은 풀의 크기와 간격을 달리합니다.','바닥 전체가 같은 강도의 무늬로 채워지면 접지 그림자가 묻힙니다.']
+];
+let current,seq=0;
+const hint='같은 시점의 16:9 이미지를 선택하세요. 파일은 이 창에서만 읽습니다.';
+function reset(){
+ seq++;el('file').value='';el('other').removeAttribute('src');
+ for(const key of ['other','divide','compare','reset'])el(key).hidden=true;
+ el('status').textContent=hint;
+}
+function select(n){
+ reset();current=n;const [f,label,meta,title,note,hold,risk,pts]=frames[n];
+ el('base').src=src(f);el('base').alt='숲의 문턱 · '+label;
+ for(const [k,v] of Object.entries({meta,title,note,hold,risk}))el(k).textContent=v;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ el('mark').hidden=!pts;el('mark').setAttribute('aria-pressed','false');el('pins').hidden=true;
+ el('pins').replaceChildren(...(pts||[]).map(([x,y])=>{const p=document.createElement('i');p.style.left=x/19.2+'%';p.style.top=y/10.8+'%';p.title=x+', '+y;return p}));
+}
+function update(){
+ const x=el('split').value+'%';el('other').style.clipPath='inset(0 0 0 '+x+')';el('divide').style.left=x;
+}
+async function show(source,name,tag,demo=false){
+ const im=new Image();im.src=source;
+ try{await im.decode()}catch{if(seq===tag)el('status').textContent='이미지를 읽지 못했습니다.';return}
+ if(seq!==tag)return;
+ if(im.naturalWidth*9!==im.naturalHeight*16){el('status').textContent='비율이 다릅니다. 여백과 크롭을 확인해 16:9로 준비하세요.';return}
+ el('other').src=source;el('split').value=demo?16:50;el('right').textContent=demo?'4인 정면':'새 시안';update();
+ for(const key of ['other','divide','compare','reset'])el(key).hidden=false;
+ el('status').textContent='왼쪽은 '+frames[current][1]+', 오른쪽은 '+name+' · '+im.naturalWidth+' × '+im.naturalHeight+'입니다. 경계선을 움직여 보세요.';
+}
+frames.forEach((row,i)=>{const b=document.createElement('button');b.textContent=row[1];b.onclick=()=>select(i);document.querySelector('nav').append(b)});
+el('mark').onclick=()=>{el('pins').hidden=!el('pins').hidden;el('mark').setAttribute('aria-pressed',!el('pins').hidden)};
+el('split').oninput=update;el('reset').onclick=reset;
+el('demo').onclick=()=>{select(0);show(src(frames[2][0]),'4인 정면',seq,true)};
+el('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;reset();const tag=seq;
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)){el('status').textContent='PNG, JPEG, WebP 파일을 선택하세요.';return}
+ const r=new FileReader();r.onload=()=>show(r.result,f.name,tag);r.onerror=()=>{if(seq===tag)el('status').textContent='파일을 읽지 못했습니다.'};r.readAsDataURL(f);
+};
+select(0);
+</script>
+</html>

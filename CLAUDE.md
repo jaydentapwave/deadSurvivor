@@ -6,6 +6,7 @@
 
 - 사용자 원문: "데드서바이버 프로젝트를 2d게임으로 한번 변경을해볼래고해, 이전에 만든것들은 그냥 냅두고 시스템만 가져갈거야".
 - **새 작업**: 2D 게임의 코드·장면·리소스는 `Assets/Game/`에 아래 studio-kit 규칙(Stack, Folder Rules, `.ai/rules/`)으로 새로 만든다. 기능 작업은 studio-kit 디렉터 흐름(`director-game`, `director-run`)을 따른다. 아트는 `/art-direction` 또는 `/art-reference` → `/art-spec` → `/2d-art-produce` 순서다.
+- **기획서 작성과 시각화**는 [game-system-spec](.agents/skills/game-system-spec/SKILL.md)과 [프로젝트 작성 기준](docs/workflows/game-spec-ppt.md)을 따른다. 기획서 형식 변환만 요청받으면 기존 원문을 보존한다.
 - **예전 작업물은 참고용**: `Assets/DeadSurvivor/`, `Assets/Scenes/`, 3D 장면·모델, `3dkit/`, `NewProjectKit/`, 3D 기록 문서(`docs/design`, `docs/reviews`, `docs/art`의 기존 파일)는 그대로 두고 고치지 않는다. 장비·진형·웨이브 같은 시스템은 예전 코드(`Assets/DeadSurvivor/Runtime/`)와 기획(`docs/`)을 읽어 새 구조로 옮긴다.
 - [핵심 규칙](docs/workflows/core-rules.md)의 0·3·4·5·6절(만드는 일 먼저, 검토 주제당 2회, 단계마다 새 대화, 규칙 늘리기만 하지 않기, 사용자가 먼저 본다)은 2D 작업에도 적용한다. 1·2절의 Play 실행기·증거 도구(`Tools/Harness`, `Tools/Proto`, `Tools/Verify`)는 예전 장면용이다. 2D 확인은 `.ai/rules/test-before-claim.md`, `.ai/rules/playable-check.md`, `Tools/editor_ready.py`, `Tools/playable.py`를 따른다.
 

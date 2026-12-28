@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>옥토패스 트래블러 · 몬스터 비교 도감</title>
+<style>
+:root{color-scheme:dark;--gold:#f0ce8c;--ink:#f9efd9;--edge:#42493e;--dim:#b9c3b8;--panel:#1b2422}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 34% 0,#25302b,transparent 56%),#101715;color:var(--ink);font:15px/1.62 system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;word-break:keep-all;min-height:100vh}
+main{width:min(94%,1300px);padding:23px 0;margin:auto}
+button,select{font:inherit;color:inherit;background:#202b28;border:1px solid var(--edge);cursor:pointer;padding:6px 13px;border-radius:5px;max-width:100%}
+button[aria-pressed=true]{background:var(--gold);color:#231f16;border-color:var(--gold);font-weight:650}
+button:hover,button:focus-visible,select:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:3px}small,.tag{font-size:12px;color:var(--gold);letter-spacing:.06em}
+h1,h2,p,figure{margin:0}h1{font-family:Georgia,'AppleMyungjo',serif;font-size:clamp(22px,2.7vw,35px);letter-spacing:-.04em;font-weight:650}
+h2{font-size:19px;letter-spacing:-.025em}
+header,nav,.bar,.row,footer,.filters{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+nav,.filters{justify-content:flex-start;gap:5px}
+header small{letter-spacing:.22em;font:600 12px Georgia;color:var(--gold)}
+.bar{padding:11px 0;border-block:1px solid var(--edge);margin:13px 0 15px}
+.bar button,.bar select{font-size:14px;padding:5px 11px}
+.note,footer{font-size:13px;color:var(--dim)}
+#body{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#body.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+#body.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card,article{border:1px solid var(--edge);border-radius:7px;overflow:hidden;background:var(--panel);padding:0;text-align:left;min-width:0}
+.card{display:flex;flex-direction:column}
+.picture{display:flex;justify-content:center;align-items:center;width:100%;background:radial-gradient(ellipse,#2d3731,#101514);overflow:hidden;position:relative;isolation:isolate}
+.picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(9px) brightness(.4);opacity:.77;z-index:-1}
+canvas{max-width:100%;max-height:100%;display:block}
+.card .picture{height:clamp(132px,12vw,175px)}.card .picture canvas{image-rendering:pixelated;height:100%;width:100%;object-fit:contain}
+.info{padding:9px 13px 11px;width:100%}.info strong{font-size:17px;letter-spacing:-.03em}
+.info .row+.row{margin-top:2px}.id{font:12px Georgia;color:var(--gold);letter-spacing:.08em}
+article{display:flex;flex-direction:column}
+article .picture{height:clamp(212px,28vw,354px)}
+article .picture canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+article header,article .detail{padding:14px 17px}
+article .detail{display:flex;flex-direction:column;gap:9px;flex:1}
+article select{width:100%;margin-bottom:9px}
+.detail p{color:#dce3d8;font-size:15px}
+.detail .row{margin-top:auto;padding-top:9px;border-top:1px solid var(--edge);font-size:13px}
+.detail button{padding:4px 9px}
+.tag{letter-spacing:0;background:#323a2e;border-radius:4px;padding:1px 7px}
+.callout{margin:15px 0 0;background:#212b26;border-left:2px solid #d9b976;padding:13px 16px}
+.callout small{margin-right:10px}
+footer{margin-top:19px;padding-top:12px;border-top:1px solid var(--edge)}
+dialog{width:min(95%,1200px);background:#16201d;border:1px solid var(--edge);border-radius:8px;color:var(--ink);padding:15px;max-height:96vh}dialog::backdrop{background:#070a09e8}
+dialog canvas{width:auto;height:auto;margin:13px auto;max-height:70vh}dialog .picture{margin:12px 0;max-height:70vh}
+#body.raw .picture{aspect-ratio:16/9;height:auto}
+#body.raw canvas{image-rendering:auto}
+[hidden]{display:none!important}
+@media(max-width:1010px){#body{grid-template-columns:repeat(3,minmax(0,1fr))}#body.trio{grid-template-columns:repeat(2,minmax(0,1fr))}#body.trio article:first-child{grid-column:span 2}.note{font-size:12px}}
+@media(max-width:660px){#body{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#body.duo,#body.trio{grid-template-columns:1fr}#body.trio article:first-child{grid-column:auto}
+main{padding:14px 0}.info{padding:8px}.info strong{font-size:14px}button,select,.bar button,.bar select{font-size:13px;padding:6px 8px}
+.info .tag{display:none}.card .picture{height:134px}article .picture{height:220px}.bar{margin-top:10px}.info .row{gap:3px}.id{letter-spacing:0}}
+</style>
+<main>
+<header><div><small>OCTOPATH TRAVELER　 /　 I　 II　 0</small><h1>몬스터 비교 도감</h1></div>
+<nav id="modes" aria-label="비교 방법"><button>전체 도감</button><button>두 종 비교</button><button>우리 시안과 비교</button><button>원본 화면</button></nav></header>
+<div id="bar" class="bar"></div>
+<section id="body" aria-live="polite">그림을 불러오는 중…</section>
+<p class="callout" id="comment" hidden></p>
+<footer><span>한글 제목은 외형을 설명하기 위한 별칭입니다. 확인한 원문은 상세 화면에 표시합니다.</span><span>원작 이미지 © SQUARE ENIX　·　개인용 비교 자료</span></footer>
+</main>
+<dialog id="modal"><header><h2></h2><button id="close">닫기　Esc</button></header><div id="original"></div><div class="row"><span id="credit"></span><a id="source" target="_blank" rel="noopener noreferrer">게재 페이지 ↗</a></div></dialog>
+<script>
+const {images,items}=__DATA__;
+const el=(t,cls='',txt='')=>{const n=document.createElement(t);n.className=cls;n.textContent=txt;return n}
+const by=id=>document.getElementById(id);
+const [bar,body,modes,comment,modal]=['bar','body','modes','comment','modal'].map(by);
+const our=['뿌리꼬리담비','갈대피리두꺼비','솔방울천산갑','낫부리뜸부기','송진개미','난초사마귀'];
+const button=(s,fn,sel)=>{const b=el('button','',s);b.onclick=fn;if(sel!==undefined)b.setAttribute('aria-pressed',sel);return b};
+const row=(...kids)=>{const n=el('div','row');n.append(...kids);return n};
+const link=(s,url)=>{const a=el('a','',s+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
+const num=i=>String(i+1).padStart(2,'0');
+const label=i=>num(i)+'　'+items[i].name+' · '+items[i].part;
+let mode=0,left=1,right=8,pair=1,filter='전체',raw=false,loaded;
+function select(names,idx,title,fn){
+ const sel=el('select');sel.setAttribute('aria-label',title);
+ names.forEach((s,i)=>sel.add(new Option(s,String(i))));sel.selectedIndex=idx;
+ sel.onchange=()=>fn(sel.selectedIndex);return sel;
+}
+function picture(i,box,alt,bg=true){
+ const im=loaded[i],n=el('div','picture'),c=el('canvas');
+ const [x,y,w,h]=box;c.width=w;c.height=h;c.setAttribute('role','img');c.setAttribute('aria-label',alt);
+ c.getContext('2d').drawImage(im,x+12,y+76,w,h,0,0,w,h);
+ if(bg){
+  const background=el('img');background.alt='';background.src=c.toDataURL();n.append(background);
+ }
+ n.append(c);return n;
+}
+function original(i){
+ const a=items[i];
+ modal.querySelector('h2').textContent=a.name+'　·　'+a.game;
+ by('credit').textContent=a.provider+'　/　'+a.width+' × '+a.height+(a.kind==='부분'?'　·　출처의 부분 이미지':'');
+ by('source').href=a.source_page;
+ by('original').replaceChildren(picture(i,[0,0,a.width,a.height],a.name,false));modal.showModal();
+}
+function choose(i){
+ left=i;pair=items[i].pair;
+ if(right===left)right=(i+1)%items.length;
+}
+function card(i){
+ const a=items[i],b=button('',()=>{if(mode===3)return original(i);choose(i);draw(2)});
+ b.className='card';b.setAttribute('aria-label',num(i)+' '+a.name+' · '+a.kind);
+ const info=el('div','info');
+ info.append(row(el('strong','',a.name),el('span','tag',a.tag)),row(el('span','id',num(i)+'　/　OT '+a.part),el('span','note',a.kind==='부분'?'부분 이미지':a.kind)));
+ b.append(picture(i,mode===3?[0,0,a.width,a.height]:a.box,a.name,mode!==3),info);return b
+}
+function article(i,second=false){
+ const a=items[i],n=el('article'),head=el('header'),info=el('div','detail');
+ const picker=select(items.map((_,idx)=>label(idx)),i,second?'오른쪽 원작':'왼쪽 원작',j=>{
+  if(second){if(j===left)choose(right);right=j}
+  else{const old=left,swap=j===right;choose(j);if(swap)right=old}
+  draw(mode)
+ });
+ if(mode===1)head.append(picker);
+ else bar.querySelector('.filters').insertBefore(picker,bar.querySelector('.filters select'));
+ head.append(el('small','',a.game+'　/　'+a.kind),el('h2','',a.name));
+ info.append(el('span','note',a.original||'자료에서 원문 이름 미확인'),el('p','',a.obs),
+ row(button('원본 보기',()=>original(i)),link(a.provider,a.source_page)));
+ n.append(head,picture(i,raw?[0,0,a.width,a.height]:a.box,a.name,!raw),info);return n;
+}
+function project(k){
+ const n=el('article'),head=el('header'),info=el('div','detail'),a=our[pair],x=(pair%3)*425,y=pair>=3?262:0;
+ const w=[138,168,218,167,138,174][pair],h=[118,104,116,134,88,130][pair];
+ const display=raw?[x+2,y+2,406,202]:[x+286-Math.round(w/2),y+177-h,w,h];
+ head.append(el('small','','백팩 스쿼드　/　'+(k?'B':'A')),el('h2','',k?'굵은 도트':'깊은 그늘'));
+ const remarks=[
+ ['앞발이 주둥이보다 앞으로 나와 있습니다. 등보다 높이 감긴 꼬리 아래로 숲길이 보입니다.','낮은 앞발과 짧은 등 덕에 머리가 크게 보입니다. 꼬리의 갈라진 끝이 더 뚜렷합니다.'],
+ ['눈과 주둥이를 가로로 잇는 선 아래에 어두운 턱이 있습니다. 배와 뒷다리는 그늘로 이어집니다.','주둥이 끝의 둥근 테두리와 노란 목주머니가 가장 밝습니다. 앞발의 윤곽이 선명합니다.'],
+ ['주둥이가 바닥에 닿을 듯 낮습니다. 배 아래의 어둠이 뒷다리까지 이어집니다.','등비늘 사이의 검은 선과 짧고 두꺼운 앞발이 몸을 여러 덩어리로 나눕니다.'],
+ ['벌어진 부리와 긴 다리 사이로 공간이 보입니다. 길게 뻗은 볏이 달리는 방향과 반대로 눕습니다.','짧아진 다리 위로 몸통이 크게 자리합니다. 붉은 볏과 흰 부리의 대비가 큽니다.'],
+ ['등을 가로지르는 빛이 작습니다. 가는 다리 사이의 틈과 배 위의 밝은 반점이 보입니다.','두꺼운 턱과 둥근 송진 배가 따로 읽힙니다. 다리 아래쪽도 짙은 선으로 닫혀 있습니다.'],
+ ['앞다리는 밝고 뒷다리는 어둡습니다. 접힌 날개가 등에서 뒤쪽으로 한 덩어리로 뻗습니다.','두 앞다리와 펼쳐진 날개에 같은 분홍색이 들어갑니다. 앞뒤 윤곽이 모두 뚜렷합니다.']];
+ info.append(el('span','note',a),el('p','',remarks[pair][k]));
+ n.append(head,picture(items.length+k,display,a,!raw),info);return n;
+}
+function draw(next){
+ mode=next;bar.replaceChildren();body.replaceChildren();comment.hidden=true;
+ [...modes.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+ body.className=(mode===1?'duo':mode===2?'trio':'')+(mode===3||raw&&mode!==0?' raw':'');
+ const filters=el('div','filters');
+ if(mode===0||mode===3){
+  const visible=items.map((_,i)=>i).filter(i=>filter==='전체'||filter===items[i].kind);
+  for(const s of ['전체','전투','도감','부분','대형']){
+   const count=s==='전체'?items.length:items.filter(a=>a.kind===s).length;
+   filters.append(button((s==='부분'?'부분 이미지':s)+' '+count,()=>{filter=s;draw(mode)},s===filter))
+  }
+  bar.append(filters,el('span','note',mode===3?'그림을 누르면 출처에 실린 화면이 열립니다.':'한 종을 누르면 우리 A·B안과 비교할 수 있습니다.'));
+  visible.forEach(i=>body.append(card(i)));return;
+ }
+ filters.append(button('확대',()=>{raw=false;draw(mode)},!raw),button('주변까지 보기',()=>{raw=true;draw(mode)},raw));
+ if(mode===2)filters.append(select(our.map(s=>'우리 시안 · '+s),pair,'우리 몬스터',v=>{pair=v;draw(mode)}));
+ bar.append(filters,row(button('← 이전',()=>step(-1)),button('다음 →',()=>step(1))));
+ body.append(article(left));
+ if(mode===1)body.append(article(right,true));
+ else body.append(project(0),project(1));
+ comment.hidden=false;comment.replaceChildren();
+ if(mode===2&&pair===items[left].pair)comment.append(el('small','','비교 제안'),items[left].idea);
+ else comment.append(el('small','','관찰 포인트'),items[left].tag+' · '+(mode===1?items[right].tag:our[pair])+'　중심이 어디에 실리고 몸과 배경 사이에 어떤 틈이 남는지 비교해 보세요.');
+ comment.append(el('div','note','확대 화면은 개별 구도를 맞춰 표시합니다. 실제 크기 비율은 각 전투 장면에서 확인하세요.'));
+}
+function step(dir){const prev=left,n=(left+dir+items.length)%items.length,swap=n===right;choose(n);if(swap)right=prev;draw(mode)}
+by('close').onclick=()=>modal.close();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+document.addEventListener('keydown',e=>{
+ if(!loaded||modal.open||e.target.tagName==='SELECT'||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='Escape')draw(0);
+ else if((mode===1||mode===2)&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
+});
+[...modes.children].forEach((b,i)=>{b.disabled=true;b.onclick=()=>draw(i)});
+Promise.all(images.map(async src=>{const im=new Image();im.src=src;await im.decode();return im})).then(arr=>{
+ loaded=arr;draw(0);for(const b of modes.children)b.disabled=false;
+}).catch(e=>{body.textContent='자료를 표시할 수 없습니다. '+e.message;console.error(e)});
+</script></html>

@@ -1,3 +1,13 @@
+2026-12-28 · leather · 32×32 px · 2×2칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 73f571e92588ea2d8bb44ddb6facf4c6d40a937ccb99c3820c857a63769a55cb
+
+이전 이력
+2026-12-28 숲길 배낭 · leather · 48×32 px · 4칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 ceaf0ea4a33a394312beeabcd805bb5885c3f11749fb2404b4a74c93f0d94a09
+
+이전 그림 이력
 가죽 조끼 — 필수 지적 수정본 (독립 수정 확인 PASS, 사용자 채택 대기)
 도구: Codex 내장 image_gen. 호스트 gpt-6.1-sol, 이미지 백엔드 세부 모델 미노출. 세션01a1e8a5-c5b9-7aa1-8ff3-dc4c97910b8b.
 기준 커밋: 3ac0ed777e909905b43f73e13b6e0b534f4fa681. 시각UTC: 2026-11-17T08:54:31.976791+00:00

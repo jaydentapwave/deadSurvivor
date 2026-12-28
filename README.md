@@ -1,6 +1,12 @@
-> **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
+> **백팩 스쿼드 · 2026-12-28 전리품 테스트**　[브라우저로 보기](docs/game/gdd.html) · [통합 기획서 v8](docs/game/gdd.md) · [전리품 분배](docs/game/notes.md#shop) · [이전 PPT](docs/game/백팩_스쿼드_시스템_기획서_v8.pptx) · [이전 PDF](docs/game/백팩_스쿼드_시스템_기획서_v8.pdf) · [상세 규칙과 수치](docs/game/notes.md) · [패시브 16종과 연계 무기](docs/features/light-pack/passive-builds.html)
 
-> **백팩 스쿼드 · 2026-12-14**　[현재 상태](docs/현재상태.md) · [대원 원화 C3 산들바람](docs/art/아트-기준서-C3-산들바람.md) · [네 대원 비교](docs/art/reference/c3-squad-20261214/Party.png). [1-1 Unity 시험](docs/reviews/h1-unity-20261214.md)은 [H-1 클래식 애니 SD와 2D 전투 맵](docs/art/direction/H1-2D-전환.md)을 유지한다. 다른 스테이지는 기존 HD-2D를 유지한다. 아래는 과거 기록이다.
+> **2026-12-28 · 숲길 전투 아트**　[1안 부드러운 윤곽](docs/art/아트-기준서.md#fp1-party) · [새 동료와 일반 몬스터](docs/art/direction/forest-cast-1228/README.md) · [네 명 편성](docs/art/direction/forest-cast-1228/battle.png) · [1-1 구역별 배경](docs/art/direction/forest-zones-1228/README.md) · [본편 1-1과 남은 작업](docs/art/direction/forest-cast-1228/implementation.md)
+
+> **2026-12-27 · 다음 HD-2D 전투 배경**　[ForestPixel 기준 화면](docs/art/wardrobe-1227/forestpixel/guide.html) · [개발 과정과 제작 순서](docs/workflows/forest-pixel.md) · [작업 양식](docs/templates/forest-pixel.md)
+
+> **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd-v6.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)
+
+> **백팩 스쿼드 · 2026-12-14**　[현재 상태](docs/현재상태.md) · [대원 원화 C3 산들바람](docs/art/아트-기준서-C3-산들바람.md). [1-1 Unity 시험](docs/reviews/h1-unity-20261214.md)은 [H-1 클래식 애니 SD와 2D 전투 맵](docs/art/direction/H1-2D-전환.md)을 유지한다. 다른 스테이지는 기존 HD-2D를 유지한다. 아래는 과거 기록이다.
 
 > 2026-11-02 작업 정리: [024~038 완료 범위와 남은 일](docs/reviews/checkpoint-024-038-20261102.md). 최신 미술 확인 장면은 **Map038_TripoPair_r003/Map038_TripoPair**이며, 관목·부서진 석재를 배치한 대표 구역 후보다.
 

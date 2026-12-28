@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 원정대 · 대원 동작</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 25% 0,#23352f,transparent 68%),#0e1717;color:#fcf1d8;font:15px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}
+main{width:min(1220px,94%);margin:24px auto}h1,p{margin:0}h1{font:700 clamp(24px,3vw,36px) Georgia,"AppleMyungjo",serif;letter-spacing:-.06em}header,nav,.row,.actors,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header,footer{justify-content:space-between}small{color:#e2ba73;font-weight:650;letter-spacing:.14em}
+button,select{font:inherit;color:#f5eddb;border:1px solid #42564e;background:#1a2b27;padding:7px 15px;border-radius:6px;cursor:pointer}button:hover,button:focus-visible{border-color:#f9d99b}
+button[aria-pressed=true],#play{background:#e9c688;color:#241e15;border-color:#e9c688;font-weight:650}nav{padding:18px 0 12px;gap:5px}figure{margin:0;border:1px solid #455348;border-radius:10px;overflow:hidden;background:#15221f}canvas{width:100%;display:block}.actors{padding:12px 0;background:#1b2925;gap:0}.actors div{width:25%;text-align:center;font-weight:650}.actors span{display:block;color:#b0bfb3;font-size:13px;font-weight:400}.row{margin:14px 0}input{accent-color:#f1cc8a;flex:1;min-width:90px}footer{font-size:13px;color:#b0bfb3;padding-top:11px;border-top:1px solid #384b40}#counter{font-variant-numeric:tabular-nums;color:#f6d599}#phase{min-width:115px;text-align:right}button{touch-action:manipulation}
+@media(max-width:650px){body{font-size:13px}main{margin:14px auto}button,select{padding:6px 9px}footer{font-size:12px}.actors span{font-size:11px}#progress{order:8;flex-basis:100%}#phase{min-width:auto}.actors div{font-size:12px}}
+</style>
+<main>
+<header><div><small>FOREST PIXEL　/　01</small><h1>숲길 원정대의 몸짓</h1></div><div id="phase">준비 중</div></header>
+<nav id="tabs"></nav>
+<figure><canvas width="1152" height="432" aria-label="나란히 선 네 대원의 동작 비교"></canvas>
+<div class="actors"><div>산길 짐꾼<span>주먹 내밀기</span></div><div>숲길 안내인<span>방향 짚기</span></div><div>들꽃 채집가<span>두 손 펼치기</span></div><div>여울 전령<span>손바닥 밀기</span></div></div></figure>
+<div class="row"><button id="play">멈춤</button><button id="prev" aria-label="이전 프레임">◀</button><button id="next" aria-label="다음 프레임">▶</button>
+<input type="range" id="progress" min="0" value="0" step="1" aria-label="동작 프레임">
+<span id="counter"></span>
+<select id="rate" aria-label="재생 속도"><option value=".25">¼ 속도</option><option value=".5">½ 속도</option><option value="1" selected>기본 속도</option></select>
+<button id="flip" aria-pressed="false">좌우 반전</button></div>
+<footer><span>Space 재생·멈춤　← → 한 장씩</span><span>1-1 전투용 시트　·　동작 비교용 공통 박자　·　게임 조명과 공격 속도는 다를 수 있습니다.</span></footer>
+</main>
+<script>
+const images=__FILES__, $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d');
+const clips=[
+ ['대기',[0,1,2,3,4,5,6,7],[250,250,250,250,250,250,80,420]],
+ ['걷기',[8,9,10,11,12,13,14,15],60],
+ ['공격',[16,17,18,19,20,21,22,23],[60,60,55,40,100,85,100,100]],
+ ['피격',[24,25,26,27],45],
+ ['쓰러짐',[28,29,30,31],115],
+ ['일어나기',[31,30,29,28],70]
+];
+let art,seq=[],ix=0,ms=0,running=true,mirror=false,mode=0;
+function draw(){
+ const [f,dur,stage]=seq[ix];
+ ctx.imageSmoothingEnabled=true;ctx.drawImage(art[0],295,408,1330,499,0,0,1152,432);ctx.imageSmoothingEnabled=false;
+ for(let j=0;j<4;j++){
+  ctx.save();ctx.translate(144+288*j,346);
+  ctx.scale(mirror?-1:1,1);
+  const g=ctx.createRadialGradient(0,0,0,0,0,81);
+  g.addColorStop(0,'rgba(18,10,15,.87)');g.addColorStop(1,'rgba(18,10,15,0)');
+  ctx.save();ctx.scale(1,.18);ctx.fillStyle=g;ctx.fillRect(-83,-83,166,166);ctx.restore();
+  ctx.drawImage(art[j+1],(f%8)*96,Math.floor(f/8)*88,96,88,-144,-246,288,264);ctx.restore();
+ }
+ $('phase').textContent=stage+(f===20?' · 타격':'');
+ $('progress').value=ix;$('counter').textContent=(ix+1)+' / '+seq.length;
+}
+function setRun(v){running=v;$('play').textContent=v?'멈춤':'재생'}
+function choose(n){
+ mode=n;ix=ms=0;seq=[];
+ function add(k){let [name,frames,speed]=clips[k];frames.forEach((f,i)=>seq.push([f,Array.isArray(speed)?speed[i]:speed,name]))}
+ if(n===0){[0,1,1,1,2,2,3,4,5].forEach(add);seq.find(s=>s[0]===31)[1]=510}
+ else{add(n-1);if(n>=3)seq.push([n===5?31:0,n===5?580:360,n===5?'쓰러짐':'대기'])}
+ $('progress').max=seq.length-1;[...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ setRun(true);draw()
+}
+let last;
+function tick(t){
+ if(running&&last!==undefined){ms+=Math.min(t-last,150)*Number($('rate').value);
+  if(ms>=seq[ix][1]){while(ms>=seq[ix][1]){ms-=seq[ix][1];ix=(ix+1)%seq.length}draw()}
+ }
+ last=t;requestAnimationFrame(tick)
+}
+function seek(i){setRun(false);ms=0;ix=(i+seq.length)%seq.length;draw()}
+Promise.all(images.map(async src=>{const image=new Image();image.src=src;await image.decode();return image})).then(all=>{
+ art=all;
+ ['전체 재생',...clips.map(c=>c[0])].forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>choose(i);$('tabs').append(b)});
+ $('play').onclick=()=>setRun(!running);$('flip').onclick=()=>{mirror=!mirror;$('flip').setAttribute('aria-pressed',mirror);draw()};
+ $('prev').onclick=()=>seek(ix-1);$('next').onclick=()=>seek(ix+1);$('progress').oninput=e=>seek(+e.target.value);
+ document.onkeydown=e=>{if(e.target.matches('select,input'))return;
+ if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();if(e.code==='Space')setRun(!running);else seek(ix+(e.code==='ArrowRight'?1:-1))}};
+ choose(0);requestAnimationFrame(tick)
+}).catch(e=>{$('phase').textContent='이미지를 불러오지 못했습니다.';console.error(e)})
+</script></html>

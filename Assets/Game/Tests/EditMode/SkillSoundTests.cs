@@ -37,7 +37,7 @@ public class SkillSoundTests
         {
             var cue = new SkillCue { Kind = SkillCueKind.Passive, Id = passive.id };
             Assert.IsTrue(SkillSoundPresenter.TryGetSound(cue, out var hero, out var beat, out _, out _), passive.id);
-            Assert.AreEqual(passive.characterId, hero.ToString().ToLowerInvariant());
+            Assert.AreEqual(passive.iconSheet, hero.ToString().ToLowerInvariant());
             Assert.AreEqual(SkillSoundPresenter.Beat.Passive, beat);
         }
     }

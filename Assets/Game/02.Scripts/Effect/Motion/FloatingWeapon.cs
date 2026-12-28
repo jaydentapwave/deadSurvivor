@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 전투에서 쓰는 준비·발동 시계만 읽는다. 모드를 바꿔도 현재 공격의 같은 시점에서 보인다.
+// 전투에서 쓰는 준비·발동 시계만 읽는다.
 internal sealed class FloatingWeapon
 {
     private readonly SpriteRenderer _body, _weapon, _trail;
@@ -33,7 +33,7 @@ internal sealed class FloatingWeapon
     public void Show(MemberCombatState state, SeolhwaMotionLibrary art, bool flipped, float clock,
         ViewRulesData projection, Vector2 floor)
     {
-        var slot = state.AutoWeapons[_index + 1];
+        var slot = state.DisplayWeapon(_index + 1);
         var sprite = art.Weapon(slot.Item.Id);
         if (sprite == null)
         {

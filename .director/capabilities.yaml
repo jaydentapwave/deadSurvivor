@@ -16,7 +16,7 @@ capabilities:
     path: docs
     pack: base
     playbooks: [feature-design]
-    rules: [CLAUDE.md]
+    rules: [CLAUDE.md, .agents/skills/game-system-spec/SKILL.md, docs/workflows/game-spec-ppt.md]
     gates:
       - evidence: "docs/features/<기능>/plan.md (수용 기준 표 포함)"
         level: static
@@ -38,7 +38,7 @@ capabilities:
     path: docs
     pack: base
     playbooks: [game-spec]
-    rules: [CLAUDE.md]
+    rules: [CLAUDE.md, .agents/skills/game-system-spec/SKILL.md, docs/workflows/game-spec-ppt.md]
     gates:
       - evidence: "docs/game/gdd.md (구조 검사 check_spec.py 통과)"
         level: static

@@ -35,9 +35,11 @@ public class UI_BattleItemView : MonoBehaviour
         {
             var canvasScale = GetComponentInParent<Canvas>().scaleFactor;
             var slot = ((RectTransform)transform).rect;
-            var desired = Mathf.Min(slot.width / icon.rect.width, (slot.height - 2) / icon.rect.height);
+            var bounds = new Vector2(slot.width, Mathf.Max(0, slot.height - 2));
+            var desired = Mathf.Min(bounds.x / icon.rect.width, bounds.y / icon.rect.height);
             var scale = UiDotScale.CanvasPerTexel(desired, canvasScale);
-            iconImage.rectTransform.sizeDelta = icon.rect.size * scale;
+            // 한 배율로도 넘치는 긴 무기는 쿨다운 바를 제외한 영역 안에서 preserveAspect로 그린다.
+            iconImage.rectTransform.sizeDelta = Vector2.Min(icon.rect.size * scale, bounds);
         }
         iconImage.color = isDisabled ? disabledTextColor : Color.white;
         labelText.gameObject.SetActive(!hasIcon);

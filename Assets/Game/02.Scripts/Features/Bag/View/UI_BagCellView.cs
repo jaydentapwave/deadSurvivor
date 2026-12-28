@@ -26,6 +26,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     private Sprite _gradeBorder;
     [SerializeField] private RectTransform anchorFlag;
     private bool _canDrag;
+    private bool _lootCell;
 
     public int Uid => _uid;
     public BagCellMark Mark => _display.Mark;
@@ -36,6 +37,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     public void Bind(UI_BagView owner, int member, int x, int y)
     {
         _owner = owner;
+        _lootCell = LabProfile.Free && owner.GetComponentInParent<UI_ShopView>(true) != null;
         background.raycastPadding = Vector4.one * -2f;
         Target = BagTarget.Cell(member, x, y);
     }
@@ -47,6 +49,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         {
             _iconView = ItemIconUtils.Create(transform);
             _gradeBorder = border.sprite;
+            _iconView.JoinBagCells = _lootCell;
         }
 
         if (_canDrag && !display.IsPicked) EndDrag();
@@ -54,7 +57,17 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         _uid = display.Uid;
         var hasItem = display.Uid >= 0;
         var preview = display.Mark != BagCellMark.None;
-        if (caravan)
+        if (_lootCell)
+        {
+            if (hasItem)
+            {
+                background.sprite = null;
+                background.color = display.IsPicked ? CaravanUi.Teal : new Color32(66, 49, 47, 255);
+            }
+            else ForestLootUi.Skin(background, _owner.ActiveLootBag ? "lit" : "cell");
+            if (isDown) background.color *= downTint;
+        }
+        else if (caravan)
         {
             Color fill = display.IsPicked ? CaravanUi.Teal : hasItem ? CaravanUi.Tile : CaravanUi.Slate;
             CaravanUi.Panel(background, isDown ? fill * downTint : fill);
@@ -74,11 +87,39 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
             BagCellMark.Invalid => invalidColor,
             _ => isDown ? display.GradeColor * downTint : display.GradeColor
         };
+        if (_lootCell) StyleLootCell(display, hasItem, preview);
         labelText.text = display.Label;
         labelText.enabled = display.Icon == null;
         ShowAnchorFlag(display.IsAnchor);
         _iconView.UpdateUI(display.Icon, display.Rotation, display.IconUv,
             isDown ? downTint : Color.white);
+    }
+
+    private void StyleLootCell(BagCellDisplay display, bool hasItem, bool preview)
+    {
+        // 등급 선은 직사각형 장비의 바깥에만 남기고 안쪽 칸은 이어 붙인다.
+        var rect = background.rectTransform;
+        if (!hasItem && !preview)
+        {
+            rect.offsetMin = Vector2.one * .48f;
+            rect.offsetMax = -rect.offsetMin;
+            return;
+        }
+        border.transform.SetAsFirstSibling();
+        border.sprite = null;
+        border.rectTransform.offsetMin = border.rectTransform.offsetMax = Vector2.zero;
+        if (display.Mark == BagCellMark.Valid) border.color = new Color32(129, 240, 195, 255);
+        if (preview)
+        {
+            background.sprite = null;
+            background.color = Color.Lerp(new Color32(19, 22, 28, 255), border.color, .31f);
+        }
+        else border.color = Color.Lerp(border.color, new Color32(118, 82, 57, 255), .38f);
+        var uv = display.IconUv;
+        rect.offsetMin = new Vector2(!hasItem || uv.xMin <= .001f ? .65f : 0,
+            !hasItem || uv.yMin <= .001f ? .65f : 0);
+        rect.offsetMax = new Vector2(!hasItem || uv.xMax >= .999f ? -.65f : 0,
+            !hasItem || uv.yMax >= .999f ? -.65f : 0);
     }
 
     private void ShowAnchorFlag(bool visible)
@@ -90,7 +131,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
             anchorFlag.SetParent(transform, false);
             anchorFlag.anchorMin = anchorFlag.anchorMax = anchorFlag.pivot = new Vector2(0, 1);
             anchorFlag.anchoredPosition = new Vector2(1, -1);
-            anchorFlag.sizeDelta = new Vector2(11, 12);
+            anchorFlag.sizeDelta = _lootCell ? new Vector2(6, 7) : new Vector2(11, 12);
             badge.color = CaravanUi.Ink;
             badge.raycastTarget = false;
             Stripe("Pole", .2f, .12f, .35f, .88f, CaravanUi.Cream);

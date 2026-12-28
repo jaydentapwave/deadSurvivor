@@ -6,6 +6,7 @@ public enum SkillCueKind { Cast, Release, Impact, Taunt, Heal, Chain, Passive }
 public sealed class SkillCue
 {
     public SkillCueKind Kind;
+    public bool IsBasicWeapon;
     public string Id;
     public Vector2 From, To;
     public float Radius, Age, Duration;

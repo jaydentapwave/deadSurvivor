@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 배낭 도감 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#efeddf;background:#101918;font:15px/1.55 "Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;--gold:#ebc284;--rim:#41514a;--soft:#b4c0b6;color-scheme:dark}
+body:before{content:"";position:absolute;inset:0 0 auto;height:390px;z-index:-1;background:linear-gradient(90deg,#101918f7,#10191877 64%,#10191822),linear-gradient(transparent 8%,#101918 98%),url('__FOREST__') center 62%/cover}
+main{width:min(1230px,94%);margin:auto;padding:36px 0 48px}
+h1,h2,h3,p{margin:0}h1{font:700 clamp(31px,4vw,46px)/1.45 AppleMyungjo,serif;letter-spacing:-.045em}h2{font-size:23px;letter-spacing:-.03em}
+small,em{font:600 12px/1.6 system-ui;color:var(--gold);letter-spacing:.1em}
+header{margin:0 0 24px}header p{color:#e1e5d9}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer}button,input{padding:8px 14px;border:1px solid var(--rim);background:#1a2926;border-radius:6px}
+button[aria-pressed=true]{background:var(--gold);color:#311e0e;border-color:var(--gold);font-weight:700}
+button:hover,button:focus-visible,input:focus{border-color:#f6cd85;outline:1px solid #ffe9ac44}
+a{color:var(--gold);text-underline-offset:4px}
+.feature{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:18px;border:1px solid #586354;border-radius:14px;padding:20px;background:#182522f5}
+figure{margin:0;display:grid;justify-items:center;gap:10px}
+figure canvas{width:min(100%,240px);max-width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+canvas,img{image-rendering:pixelated}figcaption{font-size:14px;color:var(--soft)}
+#afterText{color:var(--gold)}
+.copy{align-self:center;padding:0 12px}.copy p{color:var(--soft);margin:10px 0 16px}
+.flex,nav{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.flex{justify-content:space-between}
+#title{font-size:29px}#metric{font-size:17px;color:#ffe1aa;font-weight:700}
+#turn{color:var(--gold);font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--soft);margin-top:12px}
+.bar{margin:27px 0 14px}nav button{font-size:14px;padding:7px 12px}
+input{width:190px;font-size:14px}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{padding:14px;border-radius:9px;background:linear-gradient(135deg,#23332f,#1a2724);display:block;text-align:left;border:1px solid #384b44}
+.card[aria-current=true]{border-color:var(--gold);background:linear-gradient(125deg,#43392d,#25332c)}
+.card b{font-size:17px}.card em{letter-spacing:0;font-size:12px}.card span{font-size:13px;color:#c7d1c5}
+.pair{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0 10px}
+.pair canvas{width:41%;max-width:112px}.pair i{font-style:normal;color:#dfbd8c}.card .inc{color:#ffbe8b}
+aside,footer{margin-top:24px;border-top:1px solid var(--rim);padding:20px 0;color:var(--soft)}aside h2{font-size:18px;color:#f7e8ca;margin-bottom:8px}aside p+p{margin-top:7px}
+footer{font-size:13px;margin:0}#empty{padding:35px 0;text-align:center}
+@media(max-width:980px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.feature{grid-template-columns:1fr 1fr 1.3fr;gap:12px}.copy{padding:0}.copy p{font-size:14px}figure{align-content:center}}
+@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.feature{grid-template-columns:1fr 1fr;padding:15px}.copy{grid-column:span 2}.copy p{margin:4px 0 12px}header{margin-bottom:14px}#title{font-size:24px}.card{padding:10px}.card b{font-size:15px}.card .flex{gap:3px}.card span,.card em{font-size:12px}.pair{gap:4px}.bar{gap:12px}nav{gap:5px}nav button{padding:7px 9px}input{width:100%}main{padding:18px 0}.hint{font-size:12px}figcaption{text-align:center;font-size:12px}}
+@media(max-width:380px){#cards{grid-template-columns:1fr}.pair canvas{width:33%}}
+</style></head><body><main>
+<header><small>백팩 스쿼드　/　장비 44종</small><h1>숲길 배낭 도감</h1><p>장비 11종의 그림과 배치를 바꿨습니다. 의복 3종은 한 칸씩 더 차지합니다.</p></header>
+<div class="feature" id="compare">
+<figure><canvas width="256" height="256" id="before" aria-label="변경 전 배치"></canvas><figcaption id="beforeText"></figcaption></figure>
+<figure><canvas width="256" height="256" id="after" aria-label="현재 배치"></canvas><figcaption id="afterText"></figcaption></figure>
+<div class="copy"><div class="flex"><small id="category"></small><a id="save">PNG 저장</a></div><h2 id="title"></h2>
+<div id="metric"></div><p id="why"></p><nav><button id="rotate">↻ 90° 회전</button><button id="reset">원위치</button><span id="turn"></span></nav>
+<div class="hint">격자를 눌러 장비를 옮겨 보세요. 가장자리에서는 배낭 안쪽으로 맞춥니다.</div>
+<button id="swap" style="margin-top:12px">기존 게임 그림 보기</button>
+</div></div>
+<div class="flex bar"><h2>장비 목록 <small id="count"></small></h2>
+<nav id="filters"><button data-filter="changed" aria-pressed="true">변경 11</button><button data-filter="inc">칸 증가 3</button><button data-filter="offer">원정 13</button><button data-filter="all">전체 44</button></nav>
+<input type="search" id="search" aria-label="장비 이름 또는 ID 검색" placeholder="이름 또는 ID 검색"></div>
+<div class="flex" style="margin-bottom:12px;color:#b4c0b6;font-size:13px"><span>기존 게임 → 현재 배치</span><span>카드를 누르면 위에서 비교할 수 있습니다.</span></div>
+<div id="cards"></div><p id="empty" hidden>일치하는 장비가 없습니다.</p>
+<details style="margin-top:20px;border:1px solid #47594e;background:#1d2e29;padding:14px;border-radius:8px"><summary style="cursor:pointer;color:#edd09b">실제 전투 화면에서 미라의 배낭 보기</summary><p style="margin:12px 0">오른쪽 아래 배낭의 첫 번째 열에 화염 지팡이가 들어 있습니다. 새 원정의 임시 저장으로 확인한 화면입니다.</p><img src="__MIRA__" alt="숲길 전투 화면에서 미라의 배낭 첫 열 전체를 차지하는 화염 지팡이" style="max-width:100%;height:auto;image-rendering:auto"></details><aside><h2>기존 배낭은 어떻게 바뀌나요?</h2><p>기존 위치와 방향이 새 규격에도 맞으면 유지합니다. 겹치거나 밖으로 나가면 이전에 유효했던 배낭을 회전과 이동으로 다시 채웁니다. 배치가 달라지면 인접 효과도 달라질 수 있습니다.</p>
+<p>원정에서는 배낭에 담지 못한 장비를 공용함에 먼저 보냅니다. 공용함이 가득 찼거나 공용함이 없는 모드라면 원래 대원에게 따로 보관합니다. 빈자리를 만든 뒤 저장을 다시 불러올 때 배낭과 공용함을 순서대로 확인합니다. 따로 보관 중인 보조품을 다시 받으면 기존 장비의 경험치가 오릅니다.</p>
+<p>가죽 조끼·마법 로브·성직자의 의복은 어깨와 몸통을 구분해 각 4칸을 씁니다. 이 세 가지는 현재 원정에서 새로 뽑는 13종에 포함되지 않습니다.</p></aside>
+<footer class="flex"><span>기준은 게임의 4 × 4 배낭과 한 칸 16 × 16픽셀입니다. 이 페이지에서의 조작은 저장되지 않습니다.</span><span>2026. 12. 28.</span></footer>
+</main>
+<script>
+const {list,concept}=__DATA__;
+const notes={firestaff:'꺾인 밑동을 없애고 불씨부터 손잡이까지 한 줄로 이었습니다. 세로로 놓으면 배낭 한 열을 모두 씁니다.',meteorstaff:'운석 장식이 위로 향하도록 돌렸습니다. 아래 한 칸에 작은 장비를 넣을 수 있습니다.',wand:'번개 장식과 손잡이를 위아래로 놓았습니다. 화염 지팡이보다 한 칸 짧습니다.',quiver:'화살 깃이 위로 오도록 세웠습니다.',axe:'도끼날을 손잡이 위쪽으로 옮겼습니다. 날 아래 두 칸은 비어 있습니다.',banner:'깃대 위쪽에 천이 펼쳐집니다. 천 아래에 다른 장비를 놓을 수 있습니다.',lantern:'고리와 몸통을 한데 모아 네모난 등불로 만들었습니다.',censer:'덮개와 그릇을 중심에 두고 같은 폭으로 맞췄습니다.',leather:'가죽 조끼의 양어깨와 몸통을 살려 T자로 바꿨습니다.',robe:'넓은 소매와 옷자락을 구분해 T자로 바꿨습니다.',vestment:'가로로 접힌 의복을 펼쳐 옷깃과 허리띠가 보이게 했습니다.'};
+const $=id=>document.getElementById(id);
+let selected=list[0],rotation=0,filter='changed',preview=true,ax=0,ay=0;
+const dims=(v,r)=>r%2?[v.h,v.w]:[v.w,v.h];
+function draw(canvas,v,newer,rot=0,x=0,y=0){
+ const c=canvas.getContext('2d'),step=canvas.width/4;
+ const [w,h]=dims(v,rot);x=Math.min(x,4-w);y=Math.min(y,4-h);
+ c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
+ function cell(i,j,style){c.fillStyle=style;c.beginPath();c.roundRect(i*step+2,j*step+2,step-4,step-4,8);c.fill()}
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)cell(i,j,'#0e1918');
+ c.save();c.translate((x+w/2)*step,(y+h/2)*step);c.rotate(rot*Math.PI/2);c.translate(-v.w*step/2,-v.h*step/2);
+ for(const a of v.shape)cell(a.x,a.y,newer?'#786044':'#40514d');
+ c.drawImage(v.img,0,0,step*v.w,step*v.h);c.restore();
+}
+function show(){
+ const {name,id,old,now,offer}=selected,first=id==='firestaff'&&preview?concept:old||now;
+ draw($('before'),first,false,rotation,ax,ay);draw($('after'),now,true,rotation,ax,ay);
+ const size=v=>dims(v,rotation).join(' × ')+'　·　'+v.shape.length+'칸';
+ $('beforeText').textContent=(first===concept?'첫 시안':'기존')+'　'+size(first);
+ $('afterText').textContent='현재　'+size(now);
+ $('title').textContent=name;$('category').textContent=(offer?'원정 장비':'보유 장비')+'　/　'+id;
+ $('metric').textContent=!old?'기존 배치 유지':now.shape.length>old.shape.length?'3칸 → 4칸　+1칸':now.shape.length+'칸 유지';
+ $('why').textContent=notes[id]||'이번 변경 범위에서 제외된 장비입니다. 원래 그림과 배치를 유지했습니다.';
+ $('save').href=now.png;$('save').download=id+'.png';$('turn').textContent=(rotation*90)+'°';
+ $('swap').hidden=id!=='firestaff';$('swap').textContent=preview?'기존 게임 그림 보기':'첫 숲길 시안 보기';
+}
+function reset(){rotation=0;ax=ay=0;show()}
+function cards(){
+ const box=$('cards');box.replaceChildren();
+ const query=$('search').value.toLowerCase().trim();
+ const matches=list.filter(t=>(filter==='all'||filter==='offer'&&t.offer||filter==='changed'&&t.old||filter==='inc'&&t.old&&t.now.shape.length>t.old.shape.length)&&(t.name+t.id).toLowerCase().includes(query));
+ $('count').textContent=matches.length+'종';$('empty').hidden=matches.length!==0;
+ for(const t of matches){
+  const b=document.createElement('button'),{name,offer,old,now}=t,inc=old&&old.shape.length<now.shape.length;
+  b.className='card';b.dataset.id=t.id;b.setAttribute('aria-current',selected===t);
+  b.innerHTML='<div class="flex"><b>'+name+'</b><em>'+(offer?'원정':'')+'</em></div><div class="pair"><canvas width="256" height="256"></canvas><i>→</i><canvas width="256" height="256"></canvas></div><div class="flex"><span>'+now.w+' × '+now.h+'　·　'+now.shape.length+'칸</span><span class="'+(inc?'inc':'')+'">'+(inc?'+1칸':old?'모양 변경':'유지')+'</span></div>';
+  const [a,z]=b.querySelectorAll('canvas');draw(a,old||now,false);draw(z,now,true);
+  b.onclick=()=>{selected=t;preview=false;reset();box.querySelectorAll('button').forEach(k=>k.setAttribute('aria-current',k===b));$('compare').scrollIntoView({block:'start'})};box.append(b);
+ }
+}
+$('rotate').onclick=()=>{rotation=(rotation+1)%4;show()};$('reset').onclick=reset;
+$('swap').onclick=()=>{preview=!preview;show()};
+for(const el of [$('before'),$('after')])el.onclick=e=>{const r=el.getBoundingClientRect();ax=Math.floor((e.clientX-r.left)*4/r.width);ay=Math.floor((e.clientY-r.top)*4/r.height);show()};
+$('search').oninput=cards;
+for(const b of $('filters').children)b.onclick=()=>{filter=b.dataset.filter;$('search').value='';for(const z of $('filters').children)z.setAttribute('aria-pressed',z===b);cards()};
+Promise.all([concept,...list.flatMap(t=>t.old?[t.now,t.old]:[t.now])].map(async v=>{v.img=new Image();v.img.src=v.png;await v.img.decode()})).then(()=>{show();cards();document.body.dataset.ready=1});
+</script></body></html>

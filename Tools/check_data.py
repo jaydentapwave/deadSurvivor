@@ -197,24 +197,22 @@ def check(root, art_root=None):
 
 
 def check_lab(root, problems, monsters):
-    catalog = load_single(root / "Lab/passives.json", problems) or {}
+    catalog = load_single(root / "Lab/classless_passives.json", problems) or {}
     table = load_single(root / "Localization/lab_texts.json", problems) or {}
-    rules = load_single(root / "Lab/lab_rules.json", problems) or {}
+    rules = load_single(root / "Lab/classless_rules.json", problems) or {}
     stage = load_single(root / "Stage/stage_1_1.json", problems) or {}
     kinds = {z["id"]: z["kind"] for z in stage.get("zones", []) if isinstance(z, dict) and is_text(z.get("id")) and "kind" in z}
-    free = load_single(root / "Lab/classless_rules.json", problems) or {}
-    for name, config in (("lab_rules", rules), ("classless_rules", free)):
-        battles = config.get("battles")
-        if (not isinstance(battles, list) or len(battles) != len(kinds)
-                or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
-            problems.append(f"Lab/{name}: 구역별 전투 구성 누락 또는 중복")
-            continue
+    battles = rules.get("battles")
+    if (not isinstance(battles, list) or len(battles) != len(kinds)
+            or {b.get("id") for b in battles if isinstance(b, dict) and is_text(b.get("id"))} != set(kinds)):
+        problems.append("Lab/classless_rules: 구역별 전투 구성 누락 또는 중복")
+    else:
         for battle in battles:
             zone = battle["id"]
-            check_zone_waves(f"Lab/{name}/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
+            check_zone_waves(f"Lab/classless_rules/{zone}", dict(battle, kind=kinds[zone]), False, monsters, problems, lab=True)
     heroes = {"bruno", "lena", "mira", "bolt"}
     texts = {row.get("key"): row.get("ko") for row in table.get("entries", [])}
-    for key in ("shieldAmount", "itemLevelUp", "weaponOwner", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
+    for key in ("shieldAmount", "itemLevelUp", "free.noAttack", "out.start", "ask", "recordRank", "recordSkills", "recordDown", "noneChosen", "gain", "expGain", "duration", "won", "lost", "abandoned", "cleared", "kills"):
         if not texts.get(key):
             problems.append(f"Lab/localization: 결과 화면 키 누락 {key}")
     weapons = dict(load_kind(root, "Lab/Item", problems))
@@ -222,6 +220,14 @@ def check_lab(root, problems, monsters):
     rows = (load_single(root / "Lab/weapon_basics.json", problems) or {}).get("rows", [])
     if len(weapons) != 12 or len(rows) != 20 or {row.get("itemId") for row in rows} != existing.union(weapons):
         problems.append("Lab/weapon_basics: 무기 목록 불일치")
+    offers = rules.get("offerItems", [])
+    supports = {key for key, item in load_kind(root, "Item", problems) if item.get("mode") == "passive"}
+    if (not isinstance(offers, list) or not all(is_text(k) for k in offers) or len(offers) != 13
+            or len(set(offers)) != 13 or len(supports.intersection(offers)) != 6
+            or len([row for row in rows if row.get("itemId") in offers and "heal" in row.get("tags", [])]) != 1
+            or not set(offers) <= supports.union(existing, weapons)
+            or not {"sword", "throwingknife", "shortbow", "relic", "firestaff"} <= set(offers)):
+        problems.append("Lab/classless_rules: 원정 진열 목록 오류")
     for row in rows:
         if row.get("effect") not in existing or not all(is_num(row.get(k)) and row[k] > 0 for k in ("power", "range", "interval")):
             problems.append("Lab/weapon_basics: 효과 키 또는 기본 공격 수치 오류")
@@ -230,24 +236,25 @@ def check_lab(root, problems, monsters):
             problems.append("Lab/Item: 무기 이름 또는 스킬 키 누락")
         check_shape("Lab/Item/" + key, item.get("shape"), problems)
         check_item_combat("Lab/Item/" + key, item, problems)
-    ids, owners = set(), set()
+    ids = set()
     for row in catalog.get("entries", []):
         key = row.get("id")
-        owner = (row.get("characterId"), row.get("order"))
-        if not key or key in ids or owner in owners or row.get("kind") != key:
-            problems.append("Lab/passives: 스킬 키 또는 순서 중복")
+        if not key or key in ids or not is_int(row.get("order")) or row["order"] < 1 or row.get("kind") != key:
+            problems.append("Lab/classless_passives: 스킬 키 중복 또는 순서 오류")
         ids.add(key)
-        owners.add(owner)
         values = row.get("values")
         if not isinstance(values, list) or len(values) != 3 or not all(type(v) in (int, float) and v > 0 for v in values):
-            problems.append("Lab/passives: 단계별 수치 오류")
+            problems.append("Lab/classless_passives: 단계별 수치 오류")
         if not texts.get(f"{key}.name") or "{0}" not in (texts.get(f"{key}.effect") or ""):
             problems.append("Lab/localization: 이름 또는 효과 키 누락")
-    if owners != {(hero, n) for hero in heroes for n in range(1, 7)}:
-        problems.append("Lab/passives: 대원별 6종 필요")
+    if len(ids) != 16:
+        problems.append("Lab/classless_passives: 공용 패시브 16종 필요")
+    if (not isinstance(rules.get("heroOrder"), list) or len(rules["heroOrder"]) != 4
+            or set(rules["heroOrder"]) != heroes):
+        problems.append("Lab/classless_rules: 고정 대원 4명 필요")
     if rules.get("stageId") != "stage_1_1" or not all(type(rules.get(k)) is int and rules[k] > 0 for k in
             ("expPerLevel", "zoneExp", "choiceCount", "maxRank", "shopSupportSlots", "shopWeaponSlots")):
-        problems.append("Lab/lab_rules: 구역 또는 성장 규칙 오류")
+        problems.append("Lab/classless_rules: 구역 또는 성장 규칙 오류")
 
 
 def check_combat_roles(root, characters, items, problems):
@@ -620,13 +627,9 @@ def check_zone_waves(label, zone, trial, monsters, problems, lab=False):
             if (not isinstance(enemy, dict) or not is_text(enemy.get("monster")) or enemy["monster"] not in monsters
                     or not is_int(enemy.get("count")) or enemy["count"] < 1 or enemy.get("side") not in sides
                     or any(not is_num(enemy.get(k)) or not 0 < enemy[k] < float("inf")
-                           for k in (("hpScale", "damageScale", "commandHpScale") if lab else ("hpScale", "damageScale")))):
+                           for k in ("hpScale", "damageScale"))):
                 problems.append(f"{label} 웨이브 {number}: waves enemy 오류")
                 continue
-            if lab and "commandDamageScale" in enemy:
-                scale = enemy["commandDamageScale"]
-                if not is_num(scale) or not 0 < scale < float("inf"):
-                    problems.append(f"{label} 웨이브 {number}: commandDamageScale은 양수여야 한다")
             count += enemy["count"]
             if "boss" in monsters[enemy["monster"]]:
                 has_boss = True
@@ -1191,10 +1194,11 @@ def self_test(root, art_root):
         return lambda root: edit_json(root / path, change)
 
     cases.extend([
-        ("스킬 단계 수치 누락", change_file("Lab/passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("스킬 단계 수치 누락", change_file("Lab/classless_passives.json", lambda d: d["entries"][0].update(values=[])), "단계별 수치"),
+        ("진열 중복", change_file("Lab/classless_rules.json", lambda d: d["offerItems"].__setitem__(0, d["offerItems"][1])), "원정 진열 목록"),
         ("무기 행 누락", change_file("Lab/weapon_basics.json", lambda d: d["rows"].pop()), "무기 목록 불일치"),
         ("무기 효과 오류", change_file("Lab/weapon_basics.json", lambda d: d["rows"][0].update(effect="unknown")), "효과 키 또는 기본 공격 수치 오류"),
-        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "ironWall.name"])), "효과 키 누락"),
+        ("스킬 이름 누락", change_file("Localization/lab_texts.json", lambda d: d.update(entries=[row for row in d["entries"] if row["key"] != "instinct.name"])), "효과 키 누락"),
     ])
 
     def thirteen_edges(stage):
@@ -1231,16 +1235,16 @@ def self_test(root, art_root):
         ("일반 구역 보스", change_stage(lambda s: s["zones"][0]["waves"][0]["enemies"][0].update(monster="boar_chief")), "일반 구역에 보스"),
         ("버닝 칸 남음", change_file("Run/run_rules.json", lambda d: d.update(burningSeconds=10)), "지운 칸 burningSeconds"),
         ("배포 본길 웨이브 1개", change_stage(lambda s: s["zones"][0]["waves"].pop()), "웨이브 수는 2~3"),
-        ("시험판 첫 구역 웨이브 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"].pop()), "웨이브 수는 4"),
-        ("시험판 첫 구역 아래 등장 누락", change_file("Lab/lab_rules.json",
+        ("시험판 첫 구역 웨이브 누락", change_file("Lab/classless_rules.json", lambda r: r["battles"][0]["waves"].pop()), "웨이브 수는 4"),
+        ("시험판 첫 구역 아래 등장 누락", change_file("Lab/classless_rules.json",
                                 lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(side="both")), "waves enemy"),
         ("버섯 후퇴 재활성화", change_file("Monster/mushroom.json",
                                 lambda m: m["projectile"].update(retreatRatio=0.5)), "retreatRatio"),
-        ("시험판 구역 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
-        ("등장 간격 0", change_file("Lab/lab_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
-        ("명령 전투 체력 누락", change_file("Lab/lab_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("commandHpScale")), "waves enemy"),
+        ("시험판 구역 누락", change_file("Lab/classless_rules.json", lambda r: r["battles"].pop()), "전투 구성 누락"),
+        ("등장 간격 0", change_file("Lab/classless_rules.json", lambda r: r["battles"][1].update(entryInterval=0)), "entryInterval"),
+        ("명령 전투 체력 누락", change_file("Lab/classless_rules.json", lambda r: r["battles"][0]["waves"][0]["enemies"][0].pop("hpScale")), "waves enemy"),
         ("자유 편성 반자동 피해 0", change_file("Lab/classless_rules.json",
-                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(commandDamageScale=0)), "commandDamageScale"),
+                                lambda r: r["battles"][0]["waves"][0]["enemies"][0].update(damageScale=0)), "waves enemy"),
         ("무방향 선 13개", change_stage(thirteen_edges), "무방향 선 13개"),
         ("기본 공격 없음", change_file("Character/bruno.json", lambda d: d.pop("basicAttack")), "basicAttack 필요"),
         ("기본 공격 연쇄", change_file("Character/bruno.json", lambda d: d["basicAttack"].update(mode="chain")), "기본 공격 방식"),

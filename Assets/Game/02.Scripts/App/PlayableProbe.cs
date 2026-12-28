@@ -32,6 +32,10 @@ public static partial class PlayableProbe
         get
         {
             var scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+            if (scope == null && Object.FindAnyObjectByType<OutGameLifetimeScope>() != null)
+            {
+                return "OutGame";
+            }
             return scope == null || scope.Container == null ? "None" : scope.Container.Resolve<RunModel>().Phase.CurrentValue.ToString();
         }
     }
@@ -207,19 +211,6 @@ public static partial class PlayableProbe
 
             return maxGrade;
         }
-    }
-
-    // 집기 → 회전 rotation번 맞추기 → 대상에 놓기(드래그 놓기와 같은 처리)
-    public static void PressDrop(int uid, int rotation, BagTarget target)
-    {
-        var bagPresenter = Resolve<BagPresenter>();
-        bagPresenter.OnItemPressed(uid);
-        for (var i = 0; i < 4 && bagPresenter.PickedRotation != rotation; i++)
-        {
-            bagPresenter.RotatePickedItem();
-        }
-
-        bagPresenter.OnItemDropped(target);
     }
 
     // F6 전투 피드백(기획서 H절). Model·Registry·Presenter·Service를 읽기만 한다
@@ -612,34 +603,26 @@ public static partial class PlayableProbe
         Time.timeScale = 1f;
     }
 
-    // 효과 확인용 장비 입력: 정비 중 전리품 지급 API → 기존 집기/드롭 입력. HP·쿨·피해는 직접 쓰지 않는다.
+    // 효과 확인용 장비 입력: 임시 저장의 분배 화면에서만 장비를 지급한다.. HP·쿨·피해는 직접 쓰지 않는다.
     public static void GrantAndEquipEffectTrialItem(string itemId, int member)
     {
-        if (Screen != nameof(RunPhase.Prep))
+        if (Screen != nameof(RunPhase.Shop) || !(IsTempSave || FreeTempProfile))
         {
-            throw new InvalidOperationException("[PlayableProbe] Effect trial equipment requires Prep");
+            throw new InvalidOperationException("[PlayableProbe] Effect trial equipment requires Shop and temporary save");
         }
 
-        var bagService = Resolve<BagService>();
         var bagModel = Resolve<BagModel>();
-        var definition = Resolve<ItemRepository>().Get(itemId);
+        var items = Resolve<ItemRepository>();
         var rules = Resolve<BagRulesRepository>().Rules;
-        for (var rotation = 0; rotation < 4; rotation++)
+        if (BagRules.FindFirstPlace(bagModel.GetBag(member), 0, items.Get(itemId).Shape, items, rules, out var place))
         {
-            for (var y = 0; y < rules.BagHeight; y++)
-            {
-                for (var x = 0; x < rules.BagWidth; x++)
-                {
-                    if (BagRules.Fits(bagModel.GetBag(member), 0, definition.Shape, rotation, x, y, Resolve<ItemRepository>(),
-                        rules.BagWidth, rules.BagHeight, out _))
-                    {
-                        var uid = bagModel.TakeUid();
-                        bagModel.AddToBag(member, new BagItem(uid, itemId, 0, rotation, x, y));
-                        PressDrop(uid, rotation, BagTarget.Cell(member, x, y));
-                        return;
-                    }
-                }
-            }
+            var uid = bagModel.TakeUid();
+            bagModel.AddToBag(member, new BagItem(uid, itemId, 0, 0, place.x, place.y));
+            var shop = Resolve<ShopService>();
+            shop.SelectMember(member);
+            var result = shop.TryDrop(uid, member, place.x, place.y, 0);
+            if (result != ShopResult.Moved) throw new InvalidOperationException($"[PlayableProbe] Equipment failed: {result}");
+            return;
         }
 
         throw new InvalidOperationException($"[PlayableProbe] No equipment space for {itemId}");
@@ -796,8 +779,6 @@ public static partial class PlayableProbe
     }
 
     public static void TapMapCell(string id) => Click(MapView.Cells.Single(c => c.ZoneId == id).Button);
-    public static void PressMapPrep() => Click(MapView.PrepButton);
-    public static void PressPrepToMap() => Click(Resolve<UI_PrepView>().BackToMapButton);
     public static void PressMapDepart() => Click(MapView.DepartButton);
     public static void PressMapAbandon() => Click(MapView.AbandonButton);
     public static void PressPauseAbandon() => Click(Hud.AbandonButton);
@@ -1325,10 +1306,14 @@ public static partial class PlayableProbe
 
     internal static T Resolve<T>()
     {
-        var scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+        VContainer.Unity.LifetimeScope scope = Object.FindAnyObjectByType<GameSceneLifetimeScope>();
+        if (scope == null)
+        {
+            scope = Object.FindAnyObjectByType<OutGameLifetimeScope>();
+        }
         if (scope == null || scope.Container == null)
         {
-            throw new InvalidOperationException("[PlayableProbe] GameSceneLifetimeScope not found (Play Main.unity first)");
+            throw new InvalidOperationException("[PlayableProbe] No active game scene scope");
         }
 
         return scope.Container.Resolve<T>();

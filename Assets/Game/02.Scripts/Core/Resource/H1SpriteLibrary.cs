@@ -13,6 +13,52 @@ public sealed class H1SpriteLibrary : IDisposable
     public SeolhwaMotionLibrary Seolhwa => _members["bruno"].Motions;
     private readonly Dictionary<string, Sprite> _windroad = new();
     private readonly Dictionary<string, Sprite[]> _windroadClips = new();
+    private const string ForestMotion = "Art/ForestMotion/";
+    private ForestPropCatalog _propCatalog;
+    private readonly Dictionary<string, ForestPropLayer[]> _forestProps = new();
+
+    [Serializable]
+    private sealed class ForestPropCatalog
+    {
+        public ForestPropLayer[] layers = Array.Empty<ForestPropLayer>();
+    }
+
+    [Serializable]
+    internal sealed class ForestPropLayer
+    {
+        public string plate, key;
+        public int x, y, columns, rows, seconds;
+        [NonSerialized] public Sprite[] Frames;
+
+        public Sprite Sample(float time)
+        {
+            float phase = Mathf.Repeat(time, seconds) / seconds;
+            return Frames[Mathf.Min(Frames.Length - 1, (int)(phase * Frames.Length))];
+        }
+    }
+
+    // 한 구역에 처음 진입할 때만 그 구역의 소품을 자른다. 수명은 대원 시트와 같다.
+    internal ForestPropLayer[] ForestProps(string plate)
+    {
+        if (_forestProps.TryGetValue(plate, out var layers)) return layers;
+        _propCatalog ??= _resources.LoadJson<ForestPropCatalog>(ForestMotion + "props");
+        layers = Array.FindAll(_propCatalog.layers, item => item.plate == plate);
+        foreach (var layer in layers)
+        {
+            var name = "prop_" + layer.key;
+            var sheet = _resources.Load<Texture2D>(ForestMotion + name);
+            int w = sheet.width / layer.columns, h = sheet.height / layer.rows;
+            layer.Frames = new Sprite[layer.columns * layer.rows];
+            for (int i = 0; i < layer.Frames.Length; i++)
+            {
+                var rect = new Rect(i % layer.columns * w, sheet.height - (i / layer.columns + 1) * h, w, h);
+                // 좌상단 피벗. 시트 1픽셀이 원본 배경 2픽셀에 대응한다.
+                layer.Frames[i] = Slice(sheet, rect, Vector2.up, .5f, name);
+            }
+        }
+        _forestProps.Add(plate, layers);
+        return layers;
+    }
 
     public Sprite WindroadSprite(string key)
     {
@@ -78,6 +124,11 @@ public sealed class H1SpriteLibrary : IDisposable
                 var cell = new Rect(j % 6 * 272, sheet.height - (1 + j / 6) * 176, 272, 176);
                 frames[j] = Slice(sheet, cell, pivot, 88, id + "_" + j);
             }
+            // 네 시트의 스프라이트는 함께 생성·해제한다. 다른 대원의 무기도 원본 그림을 공유한다.
+            foreach (var existing in _members.Values)
+            {
+                existing.Motions.ShareWeaponsWith(motions);
+            }
             _members.Add(id, new H1MemberClips(data, frames, motions));
         }
     }
@@ -105,6 +156,8 @@ public sealed class H1SpriteLibrary : IDisposable
             else UnityEngine.Object.DestroyImmediate(sprite);
         }
         _owned.Clear();
+        _forestProps.Clear();
+        _propCatalog = null;
     }
 }
 

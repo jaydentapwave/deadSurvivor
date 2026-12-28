@@ -1,3 +1,8 @@
+2026-12-28 · scope · 16×48 px · 1×3칸 · 고정 방향
+docs/features/forest-pack-roles/index.html · 기본안 캔버스 내보내기
+SHA-256 5bc42456c43c67898991592cdfaec658fe7e6e008fb456d6d0d576527751931c
+
+이전 이력
 # scope production source — Claude 판독 PASS
 
 마감 리뷰 evidence(2026-11-17 사용자 전달):

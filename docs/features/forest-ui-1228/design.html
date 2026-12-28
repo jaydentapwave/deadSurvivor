@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 숲길 UI 설계</title>
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+<header><div class="wrap mast">
+<a class="logo" href="index.html"><img src="../../../Assets/Game/03.Resources/Art/AIGenerated/Resources/Art/ForestCast/fp_porter.png" alt="">백팩 스쿼드</a>
+<nav><a href="#preview">화면 비교</a><a href="#rules">표시 기준</a><a href="#refs">참고 게임</a></nav>
+<a class="exit" href="copy.html">문구 정리안 ↗</a>
+</div></header>
+<main class="wrap">
+<section id="preview">
+<div class="tools">
+ <div class="position"><span>들판 1-1</span><b>/</b><h1 id="title">숲길 전투</h1></div>
+ <div class="actions"><div class="switch"><button id="old">이전 캡처</button><button id="live" aria-pressed="true">게임 적용</button><button id="fresh">조작 시안</button></div>
+ <button id="wide" aria-label="시안 확대" title="확대 또는 축소"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10V3h7M14 3h7v7M21 14v7h-7M10 21H3v-7"/></svg></button>
+ <button id="prev" aria-label="이전 화면">‹</button><span id="count"></span><button id="next" aria-label="다음 화면">›</button></div>
+</div>
+<div class="work">
+ <div class="column">
+  <div id="stage" aria-label="화면 설계 예시"></div>
+  <div class="hint"><span id="hint"></span><button id="reset">예시 초기화</button></div>
+ </div>
+ <aside><small id="legend">숲길 UI</small><h2 id="question"></h2><div id="notes"></div></aside>
+</div>
+<div id="picker" aria-label="화면 선택"></div>
+<p class="caption">게임 적용과 이전 캡처는 Unity에서 촬영한 화면입니다. 조작 시안에서는 정보 표시 방식과 버튼을 별도로 시험할 수 있습니다. 시안의 선택은 게임에 저장되지 않습니다.</p>
+</section>
+<section id="rules">
+<div class="heading"><h2>아이콘으로 어디까지 줄일까?</h2><p>모양만 보고도 다음 행동이 분명하면 글자를 뺀다. 결과가 달라지는 선택에는 대상과 수치를 붙인다.</p></div>
+<div class="modes" id="modes"></div>
+<div class="heading"><h2>화면별로 남길 정보</h2><p>조작 시안의 정보 배치 기준이다. 화면 이름을 누르면 해당 시안을 열 수 있다.</p></div>
+<table><thead><tr><th>화면</th><th>항상 표시</th><th>필요할 때 표시</th><th>제외</th><th>글자를 남기는 이유</th></tr></thead><tbody id="matrix"></tbody></table>
+<div class="heading"><h2>아이콘만으로 오해하기 쉬운 순간</h2></div>
+<div class="cases">
+<article><h3>초상화와 배낭</h3><p>초상화는 대원을 고르는 뜻으로도 읽힌다. 카드에 작은 배낭을 붙이고 첫 전투에만 ‘초상화를 눌러 장비 확인’을 보여 준다. 열려 있는 동안 대상 이름과 전투 진행 상태를 남긴다.</p></article>
+<article><h3>숫자와 단위</h3><p>단궁의 8m는 무기의 사거리다. 선두 장검을 유지하면 대원의 접근 기준은 2.5m다. 상세창에서 두 값을 구분하며, 배치에 따라 선두가 바뀌면 변경 전후를 함께 보여 준다.</p></article>
+<article><h3>색과 경고</h3><p>위험은 체력 막대 길이와 느낌표, 선택은 테두리와 체크로 중복 표시한다. 배치 불가에는 막힌 칸과 이유를 함께 보인다. 마지막 적이 화면 밖에 오래 남을 때만 방향 표식을 쓰는 안은 추가 검토가 필요하다.</p></article>
+</div>
+</section>
+<section id="refs">
+<div class="heading"><h2>참고 게임과 적용한 판단</h2><p>2026.12.28 · 각 게임의 공개 스크린샷과 설명을 대조했다. 아래 링크는 외부 자료이며 시안에는 프로젝트 리소스만 사용했다.</p></div>
+<div class="refs">
+<article><a href="https://www.badnorth.com/">Bad North ↗</a><p>전투 화면은 병력의 위치와 접근하는 적이 중심이다. 우리 화면도 가운데를 비우되, 네 명의 체력은 빠르게 비교하도록 하단에 고정한다.</p></article>
+<article><a href="https://subsetgames.com/itb.html">Into the Breach ↗</a><p>적이 어디를 공격할지 미리 보여 준다. 실시간 전투에선 당장 피할 돌진 경로를 공격 위치에 잠시 표시한다. 아군 탐지 반경 표시는 제거한다.</p></article>
+<article><a href="https://www.gamedeveloper.com/design/kingdom-rush---the-wonderful-campaign-level-design">Kingdom Rush ↗</a><p>다음 웨이브를 일찍 불러 보상을 얻을 수 있어 시점이 선택의 일부다. 우리 게임에서는 자동으로 이어지므로 웨이브 수와 처치 집계를 상시 노출할 이유가 약하다.</p><a class="extra" href="https://store.steampowered.com/app/246420/Kingdom_Rush__Tower_Defense/">전투 화면 ↗</a></article>
+<article><a href="https://store.steampowered.com/app/2427700/Backpack_Battles/">Backpack Battles ↗</a><p>장비의 모양과 배치가 조합 판단의 핵심이다. 개인 배낭은 4×4 고정 방향을 유지하고, 실제 점유 칸과 들어갈 자리를 먼저 보여 준다.</p></article>
+<article><a href="https://store.steampowered.com/app/646570/Slay_the_Spire/">Slay the Spire ↗</a><p>카드의 그림과 숫자에 짧은 효과 설명을 붙인다. 패시브의 발동 조건과 효과량은 한 줄 또는 두 줄로 두고 세 장에 공통인 추첨 안내를 한 번만 쓴다.</p></article>
+<article><a href="https://store.steampowered.com/app/1145360/Hades/">Hades ↗</a><p>전투 화면 가장자리에 체력과 능력 상태를 모은다. 네 명의 초상화와 막대를 같은 순서로 유지하고, 정확한 체력은 선택과 피격 때만 띄운다.</p></article>
+</div>
+<p class="foot">아이콘 해석은 경험에 따라 달라진다. <a href="https://www.nngroup.com/articles/icon-usability/">Nielsen Norman Group의 아이콘 사용성 연구 ↗</a>를 참고해 모호한 기호에는 이름이나 짧은 설명을 붙였다. 실제 첫 이용자의 이해도와 오조작률은 아직 측정하지 않았다.</p>
+</section>
+<footer><a href="index.html">기존 화면 도감 ↗</a><a href="copy.html">문구 정리안 ↗</a><a href="../../game/notes.md">원정 규칙 ↗</a><a href="#preview">맨 위로 ↑</a></footer>
+</main>
+<script src="screens.js"></script>
+<script src="design.js"></script>
+</body></html>

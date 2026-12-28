@@ -16,7 +16,6 @@ public class MonsterSpawnService
     private System.Random _positionRandom = new(0);
 
     private int _nextMonsterId;
-    private ZoneData _autoZone;
 
     public MonsterSpawnService(MonsterModel monsterModel, PartyModel partyModel, MonsterRepository monsterRepository,
         RunRulesData runRules, StageData stage)
@@ -34,9 +33,8 @@ public class MonsterSpawnService
         _positionRandom = new System.Random(seedRandom.Next());
     }
 
-    public void BeginWave(ZoneWave wave, float enemyCountScale, ZoneData autoZone = null, float entryInterval = 0)
+    public void BeginWave(ZoneWave wave, float enemyCountScale, float entryInterval = 0)
     {
-        _autoZone = autoZone;
         _entrySteps = _runRules.IntervalSteps(entryInterval > 0 ? entryInterval : _monsterRepository.SpawnRules.EntryInterval);
         _entries.Clear();
         foreach (var enemy in wave.enemies)
@@ -72,9 +70,7 @@ public class MonsterSpawnService
 
         var entry = _entries.Dequeue();
         var enemy = entry.enemy;
-        float damageScale = LabProfile.Active == LabMode.Command && enemy.commandDamageScale > 0f
-            ? enemy.commandDamageScale : enemy.damageScale;
-        SpawnNow(_monsterRepository.Get(enemy.monster), entry.side, enemy.hpScale, damageScale);
+        SpawnNow(_monsterRepository.Get(enemy.monster), entry.side, enemy.hpScale, enemy.damageScale);
         _stepsUntilEntry = _entrySteps;
     }
 
@@ -96,7 +92,7 @@ public class MonsterSpawnService
         if (side == "bottom")
         {
             // 좌우 등장과 같은 난수 한 번으로 기준점 주변의 가로 위치를 고른다.
-            float anchor = _autoZone != null ? _autoZone.Anchor / _runRules.UnitScale : _partyModel.Center.x;
+            float anchor = _partyModel.Center.x;
             float desiredX = anchor + (z - _lane.center.y);
             float entryX = Mathf.Clamp(desiredX, _lane.xMin, _lane.xMax);
             constrained = entryX != desiredX;
@@ -104,15 +100,6 @@ public class MonsterSpawnService
         }
         var direction = side == "right" ? Vector2.right : Vector2.left;
         var margin = _monsterRepository.SpawnRules.SpawnMargin;
-        if (_autoZone != null)
-        {
-            // 시험판 자동 전투의 등장 위치는 화면비에 관계없이 같은 구역 양 끝이다.
-            float x = side == "right" ? (_autoZone.x + _autoZone.length) / _runRules.UnitScale + margin
-                : _autoZone.x / _runRules.UnitScale - margin;
-            var entry = StageLaneMath.ClampToLane(new Vector2(x, z), _lane);
-            constrained = entry.x != x;
-            return entry;
-        }
         var model = _monsterModel;
         if (model.PlacementFrame.Height == 0)
         {

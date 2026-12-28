@@ -1,0 +1,18 @@
+var sc=UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(ForestStudyBuilder.SceneFile);
+var prev=UnityEngine.RenderTexture.active;
+var buf=new UnityEngine.Texture2D(1600,900,UnityEngine.TextureFormat.RGB24,false);
+try{
+ var f=sc.GetRootGameObjects()[0].GetComponent<WindStudy.WindFieldStudy>();
+ f.Prepare(1600,900);
+ for(int j=0;j<=60;j++){
+  f.Draw(0,(j-30)*.5f,PARTY);
+  UnityEngine.RenderTexture.active=f.Output;
+  buf.ReadPixels(new UnityEngine.Rect(0,0,1600,900),0,0,false);
+  System.IO.File.WriteAllBytes("output/direction/wardrobe-1227/forest3d/orbit/PARTY_"+j+".jpg",UnityEngine.ImageConversion.EncodeToJPG(buf,91));
+ }
+} finally{
+ UnityEngine.RenderTexture.active=prev;
+ UnityEngine.Object.DestroyImmediate(buf);
+ UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(sc);
+}
+return true;

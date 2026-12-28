@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>같은 풍경 속의 원정대 · 빛과 도트 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f171a;color:#f5eddb;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(94%,1580px);margin:auto;padding:19px 0}header,nav,section,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+header{padding-bottom:13px;border-bottom:1px solid #374643}h1{font:700 27px/1.3 "AppleMyungjo",serif;margin:3px 0 0}b{font-size:12px;color:#f1c986;letter-spacing:.12em}
+nav{justify-content:start;gap:5px}section{margin:13px 0}
+button,a{border:1px solid #3c5050;border-radius:5px;background:#1b2a2c;color:#e7ece8;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#f4cb83}button[aria-pressed=true]{color:#182022;background:#f2cc85;font-weight:700}
+article{max-width:min(100%,max(820px,calc((100vh - 244px)*2.13)));margin:auto}article.single{max-width:min(100%,max(820px,calc((100vh - 245px)*1.77778)))}
+figure{margin:0;position:relative;overflow:hidden;border-radius:6px;aspect-ratio:4.4;background:#172223}figure+figure{margin-top:8px}img{position:absolute;width:119%;left:-10%;top:50%;transform:translateY(-63%)}mark{position:absolute;top:4%;left:1%;padding:3px 10px;background:#10191be8;color:#ffe7ba;border-radius:4px;font-size:13px}
+.single figure{aspect-ratio:16/9}.single img{width:100%;inset:0;transform:none}article.zoom figure{aspect-ratio:3.05}.zoom img{width:196%;transform:translateY(-65%)}.hero img{left:-20%}.foe img{left:-91%;transform:translateY(-62%)}
+p{margin:12px 0;color:#cddbd6}footer{color:#9eb6b3;font-size:13px}footer a{padding:4px 8px}
+[hidden]{display:none!important}
+@media(max-width:760px){mark{font-size:10px}button{font-size:13px;padding:5px 8px}body{font-size:14px}figure{aspect-ratio:3.5}article.zoom figure{aspect-ratio:2.6}}
+</style>
+<main>
+<header><div><b>백팩 스쿼드　 /　빛과 도트 비교</b><h1>같은 풍경 속의 원정대</h1></div><nav id="place" aria-label="지역"></nav></header>
+<section><nav id="variant" aria-label="렌더링"></nav><nav id="view" aria-label="비교 범위"></nav></section>
+<article id="stage">
+<figure id="first"><img id="before" alt="현재 전투 화면"><mark id="origin">A　현재</mark></figure>
+<figure><img id="after" alt="시험 전투 화면"><mark id="mode"></mark></figure>
+<p id="note"></p></article>
+<footer><span>Unity 편집기 시안　·　배경, 카메라, 위치, 원화 고정　·　본편 미적용</span>
+<nav><a id="large" target="_blank" rel="noopener">선택한 원본 크게 보기 ↗</a><a href="../wish-beasts/">몬스터 도감</a></nav></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),options={place:['숲의 문턱','풍차 들판','개울 돌다리'],variant:['A　현재','B　빛과 그림자','C　빛과 도트'],view:['전후 비교','대원 확대','몬스터 확대','전체 화면']};
+const state={place:0,variant:1,view:0};
+function set(k,i){
+ state[k]=i;
+ const {place,variant,view}=state;
+ for(const q in options)Array.from(el(q).children).forEach((b,j)=>b.setAttribute('aria-pressed',String(state[q]===j)));
+ const src=n=>['ForestPixel','PixelMill','PixelBridge'][place]+'-'+n+'.png';
+ const ref=variant===0?1:0;
+ el('stage').className=['','zoom hero','zoom foe','single'][view];
+ el('first').hidden=view===3;el('before').src=src(ref);el('after').src=el('large').href=src(variant);
+ el('origin').textContent=options.variant[ref];el('mode').textContent=options.variant[variant];
+ el('before').alt=options.variant[ref];el('after').alt=options.variant[variant];
+ el('note').textContent=['A는 기존 모습입니다. 분홍 머리의 밝은 면과 바람잉어 바로 아래의 짙은 타원 그림자를 보세요.','B는 주변 그늘과 햇빛을 피부·천·털에 반영하고 몸의 윤곽을 바닥에 투영합니다. 발밑의 검은 타원을 줄였습니다.','C는 B에 같은 크기의 도트 격자를 더했습니다. 눈매와 놋종이 작은 화면에서도 보이는지 비교해 보세요.'][variant];
+}
+for(const [k,labels] of Object.entries(options))labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>set(k,i);el(k).append(b)});
+set('variant',1);
+</script></html>

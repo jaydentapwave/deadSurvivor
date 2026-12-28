@@ -1,0 +1,123 @@
+<!doctype html><html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲의 문턱 · 부드러운 윤곽 | 대원과 일반 몬스터</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--gold:#f3cf89;--line:#425246;--pale:#bdcbbf}
+body{margin:0;background:radial-gradient(ellipse at 50% 8%,#243630,transparent 75%),#0f1716;color:#fff1d8;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;min-height:100vh;word-break:keep-all}
+main{width:min(95%,1350px);margin:auto;padding:21px 0}
+header,nav,footer,figcaption,.bar,.switches,.group{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1,figure,p{margin:0}h1{font:700 clamp(23px,2.1vw,33px)/1.45 Georgia,"AppleMyungjo",serif;letter-spacing:-.04em}
+small{font:600 12px/1.5 system-ui;letter-spacing:.14em;color:var(--gold)}
+button,select{font:inherit;color:#eaeadd;padding:6px 12px;cursor:pointer;background:#22312b;border:1px solid var(--line);border-radius:5px}
+button:hover,button:focus-visible,select:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--gold);color:#302414;border-color:var(--gold);font-weight:650}
+nav,.group,.switches{justify-content:flex-start;gap:5px}
+.bar{margin:12px 0 15px;padding:9px 0;border-block:1px solid #34483d}
+.bar,footer{color:var(--pale);font-size:13px}.switches{gap:10px}
+input{width:min(15vw,220px);accent-color:var(--gold)}
+#stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+figure{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#1b2823}
+canvas{display:block;width:100%;height:auto}
+#stage:not(.full) canvas{image-rendering:pixelated}
+figcaption{padding:10px 15px;gap:7px}figcaption span{font-weight:600;font-size:17px}
+em{font-style:normal;font-size:13px;font-weight:500;color:var(--gold)}
+figcaption p{color:var(--pale);font-size:14px;width:100%}
+#stage.full,#stage.single{display:block;margin:auto;width:min(100%,max(540px,(100vh - 267px)*1.77778))}
+#stage.single{width:min(100%,1190px)}
+#stage.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stage.grid figcaption{gap:5px}
+footer{margin-top:13px}#help{color:var(--gold)}
+[hidden]{display:none!important}
+@media(max-width:996px){#stage.grid{grid-template-columns:repeat(2,minmax(0,1fr))}button,select{font-size:13px;padding:5px 8px}figcaption{padding:8px 10px}figcaption span{font-size:15px}}
+@media(max-width:520px){#stage.grid{grid-template-columns:1fr}}
+@media(max-width:725px){#stage{grid-template-columns:1fr}main{padding:12px 0}input{width:32vw}.switches{gap:7px}.bar{margin:9px 0}.bar .group{flex-wrap:wrap}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　 숲의 문턱　·　1안</small><h1>숲길에서 만난 동료와 짐승</h1></div>
+<nav id="modes" aria-label="보기"><button>새 조합</button><button>대원 5명</button><button>몬스터 6종</button><button>네 명 편성</button><button>자유 비교</button><button>기준 장면</button></nav></header>
+<div class="bar"><div class="group" id="options"></div>
+<div class="switches"><span>왼쪽 그늘</span><input type="range" id="place" min="-440" max="440" step="4" value="0" aria-label="숲길 위치"><span>오른쪽 그늘</span><button id="center">중앙</button></div></div>
+<section id="stage" aria-live="polite">숲길을 불러오는 중…</section>
+<footer><span id="help"></span><span>부드러운 윤곽　·　후속 정지 시안　/　본편 미적용</span></footer>
+</main>
+<script>
+const {images,cast,pairs}=__DATA__;
+const trio=[{boxes:cast.map(a=>a.box)}],heights=cast.map(a=>a.height);
+const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+let art;
+__DISPLAY__
+const [modes,options,stage,place,center,help]=['modes','options','stage','place','center','help'].map(id=>document.getElementById(id));
+let view=0,reserve=0,enemy=-1,chosen=[1,8,6],wide=false;
+const party=[0,1,2,3,4],beasts=[5,6,7,8,9,10],name=i=>cast[i].name;
+function figure(actors,crop,title,tag,detail=''){
+ const fig=document.createElement('figure'),cap=document.createElement('figcaption');
+ const [x,y,w,h]=crop||[0,0,1920,1080],shift=Number(place.value);
+ const field=canvas(w,h),ctx=field.getContext('2d');
+ ctx.translate(-x-(crop?shift:0),-y);ctx.drawImage(art[0],0,0);
+ for(const [id,X,Y] of actors.slice().sort((a,b)=>a[2]-b[2]))drawActor(ctx,0,id,X+shift,Y);
+ for(const [type,text] of [['span',title],['em',tag],['p',detail]]){
+  if(!text)continue;
+  const element=document.createElement(type);element.textContent=text;cap.append(element);
+ }
+ fig.append(field,cap);stage.append(fig);
+}
+function button(label,fn,active){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;
+ b.setAttribute('aria-pressed',active);options.append(b);
+}
+function select(label,ids,val,change,all){
+ const el=document.createElement('select');el.setAttribute('aria-label',label);
+ for(const i of ids)el.add(new Option(i===-1?all:label+' · '+name(i),i,false,i===val));
+ el.onchange=()=>{change(Number(el.value));paint()};options.append(el)
+}
+function paint(){
+ if(!art)return;
+ stage.replaceChildren();
+ const full=view===3||view>=4&&wide;
+ stage.className=full?'full':view===0?'':view<3?'grid':'single';
+ if(view===0){
+  for(const [i,j] of pairs)
+   figure([[i,779,780],[j,1112,780]],[639,580,624,254],name(i)+'　×　'+name(j),cast[j].role);
+ }else if(view===1||view===2){
+  for(const i of view===1?party:beasts){
+   const a=cast[i];
+   figure([[i,960,778]],[788,591,344,226],name(i),i===0||i===5||i===6?'1안 원본':a.role||'동료',a.desc);
+  }
+ }else if(view===3){
+  const pos=[[332,754],[532,815],[714,746],[886,810]];
+  const slots=[[1120,740],[1400,728],[1650,744],[1218,852],[1496,859],[1736,852]];
+  const lineup=[3,4,0,1,2].filter(i=>i!==reserve);
+  const actors=lineup.map((id,k)=>[id,...pos[k]]);
+  [5,8,6,7,9,10].forEach((id,k)=>actors.push([enemy===-1?id:enemy,...slots[k]]));
+  figure(actors,null,lineup.map(name).join(' · '),enemy===-1?'일반 몬스터 여섯 종':name(enemy)+' 6마리');
+ }else{
+  const [a,b,c]=view===5?[0,5,6]:chosen;
+  figure([[a,694,778],[b,1018,804],[c,1240,754]],wide?null:[554,582,826,272],
+   name(a)+'　×　'+name(b)+' · '+name(c),view===5?'1안 원본':'자유 비교');
+ }
+}
+function show(i){
+ view=i;
+ [...modes.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===view));
+ options.replaceChildren();place.parentElement.hidden=view===3;
+ if(view===3){
+  place.value=0;
+  select('대기',party,reserve,v=>reserve=v);
+  select('적',[-1,...beasts],enemy,v=>enemy=v,'여섯 종 혼합');
+ }else if(view===4){
+  ['대원','앞줄','뒷줄'].forEach((s,k)=>select(s,k===0?party:beasts,chosen[k],v=>chosen[k]=v));
+ }else if(view===5)options.textContent='선택한 1안 · 솔과 숲길의 두 짐승';
+ else options.textContent=['동료와 일반 적을 같은 거리에서 비교합니다.','머리와 등짐의 모양을 비교하세요.','눈과 공격 부위가 그늘에서도 보이는지 확인하세요.'][view];
+ if(view>=4)button(wide?'가까이 보기':'전체 전투',()=>{wide=!wide;show(view)},wide);
+ help.textContent=view===3?'대기할 대원 한 명과 몬스터 구성을 바꿀 수 있습니다.':'슬라이더로 같은 대상을 햇빛과 그늘에 놓아 보세요.';
+ paint();
+}
+[...modes.children].forEach((b,i)=>b.onclick=()=>show(i));
+let raf;place.oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(paint)};
+center.onclick=()=>{place.value=0;paint()};
+const controls=document.querySelectorAll('button,input');
+controls.forEach(b=>b.disabled=true);
+Promise.all(images.map(async src=>{const img=new Image();img.src=src;await img.decode();return img})).then(result=>{
+ art=result;show(0);controls.forEach(b=>b.disabled=false);
+}).catch(err=>{stage.textContent='그림을 표시하지 못했습니다. '+err.message;console.error(err)});
+</script></html>

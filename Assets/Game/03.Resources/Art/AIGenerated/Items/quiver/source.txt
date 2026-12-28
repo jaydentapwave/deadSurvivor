@@ -1,3 +1,8 @@
+2026-12-28 숲길 배낭 · quiver · 16×32 px · 2칸
+원본 도안 docs/art/direction/forest-grid-1228/draw.cjs · 칸당 16px
+SHA-256 e52ae5363ebe8172f51c9c70b02b0420ac420290f3c7d171a13d4e25f0838010
+
+이전 그림 이력
 # quiver production source — Claude 판독 PASS
 
 제작일: 2026-11-17. Codex 세션 01a1e8cc-c9eb-73a0-ba76-68ee68bcfe45. 기준 커밋 3ac9fff.
