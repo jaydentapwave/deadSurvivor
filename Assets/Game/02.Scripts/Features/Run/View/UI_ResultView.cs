@@ -25,15 +25,21 @@ public class UI_ResultView : MonoBehaviour
     {
         transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
-        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 390);
+        ForestWindow.Place(box, .208f, .051f, .792f, .949f);
         box.Find("Backdrop").gameObject.SetActive(false);
-        CaravanUi.Panel(box.GetComponent<Image>(), CaravanUi.Slate);
-        CaravanUi.Action(toLobbyButton, CaravanUi.Gold, CaravanUi.Ink);
-        CaravanUi.Action(retry, CaravanUi.Tile, CaravanUi.Cream);
-        CaravanUi.Trim(box, true);
+        ForestLootUi.Skin(box.GetComponent<Image>(), "dialog");
+        ForestWindow.Action(toLobbyButton, "finish", 15);
+        ForestWindow.Action(retry, "equip", 13);
+        box.Find("Divider").gameObject.SetActive(false);
+        if (box.Find("Summary") == null)
+        {
+            ForestWindow.Panel(box, "Summary", "pc_heading", .104f, .797f, .896f, .955f).transform.SetAsFirstSibling();
+            ForestWindow.Panel(box, "Stones", "back", .095f, .335f, .485f, .479f).transform.SetAsFirstSibling();
+            ForestWindow.Panel(box, "Experience", "equip", .515f, .335f, .905f, .479f).transform.SetAsFirstSibling();
+        }
         if (forest != null && box.Find("ExpeditionParty") == null)
         {
-            var party = ExpeditionUi.Box(box, "ExpeditionParty", .15f, .80f, .85f, .96f);
+            var party = ExpeditionUi.Box(box, "ExpeditionParty", .16f, .588f, .84f, .79f);
             var heroes = lab.Rules.startExp;
             for (int i = 0; i < heroes.Length; i++)
             {
@@ -54,10 +60,26 @@ public class UI_ResultView : MonoBehaviour
         killsText.text += "   " + lab.Text("recordDown", downed);
         levels.gameObject.SetActive(true);
         levels.text = (string.IsNullOrEmpty(failure) ? "" : failure + "\n") + lab.Text("recordSkills", skills);
-        levels.rectTransform.sizeDelta = new Vector2(376, 68);
-        levels.rectTransform.anchoredPosition = new Vector2(0, -80);
-        var buttonRect = (RectTransform)toLobbyButton.transform;
-        buttonRect.anchoredPosition = new Vector2(0, -139);
+        Fit(outcomeText, .29f, .797f, .71f, .955f, 21);
+        Fit(wavesText, .04f, .495f, .32f, .58f, 12);
+        Fit(killsText, .315f, .495f, .675f, .58f, 11);
+        Fit(timeText, .68f, .495f, .962f, .58f, 11);
+        Fit(stones, .105f, .335f, .475f, .479f, 15);
+        Fit(experience, .525f, .335f, .895f, .479f, 15);
+        experience.color = ForestWindow.Jade;
+        Fit(levels, .035f, .179f, .965f, .332f, 10);
+        bool failed = retry.gameObject.activeSelf;
+        ForestWindow.Place((RectTransform)toLobbyButton.transform, failed ? .519f : .307f, .049f, failed ? .92f : .693f, .168f);
+        ForestWindow.Place((RectTransform)retry.transform, .08f, .049f, .481f, .168f);
+    }
+
+    private static void Fit(Text text, float left, float bottom, float right, float top, int size)
+    {
+        ForestWindow.Place(text.rectTransform, left, bottom, right, top);
+        text.alignment = TextAnchor.MiddleCenter;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 8;
+        text.resizeTextMaxSize = text.fontSize = size;
     }
 
     public void UpdateUI(RunOutcome outcome, bool abandoned, int cleared, int zones, int kills, float battleSeconds, int soulGain, int expGain, string leveled, SaveResult result, LabCatalog lab = null)

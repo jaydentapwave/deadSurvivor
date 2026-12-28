@@ -42,7 +42,12 @@ public sealed class UI_TestCheatView : MonoBehaviour
     {
         var panel = CaravanUi.Layer(hud.transform, "PauseCheats", CaravanUi.Slate);
         panel.transform.SetAsLastSibling();
-        Place(panel.rectTransform, .245f, .385f, .755f, .70f);
+        if (LabProfile.Free)
+        {
+            Place(panel.rectTransform, .285f, .034f, .715f, .243f);
+            ForestLootUi.Skin(panel, "tray");
+        }
+        else Place(panel.rectTransform, .245f, .385f, .755f, .70f);
         _pausePanel = panel.gameObject;
         _balance = Caption(panel.transform, "", CaravanUi.Cream, 14);
         Place(_balance.rectTransform, .035f, .565f, .965f, .97f);
@@ -51,6 +56,14 @@ public sealed class UI_TestCheatView : MonoBehaviour
         BattleGrant = Action(panel.transform, "CheatBattleGrant", $"영혼석 +{TestCheatMath.SoulStonePack:N0}",
             CaravanUi.Gold, CaravanUi.Ink);
         Place((RectTransform)BattleGrant.transform, .515f, .115f, .964f, .54f);
+
+        if (LabProfile.Free)
+        {
+            ForestWindow.Action(ClearZone, "back", 11);
+            ForestWindow.Action(BattleGrant, "back", 11);
+            _balance.resizeTextMaxSize = _balance.fontSize = 10;
+            _balance.color = CaravanUi.Muted;
+        }
 
         // 원래 잔액 표시 영역 안에만 에디터용 버튼을 둔다.
         // Wallet은 다른 표기의 복제 원본이므로 자식과 활성 상태를 바꾸지 않는다.

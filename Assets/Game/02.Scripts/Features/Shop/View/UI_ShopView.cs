@@ -35,7 +35,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
     {
         get
         {
-            bool coversStock = _tooltip != null && _tooltip.gameObject.activeSelf && (LabProfile.Free || _inventory.gameObject.activeSelf);
+            bool coversStock = _tooltip != null && _tooltip.gameObject.activeSelf && _inventory != null && _inventory.gameObject.activeSelf;
             if (!coversStock)
             {
                 yield return wallet.rectTransform;
@@ -55,7 +55,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
             else if (info.gameObject.activeSelf) yield return (RectTransform)info.transform;
             if (buy.gameObject.activeSelf && _tooltip == null) yield return (RectTransform)buy.transform;
             if (sell.gameObject.activeSelf && _tooltip == null) yield return (RectTransform)sell.transform;
-            if (!LabProfile.Free || !coversStock) yield return (RectTransform)leave.transform;
+            yield return (RectTransform)leave.transform;
         }
     }
 
@@ -93,7 +93,16 @@ public sealed partial class UI_ShopView : MonoBehaviour
             float centre = i % 2 == 0 ? .655f : .877f;
             if (LabProfile.Free)
             {
-                centre = i % 2 == 0 ? .116f : .884f;
+                centre = i % 2 == 0 ? .12725f : .87275f;
+                var ring = CaravanUi.Layer(tab.transform, "Medallion", Color.white);
+                ForestLootUi.Skin(ring, "pc_portrait");
+                ring.preserveAspect = true;
+                Place(ring.rectTransform, .01f, .063f, .25f, .937f);
+                Place(portrait.rectTransform, .052f, .19f, .208f, .81f);
+                label.supportRichText = true;
+                label.resizeTextMinSize = 7;
+                label.resizeTextMaxSize = 10;
+                Place(label.rectTransform, .267f, .025f, .984f, .975f);
             }
             var grid = (RectTransform)bags[i].transform;
             if (LabProfile.Free && grid.TryGetComponent<Image>(out var basePanel))
@@ -103,23 +112,23 @@ public sealed partial class UI_ShopView : MonoBehaviour
             float bottom = i < 2 ? .88f : .478f;
             if (LabProfile.Free)
             {
-                bottom = i < 2 ? .663f : .296f;
+                bottom = i < 2 ? .799f : .354f;
             }
             grid.anchorMin = grid.anchorMax = new Vector2(centre, bottom - .01f);
             grid.anchoredPosition = Vector2.zero;
-            Place(image.rectTransform, centre - .096f, bottom, centre + .096f, bottom + (LabProfile.Free ? .07f : .09f));
+            Place(image.rectTransform, centre - .096f, bottom, centre + .096f, bottom + .09f);
             var frame = CaravanUi.Layer(transform, "BagFrame", CaravanUi.Slate);
-            Place(frame.rectTransform, centre - .102f, bottom - .274f, centre + .102f, bottom + (LabProfile.Free ? .08f : .1f));
-            if (!LabProfile.Free)
-            {
-                CaravanUi.Layer(frame.transform, "BagBody", CaravanUi.Slate, 2.5f);
-            }
+            _tabTrim[i] = frame;
             if (LabProfile.Free)
             {
-                CaravanUi.Trim(frame.transform);
+                Place(frame.rectTransform, centre - .10275f, bottom - .313f, centre + .10275f, bottom + .105f);
             }
-            _tabTrim[i] = frame;
-            CaravanUi.Layer(bags[i].transform, "Grid", LabProfile.Free ? GlassGrid : CaravanUi.Ink, -2);
+            else
+            {
+                Place(frame.rectTransform, centre - .102f, bottom - .274f, centre + .102f, bottom + .1f);
+                CaravanUi.Layer(frame.transform, "BagBody", CaravanUi.Slate, 2.5f);
+                CaravanUi.Layer(bags[i].transform, "Grid", CaravanUi.Ink, -2);
+            }
         }
 
         for (int i = 0; i < slots.Length; i++)
@@ -132,16 +141,12 @@ public sealed partial class UI_ShopView : MonoBehaviour
             }
             _offerTrim[i] = CaravanUi.Layer(transform, "Selection", CaravanUi.Mint);
         }
-        CaravanUi.Action(buy, CaravanUi.Gold, CaravanUi.Ink);
+        CaravanUi.Action(buy, LabProfile.Free ? CaravanUi.Teal : CaravanUi.Gold, CaravanUi.Ink);
         CaravanUi.Action(sell, CaravanUi.Gold, CaravanUi.Ink);
         CaravanUi.Action(leave, CaravanUi.Tile, CaravanUi.Cream);
         if (LabProfile.Free)
         {
-            Place((RectTransform)leave.transform, LootNextLeft, LootHeaderBottom, LootRight, LootTop);
-            leave.image.color = Color.clear;
-            var next = leave.GetComponentInChildren<Text>(true);
-            next.fontSize = 13;
-            next.color = CaravanUi.Cream;
+            BuildLoot();
         }
         else
         {
@@ -207,7 +212,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
         {
             _hint = Caption(transform, "LootHint", "", CaravanUi.Cream, 12);
             _hint.enabled = false;
-            Place(_hint.rectTransform, LootLeft + .01f, LootHeaderBottom, LootTitleRight, LootTop);
+            Place(_hint.rectTransform, LootLeft, .314f, LootRight, .373f);
         }
         else
         {
@@ -218,15 +223,17 @@ public sealed partial class UI_ShopView : MonoBehaviour
         }
         _tooltip = CaravanUi.Layer(transform, "ItemTooltip", CaravanUi.Gold);
         _tooltip.raycastTarget = true;
-        CaravanUi.Layer(_tooltip.transform, "Body", CaravanUi.Slate, 1.5f);
+        if (LabProfile.Free) BuildLootDetail();
+        else CaravanUi.Layer(_tooltip.transform, "Body", CaravanUi.Slate, 1.5f);
         _close = CaravanUi.Layer(_tooltip.transform, "Close", CaravanUi.Ink).gameObject.AddComponent<Button>();
         _close.targetGraphic = _close.GetComponent<Image>();
         _close.targetGraphic.raycastTarget = true;
         _close.transform.SetAsLastSibling();
+        if (LabProfile.Free) _close.image.color = Color.clear;
         Place((RectTransform)_close.transform, .81f, .889f, .98f, .988f);
         Place(Caption(_close.transform, "Label", "×", CaravanUi.Cream, 19).rectTransform, 0, 0, 1, 1);
         _close.onClick.AddListener(() => Dismiss?.Invoke());
-        Place(Caption(_tooltip.transform, "Heading", "아이템 정보", CaravanUi.Gold, 13).rectTransform, .04f, .895f, .78f, .99f);
+        if (!LabProfile.Free) Place(Caption(_tooltip.transform, "Heading", "아이템 정보", CaravanUi.Gold, 13).rectTransform, .04f, .895f, .78f, .99f);
         var clear = gameObject.AddComponent<EventTrigger>();
         Listen(clear, EventTriggerType.PointerClick, pointer =>
         {
@@ -351,7 +358,8 @@ public sealed partial class UI_ShopView : MonoBehaviour
     {
         if (_tooltip == null) return;
         _tooltip.gameObject.SetActive(false);
-        if (LabProfile.Free) Place(_hint.rectTransform, LootLeft + .01f, LootHeaderBottom, LootTitleRight, LootTop);
+        SetPartyVisible(true);
+        if (LabProfile.Free) Place(_hint.rectTransform, LootLeft, .314f, LootRight, .373f);
         info.gameObject.SetActive(false);
         buy.gameObject.SetActive(false);
         sell.gameObject.SetActive(false);
@@ -381,28 +389,24 @@ public sealed partial class UI_ShopView : MonoBehaviour
         float right = fromInventory ? .293f : .545f;
         if (LabProfile.Free)
         {
-            left = LootLeft;
-            right = LootRight;
+            SetPartyVisible(false);
+            _tooltip.gameObject.SetActive(true);
+            _tooltip.transform.SetAsLastSibling();
+            ToggleDetail(false);
+            return;
         }
         _inventory?.gameObject.SetActive(fromInventory);
         _tooltip.gameObject.SetActive(true);
         _tooltip.transform.SetAsLastSibling();
-        Place(_tooltip.rectTransform, left, LabProfile.Free ? LootBottom : .194f, right, .987f);
+        Place(_tooltip.rectTransform, left, .194f, right, .987f);
         info.gameObject.SetActive(true);
         info.transform.SetAsLastSibling();
-        Place((RectTransform)info.transform, left + .007f, LabProfile.Free ? .25f : .327f, right - .007f, .895f);
-        if (LabProfile.Free)
-        {
-            // 상세창을 연 채 장착에 실패해도 이유가 가려지지 않게 한다.
-            _hint.transform.SetAsLastSibling();
-            Place(_hint.rectTransform, left + .01f, .165f, right - .01f, .245f);
-        }
-        if (LabProfile.Free && !buy.interactable) return;
+        Place((RectTransform)info.transform, left + .007f, .327f, right - .007f, .895f);
         var action = _saleMode ? sell : buy;
         action.gameObject.SetActive(true);
         action.transform.SetAsLastSibling();
-        Place((RectTransform)action.transform, left + .01f, LabProfile.Free ? .05f : .212f,
-            right - .01f, LabProfile.Free ? .162f : .32f);
+        Place((RectTransform)action.transform, left + .01f, .212f,
+            right - .01f, .32f);
     }
 
     private bool _saleMode;
@@ -444,11 +448,10 @@ public sealed partial class UI_ShopView : MonoBehaviour
             var board = CaravanUi.Layer(transform, "StockBoard", CaravanUi.Slate);
             if (LabProfile.Free)
             {
-                board.color = new Color32(28, 36, 29, 228);
-                CaravanUi.Trim(board.transform, true);
+                ForestLootUi.Skin(board, "tray");
                 Place(board.rectTransform, LootLeft, LootBottom, LootRight, LootTop);
                 _lootEmpty = Caption(board.transform, "Distributed", "전리품을 모두 받았습니다", CaravanUi.Mint, 13);
-                Place(_lootEmpty.rectTransform, .03f, .16f, .97f, .69f);
+                Place(_lootEmpty.rectTransform, .03f, .17f, .685f, .83f);
             }
             else
             {
@@ -462,15 +465,15 @@ public sealed partial class UI_ShopView : MonoBehaviour
                 if (LabProfile.Free)
                 {
                     icons[i].preserveAspect = true;
-                    Place(icons[i].rectTransform, .11f, .355f, .89f, .925f);
+                    Place(icons[i].rectTransform, .13f, .365f, .87f, .915f);
                     label.alignment = TextAnchor.MiddleCenter;
                     label.font = UiTypography.Strong;
                     label.resizeTextForBestFit = true;
-                    label.resizeTextMinSize = 8;
-                    label.resizeTextMaxSize = 12;
+                    label.resizeTextMinSize = 6;
+                    label.resizeTextMaxSize = 9;
                     label.horizontalOverflow = HorizontalWrapMode.Wrap;
                     label.raycastTarget = false;
-                    Place(label.rectTransform, .025f, .025f, .975f, .335f);
+                    Place(label.rectTransform, .025f, .021f, .975f, .26f);
                     continue;
                 }
                 var price = Instantiate(label, slots[i].transform, false);
@@ -496,7 +499,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
         }
         float row = .735f / Mathf.Max(1, offers.Count);
         int remaining = offers.Count(o => !o.Sold);
-        wallet.text = $"전리품 분배 · {remaining}개";
+        wallet.text = LabProfile.Free ? $"남은 장비 {remaining}" : $"전리품 분배 · {remaining}개";
         int position = 0;
         for (int i = 0; i < offers.Count; i++)
         {
@@ -526,8 +529,11 @@ public sealed partial class UI_ShopView : MonoBehaviour
         if (LabProfile.Free)
         {
             _lootEmpty.gameObject.SetActive(remaining == 0);
-            wallet.alignment = TextAnchor.MiddleLeft;
-            Place(wallet.rectTransform, LootLeft + .016f, LootHeaderBottom, LootTitleRight, LootTop);
+            wallet.alignment = TextAnchor.MiddleCenter;
+            wallet.resizeTextMinSize = 7;
+            wallet.resizeTextMaxSize = 10;
+            Place(wallet.rectTransform, .605f, .19f, .74f, .259f);
+            _shade.transform.SetAsFirstSibling();
         }
         else
         {
@@ -609,8 +615,10 @@ public sealed partial class UI_ShopView : MonoBehaviour
                     _tabTrim[i].color = i == member ? CaravanUi.Mint : CaravanUi.Ink;
                     if (LabProfile.Free)
                     {
-                        tabs[i].image.color = i == member ? GlassActive : GlassTab;
-                        _tabTrim[i].color = i == member ? GlassSelected : GlassBag;
+                        tabs[i].image.color = Color.clear;
+                        tabs[i].GetComponentInChildren<Text>(true).color = i == member ? new Color32(160, 244, 212, 255) : CaravanUi.Cream;
+                        ForestLootUi.Skin(_tabTrim[i], i == member ? "active" : "bag");
+                        _lootMembers?[i]?.Select(i == member);
                     }
                     _tabTrim[i].enabled = i < heroes.Length;
                 }
@@ -619,7 +627,8 @@ public sealed partial class UI_ShopView : MonoBehaviour
             wallet.resizeTextForBestFit = true;
             wallet.resizeTextMinSize = 10;
             wallet.resizeTextMaxSize = 17;
-            leave.GetComponentInChildren<Text>(true).text = last ? "결과 보기" : LabProfile.Free ? "다음 >" : "분배 마치기";
+            leave.GetComponentInChildren<Text>(true).text = LabProfile.Free && offers.Any(o => !o.Sold) ? "분배 완료" :
+                last ? "결과 보기" : LabProfile.Free ? "다음" : "분배 마치기";
             LayoutInspection(offers, purchase, buying, sale, selling);
             info.UpdateLabShopInfo(description, "", stats);
             return;

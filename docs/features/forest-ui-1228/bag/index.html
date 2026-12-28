@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전투 중 배낭 · 숲길 원정</title>
+<link rel="stylesheet" href="bag.css">
+</head>
+<body>
+<main>
+<nav aria-label="배낭 비교">
+  <strong>숲길 원정 <span>전투 중 배낭</span></strong>
+  <div class="tabs">
+    <button id="live" aria-pressed="false">현재 게임</button>
+    <button id="draft" aria-pressed="true">직접 조작</button>
+  </div>
+  <button id="expand" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+</nav>
+<div id="screen">
+  <img id="capture" hidden src="../frames/forest/bag-v2.png" alt="현재 게임에서 미라의 배낭을 연 장면">
+  <section id="game" aria-label="배낭 열람 시안">
+    <img class="scene" src="../frames/forest/battle.png" alt="숲길 첫 구역 전투">
+    <div id="party" role="group" aria-label="대원 선택"></div>
+    <section id="panel" aria-live="polite" aria-label="장착한 장비">
+      <header>
+        <span id="face"><img alt="" id="portrait"></span>
+        <b id="name"></b>
+        <span id="range" title="선두 무기 사거리"></span>
+        <button id="close" aria-label="배낭 닫기"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </header>
+      <div id="grid"></div>
+    </section>
+  </section>
+</div>
+<footer><span id="hint"></span><span><a href="../live.html#loot">전리품 분배 ↗</a>　<a href="../live.html#bag">게임 적용 화면 ↗</a></span></footer>
+</main>
+<script src="bag.js"></script>
+</body></html>

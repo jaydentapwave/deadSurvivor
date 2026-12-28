@@ -21,6 +21,11 @@ dialog{padding:0;border:none;background:#090d09;color:var(--paper);width:100vw;h
 @media(min-width:951px){#list a{padding:4px 8px;height:clamp(46px,calc((100dvh - 223px) / 13),66px)}#list img{height:100%;width:auto;max-width:36%}}
 @media(max-width:950px){main{display:block}#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}nav{margin-bottom:24px}.meta small{display:none}.view img{max-height:none}#list a{font-size:13px}}
 @media(max-width:680px){header{gap:8px;padding:13px 0}header strong{font-size:17px;gap:6px}header span{display:none}header small{font-size:12px}.tools{margin:14px 0;gap:6px}.player b{display:none}h1{font-size:19px}.actions{gap:4px}#count{font-size:13px;padding:0 2px}#zoom{margin-left:2px}button.icon{min-width:34px;height:36px}.meta{font-size:14px;gap:8px;margin:10px 0 16px}.meta b{font-size:12px}#list{grid-template-columns:1fr 1fr}#list a{gap:7px;padding:6px}#list img{width:40%}dialog footer{gap:5px}dialog strong{font-size:13px}dialog #size{padding:0 6px}h2 span{display:none}}
+.comparebar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
+#version{color:#9beecf}#version.old{color:#e1bd87}
+#compare{padding:6px 13px;border:1px solid #63563e;color:#fad79c;background:#241f1d;border-radius:5px}
+#compare[aria-pressed=true]{background:#16342e;color:#a9f5db;border-color:#436658}
+#compare:hover{filter:brightness(1.25)}.meta{margin-top:8px}
 @page{size:A4 landscape;margin:10mm}@media print{body{background:#fff;color:#222}.wrap,dialog{display:none!important}#paper{display:block}article{break-after:page}article:last-child{break-after:auto}article img{width:100%;display:block;margin:3mm auto}article b{font-size:16pt}}
 </style>
 </head>
@@ -34,7 +39,8 @@ dialog{padding:0;border:none;background:#090d09;color:var(--paper);width:100vw;h
 </div>
 <main><section>
  <button class="view" id="preview" aria-label="화면 확대"><img id="frame" width="1920" height="1080" alt=""></button>
- <div class="meta"><b>화면 설명</b><p id="description"></p><small>1920 × 1080 · 2026.12.28</small></div>
+ <div class="comparebar"><strong id="version">Unity 적용</strong><button id="compare" aria-pressed="false">이전 화면</button></div>
+ <div class="meta"><a id="related" style="color:var(--gold);text-decoration:underline;white-space:nowrap;flex:none;font-size:13px;line-height:1.8" hidden></a><b id="explain">화면 설명</b><p id="description"></p><small>1920 × 1080 · 2026.12.28</small></div>
 </section>
 <nav aria-label="실제 플레이 순서"><h2>플레이 순서 <span>← → 키로 이동</span></h2><div id="list"></div></nav>
 </main>
@@ -52,18 +58,36 @@ const scenes=[
  ['bag','전투','전투 중 배낭','미라의 초상을 눌러 배낭을 연 장면입니다. 오른쪽 4×4 배낭에 화염 지팡이가 세로로 놓여 있습니다.'],
  ['skill','성장','패시브 선택','첫 구역을 마치고 레벨 2가 된 브루노의 패시브 세 가지를 비교합니다.'],
  ['loot','장비','전리품 분배','치유 성물, 단궁, 관통 화살촉을 어느 대원에게 줄지 네 배낭의 빈칸을 보며 결정합니다.'],
- ['detail','장비','아이템 정보','단궁을 선택해 공격 방식과 대원별 위력, 브루노가 장착했을 때의 변화를 확인합니다.'],
+ ['detail','장비','아이템 정보','단궁의 위력과 공격 간격, 사거리가 보입니다. 청록색은 장착할 칸, 금색은 합성할 수 있는 장비입니다.'],
  ['equip','장비','장착 후 배치','브루노에게 단궁을 장착하고 장검을 레나에게 옮긴 뒤의 배치입니다.'],
  ['confirm','장비','미분배 확인','남은 전리품 두 개를 포기할지 확인합니다. 이미 받은 장비는 유지됩니다.'],
- ['map','이동','구역 선택','열린 경로와 대원별 체력, 다음 구역의 적 구성을 확인하고 출발합니다.'],
+ ['map','이동','구역 선택','선택한 구역의 풍경과 적 구성, 대원별 체력을 확인하고 출발합니다.'],
  ['zone2','전투','개울 돌다리','2구역 전투 중 레나의 배낭을 연 장면입니다. 단궁과 장검을 함께 장착했습니다.'],
- ['pause','전투','일시정지','2구역에서 전투를 멈춘 장면입니다. 중앙의 테스트 도구는 Unity 에디터 전용입니다.'],
+ ['pause','전투','일시정지','2구역에서 전투를 멈춘 장면입니다. 계속하기와 원정 포기를 구분하고 하단에는 에디터 전용 도구를 따로 뒀습니다.'],
  ['result','정산','원정 결과','2구역에서 원정을 포기한 뒤 완료한 구역의 보상과 습득한 패시브를 확인합니다.']
 ];
 const $=id=>document.getElementById(id),num=n=>String(n+1).padStart(2,'0');
 const files=Object.fromEntries(scenes.map(([id])=>[id,'frames/forest/'+id+'.png']));
 files.skill='frames/forest/skill-effects.png';
-let current=2;
+for(const id of ['entry','member','bag','loot','detail','equip','confirm','map','zone2','pause','result']) files[id]='frames/forest/'+id+'-v2.png';
+let current=0,previous=false;
+const originalFiles=Object.fromEntries(scenes.map(([id])=>[id,'frames/forest/'+id+'.png']));
+function compare(){
+ const [id,,title,desc]=scenes[current];
+ const before=previous && files[id]!==originalFiles[id];
+ $('compare').hidden=files[id]===originalFiles[id];
+ $('compare').setAttribute('aria-pressed',before);
+ $('compare').textContent=before?'적용 후 보기':'이전 화면';
+ $('version').textContent=before?'변경 전':'Unity 적용';
+ $('version').classList.toggle('old',before);
+ $('description').textContent=before?'같은 단계의 이전 Unity 캡처입니다. 적용 후 보기를 누르면 최신 화면으로 돌아갑니다.':desc;
+ for(const img of [$('frame'),$('original')]){
+  img.src=(before?originalFiles:files)[id];img.alt=title+' · '+$('version').textContent;
+ }
+ $('caption').textContent=num(current)+'　'+title+' · '+$('version').textContent;
+}
+$('compare').onclick=()=>{previous=!previous;compare()};
+
 for(const [i,[id,section,title,description]] of scenes.entries()){
  const a=document.createElement('a');a.href='#'+id;
  a.innerHTML='<img alt=""><span><small>'+num(i)+'</small>'+title+'</span>';
@@ -77,12 +101,14 @@ function fit(){
 }
 function show(){
  const i=scenes.findIndex(s=>s[0]===location.hash.slice(1));
- current=i<0?2:i;
+ current=i<0?0:i;previous=false;
  const [id,section,title,desc]=scenes[current];
  $('title').textContent=title;$('section').textContent=section;$('description').textContent=desc;
+ const link={entry:['초기화 확인창 ↗','frames/forest/reset-v2.png'],bag:['배낭 조작 ↗','bag/index.html'],loot:['직접 배치 ↗','loot/index.html'],detail:['상세 펼치기 ↗','frames/forest/more-v2.png']}[id];
+ $('related').hidden=!link;$('explain').hidden=!!link;
+ if(link){$('related').textContent=link[0];$('related').href=link[1]}
  $('count').textContent=num(current)+' / '+scenes.length;
- for(const img of [$('frame'),$('original')]){img.src=files[id];img.alt=title+' · '+desc}
- $('caption').textContent=num(current)+'　'+title;fit();
+ compare();fit();
  for(const [j,a] of Array.from($('list').children).entries()){
   if(j===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
@@ -100,7 +126,7 @@ $('preview').onclick=$('zoom').onclick=expand;
 $('close').onclick=()=>$('viewer').close();$('viewer').onclose=fit;
 $('size').onclick=$('original').onclick=()=>{$('size').textContent=$('large').classList.toggle('native')?'화면 맞춤':'원본 크기'};
 document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>move(+b.dataset.step));
-addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
+addEventListener('keydown',e=>{if(e.metaKey||e.altKey||e.ctrlKey)return;if(e.code==='KeyB'&&!e.repeat&&!$('compare').hidden)$('compare').click();if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
 addEventListener('hashchange',show);show();
 </script>
 </body></html>

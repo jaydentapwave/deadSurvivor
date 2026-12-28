@@ -39,7 +39,7 @@ public sealed partial class ShopPresenter
             var slot = _shop.Slots[_shop.SelectedSlot];
             var data = _items.Get(slot.ItemId);
             bool weapon = data.Mode != ItemMode.Passive;
-            Describe(text, data, slot.Grade);
+            Describe(text, data, slot.Grade, member: member);
             if (weapon || _service.Owned(slot.ItemId) == null)
             {
                 if (!weapon)
@@ -93,7 +93,7 @@ public sealed partial class ShopPresenter
         {
             var item = _bags.FindItem(_shop.SelectedUid, out int owner);
             var data = _items.Get(item.ItemId);
-            Describe(text, data, item.Grade, item.Uid);
+            Describe(text, data, item.Grade, item.Uid, owner);
             BonusState(text, _bags, owner, item);
             if (data.Mode == ItemMode.Passive)
                 text.AppendLine($"{Hero(owner)} 보유 · 경험치 {item.Exp}/{_grades.Get(item.Grade).ExpToNext}");
@@ -256,10 +256,11 @@ public sealed partial class ShopPresenter
         }
     };
 
-    private void Describe(StringBuilder text, ItemData item, int grade, int uid = -1)
+    private void Describe(StringBuilder text, ItemData item, int grade, int uid = -1, int member = -1)
     {
         var shape = new List<Vector2Int>();
         BagRules.GetCells(item.Shape, 0, shape);
+        string summary = "", effect = Role(item);
         string footprint = string.Join("/", Enumerable.Range(0, shape.Max(c => c.y) + 1)
             .Select(y => string.Concat(Enumerable.Range(0, shape.Max(c => c.x) + 1)
                 .Select(x => shape.Contains(new Vector2Int(x, y)) ? "■" : "□"))));
@@ -278,6 +279,11 @@ public sealed partial class ShopPresenter
                     var ids = _bags.GetBag(i).Select(w => w.ItemId).Append(item.Id);
                     float power = _items.FreePower(saved, basic, item.Id, _items.WeaponMultiplier(grade), 0,
                         HeroStatMath.Resolve(hero, saved.level).atk, ids);
+                    if (i == member)
+                    {
+                        string stat = basic.Mode == "heal" ? "회복" : "위력";
+                        summary = $"{stat} {power:0.##}   간격 {_items.IntervalSeconds(item.Id):0.##}초   사거리 {_items.RangeMeters(item.Id):0.##}m";
+                    }
                     string effects = saved.activeCards.Contains("heavy") && basic.Mode != "heal"
                         ? _flow.Lab.Text("heavy.name") : "";
                     float before = BasicAttackMath.Power(basic, hero, default, saved.level) * _items.WeaponMultiplier(grade);
@@ -292,15 +298,18 @@ public sealed partial class ShopPresenter
         }
         if (item.BaseEffect != ItemEffectKind.None)
         {
-            text.AppendLine("기본 " + ItemEffectText.GetEffectText(item.BaseEffect, item.BaseValue * tier.Mult));
+            string value = ItemEffectText.GetEffectText(item.BaseEffect, item.BaseValue * tier.Mult);
+            text.AppendLine("기본 " + value);
+            if (item.Mode == ItemMode.Passive) summary = value;
         }
         if (item.BonusEffect != ItemEffectKind.None)
         {
             bool unconditional = item.BonusTarget == ItemBonusTarget.Any && !item.BonusNeedsAdjacent;
             string condition = unconditional ? "조건 없음" : ItemEffectText.GetTargetText(item.BonusTarget) +
                 (item.BonusNeedsAdjacent ? " 무기와 인접" : " 무기");
-            text.AppendLine("추가 " + ItemEffectText.GetEffectText(item.BonusEffect, Calculator(_bags).GetBonusValue(item, tier.Mult))
-                + " · " + condition);
+            string bonus = ItemEffectText.GetEffectText(item.BonusEffect, Calculator(_bags).GetBonusValue(item, tier.Mult));
+            text.AppendLine("추가 " + bonus + " · " + condition);
+            if (item.Mode == ItemMode.Passive) effect = condition + " · " + bonus;
             if (item.BonusEffect == ItemEffectKind.Pulse)
             {
                 text.AppendLine($"{item.EffectInterval:0.#}초마다 반경 {item.EffectRadius / _combatRules.Rules.RangeUnit:0.##}m 안의 적에게 피해");
@@ -309,6 +318,11 @@ public sealed partial class ShopPresenter
             {
                 text.AppendLine("자기 회복을 생존한 동료에게 나눔 · 가장 높은 회복률만 적용");
             }
+        }
+        if (LabProfile.Free)
+        {
+            string gradeText = $"{tier.Name} · {shape.Max(c => c.x) + 1}×{shape.Max(c => c.y) + 1}칸";
+            _view.LootSummary(Icon(item), item.Name, gradeText, summary, effect);
         }
     }
 

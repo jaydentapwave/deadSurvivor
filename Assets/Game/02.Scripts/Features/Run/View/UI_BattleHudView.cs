@@ -18,6 +18,10 @@ public class UI_BattleHudView : MonoBehaviour
     [SerializeField] private Text pauseText;
     [SerializeField] private UI_MemberStatusView[] memberStatusViews;
 
+    private RectTransform _pauseMenu;
+    private UI_ZoneHudView _zone;
+    private Text _location;
+
     public bool UsesPortraitCards { get; private set; }
 
     public Font EncounterCueFont => waveText.font;
@@ -70,6 +74,7 @@ public class UI_BattleHudView : MonoBehaviour
         CaravanUi.Panel(speedButton.GetComponent<Image>(), CaravanUi.Slate);
         CaravanUi.Panel(pauseButton.GetComponent<Image>(), CaravanUi.Slate);
         CaravanUi.Action(abandonButton, CaravanUi.Tile, CaravanUi.Coral);
+        if (forest && LabProfile.Free) BuildPauseMenu(top.GetComponent<UI_ZoneHudView>());
         speedText.color = CaravanUi.Gold;
         pauseIcon.color = CaravanUi.Cream;
         UsesPortraitCards = LabProfile.Free;
@@ -91,6 +96,31 @@ public class UI_BattleHudView : MonoBehaviour
         {
             card.InitializeCaravan(UsesPortraitCards, UsesPortraitCards, faceSize);
         }
+    }
+
+    private void BuildPauseMenu(UI_ZoneHudView zone)
+    {
+        if (_pauseMenu != null) return;
+        _zone = zone;
+        _pauseMenu = ExpeditionUi.Box(transform, "PauseMenu", 0, 0, 1, 1);
+        var veil = _pauseMenu.gameObject.AddComponent<Image>();
+        veil.color = new Color(.025f, .031f, .066f, .61f);
+        veil.raycastTarget = true;
+        var menu = ForestWindow.Panel(_pauseMenu, "Window", "dialog", .306f, .307f, .694f, .769f);
+        ForestWindow.Title(menu.transform, "일시정지", .773f, .89f);
+        _location = ExpeditionUi.Label(menu.transform, "", .1f, .514f, .9f, .692f);
+        _location.resizeTextMaxSize = 12;
+        _location.color = ForestWindow.Sand;
+        var resume = ExpeditionUi.Button(menu.transform, "Resume", "계속하기", .13f, .29f, .87f, .512f,
+            pauseButton.onClick.Invoke);
+        ForestWindow.Action(resume, "finish", 15);
+        abandonButton.transform.SetParent(menu.transform, false);
+        ForestWindow.Place((RectTransform)abandonButton.transform, .22f, .075f, .78f, .239f);
+        ForestWindow.Action(abandonButton, "back", 11);
+        var abandon = abandonButton.GetComponentInChildren<Text>(true);
+        abandon.text = "원정 포기";
+        abandon.color = CaravanUi.Coral;
+        _pauseMenu.gameObject.SetActive(false);
     }
 
     private void LateUpdate()
@@ -125,6 +155,22 @@ public class UI_BattleHudView : MonoBehaviour
         remainingText.text = $"남은 적 {remaining}";
         pauseIcon.sprite = isPaused ? resumeSprite : pauseSprite;
         abandonButton.gameObject.SetActive(isPaused);
+        if (_pauseMenu != null)
+        {
+            if (isPaused)
+            {
+                _location.text = _zone.Label;
+                if (!_pauseMenu.gameObject.activeSelf)
+                {
+                    _pauseMenu.SetAsLastSibling();
+#if UNITY_EDITOR
+                    var tools = transform.Find("PauseCheats");
+                    if (tools != null) tools.SetAsLastSibling();
+#endif
+                }
+            }
+            _pauseMenu.gameObject.SetActive(isPaused);
+        }
         speedText.text = $"×{speed:0.#}";
         pauseText.text = "";
     }

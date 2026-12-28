@@ -11,6 +11,7 @@ internal sealed class UI_InventoryClearView
     private Text _title, _message;
     private Button _accept, _cancel;
     private Func<bool> _confirm;
+    private Image[] _lootIcons;
 
     public UI_InventoryClearView(RectTransform grid, Action<UI_InventoryClearView> request)
     {
@@ -31,21 +32,30 @@ internal sealed class UI_InventoryClearView
 
     public void SetAvailable(bool available) => _open.interactable = available;
 
-    public void Ask(int count, Func<bool> confirm, bool loot = false)
+    public void Ask(int count, Func<bool> confirm, bool loot = false, Sprite[] icons = null)
     {
-        if (_overlay == null) BuildDialog();
+        if (_overlay == null) BuildDialog(loot);
         _confirm = confirm;
         _title.text = "공용 인벤토리를 비울까요?";
         _message.text = $"보관 중인 아이템 {count}개가 모두 삭제됩니다.\n장착한 장비는 유지됩니다.\n영혼석은 환불되지 않으며 되돌릴 수 없습니다.";
         if (loot)
         {
-            _title.text = "남은 전리품을 포기할까요?";
-            _message.text = $"미분배 전리품 {count}개를 두고 떠납니다.\n이미 받은 장비는 유지됩니다.";
+            _title.text = $"전리품 {count}개를 두고 갈까요?";
+            _message.text = "이미 장착한 장비는 유지됩니다.";
+            for (int i = 0; i < _lootIcons.Length; i++)
+            {
+                var icon = _lootIcons[i];
+                icon.enabled = icons != null && i < icons.Length;
+                if (!icon.enabled) continue;
+                icon.sprite = icons[i];
+                float center = .5f + .143f * (i - (icons.Length - 1) * .5f);
+                Place(icon.rectTransform, center - .058f, .477f, center + .058f, .693f);
+            }
             _accept.GetComponentInChildren<Text>().text = $"{count}개 포기";
         }
         _accept.gameObject.SetActive(true);
         _cancel.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = _accept };
-        _cancel.GetComponentInChildren<Text>().text = "취소";
+        _cancel.GetComponentInChildren<Text>().text = loot ? "돌아가기" : "취소";
         _overlay.transform.SetAsLastSibling();
         _overlay.SetActive(true);
         _cancel.Select();
@@ -75,7 +85,7 @@ internal sealed class UI_InventoryClearView
         _cancel.Select();
     }
 
-    private void BuildDialog()
+    private void BuildDialog(bool loot)
     {
         var shade = CaravanUi.Layer(_root, "ClearInventoryDialog", new Color(.02f,.035f,.08f,.8f));
         shade.sprite = null;
@@ -83,7 +93,7 @@ internal sealed class UI_InventoryClearView
         _overlay = shade.gameObject;
         var card = CaravanUi.Layer(shade.transform, "Card", CaravanUi.Slate);
         Place(card.rectTransform, .225f, .19f, .775f, .81f);
-        CaravanUi.Trim(card.transform, true);
+        if (!loot) CaravanUi.Trim(card.transform, true);
         _title = Label(card.transform, "", CaravanUi.Cream, 18);
         Place(_title.rectTransform, .03f, .732f, .97f, .98f);
         _message = Label(card.transform, "", CaravanUi.Muted, 13);
@@ -92,6 +102,25 @@ internal sealed class UI_InventoryClearView
         _accept = ActionButton(card.transform, "ConfirmClear", "모두 삭제", CaravanUi.Coral, CaravanUi.Ink);
         Place((RectTransform)_cancel.transform, .054f, .065f, .483f, .279f);
         Place((RectTransform)_accept.transform, .517f, .065f, .946f, .279f);
+        if (loot)
+        {
+            Place(card.rectTransform, .306f, .277f, .694f, .723f);
+            ForestLootUi.Skin(card, "dialog");
+            ForestLootUi.Skin(_cancel.image, "back");
+            ForestLootUi.Skin(_accept.image, "danger");
+            _accept.GetComponentInChildren<Text>().color = CaravanUi.Cream;
+            _title.resizeTextMaxSize = 13;
+            _message.resizeTextMaxSize = 10;
+            Place(_title.rectTransform, .05f, .71f, .95f, .939f);
+            Place(_message.rectTransform, .04f, .293f, .96f, .469f);
+            _lootIcons = new Image[6];
+            for (int i = 0; i < _lootIcons.Length; i++)
+            {
+                var icon = _lootIcons[i] = CaravanUi.Layer(card.transform, "Unclaimed", Color.white);
+                icon.type = Image.Type.Simple;
+                icon.preserveAspect = true;
+            }
+        }
         _accept.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = _cancel };
         _cancel.onClick.AddListener(Close);
         _accept.onClick.AddListener(Accept);

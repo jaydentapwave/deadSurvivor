@@ -69,7 +69,8 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
         if (zone != null)
         {
             var names = _monsters.NamesInZones(new[] { zone });
-            preview = $"{string.Join(", ", names)}\n웨이브 {zone.waves.Length}";
+            preview = string.Join(", ", names);
+            if (!LabProfile.Free) preview += $"\n웨이브 {zone.waves.Length}";
             if (zone.reward.soulStones > 0)
             {
                 preview += $"\n영혼석 +{zone.reward.soulStones}";

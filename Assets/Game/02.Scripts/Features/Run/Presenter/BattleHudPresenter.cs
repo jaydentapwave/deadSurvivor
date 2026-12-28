@@ -140,12 +140,12 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
             return;
         }
 
-        _inventory.Position();
+        _inventory.Position(_inspectedMember);
         if (_displayedVersion == _bags.Version.CurrentValue) return;
         var character = _partyModel.MemberList[_inspectedMember].CharacterId;
         var title = _runService.Lab.Text("portraitInventory.title", _characterRepository.Get(character).Name);
         _inventory.Show(title, _bags.GetBag(_inspectedMember),
-            _items, _grades, _spriteAtlasService);
+            _items, _grades, _spriteAtlasService, _spriteAtlasService.BattlePortrait(character));
         _displayedVersion = _bags.Version.CurrentValue;
     }
 

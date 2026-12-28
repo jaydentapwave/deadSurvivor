@@ -151,7 +151,7 @@ function paint(){
  const stage=$('stage');
  stage.className=(inBattle?'combat ':'dim ')+'scene-'+id+(old?' original':'');
  stage.style.backgroundImage='url("'+src+'")';
- stage.innerHTML=old==='live'?'<img class="full" src="frames/forest/'+(key==='skill'?'skill-effects':key)+'.png" alt="게임 적용 · '+title+'">':old?'<img class="full" src="'+(key==='battle'?'frames/battle-live.png':shot(key))+'" alt="변경 전 '+title+'">':
+ stage.innerHTML=old==='live'?'<img class="full" src="frames/forest/'+(key==='skill'?'skill-effects':['entry','member','bag','loot','detail','equip','confirm','map','zone2','pause','result'].includes(key)?key+'-v2':key)+'.png" alt="게임 적용 · '+title+'">':old?'<img class="full" src="'+(key==='battle'?'frames/battle-live.png':shot(key))+'" alt="변경 전 '+title+'">':
  (inBattle?battle():['entry','member'].includes(id)?lobby():id==='skill'?passives():id==='map'?route():id==='result'?end():loot())+
  (ask?'<div class="veil ask"></div>'+frame('<h3>원정을 포기할까요?</h3><p>'+(id==='map'?'원정을 마칩니다. 완료한 구역의 보상은 유지됩니다.':'이번 구역 전리품은 잃고 처치 영혼석은 절반만 받습니다.<br>완료한 구역의 보상은 유지됩니다.')+'</p><div class="split">'+btn('no','돌아가기','light')+btn('quit','원정 포기','solid danger')+'</div>','modal confirm askDialog'):'');
  const modal=stage.querySelector('.askDialog')||stage.querySelector('.confirm,.pausebox');

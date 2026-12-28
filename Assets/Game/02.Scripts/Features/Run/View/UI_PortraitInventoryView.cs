@@ -8,6 +8,9 @@ public sealed class UI_PortraitInventoryView
     private readonly UI_BattleHudView _hud;
     private readonly RectTransform _panel;
     private readonly Text _title;
+    private readonly Image _portrait, _marker;
+    private readonly Text _reach;
+    private readonly RectTransform _flag;
     private readonly int _width;
     private readonly Image[] _rims;
     private readonly Image[] _tiles;
@@ -20,28 +23,41 @@ public sealed class UI_PortraitInventoryView
     public UI_PortraitInventoryView(UI_BattleHudView hud, BagRulesData rules)
     {
         _hud = hud;
+        _marker = CaravanUi.Layer(hud.transform, "BagOwner", CaravanUi.Gold);
+        _marker.sprite = null;
+        _marker.rectTransform.anchorMin = _marker.rectTransform.anchorMax = new Vector2(.5f, 0);
+        _marker.rectTransform.sizeDelta = Vector2.one * 6;
+        _marker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+        _marker.transform.SetAsLastSibling();
         var frame = CaravanUi.Layer(hud.transform, "PortraitInventory", CaravanUi.Teal);
-        CaravanUi.Trim(frame.transform);
+        ForestLootUi.Skin(frame, "active");
         frame.raycastTarget = true;
         _panel = frame.rectTransform;
         _panel.SetAsLastSibling();
         _panel.anchorMin = _panel.anchorMax = _panel.pivot = Vector2.right;
-        _panel.sizeDelta = new Vector2(124, 146);
-        CaravanUi.Layer(_panel, "Body", CaravanUi.Ink, 1.5f);
-
-        _title = Label(_panel, "Title", 13, TextAnchor.MiddleLeft);
-        Place(_title.rectTransform, 8, 2, 88, 22);
-        var close = CaravanUi.Layer(_panel, "Close", CaravanUi.Tile);
+        _panel.sizeDelta = new Vector2(122, 142);
+        var ring = ForestWindow.Panel(_panel, "Ring", "pc_portrait");
+        Place(ring.rectTransform, 7, 5, 21, 21);
+        _portrait = ForestWindow.Picture(ring.transform, "Portrait", null, .12f, .12f, .88f, .88f);
+        _title = Label(_panel, "Title", 10, TextAnchor.MiddleLeft);
+        _title.resizeTextForBestFit = true;
+        _title.resizeTextMinSize = 7;
+        _title.resizeTextMaxSize = 10;
+        Place(_title.rectTransform, 30, 4, 46, 23);
+        _reach = Label(_panel, "Reach", 9, TextAnchor.MiddleCenter);
+        _reach.color = ForestWindow.Sand;
+        Place(_reach.rectTransform, 75, 4, 23, 23);
+        var close = CaravanUi.Layer(_panel, "Close", Color.clear);
         close.transform.SetAsLastSibling();
         close.raycastTarget = true;
-        Place(close.rectTransform, 98, 3, 22, 21);
+        Place(close.rectTransform, 97, 4, 22, 23);
         Close = close.gameObject.AddComponent<Button>();
         Close.targetGraphic = close;
         Label(close.transform, "Label", 16, TextAnchor.MiddleCenter).text = "×";
 
         var grid = CaravanUi.Layer(_panel, "Grid", CaravanUi.Ink).rectTransform;
         grid.SetAsLastSibling();
-        Place(grid, 5, 26, 114, 114);
+        Place(grid, 10, 29, 102, 102);
         _width = rules.BagWidth;
         int count = _width * rules.BagHeight;
         _rims = new Image[count];
@@ -51,9 +67,11 @@ public sealed class UI_PortraitInventoryView
         for (int i = 0; i < count; i++)
         {
             var rim = _rims[i] = CaravanUi.Layer(grid, $"Cell{i}", CaravanUi.Tile);
-            float w = 114f / _width, h = 114f / rules.BagHeight;
+            float w = 102f / _width, h = 102f / rules.BagHeight;
             Place(rim.rectTransform, i % _width * w, i / _width * h, w - 1, h - 1);
+            rim.sprite = null;
             _tiles[i] = CaravanUi.Layer(rim.transform, "Tile", CaravanUi.Slate, 1.2f);
+            _tiles[i].rectTransform.offsetMin = _tiles[i].rectTransform.offsetMax = Vector2.zero;
             _icons[i] = ItemIconUtils.Create(rim.transform);
             // 테두리 사이의 1단위 간격을 그림만 양쪽에서 절반씩 채운다.
             _icons[i].JoinBagCells = true;
@@ -61,9 +79,11 @@ public sealed class UI_PortraitInventoryView
             _icons[i].rectTransform.offsetMax = Vector2.one * 0.5f;
             _fallbackNames[i] = Label(rim.transform, "Name", 9, TextAnchor.MiddleCenter);
         }
+        _flag = ExpeditionUi.Box(_panel, "LeadWeapon", 0, 0, 1, 1);
+        ForestWindow.Flag(_flag);
     }
 
-    public void Position()
+    public void Position(int owner)
     {
         var hudRect = (RectTransform)_hud.transform;
         float bottom = 6;
@@ -73,6 +93,11 @@ public sealed class UI_PortraitInventoryView
             if (!card.gameObject.activeSelf) continue;
             ((RectTransform)card.transform).GetWorldCorners(_corners);
             var topRight = hudRect.InverseTransformPoint(_corners[2]);
+            if (card == _hud.MemberStatusViews[owner])
+            {
+                var center = hudRect.InverseTransformPoint((_corners[1] + _corners[2]) * .5f);
+                _marker.rectTransform.anchoredPosition = new Vector2(center.x - hudRect.rect.center.x, topRight.y - hudRect.rect.yMin + 6);
+            }
             if (topRight.x + 4 > left)
                 bottom = Mathf.Max(bottom, topRight.y - hudRect.rect.yMin + 5);
         }
@@ -80,14 +105,27 @@ public sealed class UI_PortraitInventoryView
     }
 
     public void Show(string title, IReadOnlyList<BagItem> bag, ItemRepository items,
-        GradeRepository grades, SpriteAtlasService atlas)
+        GradeRepository grades, SpriteAtlasService atlas, Sprite portrait = null)
     {
         _panel.gameObject.SetActive(true);
+        _marker.enabled = true;
         _title.text = title;
+        _portrait.sprite = portrait;
+        _portrait.enabled = portrait != null;
+        var (slot, lead) = items.Anchor(bag);
+        _flag.gameObject.SetActive(slot >= 0);
+        _reach.text = slot < 0 ? "" : $"{items.RangeMeters(bag[slot].ItemId):0.##}m";
+        if (slot >= 0)
+        {
+            _flag.SetParent(_rims[lead].transform, false);
+            _flag.SetAsLastSibling();
+            _flag.offsetMin = _flag.offsetMax = Vector2.zero;
+        }
         for (int i = 0; i < _rims.Length; i++)
         {
-            _rims[i].color = CaravanUi.Tile;
-            _tiles[i].color = CaravanUi.Slate;
+            _rims[i].color = CaravanUi.Ink;
+            ForestLootUi.Skin(_tiles[i], "lit");
+            _tiles[i].rectTransform.offsetMin = _tiles[i].rectTransform.offsetMax = Vector2.zero;
             _icons[i].enabled = false;
             _fallbackNames[i].text = "";
         }
@@ -103,8 +141,12 @@ public sealed class UI_PortraitInventoryView
                 if (cell.x < 0 || cell.x >= _width || cell.y < 0 || cell.y >= _rims.Length / _width) continue;
                 int index = cell.y * _width + cell.x;
                 _rims[index].color = gradeColor;
-                _tiles[index].color = CaravanUi.Tile;
+                var tile = _tiles[index];
+                tile.sprite = null;
+                tile.color = new Color32(66, 49, 47, 255);
                 var uv = ItemIconUtils.GetCellUv(cell - new Vector2Int(item.X, item.Y), size);
+                tile.rectTransform.offsetMin = new Vector2(uv.xMin < .001f ? .65f : -.5f, uv.yMin < .001f ? .65f : -.5f);
+                tile.rectTransform.offsetMax = new Vector2(uv.xMax > .999f ? -.65f : .5f, uv.yMax > .999f ? -.65f : .5f);
                 _icons[index].UpdateUI(icon, item.Rotation, uv, Color.white);
                 if (icon == null && cell == _occupied[0])
                     _fallbackNames[index].text = data.Name.Substring(0, Mathf.Min(data.Name.Length, 2));
@@ -112,7 +154,11 @@ public sealed class UI_PortraitInventoryView
         }
     }
 
-    public void Hide() => _panel.gameObject.SetActive(false);
+    public void Hide()
+    {
+        _panel.gameObject.SetActive(false);
+        _marker.enabled = false;
+    }
 
     private static void Place(RectTransform rect, float x, float y, float width, float height)
     {

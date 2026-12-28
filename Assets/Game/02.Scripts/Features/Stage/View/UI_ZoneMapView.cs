@@ -17,10 +17,72 @@ public sealed class UI_ZoneMapView : MonoBehaviour
     public int PreviewWaveCount { get; private set; }
     public int HpLineCount => System.Array.FindAll(hpLines, t => t.gameObject.activeSelf).Length;
 
+    private RawImage _landscape;
+    private Text _destination;
+    private readonly ResourceService _resources = new();
+
+    private void DrawForestMap(string selected, bool canDepart)
+    {
+        if (_landscape == null)
+        {
+            var backdrop = transform.Find("Backdrop").GetComponent<Image>();
+            ForestLootUi.Skin(backdrop, "shade");
+            transform.Find("Title").gameObject.SetActive(false);
+            ForestWindow.Title(transform, "구역 선택", .905f);
+            ForestWindow.Place(grid, .045f, .321f, .634f, .842f);
+            var panel = (RectTransform)transform.Find("PreviewPanel");
+            panel.Find("Surface").gameObject.SetActive(false);
+            ForestLootUi.Skin(panel.GetComponent<Image>(), "bag");
+            ForestWindow.Place(panel, .655f, .318f, .957f, .824f);
+            _destination = ExpeditionUi.Label(panel, "", .055f, .782f, .945f, .973f);
+            _destination.resizeTextMaxSize = 15;
+            _destination.font = UiTypography.Display;
+            _destination.color = ForestWindow.Sand;
+            _landscape = ExpeditionUi.Box(panel, "Destination", .077f, .37f, .923f, .775f).gameObject.AddComponent<RawImage>();
+            _landscape.raycastTarget = false;
+            ForestWindow.Place(preview.rectTransform, .666f, .335f, .946f, .5f);
+            preview.resizeTextForBestFit = true;
+            preview.resizeTextMaxSize = 11;
+            preview.resizeTextMinSize = 8;
+            preview.color = CaravanUi.Cream;
+            preview.alignment = TextAnchor.MiddleCenter;
+            foreach (var link in links) link.GetComponent<Image>().color = ForestWindow.Sand;
+            var lower = ForestWindow.Panel(transform, "Roster", "tray", .04f, .042f, .638f, .288f);
+            lower.transform.SetSiblingIndex(hpLines[0].transform.GetSiblingIndex());
+            for (int i = 0; i < hpLines.Length; i++)
+            {
+                float l = .072f + (i % 2) * .285f;
+                float y = .198f - i / 2 * .101f;
+                ForestWindow.Place(hpLines[i].rectTransform, l, y, l + .247f, y + .06f);
+                ForestWindow.Place((RectTransform)hpBars[i].transform.parent, l, y - .016f, l + .245f, y - .006f);
+                hpLines[i].font = UiTypography.Strong;
+                hpLines[i].color = CaravanUi.Cream;
+                hpBars[i].color = ForestWindow.Jade;
+            }
+            ForestWindow.Place(depart.image.rectTransform, .659f, .157f, .953f, .281f);
+            ForestWindow.Place(abandon.image.rectTransform, .719f, .046f, .893f, .134f);
+            ForestWindow.Action(abandon, "back", 11);
+            abandon.GetComponentInChildren<Text>(true).text = "원정 포기";
+        }
+        ForestWindow.Action(depart, canDepart ? "finish" : "back", 16);
+        _landscape.enabled = selected != null;
+        if (selected != null)
+        {
+            _landscape.texture = ForestCastArt.RoadForZone(_resources, selected).texture;
+            // 선택한 구역의 풍경을 가로로 자르되 원본 비율은 유지한다.
+            var area = _landscape.rectTransform;
+            float ratio = area.rect.width / Mathf.Max(1, area.rect.height);
+            float h = Mathf.Clamp01((16f / 9f) / ratio);
+            _landscape.uvRect = new Rect(0, (1 - h) * .5f, 1, h);
+        }
+        _destination.text = selected == null ? "이동할 구역 선택" : UI_ZoneMapCellView.Landmark(selected);
+    }
+
     public void UpdateUI(StageData stage, ZoneMapModel map, string current, bool canDepart,
         string previewText, int previewWaves, string[] members, float[] hp)
     {
-        if (LabProfile.Active != LabMode.Main)
+        if (LabProfile.Free) DrawForestMap(map.Selected.CurrentValue, canDepart);
+        else if (LabProfile.Active != LabMode.Main)
         {
             var backdrop = transform.Find("Backdrop").GetComponent<Image>();
             backdrop.sprite = null;
@@ -45,7 +107,7 @@ public sealed class UI_ZoneMapView : MonoBehaviour
             columns = Mathf.Max(columns, zone.mapCol + 1);
         }
 
-        float width = Mathf.Min(98, grid.rect.width / columns);
+        float width = Mathf.Min(LabProfile.Free ? 116 : 98, grid.rect.width / columns);
         float height = Mathf.Min(65, grid.rect.height / 2.5f);
         for (int i = 0; i < cells.Length; i++)
         {
@@ -57,7 +119,7 @@ public sealed class UI_ZoneMapView : MonoBehaviour
 
             var zone = stage.zones[i];
             var rect = (RectTransform)cells[i].transform;
-            rect.sizeDelta = new Vector2(Mathf.Min(86, width - 10), Mathf.Min(height - 8, 52));
+            rect.sizeDelta = new Vector2(Mathf.Min(LabProfile.Free ? 96 : 86, width - 10), Mathf.Min(height - 8, 52));
             rect.anchoredPosition = new Vector2((zone.mapCol - (columns - 1) * .5f) * width, (zone.mapRow - .35f) * height);
             cells[i].UpdateUI(zone, map.State(zone.id), zone.id == current, zone.id == map.Selected.CurrentValue);
         }

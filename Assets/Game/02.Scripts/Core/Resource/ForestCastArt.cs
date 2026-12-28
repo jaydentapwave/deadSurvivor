@@ -65,9 +65,11 @@ public sealed class ForestCastArt : System.IDisposable
         }
     }
 
-    // Fetch a full-size plate only when its zone is entered. The branch shares the
+    // The preview and the battlefield share a plate. The branch shares the
     // rocky_grove data key with z3, but has a different landmark and floor.
-    public Sprite RoadForZone(string zone)
+    public Sprite RoadForZone(string zone) => RoadForZone(_resources, zone, Road);
+
+    internal static Sprite RoadForZone(ResourceService resources, string zone, Sprite fallback = null)
     {
         string key = zone switch
         {
@@ -77,7 +79,8 @@ public sealed class ForestCastArt : System.IDisposable
             "d1" => "mine",
             _ => null
         };
-        return key == null ? Road : _resources.Load<Sprite>("Art/ForestCast/fp_road_" + key);
+        if (key == null) return fallback != null ? fallback : resources.Load<Sprite>("Art/ForestCast/fp_road");
+        return resources.Load<Sprite>("Art/ForestCast/fp_road_" + key);
     }
 
     public ForestMemberMotion Motion(string id) => _motions.TryGetValue(id, out var motion) ? motion : null;

@@ -77,7 +77,11 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                 _view.ClearArrival();
                 _service.SelectItem(uid);
             }
-            else if (_flow.Lab != null) _service.ClearInspection();
+            else if (_flow.Lab != null && (!LabProfile.Free || _shop.SelectedSlot < 0)) _service.ClearInspection();
+        }).AddTo(_subscriptions);
+        bag.Tapped.Subscribe(target =>
+        {
+            if (LabProfile.Free && _shop.SelectedSlot >= 0) Buy(_shop.SelectedSlot, target);
         }).AddTo(_subscriptions);
         bag.DragStarted.Where(_ => _flow.Lab != null).Subscribe(uid =>
         {
@@ -242,9 +246,19 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         }).ToArray();
         var tabs = _party.MemberList.Select(m => ($"{_characters.Get(m.CharacterId).Name} Lv {_progress.Hero(m.CharacterId).level}") + (_run.LeveledHeroes.Contains(m.CharacterId) ? " ▲" : "")).ToArray();
         if (lab != null)
-            for (int i = 0; i < tabs.Length; i++) tabs[i] += "\n" + _items.AnchorText(_bags.GetBag(i));
-        if (lab != null)
         {
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var bag = _bags.GetBag(i);
+                var lead = _items.Anchor(bag).slot;
+                if (LabProfile.Free && lead >= 0)
+                {
+                    var id = _party.MemberList[i].CharacterId;
+                    string level = $"Lv. {_progress.Hero(id).level}";
+                    tabs[i] = $"{Hero(i)}  <size=8><color=#FFDA91>{level}    {_items.RangeMeters(bag[lead].ItemId):0.##}m</color></size>";
+                }
+                else tabs[i] += "\n" + _items.AnchorText(bag);
+            }
             RenderInspection(lab, offers, tabs);
             return;
         }
@@ -295,6 +309,14 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     private void RenderBags()
     {
         var picked = DraggedItem();
+        var preview = _preview;
+        bool automatic = LabProfile.Free && _dragSlot < 0 && _shop.SelectedSlot >= 0 && _lootTarget.HasValue;
+        if (automatic)
+        {
+            var slot = _shop.Slots[_shop.SelectedSlot];
+            picked = new BagItem(_bags.NextUid, slot.ItemId, slot.Grade, 0, 0, 0);
+            preview = _lootTarget;
+        }
         if (_view.Waiting != null)
         {
             var waiting = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
@@ -342,12 +364,12 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                     };
                 }
             }
-            if (_preview is BagTarget target && target.Member == member && picked != null)
+            if (preview is BagTarget target && target.Member == member && picked != null)
             {
                 var merge = _service.MergeTarget(picked, target);
                 if (merge != null) BagRules.GetItemCells(merge, _items, occupied);
                 else BagRules.GetPlacedCells(_items.Get(picked.ItemId).Shape, picked.Rotation, target.X, target.Y, occupied);
-                var mark = DropMark(picked, target);
+                var mark = automatic ? BagCellMark.Valid : DropMark(picked, target);
                 foreach (var pos in occupied.Where(p => p.x >= 0 && p.y >= 0 && p.x < 4 && p.y < 4))
                 {
                     int index = pos.y * 4 + pos.x;
@@ -357,6 +379,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
                 }
             }
             if (LabProfile.Free) BagCellDisplay.MarkAnchor(_items, _bags.GetBag(member), cells);
+            bag.ActiveLootBag = member == _shop.Member;
             bag.UpdateUI(cells, false, _flow.Lab != null);
         }
     }
@@ -372,7 +395,8 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
             return;
         }
         _forfeitDialog ??= new UI_InventoryClearView(_view.transform);
-        _forfeitDialog.Ask(count, () => count == _flow.RemainingLoot && _flow.FinishLoot(true), loot: true);
+        var icons = _shop.Slots.Where(slot => !slot.Sold).Select(slot => Icon(_items.Get(slot.ItemId))).ToArray();
+        _forfeitDialog.Ask(count, () => count == _flow.RemainingLoot && _flow.FinishLoot(true), loot: true, icons: icons);
     }
 
     public void Dispose()
