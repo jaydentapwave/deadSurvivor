@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원정 지도 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:radial-gradient(ellipse at 40% 20%,#283339 0,#0e151a 66%,#080d11);color:#f4efe3;font:15px "Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100svh;display:grid;align-items:center}
+main{width:min(96vw,1920px,max(800px,calc((100svh - 235px)*1.77778)));margin:auto;padding:10px 0}
+header,footer,.tabs,nav,button,.title{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:15px}.title{gap:14px}.mark{color:#e6cb94;width:34px;height:42px}
+small{color:#d8bd86;font:600 10px ui-monospace,monospace;letter-spacing:.21em}h1{margin:3px 0 0;font-size:23px;font-weight:650;letter-spacing:-.055em}
+nav{gap:9px;flex-wrap:wrap}button{font:inherit;font-size:14px;font-weight:600;color:#ced6d7;gap:7px;background:none;border:1px solid #6371797a;height:37px;border-radius:6px;padding:0 12px;justify-content:center;cursor:pointer;white-space:nowrap}
+button:hover{color:#ffe5b4;border-color:#dfbe85}button:focus-visible{outline:2px solid #ffcc78;outline-offset:3px}.tabs{background:#0a1217;border:1px solid #415153;border-radius:8px;gap:2px;padding:3px}.tabs button{border:none;height:31px;padding:0 15px}.tabs button[aria-pressed=true]{background:#e6cc99;color:#232523}button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#view{position:relative;background:#06090d;border-radius:8px;outline:1px solid #dec28d55;overflow:hidden;box-shadow:0 18px 60px #0006}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#view:fullscreen{display:flex;align-items:center;background:black;border:0}#view:fullscreen canvas{object-fit:contain;max-height:100%;width:100%}
+#loading{position:absolute;inset:49% 0;text-align:center;color:#e6cc99}
+footer{margin-top:14px;color:#aebbbd;font-size:13px}footer b{color:#ebd4aa;font-size:14px;margin-right:12px}#fx[aria-pressed=true]{background:#20363a;color:#dcece4;border-color:#668781}footer nav{gap:6px}footer button{height:32px}
+@media(max-width:930px){header{gap:10px}.title{gap:9px}h1{font-size:19px}nav{gap:6px}button,.tabs button{font-size:12px;padding:0 8px}.mark{width:25px}footer span{display:none}.title small{font-size:9px}}
+@media(max-width:630px){main{width:96%}header nav{width:100%}.tabs{flex:1}.tabs button{flex:1}.title{margin:auto}.mark{height:33px}footer{justify-content:center}.title h1{margin:0}footer b{margin:0}#screen{padding:0 8px}}
+[hidden]{display:none!important}
+#strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-top:14px}
+#strip button{padding:0;height:auto;display:block;min-width:0;aspect-ratio:1.84;position:relative;overflow:hidden;border:1px solid #a0b9c344;isolation:isolate;background:#091519;color:white}
+#strip img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:-2}
+#strip button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 34%,#020b1199 81%,#020910ef)}
+#strip b{position:absolute;bottom:7px;left:10px;font-size:13px;text-shadow:0 1px 4px #000}
+#strip button:hover,#strip button[aria-current=true]{border-color:#ffd992;box-shadow:inset 0 0 0 1px #ffe0a2;color:#ffe2ac}
+#strip button:hover img{filter:brightness(1.14)}
+#strip small{display:none}
+#atlas{color:#ffe3ae}#atlas[aria-pressed=true]{border-color:#dfc38b;background:#332f26}
+main.all{width:min(96vw,1800px,max(780px,calc((100svh - 162px)*1.77)))}
+.all #view,.all footer nav,.all #screen,.all #fx{display:none}
+.all #strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.all #strip button{aspect-ratio:16/9}
+.all #strip button:after{background:linear-gradient(transparent 79%,#020b11bf)}
+.all #strip small{display:inline;position:absolute;left:13px;top:12px;color:#fff0c6;background:#070d15ac;border-radius:3px;padding:4px 6px}
+.all #strip b{font-size:16px;left:15px;bottom:10px}
+@media(max-width:950px){#strip{grid-template-columns:repeat(5,minmax(0,1fr))}.all #strip{grid-template-columns:repeat(2,minmax(0,1fr))}header nav{width:100%}.title{margin:auto}header nav{justify-content:center}}
+@media(max-width:620px){#strip{grid-template-columns:repeat(3,minmax(0,1fr))}.all #strip{grid-template-columns:1fr}.all #strip b{font-size:14px}.all #strip small{font-size:9px}#strip b{font-size:12px;bottom:4px;left:5px}.tabs button{padding:0 4px;min-width:55px}.tabs{min-width:180px}#fx,#atlas{padding:0 7px}}
+</style></head><body>
+<main>
+<header>
+ <div class="title"><svg class="mark" viewBox="0 0 38 46" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 1L36 22 19 45 2 22Z"/><path d="M19 10L12 22h4l-6 8h18l-6-8h4Z" fill="currentColor"/><path d="M19 28v9M4 26l7-11m16 0 7 11"/></svg>
+ <div><small>BACKPACK SQUAD</small><h1>원정 지도</h1></div></div>
+ <nav><button id="atlas" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>모아보기</button><div class="tabs" role="group" aria-label="장면 선택"><button data-count="0">배경만</button><button data-count="2" aria-pressed="true">두 명 대치</button><button data-count="4">네 명 대치</button></div>
+ <button id="fx" aria-pressed="true">연출 켜짐</button>
+ <button id="screen" aria-label="전체 화면" title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button></nav>
+</header>
+<div id="view"><canvas width="1920" height="1080" id="canvas" aria-label="전투 지역 미리보기"></canvas><div id="loading">원정 지도를 불러오는 중…</div></div>
+<nav id="strip" aria-label="원정 지역"></nav>
+<footer><div><b id="description">원정지 9곳</b><span>← → 지역 변경　·　스페이스바로 일시 정지</span></div>
+<nav><button id="play">Ⅱ　일시 정지</button><button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>PNG 저장</button></nav></footer>
+</main>
+<script>
+/*STAGE*/
+const sources=/*ART*/;
+const $=id=>document.getElementById(id);
+const photo=async src=>{const im=new Image();im.src=src;await im.decode();return im};
+async function start(){
+ const art={},heroes=sources.team;
+ await Promise.all([...Object.entries(sources.images).map(async ([k,url])=>art[k]=await photo(url)),...heroes.map(async h=>h.image=await photo(h.image))]);
+ const make=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+ const p=$('canvas').getContext('2d',{alpha:false}),main=document.querySelector('main');
+ let current=0,paint,overview=true,count=2,t=0,previous=0,request,cinema=true,active=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function select(i){
+  current=(i+roads.length)%roads.length;
+  const [key,name]=roads[current];
+  paint=roadStage(key,art,make,heroes);
+  $('canvas').setAttribute('aria-label',name+' 전투 지역');
+  overview=false;draw();
+ }
+ const tiles=roads.map(([key,name,code],i)=>{
+  const b=document.createElement('button');
+  b.setAttribute('aria-label',name);
+  b.innerHTML='<img alt=""><small>'+code+'</small><b>'+name+'</b>';
+  b.onclick=()=>select(i);$('strip').append(b);return b;
+ });
+ function loop(time){
+  if(time-previous>=32){t=(t+Math.min(.1,(time-previous)/1000))%12;previous=time;paint(p,t,count,cinema)}
+  request=requestAnimationFrame(loop);
+ }
+ function draw(){
+  cancelAnimationFrame(request);
+  main.classList.toggle('all',overview);
+  $('atlas').setAttribute('aria-pressed',overview);
+  const [,name,code,detail]=roads[current];
+  document.querySelector('h1').textContent=overview?'원정 지도':name;
+  document.querySelector('.title small').textContent=overview?'BACKPACK SQUAD   /   09':'BACKPACK SQUAD   /   '+code;
+  $('description').textContent=overview?'본길 4곳　·　샛길 1곳　·　추가 지역 3곳　·　기준 장면 1곳':detail;
+  document.querySelector('footer span').textContent=overview?'지역을 선택해 움직이는 장면을 확인하세요':'← → 지역 변경　·　스페이스바로 일시 정지';
+  document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===count));
+  tiles.forEach((b,i)=>{
+   if(b.dataset.size!==String(count)){
+    b.firstChild.src=sources.thumbs[roads[i][0]][count];b.dataset.size=count;
+   }
+   b.setAttribute('aria-current',!overview&&current===i);
+  });
+  if(overview)return;
+  $('play').disabled=!cinema;
+  $('play').textContent=active&&cinema?'Ⅱ　일시 정지':'▷　재생';
+  $('fx').setAttribute('aria-pressed',cinema);
+  $('fx').textContent=cinema?'연출 켜짐':'연출 꺼짐';
+  paint(p,t,count,cinema);
+  if(active&&cinema){previous=performance.now();request=requestAnimationFrame(loop)}
+ }
+ document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;draw()});
+ $('atlas').onclick=()=>{if(overview)select(current);else {overview=true;draw()}};
+ $('play').onclick=()=>{active=!active;draw()};
+ $('fx').onclick=()=>{cinema=!cinema;draw()};
+ $('screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('view').requestFullscreen();
+ $('screen').hidden=!document.fullscreenEnabled;
+ $('export').onclick=()=>{const a=document.createElement('a');a.href=$('canvas').toDataURL('image/png');a.download=roads[current][1]+'-'+count+'.png';a.click()};
+ document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();select((overview?(e.code==='ArrowLeft'?0:-1):current)+(e.code==='ArrowLeft'?-1:1))}
+  if(!overview&&e.code==='Space'&&cinema&&(!e.target.matches('button:focus-visible')||e.target===$('play'))){e.preventDefault();$('play').click()}
+  if(!overview&&e.key==='Escape'&&!document.fullscreenElement){overview=true;draw()}
+ });
+ $('loading').remove();draw();
+}
+start().catch(err=>{if($('loading'))$('loading').textContent='그림을 불러오지 못했습니다.';console.error(err)});
+</script></body></html>

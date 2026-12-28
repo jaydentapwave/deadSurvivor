@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 대원별 여행복</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1416;color:#f9f2df;font:15px/1.5 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}main{width:min(96%,1920px);margin:auto;padding:13px 0 9px}header,nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px}header,footer{justify-content:space-between;gap:8px}header{padding-bottom:13px}footer{padding-top:10px;color:#b1c3bd;font-size:13px}small{font-weight:700;color:#eabd79;letter-spacing:.15em}h1{margin:1px 0 0;font-size:22px;line-height:1.25}
+button,a{color:#e7ebe6;background:#162426;border:1px solid #344a4b;border-radius:6px;font:inherit;padding:6px 11px;cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:#e8b977}button[aria-pressed=true]{color:#1b2225;background:#f2c681;border-color:#f2c681;font-weight:700}button:focus-visible{outline:2px solid white}#regions{justify-content:center;gap:5px;margin:0 auto 10px}#regions button{padding:5px 13px;font-size:14px}
+figure{overflow:hidden;position:relative;margin:0;background:#071012;aspect-ratio:16/9;border-radius:6px}figure img{display:block;width:100%}
+#stage{max-width:min(100%,max(740px,calc((100dvh - 178px)*1.77778)));margin:auto}
+#stage.line{max-width:1620px}#stage.line figure{aspect-ratio:3.5}#stage.line img{position:absolute;width:120%;left:-13%;top:50%;transform:translateY(-62%)}
+#stage.all{max-width:min(100%,max(960px,calc((100dvh - 248px)*1.77778)));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tile{padding:0;overflow:hidden;text-align:left}.tile figure{border-radius:0}.tile span{display:block;padding:5px 10px;font-size:13px}.tile b{color:#efc47e;margin-right:10px}#stage:fullscreen{background:#050709;display:flex;align-items:center;justify-content:center}#stage:fullscreen figure{width:min(100vw,177.77778vh)}
+#stage.pair{max-width:min(100%,max(660px,calc((100dvh - 220px)*1.55)))}#stage.pair figure{aspect-ratio:3.36;margin-bottom:8px}#stage.pair img{position:absolute;width:266%;left:-36%;top:50%;transform:translateY(-66.5%)}#stage mark{position:absolute;top:3%;left:1%;background:#162326e8;color:#fff1cd;padding:3px 9px;border-radius:4px;font-size:13px}
+.art figure{aspect-ratio:3}.art img{position:absolute;top:50%;transform:translateY(-48.705%);width:101.333%;left:-.6667%}
+@media(max-width:1300px){header{font-size:13px}header button{padding:5px 7px}#regions button{padding:4px 8px;font-size:13px}}
+@media(max-width:640px){#stage mark{padding:1px 4px;font-size:10px}}
+[hidden]{display:none!important}
+@media(max-width:940px){body{font-size:13px}main{width:97%}h1{font-size:19px}button,#regions button,a{font-size:13px;padding:5px 7px}#regions{justify-content:start}#stage.all{grid-template-columns:repeat(2,minmax(0,1fr))}#stage.line figure{aspect-ratio:3.1}}
+</style>
+<main>
+<header>
+<div><small>백팩 스쿼드　 /　 대원별 여행복</small><h1 id="title"></h1></div>
+<nav id="poses" aria-label="대원 모습"><button value="town">A · 마을 옷</button><button value="roam">B · 원정복</button><button value="plain">기존 기본복</button></nav>
+<nav id="views" aria-label="보기"><button value="full">전체 전장</button><button value="line">대치 구간 확대</button><button value="all">9곳 모아보기</button><button value="pair">A · B 비교</button><button value="art">원화</button></nav>
+</header>
+<nav id="regions" aria-label="지역"></nav>
+<div id="stage"></div>
+<footer><span id="legend">Unity 정지 화면　·　대원 4명　/　문지방개 · 창등나방 · 나룻게</span><nav id="move"><button id="prev">← 이전 맵</button><button id="next">다음 맵 →</button><a id="original" target="_blank" rel="noopener">원본 1920 × 1080 ↗</a><button id="wide">전체 화면</button></nav></footer>
+</main>
+<script>
+const maps=[['ForestPixel','숲 마을'],['PixelMill','풍차 들판'],['PixelBridge','개울 돌다리'],['PixelGrove','바위 숲'],['PixelCamp','붉은 야영지'],['PixelPass','수정 샛길'],['PixelLake','달빛 호수'],['PixelMaple','단풍 산사'],['PixelHarbor','설원 항구']];
+const $=s=>document.querySelector(s),stage=$('#stage'),num=i=>String(i+1).padStart(2,'0');
+const looks={town:'A · 마을 옷',roam:'B · 원정복',plain:'기존 기본복'};
+const notes={town:'짧은 가죽 재킷　/　멜빵 원피스　/　후드 튜닉　/　어깨 망토',roam:'사선 판초　/　승마 재킷과 바지　/　롱코트　/　겹치마',plain:'린넨 셔츠와 청록 조끼, 작은 가죽 배낭'};
+const originalLegend=$('#legend').textContent;
+let i=0,pose='town',view='full';
+const file=(n,k=pose)=>maps[n][0]+'-'+k+'.png';
+const frame=(n,k=pose)=>'<figure><img src="'+file(n,k)+'" alt="'+maps[n][1]+' · '+looks[k]+(view==='pair'?' 대원 네 명':' 대원 네 명과 몬스터 세 마리')+'">'+(view==='pair'?'<mark>'+looks[k]+'</mark>':'')+'</figure>';
+$('#regions').innerHTML=maps.map((m,n)=>'<button value="'+n+'">'+m[1]+'</button>').join('');
+function draw(){
+ const all=view==='all',art=view==='art',pair=view==='pair';
+ $('#title').textContent=art?'대원 원화':all?'아홉 전장':num(i)+'　'+maps[i][1];
+ $('#move').hidden=all||art;$('#regions').hidden=all||art;
+ $('#original').hidden=pair;
+ $('#legend').textContent=art?notes[pose]:pair?'Unity 정지 화면　·　위는 마을 옷, 아래는 원정복':originalLegend;
+ for(const [id,v] of [['regions',String(i)],['views',view],['poses',pair?'':pose]])for(const b of $('#'+id).children)b.setAttribute('aria-pressed',String(b.value===v));
+ stage.className=view;
+ stage.innerHTML=art?'<figure class="'+pose+'"><img src="'+pose+'.png" alt="'+looks[pose]+' 원화"></figure>':pair?frame(i,'town')+frame(i,'roam'):all?maps.map((m,n)=>'<button class="tile" value="'+n+'">'+frame(n)+'<span><b>'+num(n)+'</b>'+m[1]+'</span></button>').join(''):frame(i);
+ for(const b of document.querySelectorAll('.tile'))b.onclick=()=>{i=+b.value;view='full';draw()};
+ $('#original').href=file(i);$('#wide').hidden=!stage.requestFullscreen||view!=='full';
+ history.replaceState(null,'','#'+[maps[i][0],pose,view].join('/'));
+}
+function openLocation(){
+ const [map,p,v]=location.hash.slice(1).split('/');
+ i=Math.max(0,maps.findIndex(m=>m[0]===map));pose=Object.hasOwn(looks,p)?p:'town';view=['line','all','art','pair'].includes(v)?v:'full';draw()
+}
+for(const b of document.querySelectorAll('header button,#regions button'))b.onclick=()=>{switch(b.parentElement.id){case 'views':view=b.value;break;case 'regions':i=+b.value;break;default:pose=b.value;if(view==='pair')view='full'}draw()};
+function cycle(d){i=(i+d+maps.length)%maps.length;draw()}
+$('#prev').onclick=()=>cycle(-1);$('#next').onclick=()=>cycle(1);$('#wide').onclick=async()=>{try{await stage.requestFullscreen()}catch{window.open(file(i),'_blank','noopener')}};
+addEventListener('keydown',e=>{if(view==='art'||view==='all'||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();cycle(e.key==='ArrowLeft'?-1:1)}});
+addEventListener('hashchange',openLocation);openLocation();
+</script></html>

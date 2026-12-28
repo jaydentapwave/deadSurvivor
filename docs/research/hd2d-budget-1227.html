@@ -1,0 +1,69 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 3D 전장 제작비와 일정</title>
+<style>
+*{box-sizing:border-box}body{background:#101917;color:#ebefe6;margin:0;font:16px/1.62 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;letter-spacing:-.02em}
+main{width:min(1100px,92%);margin:40px auto 70px}header{border-bottom:1px solid #394943;padding-bottom:24px}small{font:600 12px ui-monospace,monospace;color:#d8bb84;letter-spacing:.1em}h1{font-size:clamp(26px,3.3vw,40px);letter-spacing:-.05em;line-height:1.24;margin:14px 0}h2{font-size:23px;margin:0 0 14px;letter-spacing:-.04em}h3{margin:0 0 7px;color:#ffe3aa;font-size:17px}p{margin:5px 0 10px}strong,a{color:#f9d59b}b{color:#9ee4c2}section{margin:28px 0}
+.panel{padding:22px;background:#1b2825;border-radius:12px;border:1px solid #394943}.controls,.tiles,.two{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-template-columns:1fr 1fr}.controls{grid-template-columns:1.25fr 1.15fr 1fr 1fr}label,.sub,footer{color:#b1c2b9;font-size:14px}select,input{display:block;border-radius:6px;color:#f0eee5;background:#0f1917;font:inherit;font-size:16px;margin-top:5px;width:100%;padding:10px;border:1px solid #50665d}
+.tiles{border-block:1px solid #42544b;margin:20px 0 12px;padding:18px 0}.tiles b{display:block;font-size:clamp(20px,2.2vw,28px);font-variant-numeric:tabular-nums;line-height:1.4}.tiles span{font-size:14px;color:#c0cbc4}table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px;border-bottom:1px solid #36463f}th{color:#a4b9af;font-weight:500}tr.active{background:#2a3c33;color:#ffe2a4}summary{cursor:pointer;color:#f3d29c}details{padding-top:12px}code{overflow-wrap:anywhere;font-size:13px}a{text-underline-offset:3px}.track{height:13px;border-radius:3px;background:#12201d;margin:5px 0 14px}.track i{height:100%;display:block;background:#a4d8b9;border-radius:inherit}.track .hot{background:#dfad78}footer{border-top:1px solid #37453f;padding-top:14px}.scroll{overflow:auto}
+@media(max-width:760px){main{margin-top:23px}.panel{padding:15px}.two{grid-template-columns:1fr}.controls,.tiles{grid-template-columns:1fr 1fr}table{min-width:590px}h2{font-size:20px}}
+</style>
+<main><header><small>BACKPACK SQUAD　 /　 2026.12.27　 /　 UNITY 6</small>
+<h1>3D 전장, 첫 12시간에 확인할 것</h1>
+<p>기존 대원과 이동 판정을 유지하고, <b>바위 숲 한 화면</b>에서 지면·앞쪽 나무·바위만 입체로 바꾼다. 첫 시험은 새 에셋 구매 없이 가능하다. 캐릭터 발 위치와 드래그 명령이 맞고 휴대폰에서 성능을 지키면 본길로 넓힌다.</p></header>
+<section class="panel"><h2>혼합형 전장 제작비 계산기</h2>
+<div class="controls">
+<label>제작 범위<select id="scope"><option value="0">구도 시험 1화면</option><option value="1">첫 장면 마감</option><option value="2" selected>1-1 본길 4곳</option><option value="3">1-1과 샛길 5곳</option><option value="4">시안 전체 9곳</option></select></label>
+<label>주당 작업 시간<input type="number" id="hours" value="10" min="1" max="80"></label>
+<label>시간 가치 가정 · 원<input type="number" id="rate" value="30000" min="0" step="5000"></label>
+<label>유료 생성 횟수<input type="number" id="calls" value="0" min="0" max="10000"></label>
+</div>
+<div aria-live="polite" class="tiles"><div><span>누적 작업량</span><b id="work"></b></div><div><span>일정 · 주 단위 올림</span><b id="weeks"></b></div><div><span>본인 시간 환산액</span><b id="labor"></b></div><div><span>선택한 API 비용</span><b id="cash"></b></div></div>
+<p class="sub">일정은 한 사람이 제작 도구와 AI 보조를 쓰는 경우의 계획 추정이다. 시급은 직접 바꾸는 가정값이다. 시간 환산액은 현금 지출에 포함하지 않는다. 기존 장비·라이선스·구독 유지 기준이며 별도 외주, 세금, 사용량 과금, 추가 기기 구매는 제외한다.</p>
+<div class="scroll"><table><thead><tr><th>포함 범위</th><th>시간</th><th>주당 입력값 기준</th><th>누적 산식</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details open><summary>범위별 작업과 추정 근거</summary>
+<p>첫 6~12시간은 기존 경로와 배치 확인 1~2시간, 지면·소품 구성 2~4시간, 색과 광원 1~2시간, 입력과 부하 확인 2~4시간이다. 모바일 빌드와 테스트 기기가 준비돼 있다는 가정이다.</p>
+<p>첫 장면 마감에는 도트 재질 통일 6~12시간, 전경·원경과 가림 처리 4~8시간, 효과·접지·기기 조정 8~16시간을 더한다. 같은 들판 지역의 나머지 세 구역과 샛길은 각각 12~24시간을 둔다. 별도 건축·물·눈 소재가 필요한 숲의 문턱, 호수, 산사, 항구는 각각 20~40시간을 잡았다.</p>
+<p class="sub">제한된 시점의 전투 배경과 짧은 카메라 이동, 한 차례 수정 기준이다. 원작과 같은 완성도 보증, 전방위 자유 카메라, 완전한 탐험 맵, 신규 몬스터와 UI 재작업은 포함하지 않는다. 1-1 본길 4곳은 바위 숲을 먼저 만든 뒤 풍차 들판·개울 돌다리·붉은 야영지를 더한 범위다.</p></details>
+</section>
+<section class="two"><div class="panel"><h3>모델을 만드는 현금 비용</h3>
+<p>기존 에셋과 Blender를 사용하면 추가 구매비는 <b>0원</b>이다. 직접 새로 만드는 시간은 남는다.</p>
+<p><a href="https://developers.tripo3d.ai/en/pricing">Tripo API</a> H3.1 이미지 입력, 기본 텍스처 $0.30에 Smart Low-poly $0.10을 더하면 1회 $0.40이다. 20종을 평균 세 번 시도하면 <strong>60회 · $24</strong>다. 계산기에는 실패·재시도를 포함한 과금 횟수를 넣는다.</p>
+<p>모듈형 건물 팩의 별도 구매 예시는 <a href="https://assetstore.unity.com/packages/3d/environments/fantasy/medieval-village-lowpoly-stylized-environment-245729">마을 팩 $49.99</a>와 <a href="https://assetstore.unity.com/packages/3d/environments/low-poly-modular-village-lowpoly-medieval-fantasy-series-258073">모듈 팩 $59.99</a>다. 호환성·재질 검토 전이며 계산기에는 더하지 않았다.</p></div>
+<div class="panel"><h3>실제 병목은 품질과 수정 시간</h3>
+<p>지난 나무·바위 등 10종 시험은 15회 생성에 600크레딧을 썼다. <a href="https://developers.tripo3d.ai/en/blog/usd-pricing-launch">API 환산 기준</a>으로 $6이다. 5종은 재시도 후에도 검수에 미달했고 당시 최종 채택은 0종이었다. 이후 버전의 채택 결과와는 별개다.</p>
+<p>따라서 새 모델은 가까이 보이는 풍차·바위·문처럼 외곽선이 중요한 곳부터 만든다. 잎과 풀은 겹침을 제한하고, 질감과 그림자 방향을 통일한다. 360도 회전이 필요하면 가려진 뒷면과 먼 배경까지 별도로 견적을 잡는다.</p>
+<p class="sub">현재 계정의 잔액이나 할인은 조회하지 않았다. 유료 호출·구매 및 게임 파일 변경은 없었다.</p></div></section>
+<section class="panel">
+<h2>모바일에서 먼저 줄일 것</h2>
+<div class="two"><div><h3>나무의 상세도</h3>
+<p>기존 1-1 배치의 x=0~20m 구간에 장식 35개가 있고 그중 나무가 19그루다. 카탈로그상 한 그루는 6,200~6,356삼각형이다.</p>
+전체 나무를 기존 모델로　<strong>135,204</strong><div class="track"><i class="hot" style="width:100%"></i></div>
+4그루만 유지하고 나머지는 교차 평면　<b>41,240</b><div class="track"><i style="width:30.5%"></i></div>
+<p class="sub">길 중심선과 가까운 4그루 외에 그루당 4삼각형을 가정했다. 다른 장식은 그대로다. 현재 1-1은 이 배치를 그리지 않는다. 위 수치는 카메라 절두체를 적용하지 않은 구간 합계다. 지형, 그림자 패스, 캐릭터, 별도 소품은 제외했다. 투명한 잎이 겹치면 픽셀 비용은 커질 수 있다.</p></div>
+<div><h3>메모리와 발열</h3>
+<p>원본 PNG 전체를 같은 해상도와 <a href="https://docs.unity3d.com/6000.0/Documentation/Manual/texture-formats-reference.html">ASTC 6×6</a>으로 계산했다. 밉맵을 제외한 최상위 텍스처만 비교한다.</p>
+<p>2D Windroad 49장　<b>13.55 MiB</b><br>기존 DQMainBackground·RoundDQ3 28장　<b>11.81 MiB</b></p>
+<p class="sub">두 폴더 집합의 콘텐츠와 로딩 시점이 다르다. 실제 압축, 추가 텍스처, 메시, 밉맵, 렌더 타깃, 구역별 캐시가 달라 앱 메모리 절감으로 해석할 수 없다. 1920×1080 RGBA16F 버퍼 하나만 추가해도 약 15.8 MiB다.</p>
+<p>화면 전체 심도 효과보다 원경 자체의 흐림을 먼저 쓴다. 주광 하나와 접지 그림자로 시작하고 투명 풀·물·블룸은 하나씩 켜서 비교한다.</p></div></div>
+</section>
+<section><h2>한 화면에서 계속할지 결정하는 법</h2>
+<p><strong>① 지금 게임과 같은 조건.</strong> 1-1 전투 배경만 별도 분기로 바꾼다. 시점은 기존 15도와 기준 폭 20m에서 시작한다. 기존 네 명, 적, HUD, 명령 입력과 판정 지형은 유지한다. 3D 바닥은 이동·공격 판정과 별개로 그린다.</p>
+<p><strong>② 실패가 잘 드러나는 장면.</strong> 나무 뒤에서 탭·드래그한 목표와 실제 발 위치가 맞는지 본다. 작은 화면에서 적 공격 예고가 가려지는지, 전경이 흔들릴 때 대원과 분리되는지 확인한다. 기존 2D 화면과 3D 화면을 같은 전투 구간에서 기록한다.</p>
+<p><strong>③ 실제 기기.</strong> 목표 중급폰에서 같은 해상도·전투·효과로 10분 구동 후 느린 프레임까지 비교한다. 기존 K47의 300마리·p95 16.7ms 목표는 별도 부하 시험으로 남긴다. 일반 전투 한 장면이 그 목표를 대신 통과할 수 없다. 초과하면 겹치는 잎, 동적 그림자와 후처리를 순서대로 줄인다.</p>
+<p><strong>④ 확대 여부.</strong> 12시간 후에도 지면과 입력이 어긋나거나 효과를 줄여도 목표 성능이 어려우면 기존 배경에 가까운 소품만 입체로 두는 수준에서 멈춘다. 통과하면 첫 장면의 실제 소요 시간으로 나머지 견적을 갱신한다.</p></section>
+<footer>2026-12-27 · 1b39bc64 · Apple M5 / 통합 메모리 24 GiB · 설치된 Unity 6000.4.3f1, URP 17.4.0, Blender 5.2.2<br>
+근거 파일은 WorldPresenter.cs, FieldView.cs, FieldModelMath.cs, DQMainBackground/Catalog.asset, stage_1_1_layout.json, dq-env-asset-catalog.json이다. 계산과 지문은 프로젝트의 <code>output/reference/hd2d-budget-1227/</code>에 있다. Unity 플레이·실기 측정 전의 타당성 검토다.</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const scenarios=[['구도 시험',6,'기본 배치와 검증'],['첫 장면 마감',24,'시험 + 18~36시간'],['본길 4곳',60,'첫 장면 + 3곳 × 12~24시간'],['샛길 포함 5곳',72,'본길 + 12~24시간'],['시안 전체 9곳',152,'5곳 + 4곳 × 20~40시간']];
+function compute(){
+ const i=+$('scope').value,hour=Math.max(1,Math.min(80,+$('hours').value)),rate=Math.max(0,+$('rate').value),n=Math.min(10000,Math.max(0,Math.floor(+$('calls').value)));
+ const range=(n,d=1)=>Math.ceil(n/d)+'~'+Math.ceil(2*n/d),t=scenarios[i][1];
+ $('work').textContent=range(t)+'시간';$('weeks').textContent=range(t,hour)+'주';
+ const won=x=>(x/10000).toLocaleString('ko-KR',{maximumFractionDigits:2});
+ $('labor').textContent=won(t*rate)+'~'+won(2*t*rate)+'만원';
+ $('cash').textContent='$'+(n*.4).toFixed(2);
+ $('rows').innerHTML=scenarios.map(([a,b,c],j)=>'<tr class="'+(j===i?'active':'')+'"><td>'+a+'</td><td>'+range(b)+'</td><td>'+range(b,hour)+'주</td><td>'+c+'</td></tr>').join('');
+}
+document.querySelectorAll('select,input').forEach(f=>{f.oninput=compute;f.onchange=()=>{if(f.type==='number')f.value=Math.min(f.max?+f.max:Infinity,Math.max(+f.min,Math.floor(+f.value)));compute()}});compute()
+</script></html>

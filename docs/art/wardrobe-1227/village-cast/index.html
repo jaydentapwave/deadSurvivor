@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물레방앗간의 여행자들 · 대원과 몬스터 원화 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f171a;color:#f5eddb;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(94%,1580px);margin:auto;padding:19px 0}header,nav,section,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+header{padding-bottom:13px;border-bottom:1px solid #374643}h1{font:700 27px/1.3 "AppleMyungjo",serif;margin:3px 0 0}b{font-size:12px;color:#f1c986;letter-spacing:.12em}
+nav{justify-content:start;gap:5px}section{margin:13px 0}
+button,a{border:1px solid #3c5050;border-radius:5px;background:#1b2a2c;color:#e7ece8;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#f4cb83}button[aria-pressed=true]{color:#182022;background:#f2cc85;font-weight:700}
+article{max-width:min(100%,max(820px,calc((100vh - 244px)*2.13)));margin:auto}article.single{max-width:min(100%,max(820px,calc((100vh - 245px)*1.77778)))}
+figure{margin:0;position:relative;overflow:hidden;border-radius:6px;aspect-ratio:4.4;background:#172223}figure+figure{margin-top:8px}img{position:absolute;width:119%;left:-10%;top:50%;transform:translateY(-63%)}mark{position:absolute;top:4%;left:1%;padding:3px 10px;background:#10191be8;color:#ffe7ba;border-radius:4px;font-size:13px}
+.single figure{aspect-ratio:16/9}.single img{width:100%;inset:0;transform:none}article.zoom figure{aspect-ratio:3.05}.zoom img{width:196%;transform:translateY(-65%)}.hero img{left:-20%}.foe img{left:-91%;transform:translateY(-62%)}
+p{margin:12px 0;color:#cddbd6}footer{color:#9eb6b3;font-size:13px}footer a{padding:4px 8px}
+[hidden]{display:none!important}
+@media(max-width:760px){mark{font-size:10px}button{font-size:13px;padding:5px 8px}body{font-size:14px}figure{aspect-ratio:3.5}article.zoom figure{aspect-ratio:2.6}}
+article.sheet{max-width:min(100%,1100px)}.sheet figure{aspect-ratio:auto}.sheet img{position:static;transform:none;width:100%;display:block}.sheet mark{display:none}
+</style>
+<main>
+<header><div><b>백팩 스쿼드　 /　숲의 문턱</b><h1>물레방앗간의 여행자들</h1></div><nav id="place" aria-label="지역"></nav></header>
+<section><nav id="variant" aria-label="원화"></nav><nav id="view" aria-label="보기"></nav></section>
+<article id="stage">
+<figure id="first"><img id="before" alt=""><mark id="origin"></mark></figure>
+<figure><img id="after" alt=""><mark id="mode"></mark></figure>
+<p id="note" aria-live="polite"></p></article>
+<footer><span>배경과 카메라, 조명 고정　·　Unity 편집기 정지 시안　·　본편 미적용</span>
+<nav><a id="large" target="_blank" rel="noopener">선택한 그림 크게 보기 ↗</a></nav></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),options={place:['숲의 문턱','풍차 들판','개울 돌다리'],variant:['짧은 체형','긴 체형','이전 모습'],view:['전투 화면','두 시안 비교','이전과 비교','대원 확대','몬스터 확대','원화 시트']};
+const state={place:0,variant:0,view:0};
+function set(k,i){
+ if(k==='place'&&state.view===5)state.view=0;
+ if(k==='variant'&&i===2&&(state.view===5||state.view===1))state.view=0;
+ if(k==='view'&&(i===1||i===5)&&state.variant===2)state.variant=0;
+ state[k]=i;
+ const {place,variant,view}=state;
+ const sheet=view===5;
+ for(const q in options)Array.from(el(q).children).forEach((b,j)=>b.setAttribute('aria-pressed',String(state[q]===j&&!(sheet&&q==='place'))));
+ const src=n=>['ForestPixel','PixelMill','PixelBridge'][place]+'-'+['pocket','millfolk','previous'][n]+'.png';
+ const ref=view===2?(variant===2?0:2):(variant===0?1:0);
+ el('stage').className=['single','','','zoom hero','zoom foe','sheet'][view];
+ el('first').hidden=view===0||sheet;
+ el('before').src=src(ref);
+ el('large').href=el('after').src=sheet?(variant?'millfolk':'pocket')+'-sheet.png':src(variant);
+ el('origin').textContent=options.variant[ref];el('mode').textContent=options.variant[variant];
+ el('before').alt=options.place[place]+' · '+options.variant[ref];el('after').alt=(sheet?'원화 시트':options.place[place])+' · '+options.variant[variant];
+ el('note').textContent=sheet?'윗줄은 원정대 네 명, 아랫줄은 문지방개·창등나방·나룻게입니다.':[
+ '지붕의 이끼색을 두건에, 마을의 네모난 창을 나방 날개에 썼습니다. 이마와 옷깃 사이를 줄여 눈과 표정이 잘 보입니다.',
+ '가죽 가방과 앞치마, 날개와 등딱지에 작은 색면을 더했습니다. 전투 거리에서 대원의 얼굴이 작게 보입니다.',
+ '앞서 조명을 맞춘 B안입니다. 같은 지역에서 대원의 머리색과 몬스터의 외곽을 비교하세요.'][variant];
+}
+for(const [k,labels] of Object.entries(options))labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>set(k,i);el(k).append(b)});
+set('variant',0);
+</script></html>

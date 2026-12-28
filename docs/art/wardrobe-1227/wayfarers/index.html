@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>백팩 스쿼드 · 네 갈래 별 원정대</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f171a;color:#f5eddb;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(94%,1580px);margin:auto;padding:19px 0}header,nav,section,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+header{padding-bottom:13px;border-bottom:1px solid #374643}h1{font:700 27px/1.3 "AppleMyungjo",serif;margin:3px 0 0}b{font-size:12px;color:#f1c986;letter-spacing:.12em}
+nav{justify-content:start;gap:5px}section{margin:13px 0}
+button,a{border:1px solid #3c5050;border-radius:5px;background:#1b2a2c;color:#e7ece8;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#f4cb83}button[aria-pressed=true]{color:#182022;background:#f2cc85;font-weight:700}
+article{max-width:min(100%,max(760px,calc((100vh - 236px)*1.57)));margin:auto}
+figure{margin:0;position:relative;overflow:hidden;border-radius:7px;aspect-ratio:3.36;background:#192528}figure+figure{margin-top:9px}img{position:absolute;width:266%;left:-36%;top:50%;transform:translateY(-66.5%)}mark{position:absolute;top:4%;left:1%;padding:3px 10px;background:#10191be8;color:#ffe7ba;border-radius:4px;font-size:13px}
+article.full{max-width:min(100%,max(700px,calc((100vh - 238px)*1.77778)))}.full figure{aspect-ratio:16/9}.full img{width:100%;inset:0;transform:none}
+article.sheet{max-width:1250px}.sheet figure{aspect-ratio:auto}.sheet img{width:100%;position:static;transform:none;display:block}.sheet mark,[hidden]{display:none!important}
+p{margin:10px 0;color:#d3dfda}footer{color:#a1bbb4;font-size:13px}footer a{padding:4px 8px}
+@media(max-width:760px){body{font-size:14px}mark{font-size:10px}button{font-size:13px;padding:5px 8px}figure{aspect-ratio:3}}
+article.art{max-width:min(100%,max(700px,calc((100vh - 250px)*1.36)))}.art figure{aspect-ratio:3;background:#e8e6e0}.art img{width:101.334%;left:-.667%;top:50%;transform:translateY(-48.705%)}.art mark{top:0;left:0;font-size:11px;padding:1px 5px}
+</style>
+<main>
+<header><div><b>백팩 스쿼드　 /　 01 × 03　 ·　 캐릭터 시안</b><h1>네 갈래 별 원정대</h1></div>
+<nav id="region"><button value="ForestPixel">숲 마을</button><button value="PixelMill">풍차 들판</button><button value="PixelBridge">돌다리</button></nav></header>
+<section><nav id="mode"><button value="pair">대원 비교</button><button value="full">전투 거리</button><button value="art">원화 비교</button></nav>
+<nav id="variant" hidden><button value="bud">A　단순한 색면</button><button value="glint">B　빛과 도트</button></nav>
+<span id="guide">위쪽 A　·　아래쪽 B</span></section>
+<article><figure><img alt="A 단순한 색면"><mark>A　단순한 색면</mark></figure><figure><img alt="B 빛과 도트"><mark>B　빛과 도트</mark></figure></article>
+<p id="desc"></p>
+<footer><span id="context"></span><nav><a id="a" target="_blank" rel="noopener">A 크게 보기 ↗</a><a id="b" target="_blank" rel="noopener">B 크게 보기 ↗</a></nav></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),state={region:'ForestPixel',mode:'pair',variant:'glint'};
+function draw(){
+ const {region,mode,variant}=state,art=mode==='art',full=mode==='full';
+ $('article').className=mode;$('#region').hidden=art;$('#variant').hidden=!full;$('#guide').hidden=full;
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===state[b.parentElement.id]));
+ for(const [i,f] of Array.from(document.querySelectorAll('figure')).entries()){
+ const k=i?'glint':'bud',im=f.querySelector('img');f.hidden=full&&variant!==k;im.src=(art?'':region+'-')+k+'.png';$(i?'#b':'#a').href=im.src;
+ f.querySelector('mark').textContent=art?(i?'B':'A'):(i?'B　빛과 도트':'A　단순한 색면');
+ }
+ $('#desc').textContent=art?'지도 제작자, 우편 배달부, 야영 요리사, 새지기. 배낭의 별 잠금쇠는 같고 그 위로 보이는 도구가 다릅니다.':'A는 볼과 옷의 색을 넓게 남겼습니다. B는 눈에 작은 빛을 넣고 머리와 옷깃의 그림자를 잘게 나눴습니다.';
+ $('#context').textContent=art?'투명 원화 후보 · 같은 네 사람을 그린 두 가지 표현':'Unity 임시 장면 · 1920 × 1080 · 동일한 시점과 배치 · '+(full?'전체 화면':'대원 부분 확대');
+}
+for (const b of document.querySelectorAll('button'))b.onclick=()=>{state[b.parentElement.id]=b.value;draw()};draw();
+</script></html>

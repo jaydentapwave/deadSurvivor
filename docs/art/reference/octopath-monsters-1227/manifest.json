@@ -1,0 +1,360 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "octopath-monsters-1227",
+  "mode": "study",
+  "retrieved": "2026-12-27 KST",
+  "request": "옥토패스트 같은게임에서 나오는 몬스터들은 어떻게되어있는지 찾아보고 나한테 분석 자료를 만들어줘",
+  "bounds": "640x360 normalized x1,y1,x2,y2, approximate visible silhouette, no shadow. Hero and one enemy per scene. Null when occluded.",
+  "items": [
+    {
+      "id": "OTM-S001",
+      "game": "I",
+      "title": "벌과 가시 달팽이",
+      "who": "달팽이형",
+      "tag": "혼성",
+      "enemy": [
+        189,
+        203,
+        272,
+        260
+      ],
+      "hero": [
+        318,
+        207,
+        349,
+        256
+      ],
+      "ratio": 1.16,
+      "obs": "위쪽 두 벌의 뾰족한 배와 아래쪽 껍데기의 둥근 나선이 대비된다. 달팽이의 밝은 뿔과 보라색 주름은 껍데기 밖으로 뻗는다.",
+      "note": "등에 얹힌 덩어리가 무게를 만든다. 작은 몸을 키우기 전에 너비와 지면에 닿는 길이를 바꿔 본다.",
+      "key": "3042",
+      "source": "https://www.4gamer.net/games/368/G036845/20230707029/SS/042.jpg",
+      "source_page": "https://www.4gamer.net/games/368/G036845/20230707029/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/3042.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "3b72049349610d1bc448b98f35c0a2953b7b7e9c1dcc7d5fc66569cf084c2458"
+    },
+    {
+      "id": "OTM-S002",
+      "game": "I",
+      "title": "네 마리의 개구리형 적",
+      "who": "앞줄 오른쪽",
+      "tag": "반복",
+      "enemy": [
+        207,
+        219,
+        308,
+        277
+      ],
+      "hero": [
+        546,
+        232,
+        574,
+        278
+      ],
+      "ratio": 1.26,
+      "obs": "등이 낮고 배가 밝은 적 네 마리가 앞뒤로 갈라진다. 앞줄 두 마리 아래 방패 숫자는 2와 3이다.",
+      "note": "같은 계열은 넓은 배와 낮은 자세를 반복한다. 전투 정보까지 작은 장식으로 구분하려 하면 읽기 어렵다.",
+      "key": "1034",
+      "source": "https://www.4gamer.net/games/368/G036845/20180619012/SS/034.jpg",
+      "source_page": "https://www.4gamer.net/games/368/G036845/20180619012/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/1034.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "b5abf7640a8c4f59e5f2e0faf605379a4a62835778b7cb211b54f32f7ea4d5bc"
+    },
+    {
+      "id": "OTM-S003",
+      "game": "I",
+      "title": "폐허 위의 날개 무리",
+      "who": "앞줄 오른쪽",
+      "tag": "반복",
+      "enemy": [
+        192,
+        177,
+        270,
+        252
+      ],
+      "hero": [
+        533,
+        236,
+        565,
+        281
+      ],
+      "ratio": 1.67,
+      "obs": "뒤로 길게 뻗은 날개와 붉은 꼬리가 네 번 반복된다. 맨 앞의 밝은 날개와 배경 사이에 열린 틈이 있고, 바닥에는 따로 그림자가 놓인다.",
+      "note": "비행형의 몸과 지면을 분리한다. 여러 마리의 날개가 하나로 붙지 않도록 높이와 간격을 엇갈리게 한다.",
+      "key": "1033",
+      "source": "https://www.4gamer.net/games/368/G036845/20180619012/SS/033.jpg",
+      "source_page": "https://www.4gamer.net/games/368/G036845/20180619012/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/1033.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "6fb5ab78a40e8825a99f83fbfef858786f8a4b2b6405d3404092c54d26e5e52d"
+    },
+    {
+      "id": "OTM-S004",
+      "game": "I",
+      "title": "설원의 긴 꼬리와 붉은 등",
+      "who": "붉은 등 짐승",
+      "tag": "혼성",
+      "enemy": [
+        200,
+        175,
+        281,
+        257
+      ],
+      "hero": [
+        329,
+        206,
+        364,
+        255
+      ],
+      "ratio": 1.67,
+      "obs": "어두운 짐승 둘은 꼬리를 등 위로 꺾는다. 오른쪽 짐승은 붉은 갈기와 등이 솟은 실루엣을 보인다.",
+      "note": "푸른 눈밭에서 따뜻한 한 덩어리로 시선을 나눈다. 붉다는 이유로 공격력이나 속성을 단정할 수는 없다.",
+      "key": "3044",
+      "source": "https://www.4gamer.net/games/368/G036845/20230707029/SS/044.jpg",
+      "source_page": "https://www.4gamer.net/games/368/G036845/20230707029/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/3044.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "38bcbf200d8cd0ed83a603fb5ff183c1bf517b920f593acddca9b8f03bb7fed9"
+    },
+    {
+      "id": "OTM-S005",
+      "game": "II",
+      "title": "숲길의 줄무늬 짐승",
+      "who": "뒤쪽 개체",
+      "tag": "반복",
+      "enemy": [
+        189,
+        170,
+        265,
+        245
+      ],
+      "hero": [
+        345,
+        212,
+        383,
+        257
+      ],
+      "ratio": 1.67,
+      "obs": "두 마리 모두 코가 낮고 꼬리가 부채꼴로 솟아 있다. 흰 줄이 이마에서 등을 따라 꺾이며 두 몸의 방향을 드러낸다.",
+      "note": "가느다란 수염보다 넓은 무늬 하나가 방향을 잘 보여 준다. 보리꼬리쥐에서는 꼬리와 등의 경계를 먼저 확보한다.",
+      "key": "n09",
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08072338246475/1280/09.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "file": "output/reference/octopath-monsters-1227/guide/n09.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d659c9375787d167135504b1efe73976d474a2992ea7f0a2727172dcea35d5d1"
+    },
+    {
+      "id": "OTM-S006",
+      "game": "II",
+      "title": "눈밭의 흰 무리",
+      "who": "세 개체",
+      "tag": "반복",
+      "enemy": null,
+      "hero": null,
+      "ratio": null,
+      "obs": "양옆의 밝은 짐승은 긴 꼬리와 등 쪽 돌기가 있고, 뒤쪽 개체는 상대적으로 작게 보인다. 오른쪽 대원의 머리 위로 흰 섬광이 겹친다.",
+      "note": "설원에서 흰 털의 외곽은 배경에 섞인다. 짙은 발과 아래턱, 등 위의 색을 함께 본다. 섬광 때문에 키 측정에서 제외했다.",
+      "key": "8028",
+      "source": "https://www.4gamer.net/games/657/G065724/20221101070/SS/028.jpg",
+      "source_page": "https://www.4gamer.net/games/657/G065724/20221101070/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/8028.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "5bb5b762363e68405545a23a3654c95f3c7e0449c07c6f5c5486a17ec0eaf849"
+    },
+    {
+      "id": "OTM-S007",
+      "game": "II",
+      "title": "큰 갈기 한 마리와 작은 둘",
+      "who": "왼쪽 갈기 짐승",
+      "tag": "혼성",
+      "enemy": [
+        41,
+        172,
+        190,
+        287
+      ],
+      "hero": [
+        570,
+        230,
+        601,
+        284
+      ],
+      "ratio": 2.13,
+      "obs": "긴 꼬리와 주황색 갈기를 가진 큰 짐승 하나, 앞발을 낮춘 붉은 적 둘이 보인다. 큰 개체 아래 방패는 5, 작은 둘은 3이다.",
+      "note": "어느 쪽이 무리의 중심인지 크기와 자세가 알려 준다. 방패 수치와 키에 고정 비례식이 있다는 뜻은 아니다.",
+      "key": "8017",
+      "source": "https://www.4gamer.net/games/657/G065724/20221101070/SS/017.jpg",
+      "source_page": "https://www.4gamer.net/games/657/G065724/20221101070/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/8017.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "f4bb14660987a50cfd01fb00d64fc7d7553ec9fe6f15541fcb78e1d21eaa650f"
+    },
+    {
+      "id": "OTM-S008",
+      "game": "II",
+      "title": "유적의 거대한 입",
+      "who": "왼쪽 입 벌린 적",
+      "tag": "혼성",
+      "enemy": [
+        60,
+        173,
+        185,
+        279
+      ],
+      "hero": [
+        348,
+        208,
+        388,
+        259
+      ],
+      "ratio": 2.08,
+      "obs": "몸 대부분을 차지하는 검푸른 입, 흰 이빨, 밖으로 뻗은 연보라색 돌기가 보인다. 옆의 작은 적에는 포획 확률이 표시된다.",
+      "note": "적 하나를 기억하게 만드는 부분에 밝은 가장자리를 모은다. 입은 큰 검은 빈칸만으로도 멀리서 식별된다.",
+      "key": "2019",
+      "source": "https://www.4gamer.net/games/657/G065724/20230118044/SS/019.jpg",
+      "source_page": "https://www.4gamer.net/games/657/G065724/20230118044/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/2019.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "d32b65280642887041cfb2b736a707a099810a35ec9f8788777886d1ba34de2e"
+    },
+    {
+      "id": "OTM-S009",
+      "game": "II",
+      "title": "동굴의 두 자세",
+      "who": "낮은 흰 갈기",
+      "tag": "혼성",
+      "enemy": [
+        190,
+        175,
+        311,
+        247
+      ],
+      "hero": [
+        346,
+        208,
+        382,
+        257
+      ],
+      "ratio": 1.47,
+      "obs": "왼쪽은 상체와 도구를 높이 들고, 오른쪽은 몸을 낮춘 채 등에서 녹색 줄기가 늘어진다. 두 개체가 어두운 녹색을 공유한다.",
+      "note": "색이 가까워도 수직과 수평으로 역할을 나눌 수 있다. 키가 큰 왼쪽 적의 방패는 1, 낮은 오른쪽은 4다.",
+      "key": "6025",
+      "source": "https://www.4gamer.net/games/657/G065724/20230201080/SS/025.jpg",
+      "source_page": "https://www.4gamer.net/games/657/G065724/20230201080/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/6025.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "a60cbc5051942ae8c01b25b25a10185eb2b16c8e29e89f991e5c6edf2d339363"
+    },
+    {
+      "id": "OTM-S010",
+      "game": "I",
+      "title": "붉은 날개 한 쌍",
+      "who": "날개 포함",
+      "tag": "단독",
+      "enemy": [
+        60,
+        134,
+        167,
+        240
+      ],
+      "hero": [
+        489,
+        215,
+        517,
+        258
+      ],
+      "ratio": 2.47,
+      "obs": "날개를 위로 들고 꼬리를 옆으로 뻗었다. 머리와 부리는 아래쪽으로 향하고, 지면의 그림자까지 빈 간격이 있다.",
+      "note": "날개 하나가 키의 상당 부분을 차지한다. 큰 자세가 곧 높은 등급을 의미하지 않는다. 이 화면만으로 등급은 미정이다.",
+      "key": "3043",
+      "source": "https://www.4gamer.net/games/368/G036845/20230707029/SS/043.jpg",
+      "source_page": "https://www.4gamer.net/games/368/G036845/20230707029/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/3043.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "2779c75a91a95d13f5118fee9c9b78ffe24d00d9372b330dc544e83d49c2fe52"
+    },
+    {
+      "id": "OTM-S011",
+      "game": "I",
+      "title": "한이트의 숲속 보스",
+      "who": "기살마 · Ghisarma",
+      "tag": "보스",
+      "enemy": [
+        56,
+        70,
+        296,
+        258
+      ],
+      "hero": [
+        439,
+        216,
+        477,
+        261
+      ],
+      "ratio": 4.18,
+      "obs": "등 위로 말린 큰 꼬리, 긴 앞다리와 밝은 얼굴이 삼각형을 그린다. 입 주변의 밝은 부분이 여행자 쪽 아래에 몰려 있다.",
+      "note": "크기뿐 아니라 몸이 향하는 방향으로 위압감을 준다. 일반 적에게 이 정도의 꼬리 높이와 앞발 폭을 모두 주면 보스의 자리가 줄어든다.",
+      "key": "a16",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_c99181547954783d2b28050e1424e27257bf1764.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "file": "output/reference/octopath-monsters-1227/guide/a16.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "88cf73c2b123912ba25c67cad83bafa4f7ddf23e950185b4368ec05c42893221"
+    },
+    {
+      "id": "OTM-S012",
+      "game": "II",
+      "title": "감옥장과 간수 두 명",
+      "who": "감옥장 · Warden Davids",
+      "tag": "보스",
+      "enemy": [
+        78,
+        78,
+        316,
+        254
+      ],
+      "hero": [
+        337,
+        216,
+        377,
+        259
+      ],
+      "ratio": 4.09,
+      "obs": "거대한 무기를 멘 인물이 몸을 앞으로 기울인다. 아래의 두 간수보다 큰 손과 얼굴에 빛이 모인다. 왼쪽 뒤로 이어진 대각선이 중앙까지 이어진다.",
+      "note": "인간형도 전투상의 비중에 따라 몸집을 과장한다. 간수와 같은 화면에 있어 대비가 더 명확하다.",
+      "key": "6020",
+      "source": "https://www.4gamer.net/games/657/G065724/20230201080/SS/020.jpg",
+      "source_page": "https://www.4gamer.net/games/657/G065724/20230201080/",
+      "publisher": "4Gamer",
+      "file": "output/reference/octopath-monsters-1227/guide/6020.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "72b3ed090c2c8215530705a92ca00c3b7bd6a8d62656476fcf12f878720c241c"
+    }
+  ]
+}

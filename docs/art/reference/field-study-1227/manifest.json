@@ -1,0 +1,269 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "field-study-1227",
+  "request": "다른 게임의 hd-2d 기반의 게임들이나 크루세이드 게임의 배경 및 맵 컨셉을한번 비교한 문서를 하나만들어줄래, 얼만큼, 어떻게 다른지 궁금해",
+  "mode": "study",
+  "retrieved": "2026-12-27 기존 이미지 SHA-256 재확인",
+  "items": [
+    {
+      "id": "BS-S001",
+      "original_id": "BS-S001",
+      "title": "풍차 들판 · 잿빛 일식",
+      "game": "백팩 스쿼드",
+      "file": "output/direction/wardrobe-1227/eclipse/battle.png",
+      "width": 1672,
+      "height": 941,
+      "source": "",
+      "source_page": "",
+      "sha256": "2a687455838dd72ba0552c2970df79d0e2d6acca0a0777fb9451cf1052e17236",
+      "body": [
+        962,
+        419,
+        508
+      ],
+      "feet": [
+        [
+          814,
+          333
+        ],
+        [
+          1169,
+          654
+        ]
+      ],
+      "ground": [
+        270,
+        795
+      ],
+      "patch": [
+        492,
+        496
+      ]
+    },
+    {
+      "id": "CQ-S007",
+      "original_id": "CQ-S007",
+      "title": "타이런트 보스전",
+      "game": "크루세이더 퀘스트",
+      "file": "output/reference/mobile-field-1221/CQ7.jpeg",
+      "width": 1052,
+      "height": 592,
+      "source": "https://play-lh.googleusercontent.com/alcz7RqMilKvzcz0uU35KZaznm6YcxlzDti0r3arJm-5MHLLrj0Flogb57iGbythD0kti7NOwCNhriPl8bJ_Eg=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "sha256": "6ee5b31fa1ccf120682f7eb67d15db58ee079f08c38c8e96835d81cb9564321f",
+      "body": [
+        280,
+        350,
+        437
+      ],
+      "feet": [
+        [
+          280,
+          437
+        ],
+        [
+          633,
+          437
+        ]
+      ],
+      "ground": [
+        437,
+        486
+      ],
+      "patch": [
+        486,
+        446
+      ]
+    },
+    {
+      "id": "CQ-S006",
+      "original_id": "CQ-S006",
+      "title": "풍차가 있는 마을",
+      "game": "크루세이더 퀘스트",
+      "file": "output/reference/mobile-field-1221/CQ6.jpeg",
+      "width": 1052,
+      "height": 592,
+      "source": "https://play-lh.googleusercontent.com/II2Z4Vnupv9OnFek6owxlLOr2ZURqCnVHdmm6pBHfeGRJZfj0tTsKrAFWb48YutdZqJ0T-uNKY9DSrXLQwkrnw=w1052-h592",
+      "source_page": "https://play.google.com/store/apps/details?id=com.nhnent.SKQUEST&hl=en",
+      "sha256": "b328b50e50dbabd4fe178098408fdb9e7e4e683cc38010812c62148f2016f26f",
+      "body": [
+        242,
+        369,
+        438
+      ],
+      "feet": null,
+      "ground": null,
+      "patch": [
+        389,
+        246
+      ]
+    },
+    {
+      "id": "OT-S005",
+      "original_id": "OT-S005",
+      "title": "숲속 마을 앞 전투",
+      "game": "옥토패스 트래블러",
+      "file": "output/reference/hd2d-bg-octopath-20261118/OT-S005-ot1-forest-village-battle-ground.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_31f2a23ca3b46d1e00183664c1b6cd151816a26c.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "sha256": "4f8b42a9e112447f203c29e1a5946067d95015e8642a5a0ba35169e6b16edf05",
+      "body": [
+        603,
+        644,
+        770
+      ],
+      "feet": [
+        [
+          603,
+          770
+        ],
+        [
+          1186,
+          844
+        ]
+      ],
+      "ground": [
+        620,
+        910
+      ],
+      "patch": [
+        816,
+        805
+      ]
+    },
+    {
+      "id": "OT-S001",
+      "original_id": "OT-S001",
+      "title": "층이 진 숲길",
+      "game": "옥토패스 트래블러",
+      "file": "output/reference/hd2d-bg-octopath-20261118/OT-S001-ot1-forest-terrace-path.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_70a998dd85f5105cb454ffa4f7474a20ed112318.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "sha256": "ee4f1be749891739a21ca1b22b9db8aa0132ac9a3f15e13ef4ad26c5657c30e9",
+      "body": [
+        961,
+        569,
+        674
+      ],
+      "feet": null,
+      "ground": null,
+      "patch": [
+        1020,
+        584
+      ]
+    },
+    {
+      "id": "TS-S001",
+      "original_id": "HD-R002",
+      "title": "광산의 고저차",
+      "game": "트라이앵글 스트래티지",
+      "file": "output/reference/hd2d-study-20261117/HD-R002-ts-battle-night-crowd.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850510/ss_ec18cfda8b4f1f9793b21204e6db65e37dfe6f38.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/1850510/",
+      "sha256": "fe8fe93ce3dc8c77d951c0a63979655fb3f7c5c5d9ca6ef9b499800d795fca9d",
+      "body": [
+        1013,
+        459,
+        569
+      ],
+      "feet": [
+        [
+          1158,
+          263
+        ],
+        [
+          914,
+          821
+        ]
+      ],
+      "ground": null,
+      "patch": [
+        1370,
+        428
+      ]
+    },
+    {
+      "id": "TS-S002",
+      "original_id": "HD-R004",
+      "title": "광장의 기술 연출",
+      "game": "트라이앵글 스트래티지",
+      "file": "output/reference/hd2d-study-20261117/HD-R004-ts-battle-plaza-topdown.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850510/ss_5f0ee3d6a0e9cb829acd9fd066056f787cee61a4.1920x1080.jpg",
+      "source_page": "https://store.steampowered.com/app/1850510/",
+      "sha256": "c1ebe15977e680ae5deb64b64064c02864ca0560c626ad91b77b7ed705f4ecf7",
+      "body": null,
+      "feet": null,
+      "ground": null,
+      "patch": [
+        772,
+        759
+      ]
+    },
+    {
+      "id": "DQ-S004",
+      "original_id": "DQ-S004",
+      "title": "초원의 행렬",
+      "game": "드래곤 퀘스트 III HD-2D 리메이크",
+      "file": "output/reference/hd2d-dq-20261121/DQ-S004-dq3-store3.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2701660/ss_2864b8a4a84e3d9669bf6c5961107521d3899d15.1920x1080.jpg?t=1785184720",
+      "source_page": "https://store.steampowered.com/app/2701660/",
+      "sha256": "26c88b9abbcd3719779be32c7303ebdac640900705e416817528d46a42bd6739",
+      "body": [
+        960,
+        696,
+        840
+      ],
+      "feet": null,
+      "ground": null,
+      "patch": [
+        640,
+        627
+      ]
+    },
+    {
+      "id": "DQ-S005",
+      "original_id": "DQ-S005",
+      "title": "석판 위의 대치",
+      "game": "드래곤 퀘스트 III HD-2D 리메이크",
+      "file": "output/reference/hd2d-dq-20261121/DQ-S005-dq3-store4.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2701660/ss_ee173d6528989c3f62eb0d0d9fcf089bc665fd80.1920x1080.jpg?t=1785184720",
+      "source_page": "https://store.steampowered.com/app/2701660/",
+      "sha256": "c6e31e75f899da472ac122fc636c9ace3fdd7243e2894c904acc5a94ec75dcac",
+      "body": [
+        1135,
+        587,
+        800
+      ],
+      "feet": [
+        [
+          1087,
+          481
+        ],
+        [
+          851,
+          860
+        ]
+      ],
+      "ground": [
+        323,
+        1080
+      ],
+      "patch": [
+        985,
+        639
+      ]
+    }
+  ]
+}

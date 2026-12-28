@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백팩 스쿼드 · 여행복 맞춰 입기</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--g:#f3ca85;--line:#37423f;--muted:#aebbb2}
+body{margin:0;color:#fcf5e3;background:#101816;font:14px/1.46 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1820px;width:96%;margin:auto;padding:22px 0}
+header,nav,footer,.tools,.row,.switch{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer,.tools{justify-content:space-between}
+header{padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:23px;margin:1px 0 0}small{color:var(--g);font-weight:700;letter-spacing:.13em}
+button,select,a{background:#1c2926;border:1px solid #394941;border-radius:6px;font:inherit;color:#e8ebde;padding:7px 13px;cursor:pointer;text-decoration:none}
+button:hover,a:hover,select:hover{border-color:#dcba80;color:#ffdfaa}
+button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#282117;font-weight:700}
+button:disabled{opacity:.45;cursor:wait}
+#work{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:20px}
+#images{display:grid;align-content:center;gap:12px;min-width:0}
+figure{margin:0;position:relative;overflow:hidden;border-radius:8px;background:#1a221f}
+canvas{display:block;width:100%}
+#party{aspect-ratio:3.25}#party canvas{position:absolute;width:278%;left:-39%;top:50%;transform:translateY(-66.5%)}
+#battle{aspect-ratio:3.52}#battle canvas{position:absolute;width:120%;left:-13%;top:50%;transform:translateY(-62%)}
+#work[data-view=full] #party,#work[data-view=art] figure:not(#art),#work:not([data-view=art]) #art{display:none}
+#work[data-view=full] #battle{aspect-ratio:16/9}#work[data-view=full] #battle canvas{position:static;width:100%;transform:none}
+#art{aspect-ratio:3;align-self:center}
+#art img{position:absolute;width:101.3333%;left:-.66667%;top:50%;transform:translateY(-48.705%);clip-path:inset(0 var(--r) 0 var(--l))}
+figcaption{position:absolute;top:11px;left:12px;background:#101714cd;color:#f4dfb8;border-radius:4px;padding:3px 9px;font-size:12px}
+aside{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.member{padding:12px 13px;background:#192420;border:1px solid #33423c;border-radius:9px}
+.row{gap:11px;margin-bottom:10px}
+.portrait{width:51px;height:51px;overflow:hidden;position:relative;background:#cfbf9f;border-radius:50%;border:1px solid #cfb183}
+.portrait img{width:286px;position:absolute;max-width:none;top:-14px;left:var(--offset)}
+h2{font-size:16px;margin:0;font-weight:650}
+.switch{flex-wrap:nowrap;gap:4px}.switch button{font-size:13px;flex:1;padding:6px 0}
+.tools{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+footer{color:var(--muted);margin-top:14px;font-size:13px}
+#status{color:#eedeb9}
+@media(min-width:1400px){main{max-width:min(96%,max(1360px,calc((100dvh - 245px)*1.66 + 340px)))}}
+@media(max-width:1080px){#work{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}.member{padding:8px 11px}.portrait{display:none}.row{margin-bottom:5px}.row div{display:flex;gap:12px;align-items:center}h2{font-size:14px}header{gap:12px}}
+@media(max-width:670px){body{font-size:12px}main{padding:10px 0}header{gap:8px;padding-bottom:10px;margin-bottom:10px}nav{gap:4px}button,select,a{padding:6px 9px}#work,#images,aside{gap:7px}h1{font-size:18px}figcaption{display:none}.switch button{font-size:11px}.member{padding:7px 5px}.member small{font-size:9px}.member h2{font-size:12px}.row div{gap:6px}footer{margin-top:8px}}
+</style></head>
+<body><main>
+<header>
+<div><small>백팩 스쿼드　 /　 01</small><h1>여행복 맞춰 입기</h1></div>
+<nav aria-label="지역"><button id="prev" aria-label="이전 맵">←</button><select id="map" aria-label="맵 선택"></select><button id="next" aria-label="다음 맵">→</button></nav>
+<nav id="views" aria-label="화면"><button value="party">대원과 몬스터</button><button value="full">전체 전장</button><button value="art">원화</button></nav>
+</header>
+<div id="work" data-view="party">
+<div id="images">
+<figure id="party"><canvas width="1920" height="1080"></canvas><figcaption>대원 확대</figcaption></figure>
+<figure id="battle"><canvas width="1920" height="1080"></canvas><figcaption id="name"></figcaption></figure>
+<figure id="art"></figure>
+</div>
+<aside aria-label="왼쪽부터 대원별 옷 선택"></aside>
+</div>
+<div class="tools">
+<nav id="uniform" aria-label="네 명 모두 바꾸기"><small>파티 전체　</small><button value="0000">새 여행복</button><button value="1111">마을 옷</button><button value="2222">원정복</button><button value="3333">기본복</button></nav>
+<nav><button id="store">조합 기억하기</button><button id="recall" disabled>불러오기</button><button id="save">전장 PNG 저장</button></nav>
+</div>
+<footer><span id="status" aria-live="polite"></span><span>Unity 정지 화면　·　문지방개 / 창등나방 / 나룻게</span></footer>
+</main><script>
+const maps=[['ForestPixel','숲 마을'],['PixelMill','풍차 들판'],['PixelBridge','개울 돌다리'],['PixelGrove','바위 숲'],['PixelCamp','붉은 야영지'],['PixelPass','수정 샛길'],['PixelLake','달빛 호수'],['PixelMaple','단풍 산사'],['PixelHarbor','설원 항구']];
+const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
+const cuts=['mix','town','roam','plain'],labels=['여행','마을','원정','기본'];
+const names=[
+ ['목수건과 가죽 재킷','짧은 가죽 재킷','사선 판초','청록 조끼'],
+ ['리본과 청록 치마','멜빵 원피스','승마 재킷','청록 조끼'],
+ ['후드 코트','후드 튜닉','롱코트','청록 조끼'],
+ ['두 겹 어깨 망토','짧은 망토','가죽 조끼와 겹치마','청록 조끼']
+];
+const pathCode=/^[0-3]{4}$/, storeKey='clover-mix-v1';
+let region=0,code='0000',view='party',serial=0,saved=null;
+try{const v=localStorage.getItem(storeKey);if(pathCode.test(v))saved=v}catch{}
+$('#recall').disabled=!saved;
+$('#map').innerHTML=maps.map(([id,name],i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+'　'+name+'</option>').join('');
+for(let i=0;i<4;i++){
+ const card=document.createElement('section');
+ card.className='member';
+ card.innerHTML='<div class="row"><span class="portrait" style="--offset:'+[-13,-81,-151,-222][i]+'px"><img alt=""></span><div><small>대원 0'+(i+1)+'</small><h2></h2></div></div><div class="switch"></div>';
+ for(let j=0;j<4;j++){
+  const b=document.createElement('button');b.value=j;b.textContent=labels[j];b.title=names[i][j];
+  b.setAttribute('aria-label','대원 0'+(i+1)+' '+labels[j]+' · '+b.title);
+  b.onclick=()=>{code=code.slice(0,i)+j+code.slice(i+1);draw()};
+  card.querySelector('.switch').append(b);
+ }
+ $('aside').append(card);
+ const pic=document.createElement('img');pic.style.setProperty('--l',i*25+'%');pic.style.setProperty('--r',(3-i)*25+'%');$('#art').append(pic);
+}
+const press=(s,v)=>all(s).forEach(el=>el.setAttribute('aria-pressed',el.value===v?'true':'false'));
+const cache=new Map();
+function load(src){
+ if(!cache.has(src)){
+  const img=new Image();img.src=src;
+  cache.set(src,img.decode().then(()=>img).catch(e=>{cache.delete(src);throw e}));
+  if(cache.size>16)cache.delete(cache.keys().next().value)
+ }
+ return cache.get(src)
+}
+async function draw(){
+ const tick=++serial;
+ const [map,title]=maps[region];
+ $('#work').dataset.view=view;
+ $('#map').value=region;
+ $('#name').textContent=title;
+ $('#save').disabled=true;
+ press('#uniform button',code);press('#views button',view);
+ all('.member').forEach((card,i)=>{
+  const k=code[i],src=cuts[k]+'.png';
+  card.querySelector('h2').textContent=names[i][k];
+  card.querySelector('img').src=src;
+  const art=$('#art').children[i];art.src=src;art.alt='대원 '+(i+1)+' '+names[i][k];
+  press('.member:nth-child('+(i+1)+') button',k)
+ });
+ history.replaceState(null,'','#'+[map,code,view].join('/'));
+ $('#status').textContent='전장 불러오는 중…';
+ try{
+  const requests=[load(map+'.png')];
+  for(let i=0;i<2;i++){
+   const pair=parseInt(code.slice(i*2,i*2+2),4);
+   if(pair)requests.push(load(map+'-'+(pair+15*i)+'.png'));
+  }
+  const [base,...layers]=await Promise.all(requests);
+  if(tick!==serial)return;
+  const field=$('#battle canvas'),ctx=field.getContext('2d');
+  ctx.drawImage(base,0,0);
+  for(const layer of layers)ctx.drawImage(layer,320,580);
+  $('#party canvas').getContext('2d').drawImage(field,0,0);
+  $('#save').disabled=false;
+  $('#status').textContent='왼쪽부터 대원 01–04　·　'+Array.from(code,k=>labels[k]).join(' / ')+(code===saved?'　·　기억한 조합':'');
+ }catch{if(tick===serial)$('#status').textContent='전장을 불러오지 못했습니다. 맵을 다시 선택해 주세요.'}
+}
+function route(){
+ const [m,c,v]=location.hash.slice(1).split('/');
+ region=Math.max(0,maps.findIndex(p=>p[0]===m));code=pathCode.test(c)?c:'0000';view=['art','full'].includes(v)?v:'party';draw()
+}
+all('#uniform button').forEach(b=>b.onclick=()=>{code=b.value;draw()});
+all('#views button').forEach(b=>b.onclick=()=>{view=b.value;draw()});
+function jump(d){region=(region+d+maps.length)%maps.length;draw()}
+$('#map').onchange=e=>{region=+e.target.value;draw()};
+$('#prev').onclick=()=>jump(-1);$('#next').onclick=()=>jump(1);
+$('#store').onclick=()=>{
+ saved=code;$('#recall').disabled=false;
+ try{localStorage.setItem(storeKey,code);$('#status').textContent='이 브라우저에 조합을 기억했습니다.'}catch{$('#status').textContent='이 탭을 닫기 전까지 조합을 기억합니다.'}
+};
+$('#recall').onclick=()=>{if(saved){code=saved;draw()}};
+$('#save').onclick=()=>{
+ const name=maps[region][0]+'-'+code+'.png';
+ try{$('#battle canvas').toBlob(blob=>{
+   if(!blob)return;
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ })}catch{$('#status').textContent='PNG 저장은 프로젝트 로컬 서버에서 열 때 사용할 수 있습니다.'}
+};
+addEventListener('hashchange',route);route();
+</script></body></html>

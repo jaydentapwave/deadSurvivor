@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두 등신 원정대 · 도트 비교</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10181b;color:#fbf3e3;margin:0;font:15px/1.6 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1480px;width:93%;margin:auto;padding:25px 0 46px}
+header,section,nav,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #3c4847;padding-bottom:14px}
+b{font-size:12px;letter-spacing:.14em;color:#ebc88c}
+h1{font:600 29px/1.4 "AppleMyungjo",serif;margin:6px 0 0}
+nav{justify-content:start;gap:6px}section{margin:16px 0}button,a{font:inherit;font-size:14px;text-decoration:none;border-radius:5px;padding:7px 13px;color:#dce5e1;background:#1e2a2c;border:1px solid #425151;cursor:pointer}
+button:hover,a:hover{border-color:#ffd490}button[aria-pressed=true]{background:#eac88f;color:#101b1b;font-weight:bold}
+article{max-width:min(100%,max(860px,calc((100vh - 265px)*1.77778)));margin:auto}
+figure{margin:0;position:relative;background:#182123;aspect-ratio:16/9;overflow:hidden;border-radius:6px}
+figure img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+figure[hidden],div[hidden],img[hidden]{display:none}
+#rule{position:absolute;top:0;bottom:0;width:2px;background:#fce5c2}
+#rule:after{content:"↔";background:#fce5c2;color:#222;padding:4px;border-radius:50%;position:absolute;top:50%;transform:translate(-50%,-50%);text-align:center;width:26px}
+input{position:absolute;width:100%;height:100%;inset:0;margin:0;opacity:0;cursor:ew-resize}
+#split:focus-within #rule{background:#ffaf4d}
+mark{position:absolute;top:3%;left:2%;background:#101617dd;color:#ffedc8;border-radius:4px;padding:4px 12px}
+mark+mark{left:auto;right:2%}
+p{margin:12px 0;color:#c8d3ce}
+footer{font-size:13px;color:#98aaa5;border-top:1px solid #3c4847;padding-top:12px}
+#sheet{width:100%;border-radius:6px;vertical-align:middle}
+@media(max-width:700px){button,a{font-size:13px;padding:6px 8px}main{padding:12px 0}h1{font-size:23px}section{margin:10px 0}}
+</style>
+<main>
+<header><div><b>BACKPACK SQUAD　 /　 HD-2D</b><h1>두 등신 원정대</h1></div>
+<nav id="place" aria-label="배경"></nav></header>
+<section><nav id="version" aria-label="시안"></nav><nav id="focus" aria-label="거리"></nav></section>
+<article>
+<figure><img id="left" alt="C 부드러운 도트"><img id="right" alt="D 선명한 도트">
+<div id="split"><div id="rule"></div><mark>C 부드러운 도트</mark><mark>D 선명한 도트</mark><input id="range" type="range" min="0" max="100" value="49" aria-label="C와 D 비교선"></div></figure>
+<img id="sheet" src="candidates.png" alt="C와 D의 전신 시안" hidden>
+<p id="note" aria-live="polite"></p>
+</article>
+<footer><span>미채택 시안　·　Unity 편집기 렌더　·　동일한 키와 발 위치　·　캐릭터 동작은 미포함</span><a href="../party-hd/">이전 A·B 시안</a></footer>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+const options={place:['숲의 문턱','붉은 야영지','설원 항구'],version:['기존','C 부드러운 도트','D 선명한 도트','C ↔ D','전신 시트'],focus:['대원 확대','전투 거리']};
+const state={place:0,version:2,focus:0};
+const scene=['ForestPixel','PixelCamp','PixelHarbor'];
+function split(){
+ const p=by('range').value+'%';
+ by('rule').style.left=p;
+ by('right').style.clipPath=state.version===3?'inset(0 0 0 '+p+')':'none';
+}
+function change(key,i){
+ if(key!=='version'&&state.version===4)state.version=2;
+ state[key]=i;
+ const {place,version,focus}=state;
+ if(key==='focus'||(key==='version'&&version===3))by('range').value=focus?32:49;
+ for(const k in options)Array.from(by(k).children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===state[k])));
+ const sheet=version===4,duo=version===3;
+ document.querySelector('figure').hidden=sheet;
+ by('sheet').hidden=!sheet;
+ by('split').hidden=by('left').hidden=!duo;
+ const src=v=>scene[place]+'-'+v+(focus?'-full.png':'-near.png');
+ by('left').src=src('C');
+ by('right').src=src(['original','C','D','D','D'][version]);
+ by('right').alt=options.place[place]+' · '+options.version[version]+' · '+options.focus[focus];
+ split();
+ by('note').textContent=['기존 대원입니다. 머리의 비중이 크고 옷과 신발이 단순합니다.','C　머리카락에 중간색을 한 단계 더 넣고, 망토와 소매는 넓은 색면으로 남겼습니다.','D　눈매와 옷단은 짙은 색으로 닫고, 금속 장식과 머리카락은 밝은 도트로 구분했습니다.','경계선을 옮겨 같은 대원의 눈매와 외곽선를 비교하세요. 전투 거리에서는 왼쪽에 네 명이 모여 있습니다.','왼쪽이 C, 오른쪽이 D입니다. 실제 장면에서는 발을 기준으로 키를 맞췄습니다.'][version];
+}
+for(const [key,labels] of Object.entries(options))labels.forEach((label,i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>change(key,i);by(key).append(b)});
+by('range').oninput=split;change('version',2);
+</script>
+</html>

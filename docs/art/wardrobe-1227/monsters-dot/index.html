@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲의 문턱 · 일반 몬스터 도감</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10191b;color:#fff1d7;margin:0;font:15px/1.5 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1480px;width:94%;margin:auto;padding:22px 0 32px}
+header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #374745;padding-bottom:14px}b{font-size:12px;letter-spacing:.14em;color:#edc782}
+h1{font:600 28px/1.3 "AppleMyungjo",serif;margin:5px 0 0}
+section{margin:15px 0}nav{gap:6px;justify-content:start}
+button,a{border:1px solid #344543;padding:7px 12px;border-radius:5px;font:inherit;font-size:14px;color:#d4e1df;background:#1d2b2b;text-decoration:none;cursor:pointer}
+button[aria-pressed=true]{background:#f0cc8b;color:#13201e;font-weight:bold}button:hover,a:hover{border-color:#efc994}
+article{max-width:min(100%,max(830px,calc((100vh - 270px)*1.77778)));margin:auto}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0c1315;border-radius:7px}
+p{margin:12px 0;color:#dae1db}footer{font-size:13px;color:#a3b6b2;border-top:1px solid #374745;padding-top:13px}
+[hidden]{display:none}
+</style>
+<main>
+<header><div><b>원정대 D　 /　도감 01</b><h1>일반 몬스터 다섯 종</h1></div>
+<nav id="pose" aria-label="자세"></nav></header>
+<section><nav id="stage" aria-label="지역"></nav><nav id="view" aria-label="거리"></nav></section>
+<article><img id="art" alt=""><p id="note" aria-live="polite"></p></article>
+<footer><span>외형 시안　·　Unity 편집기 정지 화면　·　본편 미적용</span><a href="../party-dot/">대원 C와 D 비교 ↗</a></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+const choices={pose:['기본형','공격 예고'],stage:['숲의 문턱','붉은 야영지','설원 항구'],view:['몬스터 확대','전투 거리','원화 시트']};
+const state={pose:0,stage:0,view:0};
+function show(k,i){
+ if(k==='stage'&&state.view===2)state.view=0;
+ state[k]=i;
+ for(const key in choices)Array.from(el(key).children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===state[key]&&(key!=='stage'||state.view!==2))));
+ const {pose,stage,view}=state;
+ const name=pose?'alert':'normal';
+ const prefix=['ForestPixel','PixelCamp','PixelHarbor'][stage]+'-'+name;
+ const sheet=view===2;
+ el('art').src=sheet?name+'-sheet.png':prefix+(view?'-full.png':'-near.png');
+ el('art').alt=(sheet?'':choices.stage[stage]+' · ')+choices.view[view]+' · '+choices.pose[pose];
+ el('note').textContent=pose?'멧돼지는 코를 땅 가까이 낮추고 뒷다리를 뻗습니다. 복어는 붉게 부풀면서 긴 가시를 세웁니다.':'왼쪽부터 슬라임, 버섯, 가시 바위, 멧돼지, 복어입니다. 공격 예고를 누르면 멧돼지와 복어의 자세가 바뀝니다.';
+}
+for(const [k,labels] of Object.entries(choices))labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(k,i);el(k).append(b)});
+show('view',0);
+</script>
+</html>

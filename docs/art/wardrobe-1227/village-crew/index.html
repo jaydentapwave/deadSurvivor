@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>백팩 스쿼드 · 네 사람의 몸짓</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f171a;color:#f5eddb;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(94%,1580px);margin:auto;padding:19px 0}header,nav,section,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+header{padding-bottom:13px;border-bottom:1px solid #374643}h1{font:700 27px/1.3 "AppleMyungjo",serif;margin:3px 0 0}b{font-size:12px;color:#f1c986;letter-spacing:.12em}
+nav{justify-content:start;gap:5px}section{margin:13px 0}
+button,a{border:1px solid #3c5050;border-radius:5px;background:#1b2a2c;color:#e7ece8;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#f4cb83}button[aria-pressed=true]{color:#182022;background:#f2cc85;font-weight:700}
+article{max-width:min(100%,max(760px,calc((100vh - 236px)*1.57)));margin:auto}
+figure{margin:0;position:relative;overflow:hidden;border-radius:7px;aspect-ratio:3.36;background:#192528}figure+figure{margin-top:9px}img{position:absolute;width:266%;left:-36%;top:50%;transform:translateY(-66.5%)}mark{position:absolute;top:4%;left:1%;padding:3px 10px;background:#10191be8;color:#ffe7ba;border-radius:4px;font-size:13px}
+article.full{max-width:min(100%,max(700px,calc((100vh - 238px)*1.77778)))}.full figure{aspect-ratio:16/9}.full img{width:100%;inset:0;transform:none}
+article.sheet{max-width:1250px}.sheet figure{aspect-ratio:auto}.sheet img{width:100%;position:static;transform:none;display:block}.sheet mark,[hidden]{display:none!important}
+p{margin:10px 0;color:#d3dfda}footer{color:#a1bbb4;font-size:13px}footer a{padding:4px 8px}
+@media(max-width:760px){body{font-size:14px}mark{font-size:10px}button{font-size:13px;padding:5px 8px}figure{aspect-ratio:3}}
+</style>
+<main>
+<header><div><b>백팩 스쿼드　 /　대원 시안　03</b><h1>네 사람의 몸짓</h1></div><nav id="scene"><button value="ForestPixel">숲 마을</button><button value="PixelMill">풍차 들판</button><button value="PixelBridge">돌다리</button></nav></header>
+<section><nav id="cast"><button value="compact">A　짧은 체형</button><button value="gesture">B　큰 동작</button><button value="ready">C　가는 체형</button></nav>
+<nav id="mode"><button value="pair">기존과 비교</button><button value="full">전투 화면</button><button value="sheet">원화</button></nav></section>
+<article id="view"><figure id="before"><img alt="기존 짧은 체형의 대원들"><mark>기존</mark></figure>
+<figure><img id="next" alt=""><mark id="title"></mark></figure></article>
+<p id="note"></p><footer><span id="desc"></span><a id="link" target="_blank" rel="noopener">큰 화면으로 열기 ↗</a></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),state={scene:'ForestPixel',cast:'compact',mode:'pair'};
+const notes={compact:'큰 얼굴과 짧은 다리를 살렸습니다. 척후는 주먹을 들고, 약초꾼은 손을 내밀고, 정비공은 팔짱을 끼고, 마법사는 모자 챙을 짚습니다.',gesture:'동작을 키우고 보폭을 넓혔습니다. 눈을 감고 웃는 정비공과 달려 나가는 척후가 눈에 띕니다.',ready:'팔과 다리를 더 가늘게 그렸습니다. 정비공은 허리에, 마법사는 망토 여밈에 손을 얹습니다.'};
+function show(){
+ const {scene,cast,mode}=state;
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(state[b.parentNode.id]===b.value));
+ $('#view').className=mode;$('#scene').hidden=mode==='sheet';$('#before').hidden=mode!=='pair';
+ $('#before img').src=scene+'-pocket.png';$('#title').textContent=$('#cast [aria-pressed=true]').textContent;
+ $('#next').alt=$('#title').textContent;$('#next').src=mode==='sheet'?cast+'-sheet.png':scene+'-'+cast+'.png';$('#link').href=$('#next').src;
+ $('#note').textContent=notes[cast];
+ $('#desc').textContent=mode==='sheet'?'원화 후보 · A의 허리와 발을 좁힌 효과는 Unity 화면에서만 보입니다.':'Unity 미리보기 · 대원 높이, 카메라, 조명, 몬스터 고정'+(mode==='pair'?' · 같은 구역을 확대했습니다.':' · 1920 × 1080');
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{state[b.parentNode.id]=b.value;show()};
+show();
+</script>
+</html>

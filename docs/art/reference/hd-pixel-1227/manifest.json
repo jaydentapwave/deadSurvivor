@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-27",
+  "style": "images/roster.png",
+  "mode": "follow",
+  "items": [
+    {
+      "id": "cast",
+      "file": "images/cast.png",
+      "sha256": "7e39fb767a175d402290d86486a45fb46016ec036f93620904162ecf41032b88",
+      "size": [
+        1536,
+        384
+      ],
+      "inputs": [],
+      "prompt": null,
+      "tool": "four local 32x32 drafts, nearest x12, left to right 01-04"
+    },
+    {
+      "id": "lineup",
+      "file": "images/lineup.png",
+      "sha256": "dd227efba1423f3c0dfc6b4959ec57fc9f9e30eaf6e3cdf4243252d214f86140",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/cast.png"
+      ],
+      "prompt": "prompts/lineup.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "bridge",
+      "file": "images/bridge.png",
+      "sha256": "2c7149103185d680b26ed925af39220041097518afa66634c57f5b652046b05a",
+      "size": [
+        1672,
+        941
+      ],
+      "inputs": [
+        "images/cast.png",
+        "images/lineup.png"
+      ],
+      "prompt": "prompts/bridge.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "roster",
+      "file": "images/roster.png",
+      "sha256": "98b93a17960d6ab7d9136f8dc535aa8a86669404c4e682fd9a5df61aa740d33b",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/bridge.png"
+      ],
+      "prompt": "prompts/roster.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "men-A-draft",
+      "file": "images/men-A-draft.png",
+      "sha256": "c2a2f51f626d020cd574922fed47acb4ce7bf77ed5d4bd759591b744f4577e80",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/roster.png"
+      ],
+      "prompt": "prompts/men-A-draft.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "men-B-draft",
+      "file": "images/men-B-draft.png",
+      "sha256": "197dbe4146da87a61b4992acbcd23aa0d6d04f19d3c6ad6b2df95aea0f48b488",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/roster.png"
+      ],
+      "prompt": "prompts/men-B-draft.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "men-A",
+      "file": "images/men-A.png",
+      "sha256": "dca2fa2a43873e8838dbd01e2212a8efdc834e36706619d988c8da4a7e8d6c0b",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/roster.png",
+        "images/men-A-draft.png"
+      ],
+      "prompt": "prompts/refine-men.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "men-B",
+      "file": "images/men-B.png",
+      "sha256": "d2f4b7f96e6830363aed548fafdedf536f2435dd238d9a5ebcaaa80af30b477d",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/roster.png",
+        "images/men-B-draft.png"
+      ],
+      "prompt": "prompts/refine-men.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "courier",
+      "file": "images/courier.png",
+      "sha256": "11d7e4b279db39df377d0ddc14221c918a78f909df96cf6437a88fd615046fec",
+      "size": [
+        1774,
+        887
+      ],
+      "inputs": [
+        "images/men-A.png",
+        "portraits/A1.png"
+      ],
+      "prompt": "prompts/courier.txt",
+      "tool": "image_gen"
+    },
+    {
+      "id": "A1",
+      "file": "portraits/A1.png",
+      "inputs": [
+        "images/men-A.png"
+      ],
+      "xywh": [
+        25,
+        146,
+        500,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "836dec57d08d16985d39a47db06507c0d275e3d8fa091dcff0644649ac68fbf2"
+    },
+    {
+      "id": "A2",
+      "file": "portraits/A2.png",
+      "inputs": [
+        "images/men-A.png"
+      ],
+      "xywh": [
+        500,
+        146,
+        401,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "85c7332d75ac384620aee865aa71e228421c458486d002b5f63615dad74bbe2d"
+    },
+    {
+      "id": "A3",
+      "file": "portraits/A3.png",
+      "inputs": [
+        "images/men-A.png"
+      ],
+      "xywh": [
+        901,
+        146,
+        420,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "ec8a81b6d30da7e1e6a074dcc83639264c3ee3e4153f8c1eff95f5069fb86188"
+    },
+    {
+      "id": "A4",
+      "file": "portraits/A4.png",
+      "inputs": [
+        "images/men-A.png"
+      ],
+      "xywh": [
+        1321,
+        146,
+        450,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "eae0fb804cde87eafb95019d218ae9039c26f0a442522787150e9d3607e3a8c1"
+    },
+    {
+      "id": "B1",
+      "file": "portraits/B1.png",
+      "inputs": [
+        "images/men-B.png"
+      ],
+      "xywh": [
+        24,
+        146,
+        428,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "db2a9f267c73c1d0fb99c2faed4eebeba3dd5d92039b72dafa956ad63c15b075"
+    },
+    {
+      "id": "B2",
+      "file": "portraits/B2.png",
+      "inputs": [
+        "images/men-B.png"
+      ],
+      "xywh": [
+        452,
+        146,
+        431,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "39e1ee90866dbe958c5d04e934f190b835782fcceb0ec4c3d8b92e07de326ade"
+    },
+    {
+      "id": "B3",
+      "file": "portraits/B3.png",
+      "inputs": [
+        "images/men-B.png"
+      ],
+      "xywh": [
+        883,
+        146,
+        430,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "27c740f23eba3e18dc007817320e8086901420f1d3d17e937d94a2da23f5963d"
+    },
+    {
+      "id": "B4",
+      "file": "portraits/B4.png",
+      "inputs": [
+        "images/men-B.png"
+      ],
+      "xywh": [
+        1313,
+        146,
+        459,
+        580
+      ],
+      "tool": "ffmpeg crop",
+      "sha256": "4bde294b0b967dd21818920dccb9154df26b1a43587b253c3d4330d3c17dcd41"
+    }
+  ]
+}

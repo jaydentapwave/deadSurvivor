@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲의 문턱 · 아침빛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#efeadc;background:radial-gradient(ellipse at 32% 0,#233239 0,#101519 64%);min-height:100vh;font:14px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}main{margin:auto;width:min(95vw,1480px,calc((100vh - 195px)*1.7778));min-width:min(95vw,720px);padding:20px 0}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}small{color:#d1b579;letter-spacing:.18em;font:10px ui-monospace,monospace}h1{font-size:25px;font-weight:650;letter-spacing:-.05em;margin:4px 0 0}button,a{display:inline-block;cursor:pointer;border:1px solid #e7d1a41f;background:#ffffff06;color:#dad5c8;font:inherit;border-radius:7px;padding:9px 13px;text-decoration:none}button:hover,a:hover{border-color:#e3bb74}button[aria-pressed=true]{color:#211c12;background:#eac483}figure{margin:0;position:relative;aspect-ratio:16/9;background:#0d1010;overflow:hidden;box-shadow:0 18px 55px #0006;border-radius:7px;isolation:isolate}figure:fullscreen{margin:auto;width:100vw;height:100vh}figure:fullscreen #media{width:min(100vw,177.7778vh);height:min(100vh,56.25vw);margin:auto;position:absolute;inset:0}#media{width:100%;height:100%;position:relative;overflow:hidden}img,video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}footer{font-size:13px;line-height:1.5;justify-content:space-between;margin-top:13px;color:#bdb7a9}#compare{position:absolute;inset:0;--cut:50%}#oldView{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#compare span{pointer-events:none;position:absolute;left:var(--cut);width:2px;bottom:0;top:0;background:#fff8d8;box-shadow:0 0 8px #000}#compare span:after{content:'↔';font-size:21px;position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:#f8ebc9;color:#25211c;border-radius:50%;padding:5px 8px}#compare input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}#compare:focus-within span{background:gold}footer div{display:flex;gap:8px}
+@media(max-width:810px){main{padding:12px 0}header{align-items:flex-start;flex-direction:column}button,a{font-size:12px;padding:7px 9px}nav{gap:5px}h1{font-size:22px}}
+[hidden]{display:none!important}#orbit:not([hidden]){display:flex;gap:12px;align-items:center;padding-top:12px;font-size:12px;color:#b4c2c7}#orbit input{flex:1;min-width:50px;accent-color:#eac483;cursor:ew-resize}output{display:inline-block;font-variant-numeric:tabular-nums;width:42px;text-align:right;color:#eac483}#still{cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-drag:none}#center{padding:5px 13px}#note{color:#c5cec8}#center:hover{background:#2b3738}
+#choices:not([hidden]),#choices div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#choices{margin-top:10px;justify-content:space-between}#choices button{padding:6px 10px;font-size:13px}#compare b{position:absolute;top:12px;background:#0b121bcc;padding:6px 12px;border:1px solid #ffffff33;border-radius:5px;font-weight:500}#oldLabel{left:14px}#newLabel{right:14px;color:#ffdfaa}#compare{overflow:hidden}#compare input{touch-action:pan-y}
+</style>
+<main><header><div><small>FORMFRAME × UNITY　 /　 03</small><h1>숲의 문턱 · 아침빛</h1></div><nav aria-label="화면 선택"><button>영상</button><button>배경만</button><button>2인</button><button>4인</button><button>전후 비교</button></nav></header>
+<figure><div id="media"><video muted loop playsinline controls autoplay poster="duel.png" src="morning.mp4"></video><img id="still" alt="Unity 전투 구도" hidden><div id="compare" hidden><div id="oldView"><img src="before/duel.png" alt="이전 장면"></div><b id="oldLabel">이전</b><b id="newLabel">아침빛</b><span></span><input aria-label="이전 장면 비율" type="range" min="0" max="100" value="50"></div></div></figure>
+<section id="choices" hidden><div><button data-id="duel">전투</button><button data-id="wide">마을 전경</button><button data-id="lodge">건물 확대</button><button data-id="grove">물레방아 확대</button><button data-id="squad">4인 구도</button></div><div><button id="old">이전</button><button id="split">반반</button><button id="new">아침빛</button></div></section>
+<div id="orbit" hidden><button id="center">정면</button><span>−15°</span><input aria-label="시점 각도" type="range" min="-15" max="15" step=".5" value="0"><span>+15°</span><output>0°</output></div><footer><span id="note" aria-live="polite"></span><div><a href="morning.mp4" download>영상 저장</a><button id="full">전체 화면</button></div></footer></main>
+<script>
+const find=s=>document.querySelector(s), video=find('video'), still=find('#still'), compare=find('#compare'), nav=[...document.querySelectorAll('nav button')];
+const bar=find('#orbit'),angle=bar.querySelector('input');
+const teams=[null,0,2,4];
+let mode=0, drag=null, generation=0;
+const url=(i,n)=>'orbit/'+teams[i]+'_'+n+'.jpg';
+function turn(){
+ if(bar.hidden)return;
+ const idx=30+2*Number(angle.value);
+ find('output').textContent=(angle.value>0?'+':'')+angle.value+'°';
+ still.src=url(mode,idx);
+}
+const cut=find('#compare input');
+function setCut(value){
+ cut.value=value;
+ compare.style.setProperty('--cut',value+'%');
+ find('#oldLabel').hidden=value<17;find('#newLabel').hidden=value>83;
+}
+function pair(id){
+ const focus=id==='lodge'||id==='grove';
+ const base=focus?'wide':id;
+ still.src=base+'.png';find('#compare img').src='before/'+base+'.png';
+ const zoom=id==='lodge'?'scale(2.16) translate(-18.5%,21%)':id==='grove'?'scale(2.1) translate(23.1%,13.35%)':'none';
+ for(const img of [still,find('#compare img')])img.style.transform=zoom;
+ document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+ find('#note').textContent={
+ duel:'빛이 닿는 지면과 대원의 윤곽, 발밑 그림자를 비교해 보세요.',
+ wide:'왼쪽은 이전 장면, 오른쪽은 새 장면입니다. 경계선을 좌우로 끌어보세요.',
+ lodge:'지붕의 겹친 널과 담쟁이, 등불에서 현관으로 번지는 빛을 보세요.',
+ grove:'고사리와 관목의 높이, 계단에 떨어진 등불 빛, 가지 사이로 비치는 햇빛을 보세요.',
+ squad:'같은 카메라에서 4인 대형과 수호수의 발이 얼마나 잘 보이는지 비교할 수 있어요.'
+ }[id];
+}
+find('#old').onclick=()=>setCut(100);find('#new').onclick=()=>setCut(0);find('#split').onclick=()=>setCut(50);
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>pair(b.dataset.id));
+function show(i){
+ find('#choices').hidden=i!==4;
+ mode=i; generation++;still.style.transform="none";
+ nav.forEach((el,k)=>el.setAttribute('aria-pressed',i===k));
+ video.hidden=i!==0;still.hidden=i===0;compare.hidden=i!==4;bar.hidden=i===0||i===4;
+ if(i===0){
+  find('#note').textContent='Unity 렌더 영상　·　12초　·　1920 × 1080　·　24 fps';
+  video.play().catch(()=>{});return;
+ }
+ video.pause();
+ if(i===4){
+  pair('duel');setCut(50);return;
+ }
+ find('#note').textContent='화면을 좌우로 끌면 시점이 바뀝니다.　·　Unity에서 촬영한 61개 각도';
+ turn();
+ const current=generation;
+ const warm=(n)=>{if(n>60||current!==generation)return;const frame=new Image();frame.onload=frame.onerror=()=>warm(n+1);frame.src=url(i,n)};
+ warm(0);
+}
+angle.oninput=turn;
+find('#center').onclick=()=>{angle.value=0;turn()};
+still.onpointerdown=e=>{
+ if(bar.hidden)return;
+ drag=[e.clientX,Number(angle.value)];
+ still.setPointerCapture(e.pointerId);
+};
+still.onpointermove=e=>{
+ if(!drag)return;
+ angle.value=Math.round((drag[1]-(e.clientX-drag[0])*36/still.clientWidth)*2)/2;
+ turn();
+};
+still.onlostpointercapture=()=>drag=null;
+nav.forEach((el,i)=>el.onclick=()=>show(i));
+cut.oninput=e=>setCut(e.target.value);
+find('#full').onclick=()=>find('figure').requestFullscreen();
+window.addEventListener('hashchange',()=>show(location.hash==='#compare'?4:0));
+show(location.hash==="#compare"?4:0);
+</script></html>

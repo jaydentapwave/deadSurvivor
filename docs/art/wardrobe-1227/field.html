@@ -1,0 +1,20 @@
+<section id="field" aria-label="전장 배경 미리보기" hidden>
+ <div class="fieldbar">
+  <div class="f-title"><small>BACKPACK SQUAD</small><h1>원정지 미리보기</h1></div>
+  <div class="controls">
+   <div class="switch" role="group" aria-label="그림 버전"><button data-version="0">이전</button><button data-version="1">HD-2D</button><button data-version="2">전투 맵</button></div>
+   <div class="switch" role="group" aria-label="대원 표시"><button data-team="none">배경만</button><button data-team="solo">한 명</button><button data-team="party">네 명</button><button id="wave" data-team="wave">적 포함</button></div>
+   <button class="ghost" id="compare" data-ico="grid">모아보기</button>
+   <button class="ghost" id="fieldExport" data-ico="download" aria-label="장면 PNG 내보내기" title="장면 PNG 내보내기"></button>
+   <button class="primary" id="returnWardrobe" data-ico="shirt">의상실</button>
+  </div>
+ </div>
+ <div id="vista"><canvas width="1672" height="941" id="landscape" aria-label="전장 미리보기"></canvas></div>
+ <div id="millTools" hidden>
+  <div class="switch" role="group" aria-label="풍차 들판 비교"><button id="oldMill">기존 들판</button><button id="newMill">잿빛 일식</button></div>
+  <span id="millHint"></span>
+  <button class="ghost" id="motion">Ⅱ 멈춤</button><button class="ghost" data-ico="reset" id="resetMill">처음 위치</button>
+ </div>
+ <div id="locations" aria-label="배경 선택"></div>
+ <div class="legend"><span id="sceneNote" aria-live="polite"></span><span>← &nbsp; → &nbsp; 배경 전환</span></div>
+</section>

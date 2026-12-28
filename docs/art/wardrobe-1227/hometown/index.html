@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>백팩 스쿼드 · 첫 원정</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f171a;color:#f5eddb;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(94%,1580px);margin:auto;padding:19px 0}header,nav,section,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+header{padding-bottom:13px;border-bottom:1px solid #374643}h1{font:700 27px/1.3 "AppleMyungjo",serif;margin:3px 0 0}b{font-size:12px;color:#f1c986;letter-spacing:.12em}
+nav{justify-content:start;gap:5px}section{margin:13px 0}
+button,a{border:1px solid #3c5050;border-radius:5px;background:#1b2a2c;color:#e7ece8;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#f4cb83}button[aria-pressed=true]{color:#182022;background:#f2cc85;font-weight:700}
+article{max-width:min(100%,max(760px,calc((100vh - 236px)*1.57)));margin:auto}
+figure{margin:0;position:relative;overflow:hidden;border-radius:7px;aspect-ratio:3.36;background:#192528}figure+figure{margin-top:9px}img{position:absolute;width:266%;left:-36%;top:50%;transform:translateY(-66.5%)}mark{position:absolute;top:4%;left:1%;padding:3px 10px;background:#10191be8;color:#ffe7ba;border-radius:4px;font-size:13px}
+article.full{max-width:min(100%,max(700px,calc((100vh - 238px)*1.77778)))}.full figure{aspect-ratio:16/9}.full img{width:100%;inset:0;transform:none}
+article.sheet{max-width:1250px}.sheet figure{aspect-ratio:auto}.sheet img{width:100%;position:static;transform:none;display:block}.sheet mark,[hidden]{display:none!important}
+p{margin:10px 0;color:#d3dfda}footer{color:#a1bbb4;font-size:13px}footer a{padding:4px 8px}
+@media(max-width:760px){body{font-size:14px}mark{font-size:10px}button{font-size:13px;padding:5px 8px}figure{aspect-ratio:3}}
+article.full.both{max-width:min(100%,max(540px,calc((100vh - 248px)*.87)))}article.solo{max-width:1420px}article.full.solo{max-width:min(100%,max(700px,calc((100vh - 238px)*1.73)))}
+article.art figure{background:#f0ebe2;aspect-ratio:3}.art img{top:50%;transform:translateY(-48.705%)}.art .clover{aspect-ratio:2}.art .clover img{width:102%;left:-1%}.art .flint img{width:101.333%;left:-.6667%}
+article.art.both{display:flex;align-items:center;justify-content:center;gap:12px;max-width:1570px}.art.both figure{margin:0;flex:1}
+article.art.both .flint{flex:1.16}.art mark{font-size:11px;top:1px;left:1px;padding:0 4px}
+article.close{display:flex;gap:14px;max-width:1090px;justify-content:center}article.close figure{margin:0;aspect-ratio:1/1;flex:1;max-width:510px}.close mark{font-size:12px}.close figure{background:#f6f6f6}
+article.solo mark{display:none}
+@media(max-width:900px){article.art.both{display:block}.art.both figure+figure{margin-top:9px}.close mark{font-size:10px}mark{padding:1px 4px}h1{font-size:23px}}
+</style><main>
+<header><div><b>백팩 스쿼드　 /　 새 대원 시안</b><h1>첫 원정</h1></div>
+<nav id="region"><button value="ForestPixel">숲 마을</button><button value="PixelMill">풍차 들판</button><button value="PixelBridge">돌다리</button></nav></header>
+<section><nav id="variant"><button value="both">함께 보기</button><button value="clover">01　출발 전</button><button value="flint">02　전투 준비</button></nav>
+<nav id="mode"><button value="pair">대원 확대</button><button value="full">전투 거리</button><button value="art">원화</button><button value="close">한 명씩</button></nav></section>
+<article></article>
+<section id="pick" hidden><nav id="role"><button value="0">검사</button><button value="1">치유사</button><button value="2">마법사</button><button value="3">궁수</button></nav></section>
+<p id="desc"></p><footer><span id="context"></span><nav><a id="one" target="_blank" rel="noopener">01 크게 보기 ↗</a><a id="two" target="_blank" rel="noopener">02 크게 보기 ↗</a></nav></footer></main>
+<script>
+const $=s=>document.querySelector(s),state={region:'ForestPixel',mode:'pair',variant:'both',role:'0'};
+const names={clover:'01　출발 전',flint:'02　전투 준비'};
+const centers={clover:[[250,457,760],[680,466,738],[1080,462,754],[1516,459,756]],flint:[[267,373,672],[811,388,649],[1332,373,672],[1890,365,678]]};
+function photo(k){
+ const art=['art','close'].includes(state.mode), url=(art?'':state.region+'-')+k+'.png';
+ let style='';
+ if(state.mode==='close'){
+ const [x,y,w]=centers[k][+state.role],scale=k==='clover'?600/887:600/724,tw=k==='clover'?1224:1824;
+ const [left,right]=(k==='clover'?[[4,470],[472,881],[882,1270],[1272,1772]]:[[1,568],[574,1032],[1036,1610],[1611,2171]])[+state.role];
+ const crop='inset('+(76/772*100)+'% '+(100-(12+right*scale)*100/tw)+'% '+(96/772*100)+'% '+((12+left*scale)*100/tw)+'%)';
+ style='clip-path:'+crop+';width:'+100*tw/(w*scale)+'%;left:'+(50-100*(12+x*scale)/(w*scale))+'%;top:'+(50-100*(76+y*scale)/(w*scale))+'%;transform:none';
+ }
+ return '<figure class="'+k+'"><img src="'+url+'" alt="'+names[k]+'" style="'+style+'"><mark>'+(state.mode==='art'?names[k].slice(0,2):names[k])+'</mark></figure>';
+}
+function draw(){
+ const {region,mode,variant,role}=state,close=mode==='close',art=mode==='art'||close,full=mode==='full',multi=variant==='both';
+ $('article').className=mode+(multi?' both':' solo');$('#region').hidden=art;$('#pick').hidden=!close;
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===state[b.parentElement.id]));
+ $('article').innerHTML=(multi?['clover','flint']:[variant]).map(photo).join('');
+ $('#one').href=(art?'':region+'-')+'clover.png';$('#two').href=(art?'':region+'-')+'flint.png';
+ $('#desc').textContent=close?['검을 내린 미소와 방패를 앞세운 자세','땋은 머리와 단발, 양손에 든 초록 물약','마법책을 가슴에 안은 모습과 손 위에 펼친 모습','한쪽 눈을 감은 미소와 활을 앞으로 내민 자세'][+role]:'01은 눈매와 미소에, 02는 전투 자세와 장비의 윤곽에 집중했습니다. 두 안 모두 검사, 치유사, 마법사, 궁수 순입니다.';
+ $('#context').textContent=art?'방향 탐색용 원화 · 두 안은 머리와 의상도 다릅니다.':'Unity 임시 장면 · 동일한 시점과 키 · '+(full?'전투 거리':'대원 부분 확대');
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{state[b.parentElement.id]=b.value;history.replaceState(null,'','#'+[state.variant,state.mode,state.region,state.role].join('/'));draw()};
+function readHash(){
+ const vals=location.hash.slice(1).split('/');
+ ['variant','mode','region','role'].forEach((k,i)=>{const list=Array.from($('#'+k).children).map(b=>b.value);state[k]=list.includes(vals[i])?vals[i]:list[0]});draw();
+}
+window.addEventListener('hashchange',readHash);readHash();
+</script></html>

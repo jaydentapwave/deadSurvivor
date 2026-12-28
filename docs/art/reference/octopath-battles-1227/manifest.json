@@ -1,0 +1,1023 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "octopath-battles-1227",
+  "mode": "study",
+  "retrieved": "2026-12-27 KST",
+  "request": "괜찮은데, 아까 옥토패스 같은경우에 전투씬 장면을 하나만 가져왓었는데 좀 더 다양하게 찾아와줄래, 그래서 비교를 ㅎ보고 싶어",
+  "items": [
+    {
+      "id": "OTB-S001",
+      "game": "I",
+      "title": "숲속 마을 앞",
+      "tag": "대치",
+      "pair": "hearth",
+      "obs": "낮은 수레와 집 앞 울타리 너머로 지붕이 겹친다. 화면 왼쪽 인물과 흰 짐승 사이로 사선 빛이 떨어진다.",
+      "note": "우리 마을은 수호수의 등이 더 높다. 앞발과 대원 사이의 밝은 흙길이 얼마나 남는지 보면 좋다.",
+      "body": [
+        603,
+        644,
+        770
+      ],
+      "points": [
+        [
+          603,
+          770
+        ],
+        [
+          1186,
+          844
+        ]
+      ],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_31f2a23ca3b46d1e00183664c1b6cd151816a26c.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": "OT-S005",
+      "key": "a11",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a11.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "4f8b42a9e112447f203c29e1a5946067d95015e8642a5a0ba35169e6b16edf05",
+      "patch": [
+        845,
+        864
+      ],
+      "tone": "#685838"
+    },
+    {
+      "id": "OTB-S002",
+      "game": "II",
+      "title": "숲길의 네 여행자",
+      "tag": "대치",
+      "pair": "grove4",
+      "obs": "오른쪽 네 명이 한 줄에 서지 않는다. 가장 뒤쪽의 작은 인물부터 오른쪽 아래 인물까지 발이 네 높이에 걸쳐 있다.",
+      "note": "우리 네 명은 두 줄에 가깝다. 네 발 위치를 조금씩 어긋나게 두면 인물을 키우지 않고도 앞뒤 거리가 생긴다.",
+      "body": [
+        726,
+        423,
+        512
+      ],
+      "points": [
+        [
+          769,
+          453
+        ],
+        [
+          726,
+          512
+        ],
+        [
+          1039,
+          523
+        ],
+        [
+          1174,
+          585
+        ]
+      ],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08072338246475/1280/09.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n09",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n09.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d659c9375787d167135504b1efe73976d474a2992ea7f0a2727172dcea35d5d1",
+      "patch": [
+        813,
+        553
+      ],
+      "tone": "#886838"
+    },
+    {
+      "id": "OTB-S003",
+      "game": "II",
+      "title": "갑판과 거대 상어",
+      "tag": "대형 적",
+      "pair": "harbor4",
+      "obs": "물 위의 상어와 배 위의 네 명이 서로 다른 면에 있다. 갑판 끝과 네 사람의 발이 오른쪽 아래로 기운다.",
+      "note": "우리 부두는 판자와 밧줄이 수평이다. 부두 끝만 비스듬히 놓는 안을 시험하면 평지의 폭을 유지하면서 깊이를 줄 수 있다.",
+      "body": [
+        750,
+        363,
+        453
+      ],
+      "points": [
+        [
+          750,
+          453
+        ],
+        [
+          863,
+          482
+        ],
+        [
+          1022,
+          523
+        ],
+        [
+          1153,
+          583
+        ]
+      ],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08064711757686/1280/06.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n06",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n06.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d047418b1f8bfc72523439b9eaa4e02e9e15f4a74a6c19c244b6c06619bccc3a",
+      "patch": [
+        845,
+        485
+      ],
+      "tone": "#a88868"
+    },
+    {
+      "id": "OTB-S004",
+      "game": "I",
+      "title": "달빛 아래의 거대 짐승",
+      "tag": "대형 적",
+      "pair": "grove",
+      "obs": "긴 꼬리가 어두운 왼쪽 끝을 채운다. 두 실루엣 사이의 밝은 안개가 숲의 먼 거리를 드러낸다.",
+      "note": "우리 바위 숲은 석환과 계단이 모두 또렷하다. 수호수 등과 겹치는 계단만 한 톤 낮춰 볼 만하다.",
+      "body": [
+        1356,
+        644,
+        780
+      ],
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_c99181547954783d2b28050e1424e27257bf1764.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": "OT-S006",
+      "key": "a16",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a16.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "88cf73c2b123912ba25c67cad83bafa4f7ddf23e950185b4368ec05c42893221",
+      "patch": [
+        1037,
+        799
+      ],
+      "tone": "#485888"
+    },
+    {
+      "id": "OTB-S005",
+      "game": "I",
+      "title": "석굴의 명령 선택",
+      "tag": "대치",
+      "pair": "pass",
+      "obs": "바닥의 밝은 타원 안에 두 인물이 선다. 오른쪽 명령 창은 밝은 바위와 겹치지 않고 어두운 벽 앞에 놓인다.",
+      "note": "우리 샛길은 양쪽에 발광체가 많다. 메뉴가 들어갈 자리를 먼저 정하고 그쪽 발광만 줄이는 편이 좋다.",
+      "body": [
+        1008,
+        624,
+        760
+      ],
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_fe9f05cf35e6b4d561c5be76a8b93726ab6be517.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": "OT-S008",
+      "key": "a07",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a07.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "3258b53a360153c32f8ef820cfb389300b3fbc19a77c906c69a950c12f887a68",
+      "patch": [
+        858,
+        821
+      ],
+      "tone": "#888888"
+    },
+    {
+      "id": "OTB-S006",
+      "game": "I",
+      "title": "저택의 붉은 융단",
+      "tag": "대형 적",
+      "pair": "maple",
+      "obs": "계단과 카펫이 서로 다른 사선을 만든다. 밝은 빛이 바닥을 가로지르며 작은 인물 뒤에서 멈춘다.",
+      "note": "우리 산사의 포석과 계단은 나란하다. 한 줄의 포석만 비스듬히 두어도 바닥 깊이를 달리 읽을 수 있다.",
+      "body": [
+        1420,
+        640,
+        788
+      ],
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_1f77510857d899639f49ea1da2bd55d7ea07e37a.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": null,
+      "key": "a13",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a13.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "a80fdb559e0417e8dc0679c16ac38493a1812426c6a8c78b5345cf2fa6dbdf68",
+      "patch": [
+        1094,
+        842
+      ],
+      "tone": "#d86858"
+    },
+    {
+      "id": "OTB-S007",
+      "game": "I",
+      "title": "백색 모래와 바위 기둥",
+      "tag": "대형 적",
+      "pair": "mill",
+      "obs": "왼쪽의 브레이크 효과와 밝은 모래가 겹친다. 오른쪽 인물은 밝은 면에서 어두운 윤곽으로 읽힌다.",
+      "note": "밀밭은 밝고 흙길은 중간 톤이다. 바닥까지 환해지는 공격을 넣을 때 대원의 신발과 그림자가 남는지 보자.",
+      "body": [
+        1196,
+        588,
+        724
+      ],
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_5a64da850a5ede9313c43da9c732d5a65a3ec4e0.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": "OT-S007",
+      "key": "a08",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a08.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "e51d109284237cc0cad623d31b531c2f90344013656049620fb46cb2fd6ce0df",
+      "patch": [
+        960,
+        788
+      ],
+      "tone": "#f8f8f8"
+    },
+    {
+      "id": "OTB-S008",
+      "game": "I",
+      "title": "횃불이 비치는 석실",
+      "tag": "대치",
+      "pair": "camp",
+      "obs": "2017년 선행 체험판 소개 화면이다. 벽 앞의 주황빛과 왼쪽 아래 횃불이 앞뒤로 떨어져 있다.",
+      "note": "야영지 화로는 대부분 무대 뒤에 있다. 전경 끝에 불빛 하나를 두면 명암을 세 겹으로 나눌 수 있다.",
+      "body": [
+        433,
+        268,
+        325
+      ],
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2019/08/06081143222952/820/00000791_07.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/43054460-9398-11e7-8cda-063b7ac45a6d",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "p04",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/p04.jpg",
+      "width": 820,
+      "height": 461,
+      "sha256": "0d301fe04c6349981f8b1e21e324726b0be165db735e34b18975a151c8c5bad4",
+      "patch": [
+        369,
+        349
+      ],
+      "tone": "#583818"
+    },
+    {
+      "id": "OTB-S009",
+      "game": "II",
+      "title": "가을 들판의 사선 공격",
+      "tag": "기술",
+      "pair": "maple4",
+      "obs": "금빛 두 줄이 멀리 있는 인물과 가까운 적을 잇는다. 전경의 어두운 풀이 화면 아래를 가린다.",
+      "note": "산사에서도 단풍과 공격색이 닮을 수 있다. 금색 공격이 지나갈 중앙에는 붉은 낙엽을 덜 두는 편이 좋다.",
+      "body": null,
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08072525893061/1280/12.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n12",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n12.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "dcc1439dd6b113d3fab416a205e114c1f11507fa5fb6430c81733e6999899702"
+    },
+    {
+      "id": "OTB-S010",
+      "game": "I",
+      "title": "석굴의 불꽃과 타격",
+      "tag": "기술",
+      "pair": "pass",
+      "obs": "황금 원과 작은 불티가 왼쪽 적 주변에 모인다. 오른쪽 인물과 돌기둥은 남아 있다.",
+      "note": "석굴의 명령 선택 장면과 나란히 보면 같은 소재에서 타격 순간 어느 부분을 가렸는지 읽기 좋다.",
+      "body": null,
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_f2d62d746b4733802516c7f76120246ee3e29327.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": null,
+      "key": "a02",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a02.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "b02a4bf9b50c2ba6483e071f4d004a746d4fd0673a87538eae03f228c6842a0a"
+    },
+    {
+      "id": "OTB-S011",
+      "game": "I",
+      "title": "얼음 파편과 반사광",
+      "tag": "기술",
+      "pair": "lake",
+      "obs": "왼쪽 아래의 흰 파편이 적의 하체를 가린다. 오른쪽 인물 아래에는 파란 반사가 작게 남는다.",
+      "note": "우리 호수는 이미 수면에 반사광이 강하다. 파란 기술을 쓸 때 적 주변의 반사만 남기는 안을 비교할 수 있다.",
+      "body": null,
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_b601b741b6b44c09bc74e8049db30ebaa6813a22.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": null,
+      "key": "a06",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a06.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "ac86d0e55eb8396424d9d547ff5452ac810e101c66c154e5078ddc7edf2a5f00"
+    },
+    {
+      "id": "OTB-S012",
+      "game": "I",
+      "title": "거대한 뱀과 빛의 원",
+      "tag": "기술",
+      "pair": "grove",
+      "obs": "밝은 원이 뱀의 몸을 둘러싼다. 주변 숲은 흐리고 어두워져 나무의 형태가 거의 보이지 않는다.",
+      "note": "우리 숲의 석환과 원형 기술이 포개질 수 있다. 큰 원을 쓸 때 석환의 균열광은 잠시 낮추는 편이 좋다.",
+      "body": null,
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_3484779b5058b6bfac043604c2c831c522435c45.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": null,
+      "key": "a03",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a03.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "556bff8b99371c0fcfbcedae7058266a8748b61d38865c7fec75c23577698109"
+    },
+    {
+      "id": "OTB-S013",
+      "game": "I",
+      "title": "거인의 발밑에 번진 빛",
+      "tag": "기술",
+      "pair": "bridge",
+      "obs": "가로로 긴 빛의 타원이 거인의 두 발을 묶는다. 작은 인물은 오른쪽 끝에서 밝게 보인다.",
+      "note": "젖은 돌다리에는 바닥 반사가 많다. 범위 표시가 놓일 때 반사와 경계선의 밝기를 분리할 필요가 있다.",
+      "body": null,
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_28513a7348d2d551b44460916c3167ef9bad4509.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "publisher": "Steam",
+      "previous": null,
+      "key": "a14",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/a14.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "10d5852d82acd3689256cc875331607fb304caf462d5d82569ce3a6023a7e1cb"
+    },
+    {
+      "id": "OTB-S014",
+      "game": "II",
+      "title": "붉은 섬광과 브레이크",
+      "tag": "기술",
+      "pair": "camp4",
+      "obs": "불꽃은 왼쪽에 집중되고 오른쪽의 파티 정보 뒤는 짙은 갈색이다. 바닥까지 붉은 색이 이어진다.",
+      "note": "야영지의 화로와 불꽃이 경쟁하기 쉽다. 공격이 닿는 쪽의 화로만 낮추는 방법을 먼저 검토할 만하다.",
+      "body": null,
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08065628962445/1280/07.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n07",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n07.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "70b3e9ddd24705e72288ae9c87964d6995077fef6cf7f9754373eb2b662cc073"
+    },
+    {
+      "id": "OTB-S015",
+      "game": "II",
+      "title": "푸른 밤의 다수전",
+      "tag": "기술",
+      "pair": "lake4",
+      "obs": "푸른빛이 앞뒤의 적과 인물을 함께 비춘다. 가로로 긴 바닥의 결은 화면 아래까지 보인다.",
+      "note": "우리 호수도 푸른 계열이다. 따뜻한 등불과 얼굴색을 소량 유지해야 인물과 배경이 구분된다.",
+      "body": null,
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08071754288408/1280/08.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n08",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n08.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "1edd02fa8aec04d52616bcd4d58ec42ed9c5b376ce40f4fe2fdae70f8384e231"
+    },
+    {
+      "id": "OTB-S016",
+      "game": "II",
+      "title": "보랏빛 광역 브레이크",
+      "tag": "기술",
+      "pair": "pass4",
+      "obs": "흰빛과 보라색 기둥이 중앙 대부분을 덮는다. 글자 주변의 어두운 테두리와 화면 오른쪽의 인물만 또렷하다.",
+      "note": "상시 배경 명도나 인물 크기를 정할 때는 제외한다. 피해 숫자를 어디까지 읽을 수 있는지 비교하기 좋다.",
+      "body": null,
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2023/02/08072341908573/1280/10.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/a35f3cfd-ee44-48ba-a80c-da8c4d3eeab4",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "n10",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/n10.jpg",
+      "width": 1280,
+      "height": 720,
+      "sha256": "4b5c3bc193dbbc3cbf6b238794d2747224e2cbc0824798e967004fecd563b1e2"
+    },
+    {
+      "id": "OTB-S017",
+      "game": "II",
+      "title": "역광 속 보랏빛 일격",
+      "tag": "기술",
+      "pair": "mill",
+      "obs": "위쪽의 누런 역광과 아래쪽의 보라색 공격이 층을 이룬다. 바닥 오른쪽에 사선으로 긴 빛이 보인다.",
+      "note": "노란 밀밭과 보라색 공격의 색 대비를 보기 좋다. 전장 전체에 보라색을 덮을 필요는 없다.",
+      "body": null,
+      "points": [],
+      "source": "https://assets.topics.apps-jp.nintendo.com/image/2022/09/08055301286697/1200/55008_19.jpg",
+      "source_page": "https://www.nintendo.com/jp/topics/article/eed56ae4-b3b0-42bb-83fe-292e843fc0fb",
+      "publisher": "Nintendo",
+      "previous": null,
+      "key": "t09",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/t09.jpg",
+      "width": 1200,
+      "height": 675,
+      "sha256": "9ad34e6623d00bf489af6358b76e41cb14e447aa0f35af3eebba09e49b50ea46"
+    },
+    {
+      "id": "OTB-S018",
+      "game": "II",
+      "title": "번개가 닿는 자리",
+      "tag": "기술",
+      "pair": "bridge4",
+      "obs": "중앙의 세로 번개와 바닥의 푸른 빛이 연결된다. 양끝은 어둡고 우측 상단 파티 정보가 남는다.",
+      "note": "돌다리의 폭포와 번개가 비슷한 세로선이다. 공격 뒤에 있는 폭포의 밝기를 줄여 실루엣을 분리할 수 있다.",
+      "body": null,
+      "points": [],
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_cd859f6ff08f678304dac0d8c36299b0a2f82a32.1920x1080.jpg?t=1788247720",
+      "source_page": "https://store.steampowered.com/app/1971650/",
+      "publisher": "Steam",
+      "previous": "OT-S009",
+      "key": "b04",
+      "file": "/Users/hyeongwoo/Desktop/Workspace/Deadsurvivor/output/reference/octopath-battles-1227/raw/b04.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "b4529b327a87689a03ee6f733ba6c1c97d6bb46ba679f67c90cdb06e68e74234"
+    }
+  ],
+  "internal": [
+    {
+      "id": "BSP-S001",
+      "title": "숲의 문턱 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "hearth",
+      "file": "output/direction/wardrobe-1227/road/encounter/hearth.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "0587fb1891e5a3c2da603996b56932606c804556bed4d8c19b0edbc787fc0d1e",
+      "patch": [
+        768,
+        832
+      ],
+      "tone": "#584838"
+    },
+    {
+      "id": "BSP-S002",
+      "title": "숲의 문턱 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "hearth4",
+      "file": "output/direction/wardrobe-1227/road/squad/hearth.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "e9cb384db5b92efe3713206fd690bb3004848ff184dc27aabf571bece7a64b21"
+    },
+    {
+      "id": "BSP-S003",
+      "title": "바위 숲 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "grove",
+      "file": "output/direction/wardrobe-1227/road/encounter/grove.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "5fa0afc0b2440f6d39ae9c4777faa30009bbf4694f518f268507b6e7a8aedc8a"
+    },
+    {
+      "id": "BSP-S004",
+      "title": "바위 숲 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "grove4",
+      "file": "output/direction/wardrobe-1227/road/squad/grove.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "04606bea75ecc109e5307c7b6db70955812dbb3c234ba0458dc83c7dff230db9",
+      "patch": [
+        979,
+        826
+      ],
+      "tone": "#484838"
+    },
+    {
+      "id": "BSP-S005",
+      "title": "설원 항구 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "harbor",
+      "file": "output/direction/wardrobe-1227/road/encounter/harbor.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "eca97687ebf76834b1505ffd00fffd41b49b1493264a831fe2cf3521e4009d10"
+    },
+    {
+      "id": "BSP-S006",
+      "title": "설원 항구 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "harbor4",
+      "file": "output/direction/wardrobe-1227/road/squad/harbor.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "37be704227b8f734f5df87e5efbe8e308379ca5842f448d61198be7f66fb9b6c",
+      "patch": [
+        960,
+        832
+      ],
+      "tone": "#483848"
+    },
+    {
+      "id": "BSP-S007",
+      "title": "수정 샛길 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "pass",
+      "file": "output/direction/wardrobe-1227/road/encounter/pass.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "b7d7e9dd3af4cc8aaefe25c202887b6b5dcd188750b7266b5f6d4b5290c2e071"
+    },
+    {
+      "id": "BSP-S008",
+      "title": "수정 샛길 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "pass4",
+      "file": "output/direction/wardrobe-1227/road/squad/pass.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "05512d00534b23c02ac2d89fcfdcd316b55fa0d480e370a49da8a830bfba22a6"
+    },
+    {
+      "id": "BSP-S009",
+      "title": "단풍 산사 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "maple",
+      "file": "output/direction/wardrobe-1227/road/encounter/maple.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "83ad10295dfe070c95aab187faee6ef5f522f297d227cdfaa8f78aa081d4ee9c"
+    },
+    {
+      "id": "BSP-S010",
+      "title": "단풍 산사 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "maple4",
+      "file": "output/direction/wardrobe-1227/road/squad/maple.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "7d46291336e093b029b33013c6921ae21f43f633f23574dcf0808238c2baf77b"
+    },
+    {
+      "id": "BSP-S011",
+      "title": "풍차 들판 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "mill",
+      "file": "output/direction/wardrobe-1227/road/encounter/mill.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "03ba5004cb3bdaff8a98715715e73a159060f6cdbcebd0fb52124f9c78efaac4"
+    },
+    {
+      "id": "BSP-S012",
+      "title": "풍차 들판 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "mill4",
+      "file": "output/direction/wardrobe-1227/road/squad/mill.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "9014fb68ac814c355a6fbfa21124a434b37b163ef2d87273e3f2dc3f57bf85fb"
+    },
+    {
+      "id": "BSP-S013",
+      "title": "붉은 야영지 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "camp",
+      "file": "output/direction/wardrobe-1227/road/encounter/camp.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "65241b7e49ef997efa08fb82b37e95eb2e71f80faf6b9025f785251d822711c3"
+    },
+    {
+      "id": "BSP-S014",
+      "title": "붉은 야영지 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "camp4",
+      "file": "output/direction/wardrobe-1227/road/squad/camp.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "e566ee904400b83b91902750b5f2a9bb1d66a945fbb12e16ac64c84f921a9a5c"
+    },
+    {
+      "id": "BSP-S015",
+      "title": "달빛 호수 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "lake",
+      "file": "output/direction/wardrobe-1227/road/encounter/lake.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "24b8a033a523b22808cc93e2882da32ae97ad261bdfd50251c51c88b77014b64"
+    },
+    {
+      "id": "BSP-S016",
+      "title": "달빛 호수 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "lake4",
+      "file": "output/direction/wardrobe-1227/road/squad/lake.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "f11974fbe4450d0fb4c0eccee4aa0b9830c8bf05df0fd8d845a4dc975b036e9f"
+    },
+    {
+      "id": "BSP-S017",
+      "title": "개울 돌다리 · 2인",
+      "game": "BS",
+      "body": [
+        581,
+        662,
+        767
+      ],
+      "points": [
+        [
+          581,
+          767
+        ],
+        [
+          1394,
+          838
+        ]
+      ],
+      "key": "bridge",
+      "file": "output/direction/wardrobe-1227/road/encounter/bridge.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "ed2eb919b442b226e999d62ca8ebf5f7820c9a59dca9eb727285fe14e36d4bb0"
+    },
+    {
+      "id": "BSP-S018",
+      "title": "개울 돌다리 · 4인",
+      "game": "BS",
+      "body": [
+        506,
+        703,
+        808
+      ],
+      "points": [
+        [
+          376,
+          730
+        ],
+        [
+          506,
+          808
+        ],
+        [
+          670,
+          728
+        ],
+        [
+          844,
+          801
+        ]
+      ],
+      "key": "bridge4",
+      "file": "output/direction/wardrobe-1227/road/squad/bridge.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "28e7883e21db2be95e059e196a530529b987014deaade2cd7af41e6e66ec80d2"
+    }
+  ]
+}

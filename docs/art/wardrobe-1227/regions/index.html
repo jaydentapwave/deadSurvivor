@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여덟 곳의 전장 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101716;color:#eee9df;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;margin:0;word-break:keep-all}
+main{max-width:1640px;width:94%;margin:auto;padding:24px 0 34px}
+header,.row,nav,.buttons,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,.row,footer{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid #384440}
+b,small{font-size:12px;letter-spacing:.14em;color:#efcb8d}
+h1{font:600 30px/1.4 "AppleMyungjo",serif;margin:0}
+p{margin:0;color:#b5c2b9}
+button,a{background:#202d29;color:#e5e7df;border:1px solid #3b4e45;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer;border-radius:5px;text-decoration:none}
+button:hover,a:hover,button:focus-visible,a:focus-visible{border-color:#ebca91}
+button[aria-pressed=true]{background:#eed3a6;color:#14201c;border-color:#eed3a6;font-weight:700}
+#maps{display:grid;grid-template-columns:repeat(8,1fr);gap:9px;margin:18px 0 20px}
+#maps button{padding:0;position:relative;overflow:hidden;background:#192521}
+#maps img{width:100%;display:block;aspect-ratio:16/8;object-fit:cover;opacity:.73}
+#maps span{display:block;padding:6px 0}
+#maps button[aria-pressed=true]{background:#ebca91;border-color:#ebca91}
+#maps button:hover img,#maps button[aria-pressed=true] img{opacity:1}
+#maps em{font:12px Georgia,serif;background:#0e181bd9;color:#fff2ce;position:absolute;top:4px;left:4px;padding:0 4px;border-radius:2px}
+.row{margin:12px 0}
+#viewer{max-width:min(100%, max(850px,calc((100vh - 366px)*1.77778)));margin:auto}
+figure{position:relative;aspect-ratio:16/9;background:#0c1110;margin:0;isolation:isolate;overflow:hidden;border-radius:4px}
+figure img,video{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#bar{position:absolute;top:0;bottom:0;border-right:2px solid #fff5db;box-shadow:0 0 5px #161313}
+#bar:after{content:"↔";position:absolute;top:50%;transform:translate(-48%,-50%);background:#f7e8ca;color:#322b1c;border-radius:50%;width:34px;line-height:34px;text-align:center}
+#range{width:100%;height:100%;position:absolute;inset:0;margin:0;opacity:0;cursor:ew-resize}
+#slider:focus-within #bar{border-color:#ffcb61}
+.tag{position:absolute;top:3%;background:#101918d9;padding:5px 11px;border-radius:3px;color:#fff1d3;font-weight:600;pointer-events:none}
+#info{margin:12px 0;display:flex;align-items:baseline;gap:12px}
+#info b{flex-shrink:0}
+footer{margin-top:24px;border-top:1px solid #34443e;padding-top:15px;font-size:13px;color:#98ada3}
+[hidden]{display:none!important}
+@media(max-width:970px){#maps{grid-template-columns:repeat(4,1fr)}#viewer{max-width:100%}button,a{font-size:13px;padding:6px 9px}h1{font-size:25px}#info{flex-wrap:wrap}}
+@media(max-width:540px){main{padding-top:12px}#maps{gap:5px;margin:12px 0}#maps em{display:none}#maps button{font-size:12px}#maps span{padding:3px 0}header b{font-size:10px}.buttons,nav{gap:4px}#info p{font-size:14px}}
+</style>
+<main>
+<header><b>BACKPACK SQUAD　 /　 FP1　 ·　 원정 지도</b><div class="buttons"><a href="regions.mp4">▶ 8개 지역 연속 보기　32초</a></div></header>
+<nav id="maps" aria-label="지역"></nav>
+<div id="viewer">
+<div class="row">
+<div><small id="series"></small><h1 id="title"></h1></div>
+<nav id="modes" aria-label="화면 선택"></nav>
+</div>
+<figure>
+<img id="art" alt="배경 원화" hidden><img id="stage" alt="Unity 전투 화면">
+<div id="slider" hidden><div id="bar"></div><span class="tag" style="left:2%">원화</span><span class="tag" style="right:2%">Unity</span><input type="range" aria-label="원화와 Unity 비교선" id="range" min="0" max="100" value="50"></div>
+<video controls muted playsinline hidden></video>
+</figure>
+<div id="info"><b id="kind"></b><p id="note"></p></div>
+<div class="row"><div class="buttons"><button id="prev">← 이전 지역</button><button id="next">다음 지역 →</button></div><div class="buttons"><a id="save" download>원본 저장</a><button id="large">크게 보기</button></div></div>
+</div>
+<footer><span>Unity 6000.4　·　독립 장면　·　1920 × 1080　·　원화 원경과 3D 무대</span><span id="path"></span></footer>
+</main>
+<script>
+const maps=[
+ ['mill','풍차 들판','산기슭의 돌탑 앞에서 네 날개가 돌아갑니다. 울타리 너머 밀밭과 가까운 양귀비를 비교해 보세요.'],
+ ['bridge','개울 돌다리','폭포가 보이는 다리 위입니다. 낮은 돌 난간과 청색 깃발 사이로 물 위에 빛이 반짝입니다.'],
+ ['grove','바위 숲','숲속의 두 돌 아치 사이로 길이 이어집니다. 계단의 이끼와 햇빛이 닿은 바닥을 나눴습니다.'],
+ ['camp','붉은 야영지','목책 뒤로 해가 지는 시간입니다. 군기가 바람에 흔들리고 화로에서 불티가 올라갑니다.'],
+ ['pass','수정 샛길','동굴 양쪽의 수정과 푸른 버섯이 길을 비춥니다. 보랏빛 결정의 단면에 빛이 흐릅니다.'],
+ ['lake','달빛 호수','호숫가의 금빛 고리가 천천히 돌아갑니다. 푸른 돌바닥 위로 등불과 달빛이 비칩니다.'],
+ ['maple','단풍 산사','돌계단과 단청색 난간 앞에 낙엽이 흩날립니다. 밝은 돌마당 위로 단풍나무 그늘이 드리워집니다.'],
+ ['harbor','설원 항구','눈이 내리는 부두에 밧줄과 짐을 놓았습니다. 따뜻한 등불 아래 젖은 판재가 이어집니다.']
+];
+const modes=[['duel.png','2인'],['four.png','4인'],['wide.png','배경만'],['left.jpg','−15°'],['right.jpg','+15°'],['concept.png','원화 비교'],['view.mp4','▶ 움직임']];
+const el=id=>document.getElementById(id),video=document.querySelector('video');
+let index=0,mode=0;
+maps.forEach(([key,name],i)=>{
+ const btn=document.createElement('button');
+ btn.innerHTML='<img alt="" src="'+key+'/duel.png"><em>0'+(i+1)+'</em><span>'+name+'</span>';
+ btn.onclick=()=>select(i,mode);el('maps').append(btn);
+});
+modes.forEach(([key,name],i)=>{
+ const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>select(index,i);el('modes').append(btn);
+});
+function slide(){
+ const x=el('range').value+'%';el('stage').style.clipPath=mode===5?'inset(0 0 0 '+x+')':'none';el('bar').style.left=x;
+}
+function select(i,m){
+ index=(i+8)%8;mode=m;
+ const [key,name,detail]=maps[index],file=key+'/'+modes[mode][0],compare=mode===5,moving=mode===6;
+ for(const [group,n] of [['maps',index],['modes',mode]])Array.from(el(group).children).forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
+ el('title').textContent=name;el('series').textContent=(index<4?'본길':index===4?'샛길 후보':'추가 지역')+'　/　0'+(index+1)+'　OF　08';
+ el('path').textContent='Assets/Game/01.Scene/Pixel'+key[0].toUpperCase()+key.slice(1)+'.unity';
+ el('note').textContent=compare?'경계선을 좌우로 움직여 이전 원화와 Unity의 빈 전장을 비교하세요.':detail;
+ el('kind').textContent=compare?'비교':moving?'24 FPS　·　4초':'FP1';
+ el('art').hidden=el('slider').hidden=!compare;el('stage').hidden=moving;video.hidden=!moving;
+ video.pause();
+ if(moving){video.src=file;video.poster=key+'/duel.png';video.play().catch(()=>{});}
+ else{el('stage').src=compare?key+'/wide.png':file;el('stage').alt=name+' '+modes[mode][1];if(compare)el('art').src=file;slide()}
+ el('save').href=file;el('save').download=key+'-'+modes[mode][0];
+ el('save').textContent=compare?'원화 저장':moving?'영상 저장':'화면 저장';
+}
+el('range').oninput=slide;el('prev').onclick=()=>select(index-1,mode);el('next').onclick=()=>select(index+1,mode);
+el('large').onclick=()=>{const v=el('viewer');v.style.maxWidth=v.style.maxWidth?'':'100%';el('large').textContent=v.style.maxWidth?'기본 크기':'크게 보기';v.scrollIntoView({block:'start'})};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,video')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select(index+(e.key==='ArrowLeft'?-1:1),mode)}});
+select(0,0);
+</script>
+</html>

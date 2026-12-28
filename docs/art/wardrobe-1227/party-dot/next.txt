@@ -1,0 +1,8 @@
+Use the supplied D.png as the primary visual anchor for the whole lineup. This is our original HD-2D expedition party. Match the visual proportion and the apparent size of the square pixel clusters in that sheet. Preserve the oversized head including hair (about 57% of standing height), tiny neck hidden between collar and chin, short torso, stubby separated boots and mitten hands. Compact two-head-style silhouette. The visual sample is authoritative. No elongated legs, no added torso length to make room for equipment.
+One row of four full-body figures in equal non-touching cells on a transparent 2.5:1 canvas. Face right in a three-quarter view. Common sole line, clear breathing room around all hair and accessories. Discrete stair-stepped edges, dark aubergine and navy selective contours, rich color blocks, warm upper-left broken highlight bands, cool reflected shadow under the fringe and cloak, crisp dark upper eyelids, a tiny eye glint, jewel bright iris bases. Skin, cloth, leather and one metal clasp per figure have distinct tones. Aim for the readability of a roughly 56-pixel native sprite enlarged with nearest neighbor. No painted gradients, glossy 3D finish, fuzzy glow, texture noise, floating details, scenery, foot shadows, labels, borders or text.
+{TASK_AND_REFERENCES}
+Left to right, for each specify silhouette, face and expression, main garment color, one identifying gear detail and idle hand position.
+1. {CAST_1}
+2. {CAST_2}
+3. {CAST_3}
+4. {CAST_4}
