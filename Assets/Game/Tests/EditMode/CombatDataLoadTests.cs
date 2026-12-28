@@ -111,7 +111,7 @@ public class CombatDataLoadTests
         Assert.AreEqual(8f, rules.ShieldPeriod);
         Assert.AreEqual(50f, rules.MeleeHalfAngle);
         Assert.AreEqual(90f, rules.SweepHalfAngle);
-        Assert.AreEqual(440f, rules.ProjectileSpeed);
+        Assert.AreEqual(1320f, rules.ProjectileSpeed);
         Assert.AreEqual(0.12f, rules.ProjectileSpread, 1e-6f);
         Assert.AreEqual(75f, rules.ExplosionRadius);
         Assert.AreEqual(5f, rules.ExplosionTriggerGap);

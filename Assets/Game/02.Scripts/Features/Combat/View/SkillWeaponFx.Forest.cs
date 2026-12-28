@@ -25,10 +25,7 @@ public static partial class SkillWeaponFx
             DrawArrow(c, id, center + offset, facing, age, skill);
             return;
         }
-        float distance = shot.IsExplosion ? Vector2.Distance(shot.Position, shot.TargetPosition)
-            : shot.Action.Target != null ? Vector2.Distance(shot.Position, shot.Action.Target.Position)
-            : Mathf.Max(0, shot.Range - shot.Traveled);
-        float u = traveled / Mathf.Max(.001f, shot.Traveled + distance);
+        float u = Mathf.Clamp01(traveled / Mathf.Max(.001f, shot.LaunchDistance));
         if (id == "firestaff")
         {
             var axes = new Vector2(.43f, .115f) * (.45f + u);

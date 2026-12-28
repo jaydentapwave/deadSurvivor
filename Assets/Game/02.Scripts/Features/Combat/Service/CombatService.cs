@@ -153,6 +153,8 @@ public class CombatService
     // 한 걸음(RunService.Step ④): 나눔 제공자 → 대원 순서대로 지속 효과·발동 → 투사체 이동·명중 → 고리 시간
     public void Step(float deltaSeconds)
     {
+        // 이 걸음에서 새로 발사한 탄에 발사 전의 경과 시간을 더하지 않는다.
+        int inFlight = _combatModel.ProjectileList.Count;
         _visualStep++;
         _combatModel.StepCues(deltaSeconds);
         _passives?.Tick(deltaSeconds);
@@ -234,7 +236,7 @@ public class CombatService
                 Reserve(i, member, state, null);
         }
 
-        StepProjectiles(deltaSeconds);
+        StepProjectiles(deltaSeconds, inFlight);
         foreach (var burst in _combatModel.BurstList)
         {
             burst.RemainingSeconds -= deltaSeconds;
@@ -869,7 +871,7 @@ public class CombatService
                 {
                     _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), member.Position, direction,
                         _rules.ProjectileSpeed, power, range, 0, true, _rules.ExplosionRadius, nearest.Position,
-                        action.Effect, action.OwnerMember, action.IsTaunt) { Action = action });
+                        action.Effect, action.OwnerMember, action.IsTaunt, nearest) { Action = action });
                     break;
                 }
                 var stats = action.Weapon?.Stats ?? slot?.Stats ?? default;
@@ -880,7 +882,7 @@ public class CombatService
             case ItemMode.Explosion:
                 var radius = _rules.ExplosionRadius * (1f + slot.Stats.Radius) * skill.RadiusScale;
                 _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), member.Position, direction,
-                    _rules.ProjectileSpeed, power, range, 0, true, radius, nearest.Position, action.Effect, action.OwnerMember, action.IsTaunt) { Action = action });
+                    _rules.ProjectileSpeed, power, range, 0, true, radius, nearest.Position, action.Effect, action.OwnerMember, action.IsTaunt, nearest) { Action = action });
                 break;
             default:
                 GameLogger.LogError($"[CombatService] {action.Effect}: mode {action.Mode} has no action");
@@ -981,7 +983,7 @@ public class CombatService
     }
 
     // 1 + 갈래 발을 (n − 갈래 × 0.5) × projectileSpread 각도로
-    // 표적이 있으면 각 발이 그 표적을 쫓는다(갈래 각은 유지)
+    // 갈래는 발사 각을 유지하고 첫 피해는 모두 발사 당시의 표적에 준다.
     private void ShootProjectiles(Vector2 origin, Vector2 direction, CombatStats stats, float power, float range, string itemId, int owner, bool taunt,
         Monster target, PendingCombatAction action)
     {
@@ -991,11 +993,7 @@ public class CombatService
             var heading = Rotate(direction, angle);
             _combatModel.AddProjectile(new ProjectileState(_combatModel.TakeVisualId(), origin, heading,
                 _rules.ProjectileSpeed, power, range, stats.Pierce, false, 0f, Vector2.zero, itemId, owner, taunt,
-                target != null && target.CanBeTargeted && !(LabProfile.Free && action.Weapon != null && _itemRepository.Tagged(action.Weapon.Item.Id, "projectile")) ? target : null, angle)
-            {
-                Action = action,
-                LaunchDistance = target == null ? range : Vector2.Distance(origin, target.Position)
-            });
+                target, angle) { Action = action });
         }
     }
 
@@ -1034,82 +1032,109 @@ public class CombatService
         return new Vector2(direction.x * cos - direction.y * sin, direction.x * sin + direction.y * cos);
     }
 
-    // 투사체 이동·명중(예전 Simulate 투사체 부분)
-    private void StepProjectiles(float deltaSeconds)
+    private void StepProjectiles(float deltaSeconds, int inFlight)
     {
-        foreach (var projectile in _combatModel.ProjectileList)
+        for (int i = 0; i < inFlight; i++)
         {
-            // 사거리를 넘는 몫은 날지 않는다(넘은 자리의 적을 맞히지 않게)
-            var travel = Mathf.Min(projectile.Speed * deltaSeconds, projectile.Range - projectile.Traveled);
-            var from = projectile.Position;
-            var chased = projectile.Target;
-            if (chased != null && chased.CanBeTargeted && !projectile.HitMonsterIdSet.Contains(chased.Id))
+            var shot = _combatModel.ProjectileList[i];
+            float travel = shot.Speed * deltaSeconds;
+            if (shot.HitMonsterIdSet.Count == 0)
             {
-                var toTarget = chased.Position - from;
-                if (toTarget.sqrMagnitude > 0f)
+                float remaining = shot.LaunchDistance - shot.Traveled;
+                if (travel < remaining)
                 {
-                    projectile.Direction = Rotate(toTarget.normalized, projectile.AimAngle);
-                }
-            }
-
-            projectile.Position = from + projectile.Direction * travel;
-            projectile.Traveled += travel;
-            if (projectile.IsExplosion)
-            {
-                if (Vector2.Distance(projectile.Position, projectile.TargetPosition) < travel + _rules.ExplosionTriggerGap
-                    || projectile.Traveled >= projectile.Range)
-                {
-                    // 도착 허용 거리만큼 일찍 터져도 화염 지팡이의 피해와 연출 중심을 일치시킨다.
-                    if (projectile.Action?.Weapon?.Item.Id == "firestaff")
-                        projectile.Position = projectile.TargetPosition;
-                    Explode(projectile);
-                }
-
-                continue;
-            }
-
-            foreach (var monster in _monsterModel.MonsterList)
-            {
-                if (!monster.CanBeTargeted || projectile.HitMonsterIdSet.Contains(monster.Id))
-                {
+                    shot.Position += shot.Direction * travel;
+                    shot.Traveled += travel;
                     continue;
                 }
 
-                if (GetSegmentDistance(from, projectile.Position, monster.Position) < _monsterService.GetRadius(monster))
-                {
-                    if (LabProfile.Free && projectile.Action?.Weapon?.Item.Id == "wand")
-                    {
-                        HitChain(from, monster, 3 - _rules.ChainBaseHits, "wand", projectile.Action);
-                        projectile.IsDone = true;
-                        break;
-                    }
-                    Hit(monster, projectile.Damage, projectile.OwnerMember, projectile.IsTaunt, projectile.Action, projectile.Direction);
-                    projectile.HitMonsterIdSet.Add(monster.Id);
-                    if (projectile.SkillId != null)
-                        _combatModel.Cue(SkillCueKind.Impact, projectile.SkillId, from, monster.Position,
-                            member: _partyModel.MemberList[projectile.OwnerMember], target: monster);
-                    if (projectile.HitMonsterIdSet.Count > projectile.Pierce)
-                    {
-                        projectile.IsDone = true;
-                        break;
-                    }
-                }
+                var from = shot.Position;
+                shot.Position += shot.Direction * remaining;
+                shot.Traveled = shot.LaunchDistance;
+                travel -= remaining;
+                ResolveProjectileArrival(shot, from);
             }
-
-            if (projectile.Traveled >= projectile.Range)
+            if (!shot.IsDone)
             {
-                projectile.IsDone = true;
+                StepPiercingShot(shot, travel);
             }
         }
-
         _combatModel.RemoveDoneProjectiles();
+    }
+
+    // 최초 타격은 발사 거리를 다 날았을 때 확정한다. 현재 좌표로 다시 조준하거나 충돌을 검사하지 않는다.
+    private void ResolveProjectileArrival(ProjectileState shot, Vector2 from)
+    {
+        if (shot.IsExplosion)
+        {
+            shot.Position = shot.TargetPosition;
+            Explode(shot);
+        }
+        else if (shot.Target == null || !shot.Target.CanBeTargeted)
+        {
+            shot.IsDone = true;
+        }
+        else if (LabProfile.Free && shot.Action?.Weapon?.Item.Id == "wand")
+        {
+            HitChain(from, shot.Target, 3 - _rules.ChainBaseHits, "wand", shot.Action);
+            shot.IsDone = true;
+        }
+        else
+        {
+            HitProjectile(shot, shot.Target, from);
+        }
+    }
+
+    private void HitProjectile(ProjectileState shot, Monster target, Vector2 from)
+    {
+        Hit(target, shot.Damage, shot.OwnerMember, shot.IsTaunt, shot.Action, shot.Direction);
+        shot.HitMonsterIdSet.Add(target.Id);
+        if (shot.SkillId != null)
+        {
+            _combatModel.Cue(SkillCueKind.Impact, shot.SkillId, from, target.Position,
+                member: _partyModel.MemberList[shot.OwnerMember], target: target);
+        }
+        shot.IsDone = shot.HitMonsterIdSet.Count > shot.Pierce;
+    }
+
+    // 첫 표적 이후에는 남은 사거리 안에서만 직진한다.
+    private void StepPiercingShot(ProjectileState shot, float travel)
+    {
+        float remaining = shot.Range - shot.Traveled;
+        if (remaining <= 0)
+        {
+            shot.IsDone = true;
+            return;
+        }
+
+        var from = shot.Position;
+        float step = Mathf.Min(travel, remaining);
+        shot.Position += shot.Direction * step;
+        shot.Traveled += step;
+        foreach (var monster in _monsterModel.MonsterList)
+        {
+            if (!monster.CanBeTargeted || shot.HitMonsterIdSet.Contains(monster.Id))
+            {
+                continue;
+            }
+            if (GetSegmentDistance(from, shot.Position, monster.Position) < _monsterService.GetRadius(monster))
+            {
+                HitProjectile(shot, monster, from);
+                if (shot.IsDone)
+                {
+                    return;
+                }
+            }
+        }
+        shot.IsDone = step >= remaining;
     }
 
     private void Explode(ProjectileState projectile)
     {
         foreach (var monster in _monsterModel.MonsterList)
         {
-            if (monster.CanBeTargeted && Vector2.Distance(projectile.Position, monster.Position) < projectile.ExplosionRadius)
+            if (monster.CanBeTargeted && (monster == projectile.Target ||
+                Vector2.Distance(projectile.Position, monster.Position) < projectile.ExplosionRadius))
             {
                 var radial = monster.Position - projectile.Position;
                 Hit(monster, projectile.Damage, projectile.OwnerMember, projectile.IsTaunt, projectile.Action,
