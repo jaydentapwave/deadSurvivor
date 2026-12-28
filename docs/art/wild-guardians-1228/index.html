@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숲의 문턱 · 길을 지키는 네 짐승</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101716;color:#f7f0df;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+main{width:min(1400px,96%);margin:20px auto}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-family:serif;letter-spacing:-.04em;font-size:clamp(22px,2vw,30px);margin:0}
+small,a{font-size:13px;color:#d4ba82}
+button{color:inherit;background:none;border:1px solid #47554e;border-radius:5px;padding:8px 12px;cursor:pointer;font:inherit}
+button:hover,button:focus-visible{border-color:#e4c281}
+button[aria-pressed=true]{background:#e4c281;color:#191f1c;border-color:#e4c281}
+section{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.card{border:0;position:relative;padding:0;overflow:hidden;aspect-ratio:1.98;text-align:left;isolation:isolate;background:#272f28}
+.card:focus-visible{outline:2px solid #e4c281}
+.field{position:absolute;width:137%;aspect-ratio:16/9;left:-18.5%;bottom:-16%;background:url(../wardrobe-1227/forestpixel/baseline/wide.png) center/cover}
+.hero,.beast,.field:after{position:absolute;transform:translateX(-50%)}
+.hero{width:4.62%;height:11.35%;bottom:27.45%;left:33%;background:url(../wardrobe-1227/party-dot/D.png) 31% 56% / 403.05% 134.63% no-repeat;filter:drop-shadow(0 1px 1px #180b05ad)}
+.hero.second{left:43%;bottom:27%;background-position:97.92% 56%;background-size:399% 134.63%}
+.field:after{content:"";left:69%;bottom:20.3%;width:var(--shadow);height:6%;background:radial-gradient(ellipse,#130f1bea 0%,#160d19b0 41%,transparent 71%);z-index:0}
+.tiger:after{bottom:21.8%;transform:translateX(-50%) rotate(-3deg)}
+.owl:after{left:65.6%;width:17%}
+.contact{position:absolute;transform:translate(-50%,50%);width:6.3%;height:2%;background:radial-gradient(ellipse,#120910e0,transparent 70%)}
+.shade{position:absolute;width:6%;height:2.4%;left:30%;bottom:27%;background:radial-gradient(ellipse,#130f1b,transparent 71%)}
+.shade.b{left:40%;bottom:26.6%}
+.beast{height:var(--height);bottom:var(--bottom);left:69%;z-index:1;filter:drop-shadow(1px 2px 1px #1b102355)}
+.label{display:block;position:absolute;inset:0 0 auto;padding:3% 4% 7%;font:700 clamp(17px,1.7vw,26px) serif;letter-spacing:-.03em;background:linear-gradient(#07110ed9,transparent);text-shadow:0 2px 4px #090808}
+.label i{color:#e7c47f;margin-right:10px;font:normal 15px Georgia}
+.caption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#06100efd);padding:6% 4% 2.4%;font-size:clamp(12px,1.1vw,16px);word-break:keep-all;z-index:2}
+.single{grid-template-columns:1fr;max-width:min(100%,125vh);margin-inline:auto}
+.single .card{aspect-ratio:16/9}
+.single .field{width:100%;left:0;bottom:0}
+.single .caption{font-size:clamp(12px,1.4vw,18px)}
+footer{color:#a9b7aa;font-size:13px}
+@media(max-width:850px){section{grid-template-columns:1fr}nav{gap:4px}nav button{font-size:13px;padding:6px 8px}.single .caption{padding-bottom:1.5%}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　숲의 문턱　·　대형 몬스터 시안</small><h1>길을 지키는 네 짐승</h1></div>
+<nav aria-label="비교할 수호수"></nav></header>
+<section aria-live="polite"></section>
+<footer><span>장면을 누르면 전투 거리와 모아 보기를 전환합니다.　·　ForestPixel 배경 합성</span><a href="lineup.png">네 종의 전신 비교 ↗</a></footer>
+</main>
+<script>
+const beasts=[
+ ['바위등곰','bear.png',31,22.7,28,'앞발을 들면 등바위가 갈라진다. 금빛 틈이 번지기 전에 곁을 벗어난다.'],
+ ['단풍범','tiger.png',28,21.8,25,'갈기가 곤두서면 가장 뒤의 대원에게 뛰어든다. 꼬리가 펴질 때 옆으로 피한다.'],
+ ['종뿔산양','ram.png',27,22.5,25,'뿔에 매단 종이 두 번 울리면 돌진한다. 첫 소리에 대열을 벌린다.'],
+ ['그믐부엉이','owl.png',29,22.8,21,'날개의 달무늬가 차례로 뜬다. 마지막 무늬가 빛나면 그늘 밖으로 피한다.'],
+ ['수호 멧돼지','../../../Assets/Game/03.Resources/Art/WindStudy/Guardian.png',27,22.8,29,'이전 시안　·　은빛 갈기와 엄니를 낮추고 길목을 막는다.']
+];
+const nav=document.querySelector('nav'), field=document.querySelector('section');
+let selected=-1;
+['모아 보기',...beasts.map(b=>b[0])].forEach((name,i)=>{
+ const button=document.createElement('button');
+ button.textContent=name;
+ button.onclick=()=>show(i-1);
+ nav.append(button);
+});
+function show(n){
+ selected=n;
+ [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i-1)));
+ field.classList.toggle('single',n>=0);
+ field.replaceChildren();
+ beasts.forEach(([name,src,h,y,w,desc],i)=>{
+  if(n===-1?i===4:n!==i)return;
+  const card=document.createElement('button');
+  card.className='card';
+  card.setAttribute('aria-label',n===-1?name+' 전투 거리':'모아 보기로 돌아가기');
+  card.innerHTML='<span class="field '+(i===4?'boar':src.split('.')[0])+'" style="--height:'+h+'%;--bottom:'+y+'%;--shadow:'+w+'%"><span class="shade"></span><span class="shade b"></span><span class="hero"></span><span class="hero second"></span><img class="beast" alt="'+name+'" src="'+src+'"></span>'+
+   '<span class="label"><i>'+(i===4?'기존':'0'+(i+1))+'</i>'+name+'</span><span class="caption">'+desc+'</span>';
+  const paws=[
+   [[58.4,23.9],[67.6,23.4],[72.6,24.1],[79.5,23.7]],
+   [[59.6,23.8],[66.3,25.1],[70.4,26.1],[77.8,25.8]],
+   [[61.6,23.6],[68.3,23.4],[72.1,24.6],[77.0,24.1]],
+   [[60.4,23.8],[70.6,23.5]], []
+  ];
+  for (const [x,y] of paws[i]){
+   const dot=document.createElement('span');
+   dot.className='contact';
+   dot.style.left=x+'%';
+   dot.style.bottom=y+'%';
+   card.querySelector('.field').append(dot);
+  }
+  card.onclick=()=>{show(n<0?i:-1);nav.children[selected+1].focus({preventScroll:true})};
+  field.append(card);
+ });
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')show(-1);
+ if(e.key==='ArrowRight')show((selected+1)%beasts.length);
+ if(e.key==='ArrowLeft')show(selected<=0?beasts.length-1:selected-1);
+});
+show(-1);
+</script>
+</html>
