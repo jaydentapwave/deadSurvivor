@@ -109,7 +109,7 @@ public class LabProgressTests
         }
         var expected = hasGreatsword ? new[] { "sword", "greatsword" } : new[] { "sword" };
         int uid = _c.BagModel.NextUid;
-        Assert.AreEqual(168f, _c.TravelModel.CurrentZone.CurrentValue.waves[0].enemies[0].hpScale * 20);
+        Assert.AreEqual(336f, _c.TravelModel.CurrentZone.CurrentValue.waves[0].enemies[0].hpScale * 20);
         for (int step = 0; step < 1800 && _c.RunModel.Wave.CurrentValue < 3; step++)
         {
             foreach (var monster in _c.MonsterModel.MonsterList) monster.Hp = 0;
