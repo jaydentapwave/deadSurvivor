@@ -80,7 +80,7 @@ public sealed class OutGamePresenter : IInitializable
         Heading(T("out.stageName"), .51f, .57f, .912f, .705f, 27, Gold);
         Label(_panel, T("out.guide"), .54f, .36f, .882f, .56f).resizeTextMaxSize = 16;
         var depart = Button(_panel, "Depart", T("out.start"), .53f, .155f, .892f, .32f, OnDepartClicked);
-        Action(depart, Teal, Mint);
+        Action(depart, Gold, Ink);
         depart.interactable = readable && armed;
         depart.GetComponentInChildren<Text>().resizeTextMaxSize = 24;
         if (readable && !armed)
@@ -88,7 +88,7 @@ public sealed class OutGamePresenter : IInitializable
             message = T("free.noAttack");
         }
         var footer = Box(_panel, "SaveNotice", .491f, .01f, .931f, .095f);
-        Panel(footer.gameObject.AddComponent<Image>(), new Color32(19, 26, 44, 205));
+        Panel(footer.gameObject.AddComponent<Image>(), new Color32(28, 30, 24, 225));
         var status = Label(footer, message ?? T("out.save"), .02f, .02f, .98f, .98f);
         status.resizeTextMaxSize = 12;
         status.color = message == null ? Cream : Coral;
@@ -100,7 +100,8 @@ public sealed class OutGamePresenter : IInitializable
     private void Board(float left, float bottom, float right, float top)
     {
         var board = Box(_panel, "Board", left, bottom, right, top);
-        Panel(board.gameObject.AddComponent<Image>(), new Color32(21, 29, 49, 245));
+        Panel(board.gameObject.AddComponent<Image>(), new Color32(28, 38, 32, 243));
+        Trim(board, true);
     }
 
     private Text Heading(string value, float left, float bottom, float right, float top, int size, Color color)
@@ -124,7 +125,18 @@ public sealed class OutGamePresenter : IInitializable
             var window = Box(card.transform, "Window", .03f, .414f, .97f, .964f);
             var portrait = Box(window, "Portrait", 0, 0, 1, 1);
             var face = portrait.gameObject.AddComponent<RawImage>();
-            face.texture = SeolhwaMotionLibrary.LoadPortrait(_resources, hero.characterId);
+            var art = ForestCastArt.PartyArt(_resources, hero.characterId);
+            if (art != null)
+            {
+                face.texture = art.texture;
+                float height = art.rect.width / art.texture.height;
+                face.uvRect = new Rect(0, 1 - height, 1, height);
+            }
+            else
+            {
+                face.texture = SeolhwaMotionLibrary.LoadPortrait(_resources, hero.characterId);
+            }
+            Trim(card.transform);
             face.raycastTarget = false;
             var fit = portrait.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectRatio = 1;
@@ -147,7 +159,15 @@ public sealed class OutGamePresenter : IInitializable
     {
         Clear();
         Board(.075f, .07f, .925f, .94f);
-        Heading(HeroName(hero), .13f, .817f, .87f, .922f, 26, Gold);
+        var body = ForestCastArt.PartyArt(_resources, hero.characterId);
+        if (body != null)
+        {
+            var heroImage = Box(_panel, "Hero", .115f, .687f, .25f, .91f).gameObject.AddComponent<Image>();
+            heroImage.raycastTarget = false;
+            heroImage.preserveAspect = true;
+            heroImage.sprite = body;
+        }
+        Heading(HeroName(hero), .25f, .817f, .75f, .922f, 26, Gold);
         var growth = _catalog.Rules.GrowthFor(hero.characterId);
         string progress = _catalog.HasLearnablePassive(hero)
             ? T("free.growth", hero.exp, _catalog.Rules.expPerLevel, growth.NextSkillLevel(hero.level))
@@ -226,8 +246,10 @@ public sealed class OutGamePresenter : IInitializable
 
     private void DetailList(System.Collections.Generic.IEnumerable<string> entries, float left, float right)
     {
+        var inset = Box(_panel, "List", left, .235f, right, .56f);
+        Panel(inset.gameObject.AddComponent<Image>(), Ink);
         string text = string.Join("  ·  ", entries);
-        var label = Label(_panel, text.Length == 0 ? T("out.empty") : text, left, .235f, right, .56f);
+        var label = Label(_panel, text.Length == 0 ? T("out.empty") : text, left + .012f, .255f, right - .012f, .525f);
         label.alignment = TextAnchor.UpperCenter;
         label.resizeTextMaxSize = 15;
     }

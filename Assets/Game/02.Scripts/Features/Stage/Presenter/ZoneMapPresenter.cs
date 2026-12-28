@@ -43,7 +43,6 @@ public sealed class ZoneMapPresenter : IInitializable, IDisposable, ILateTickabl
         }
 
         _view.DepartButton.OnClickAsObservable().Subscribe(_ => _flow.Depart(_map.Selected.CurrentValue)).AddTo(_subscriptions);
-        _view.PrepButton.OnClickAsObservable().Subscribe(_ => _flow.OpenPrep()).AddTo(_subscriptions);
         _view.AbandonButton.OnClickAsObservable().Subscribe(_ => _flow.Abandon()).AddTo(_subscriptions);
         _run.Phase.Subscribe(_ => Refresh()).AddTo(_subscriptions);
         _map.Selected.Subscribe(_ => Refresh()).AddTo(_subscriptions);

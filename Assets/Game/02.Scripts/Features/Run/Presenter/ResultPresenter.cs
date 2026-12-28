@@ -10,14 +10,17 @@ public class ResultPresenter : IInitializable, IDisposable
     private readonly RunService _runService;
     private readonly CharacterRepository _characters;
     private readonly StageData _stage;
+    private readonly SpriteAtlasService _sprites;
     private readonly UI_ResultView _resultView;
     private readonly CompositeDisposable _disposables = new();
 
-    public ResultPresenter(RunModel runModel, RunService runService, StageData stage, UI_ResultView resultView, CharacterRepository characters)
+    public ResultPresenter(RunModel runModel, RunService runService, StageData stage, UI_ResultView resultView, CharacterRepository characters,
+        SpriteAtlasService sprites = null)
     {
         _runModel = runModel;
         _runService = runService;
         _characters = characters;
+        _sprites = sprites;
         _stage = stage;
         _resultView = resultView;
     }
@@ -44,6 +47,10 @@ public class ResultPresenter : IInitializable, IDisposable
         _resultView.UpdateUI(_runModel.Outcome.CurrentValue, _runModel.IsAbandoned.CurrentValue, _runModel.ClearedZoneCount.CurrentValue,
             _stage.zones.Length, _runModel.Kills.CurrentValue, _runModel.TotalBattleSeconds.CurrentValue, _runModel.LastSoulGain, _runModel.LastExpGain,
             string.Join("·", _runModel.LeveledHeroes.Select(id => _characters.Get(id).Name)), _runModel.SettlementResult, lab);
-        if (lab != null) _resultView.ShowLabRecord(lab, _runService.DownedMembers, _runService.ChosenSkillNames, _runService.LabFailureReason);
+        if (lab != null)
+        {
+            _resultView.ShowLabRecord(lab, _runService.DownedMembers, _runService.ChosenSkillNames,
+                _runService.LabFailureReason, _sprites?.Forest);
+        }
     }
 }

@@ -178,32 +178,6 @@ public sealed class CommandService
 
     private float WeaponUnit => LabProfile.Free ? 1f / _scale : _combatRules.RangeUnit;
 
-    // 바닥 좌표 기준. 합류나 추적 중인 표적이 아닌 최초 탐지 경계만 표시한다.
-    public bool TryGetRanges(int index, out float reach, out float detection, out Rect area, out bool heals)
-    {
-        reach = detection = 0;
-        area = default;
-        heals = false;
-        if (!CanCommand || _labRules == null || index < 0 || index >= _combat.MemberStateList.Count ||
-            index >= _party.MemberList.Count || !_party.MemberList[index].IsAlive)
-        {
-            return false;
-        }
-        var state = _combat.MemberStateList[index];
-        if (state.BasicAttack == null)
-        {
-            return false;
-        }
-        reach = state.WeaponRange(WeaponUnit);
-        heals = state.BasicAttack.Mode == "heal";
-        if (heals)
-        {
-            return true;
-        }
-        detection = reach * _labRules.commandDetectionMultiplier;
-        return true;
-    }
-
     private Monster FindSupportOrNearbyTarget(int index, MemberCombatState state)
     {
         var member = _party.MemberList[index];

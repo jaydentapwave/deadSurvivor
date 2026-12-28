@@ -35,53 +35,13 @@ public static partial class PlayableProbe
     public static string ResultButtonText => Resolve<UI_ResultView>().ButtonText;
 
     public static void PressResultNext() => Click(Resolve<UI_ResultView>().ToLobbyButton);
-    public static bool LastMoveSucceeded { get; private set; }
-    public static int MoveMember { get; private set; }
-    public static int BeforeMoveCount { get; private set; }
-
-    public static int EquippedCount(int member) => Resolve<PartyModel>().MemberList[member].EquippedItemIdList.Count;
-    public static void MoveFirstItemToOtherMember()
-    {
-        var bags = Resolve<BagModel>();
-        var source = bags.GetBag(0)[0];
-        var service = Resolve<BagService>();
-        var rules = Resolve<BagRulesRepository>().Rules;
-        LastMoveSucceeded = false;
-        for (int member = 1; member < bags.MemberCount; member++)
-        {
-            for (int y = 0; y < rules.BagHeight; y++)
-            {
-                for (int x = 0; x < rules.BagWidth; x++)
-                {
-                    if (!service.CanPlace(bags, source.Uid, member, x, y, 0))
-                    {
-                        continue;
-                    }
-
-                    BeforeMoveCount = BagItemCount(member);
-                    PressDrop(source.Uid, BagTarget.Cell(member, x, y));
-                    MoveMember = member;
-                    LastMoveSucceeded = bags.GetBag(member).Any(i => i.Uid == source.Uid);
-                    return;
-                }
-            }
-        }
-    }
+    public static bool BattleMatchesBags => Enumerable.Range(0, MemberCount)
+        .All(i => BattleItemCount(i) == BagItemCount(i));
 
     public static int ShopSlotCount => Shop.Slots.Count;
     public static bool ShopHasEveryPartyRole => Resolve<PartyModel>().MemberList.All(m => Shop.Slots.Any(s => Resolve<ItemRepository>().Get(s.ItemId).Role == Resolve<CharacterRepository>().Get(m.CharacterId).Role));
     public static int ShopBonusSlotGrade => Shop.Slots.Last(s => s.Bonus).Grade;
     public static string ShopSoulText => ShopView.WalletText;
-    public static bool IsPrepInsideSafeArea
-    {
-        get
-        {
-            var prep = Resolve<UI_PrepView>();
-            return InsideSafeArea(prep.BagViews.Select(v => (RectTransform)v.transform)
-                .Concat(new[] { (RectTransform)prep.ItemInfoView.transform, (RectTransform)prep.CancelButton.transform,
-                    (RectTransform)prep.BackToMapButton.transform }));
-        }
-    }
     public static bool IsShopInsideSafeArea => InsideSafeArea(ShopView.VisibleElements);
 
     public static bool ShopElementsOverlap
@@ -142,24 +102,12 @@ public static partial class PlayableProbe
         }
     }
 
-    public static void TapPrepWeapon()
-    {
-        var view = Resolve<UI_PrepView>().BagViews[0];
-        var weapon = Resolve<ShopService>().EquippedWeapon(0);
-        var cells = new System.Collections.Generic.List<Vector2Int>();
-        BagRules.GetItemCells(weapon, Resolve<ItemRepository>(), cells);
-        var cell = view.GetCellGraphic(cells[0].y * 4 + cells[0].x).GetComponentInParent<UI_BagCellView>();
-        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
-        cell.OnPointerDown(pointer);
-        cell.OnPointerUp(pointer);
-        if (Resolve<BagPresenter>().PickedUid != weapon.Uid) throw new InvalidOperationException("정비 무기 선택 실패");
-    }
-
     public static void BeginBagMouse(bool weapon)
     {
+        if (Screen != nameof(RunPhase.Shop)) throw new InvalidOperationException("전리품 분배 중에만 이동할 수 있습니다.");
         var bags = Resolve<BagModel>();
         var party = Resolve<PartyModel>().MemberList;
-        var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+        var views = ShopView.Bags;
         var items = Resolve<ItemRepository>();
         var item = Enumerable.Range(0, bags.MemberCount).Where(i => party[i].IsAlive)
             .SelectMany(i => bags.GetBag(i)).First(v => weapon ? items.Get(v.ItemId).Mode != ItemMode.Passive : v.ItemId == LastBoughtItemId);
@@ -191,7 +139,7 @@ public static partial class PlayableProbe
     {
         get
         {
-            var views = Screen == "Shop" ? ShopView.Bags : Resolve<UI_PrepView>().BagViews;
+            var views = ShopView.Bags;
             var mark = BagCellMark.Valid;
             return views[_targetMember].GetComponentsInChildren<UI_BagCellView>().Any(c => c.Mark == mark);
         }

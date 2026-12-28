@@ -196,25 +196,6 @@ public partial class RunService
         _runModel.AddReward((killed - bosses) * _rules.soulStonesPerKill + bosses * _rules.soulStonesPerBossKill, 0);
     }
 
-    public void OpenPrep()
-    {
-        if (InPhase(RunPhase.Map))
-        {
-            _runModel.SetPhase(RunPhase.Prep);
-        }
-    }
-
-    public void ReturnToMap()
-    {
-        if (!InPhase(RunPhase.Prep))
-        {
-            return;
-        }
-
-        _map.SelectDefault();
-        _runModel.SetPhase(RunPhase.Map);
-    }
-
     public void Depart(string zoneId)
     {
         if (!InPhase(RunPhase.Map))

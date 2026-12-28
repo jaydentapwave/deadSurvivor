@@ -23,7 +23,8 @@ public sealed class UI_ZoneMapCellView : MonoBehaviour
             CaravanUi.Panel(button.image, selected ? CaravanUi.Teal : Checked ? CaravanUi.Slate :
                 boss ? new Color32(111, 49, 66, 255) : open ? CaravanUi.Tile : CaravanUi.Ink);
             label.color = open || selected ? CaravanUi.Cream : CaravanUi.Muted;
-            frame.effectColor = selected ? CaravanUi.Mint : open ? CaravanUi.Gold : CaravanUi.Tile;
+            frame.effectColor = selected ? CaravanUi.Gold : open ? CaravanUi.Brass : CaravanUi.Ink;
+            CaravanUi.Trim(button.transform);
             frame.effectDistance = selected ? new Vector2(2, -2) : new Vector2(1, -1);
             return;
         }

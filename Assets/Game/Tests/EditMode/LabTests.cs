@@ -345,11 +345,9 @@ public class LabProgressTests
     {
         ClearZone();
         Choose();
-        Assert.True(_c.RunService.FinishLoot(true));
-        _c.RunService.OpenPrep();
         var sword=_c.BagModel.GetBag(0).Single();
         Assert.True(_c.BagService.Drop(sword.Uid,0,2,1,0,out _));
-        _c.RunService.ReturnToMap();
+        Assert.True(_c.RunService.FinishLoot(true));
         if (abandon) _c.RunService.Abandon();
         else
         {

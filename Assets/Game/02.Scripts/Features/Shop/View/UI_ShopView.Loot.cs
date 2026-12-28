@@ -14,11 +14,11 @@ public sealed partial class UI_ShopView
     private const float LootTop = .34f;
 
     // 배경이 겹치는 부분은 표면별로 투명도를 낮추고 아이콘과 글자는 선명하게 유지한다.
-    private static readonly Color32 GlassBag = new(16, 27, 49, 134);
-    private static readonly Color32 GlassSelected = new(17, 79, 86, 154);
-    private static readonly Color32 GlassGrid = new(10, 17, 34, 88);
-    private static readonly Color32 GlassTab = new(45, 61, 90, 159);
-    private static readonly Color32 GlassActive = new(16, 107, 108, 192);
+    private static readonly Color32 GlassBag = new(37, 42, 33, 219);
+    private static readonly Color32 GlassSelected = new(58, 88, 53, 228);
+    private static readonly Color32 GlassGrid = new(24, 24, 19, 125);
+    private static readonly Color32 GlassTab = new(90, 65, 43, 228);
+    private static readonly Color32 GlassActive = new(74, 111, 61, 248);
     private Text _lootEmpty;
     private LootMember[] _lootMembers;
 
@@ -35,7 +35,7 @@ public sealed partial class UI_ShopView
         var frame = _offerTrim[index];
         frame.enabled = offer.Selected;
         Place(frame.rectTransform, left - .003f, bottom - .005f, right + .003f, LootCardsTop + .005f);
-        slots[index].image.color = offer.Selected ? GlassActive : new Color32(31, 45, 69, 166);
+        slots[index].image.color = offer.Selected ? GlassActive : new Color32(82, 70, 50, 223);
     }
 
     private void SetLootHint(string message, Color color)
@@ -48,11 +48,11 @@ public sealed partial class UI_ShopView
         _hintUntil = Time.unscaledTime + 2f;
     }
 
-    internal void ShowLootMember(int index, SeolhwaMotionLibrary art, string primary, Sprite shadow)
+    internal void ShowLootMember(int index, SeolhwaMotionLibrary art, string primary, Sprite shadow, ForestMemberMotion forest = null)
     {
         _lootMembers ??= new LootMember[bags.Length];
         _lootMembers[index] ??= new LootMember(transform, index, shadow);
-        _lootMembers[index].Show(art, primary);
+        _lootMembers[index].Show(art, primary, forest);
     }
 
     private void LateUpdate()
@@ -79,6 +79,7 @@ public sealed partial class UI_ShopView
         private MemberMotionSet.Clip _idle;
         private MemberMotionSet.Pose _pose;
         private Sprite _primary;
+        private ForestMemberMotion _forest;
 
         internal LootMember(Transform parent, int index, Sprite shadow)
         {
@@ -125,15 +126,35 @@ public sealed partial class UI_ShopView
             rect.anchoredPosition = Vector2.zero;
         }
 
-        internal void Show(SeolhwaMotionLibrary art, string primary)
+        internal void Show(SeolhwaMotionLibrary art, string primary, ForestMemberMotion forest)
         {
-            _idle = art.Motions(primary).Idle;
+            _forest = forest;
             _primary = art.Weapon(primary);
+            if (_forest != null)
+            {
+                _body.rectTransform.localScale = Vector3.one * 2;
+                SetSprite(_hand, null);
+                SetSprite(_weapon, _primary);
+                _weapon.rectTransform.anchoredPosition = new Vector2(32, 43);
+                _weapon.rectTransform.localRotation = Quaternion.Euler(0, 0, -20);
+                _weapon.transform.SetAsLastSibling();
+                return;
+            }
+            _idle = art.Motions(primary).Idle;
             _pose = null;
         }
 
         internal void Animate(float seconds)
         {
+            if (_forest != null)
+            {
+                var sprite = _forest[_forest.IdleFrame(seconds)];
+                if (_body.sprite != sprite)
+                {
+                    SetSprite(_body, sprite);
+                }
+                return;
+            }
             var pose = _idle.Loop(seconds);
             if (_pose == pose)
             {

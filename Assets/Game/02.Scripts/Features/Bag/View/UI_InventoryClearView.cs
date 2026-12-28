@@ -83,6 +83,7 @@ internal sealed class UI_InventoryClearView
         _overlay = shade.gameObject;
         var card = CaravanUi.Layer(shade.transform, "Card", CaravanUi.Slate);
         Place(card.rectTransform, .225f, .19f, .775f, .81f);
+        CaravanUi.Trim(card.transform, true);
         _title = Label(card.transform, "", CaravanUi.Cream, 18);
         Place(_title.rectTransform, .03f, .732f, .97f, .98f);
         _message = Label(card.transform, "", CaravanUi.Muted, 13);

@@ -816,18 +816,18 @@ namespace F15
     public class SaveTimingTests
     {
         [Test]
-        public void OnlySuccessfulPrepDropWritesBeforeSettlement()
+        public void OnlySuccessfulShopDropWritesBeforeSettlement()
         {
             var files = new ShopTestFiles();
             var c = new TestRunContext(files: files);
             c.RunService.StartRun(11, 1);
             c.PrepareZoneClearStep();
             c.RunService.Step(c.RunRules.SimStep);
-            c.RunService.OpenPrep();
+            c.RunModel.SetPhase(RunPhase.Shop);
             Assert.AreEqual(0, files.Writes);
             var uid = c.BagModel.GetBag(0)[0].Uid;
             Assert.IsTrue(c.BagService.Drop(uid, 1, 1, 0, 0, out _));
-            c.RunService.ReturnToMap();
+            c.RunModel.SetPhase(RunPhase.Map);
             Assert.AreEqual(1, files.Writes);
             var hero = c.Save.Load().heroes.Single(h => h.characterId == c.PartyModel.MemberList[1].CharacterId);
             Assert.IsTrue(hero.items.Any(v => v.uid == uid && v.x == 1 && v.y == 0));

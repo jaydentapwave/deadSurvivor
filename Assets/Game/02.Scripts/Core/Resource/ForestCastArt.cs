@@ -16,6 +16,20 @@ public sealed class ForestCastArt : System.IDisposable
     public Material Lighting { get; }
     public Sprite Road { get; }
 
+    // 출정 화면에서는 전투용 모션과 머티리얼을 불러오지 않고 같은 대원 원화만 쓴다.
+    public static Sprite PartyArt(ResourceService resources, string id)
+    {
+        string key = id switch
+        {
+            "bruno" => "porter",
+            "lena" => "guide",
+            "mira" => "gatherer",
+            "bolt" => "courier",
+            _ => null
+        };
+        return key == null ? null : resources.Load<Sprite>("Art/ForestCast/fp_" + key);
+    }
+
     public ForestCastArt(ResourceService resources, bool useSol = false)
     {
         _resources = resources;
@@ -27,10 +41,10 @@ public sealed class ForestCastArt : System.IDisposable
         EnemyLighting.SetFloat("_FrameRows", ForestEnemyMotion.Rows);
         EnemyLighting.SetFloat("_BodyHeight", 48);
         Road = Load("road");
-        _members.Add("bruno", Load(useSol ? "sol" : "porter"));
-        _members.Add("lena", Load("guide"));
-        _members.Add("mira", Load("gatherer"));
-        _members.Add("bolt", Load("courier"));
+        foreach (string id in new[] { "bruno", "lena", "mira", "bolt" })
+        {
+            _members.Add(id, useSol && id == "bruno" ? Load("sol") : PartyArt(resources, id));
+        }
         _foes.Add("slime", Load("marten"));
         _foes.Add("mushroom", Load("toad"));
         _foes.Add("rock", Load("pangolin"));

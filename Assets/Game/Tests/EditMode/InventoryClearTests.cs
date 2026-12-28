@@ -35,17 +35,12 @@ public sealed class InventoryClearTests
         StageSelection.Clear();
     }
 
-    [TestCase(RunPhase.Prep)]
-    [TestCase(RunPhase.Shop)]
-    public void ClearsOnlyStoredItemsAndPersists(RunPhase phase)
+    [Test]
+    public void ClearsOnlyStoredItemsAndPersists()
     {
+        const RunPhase phase = RunPhase.Shop;
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
         Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(1));
-        if (phase == RunPhase.Prep)
-        {
-            _c.RunService.OpenStageMap();
-            _c.RunService.OpenPrep();
-        }
         var bags = _c.BagModel;
         var expected = _c.Progress.Snapshot();
         Assert.AreEqual(2, expected.waitingWeapons.Count);
@@ -59,6 +54,17 @@ public sealed class InventoryClearTests
         Assert.True(_c.Shop.Slots[0].Sold && _c.Shop.Slots[1].Sold);
         Assert.AreEqual(UnityEngine.JsonUtility.ToJson(expected), UnityEngine.JsonUtility.ToJson(Load().Progress.Snapshot()));
         Assert.False(_c.RunService.ClearSharedInventory(phase, version + 1));
+    }
+
+    [Test]
+    public void MapKeepsStoredItemsLocked()
+    {
+        Assert.AreEqual(ShopResult.NewItem, _c.ShopService.TryBuy(0));
+        Assert.True(_c.RunService.FinishLoot(true));
+        Assert.AreEqual(RunPhase.Map, _c.RunModel.Phase.CurrentValue);
+        Assert.False(_c.RunService.ClearSharedInventory(RunPhase.Map, _c.BagModel.Version.CurrentValue));
+        Assert.AreEqual(1, _c.BagModel.Waiting.Count);
+        Assert.AreEqual(1, Load().Progress.WaitingWeapons.Count);
     }
 
     [Test]

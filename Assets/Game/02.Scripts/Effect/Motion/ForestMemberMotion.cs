@@ -92,6 +92,11 @@ public sealed class ForestMemberMotion : ForestMotionSheet
         if (rise > 0) return Frame(Rise, RiseEnds, 1 - rise / RiseSeconds);
         if (reaction > 0) return Frame(32, HitEnds, 1 - reaction / ReactionSeconds);
         if (moving) return 8 + Mathf.FloorToInt(Mathf.Repeat(walk / WalkPeriod, 1) * 12) % 12;
+        return IdleFrame(idle);
+    }
+
+    public int IdleFrame(float idle)
+    {
         return Frame(0, IdleEnds, Mathf.Repeat(idle + _stagger, 2) / 2);
     }
 }

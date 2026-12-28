@@ -21,6 +21,7 @@ public sealed class UI_PortraitInventoryView
     {
         _hud = hud;
         var frame = CaravanUi.Layer(hud.transform, "PortraitInventory", CaravanUi.Teal);
+        CaravanUi.Trim(frame.transform);
         frame.raycastTarget = true;
         _panel = frame.rectTransform;
         _panel.SetAsLastSibling();
@@ -54,6 +55,10 @@ public sealed class UI_PortraitInventoryView
             Place(rim.rectTransform, i % _width * w, i / _width * h, w - 1, h - 1);
             _tiles[i] = CaravanUi.Layer(rim.transform, "Tile", CaravanUi.Slate, 1.2f);
             _icons[i] = ItemIconUtils.Create(rim.transform);
+            // 테두리 사이의 1단위 간격을 그림만 양쪽에서 절반씩 채운다.
+            _icons[i].JoinBagCells = true;
+            _icons[i].rectTransform.offsetMin = -Vector2.one * 0.5f;
+            _icons[i].rectTransform.offsetMax = Vector2.one * 0.5f;
             _fallbackNames[i] = Label(rim.transform, "Name", 9, TextAnchor.MiddleCenter);
         }
     }

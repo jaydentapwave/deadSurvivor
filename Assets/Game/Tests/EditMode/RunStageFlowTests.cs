@@ -182,10 +182,6 @@ public class RunStageFlowTests
         c.RunService.StartRun(202, 1);
         LogAssert.Expect(LogType.Warning, "[RunService] Expected Map, currently Battle");
         c.RunService.Depart(c.Stage.startZone);
-        LogAssert.Expect(LogType.Warning, "[RunService] Expected Map, currently Battle");
-        c.RunService.OpenPrep();
-        LogAssert.Expect(LogType.Warning, "[RunService] Expected Prep, currently Battle");
-        c.RunService.ReturnToMap();
         LogAssert.Expect(LogType.Warning, "[RunService] ReturnToLobby in Battle");
         c.RunService.ReturnToLobby();
         LogAssert.Expect(LogType.Warning, "[RunService] Abandon requires map or paused battle");
@@ -213,10 +209,8 @@ public class RunStageFlowTests
         var c = Start();
         ClearZone(c);
         Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
-        c.RunService.OpenPrep();
-        Assert.AreEqual(RunPhase.Prep, c.RunModel.Phase.CurrentValue);
-        c.RunService.ReturnToMap();
-        Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
+        c.RunService.Depart(c.MapModel.Selected.CurrentValue);
+        Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
     }
 
     [Test]
@@ -266,12 +260,11 @@ public class RunStageFlowTests
         var c = Start();
         c.PartyModel.MemberList[1].Hp = 0;
         ClearZone(c);
-        c.RunService.OpenPrep();
         Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
         var item = c.BagModel.GetBag(1)[0];
+        LogAssert.Expect(LogType.Warning, "[BagService] Bag change in Map");
         Assert.IsFalse(c.BagService.Drop(item.Uid, 1, 0, 2, 0, out var reason));
-        Assert.AreEqual(BagFailReason.Locked, reason);
-        c.RunService.ReturnToMap();
+        Assert.AreEqual(BagFailReason.NotPrep, reason);
         c.RunService.Depart(c.MapModel.Selected.CurrentValue);
         Step(c, 200);
         Assert.AreEqual(0, c.PartyModel.MemberList[1].Hp);
@@ -287,18 +280,13 @@ public class RunStageFlowTests
     public void AbandonFromMapAndPause(bool fromMap)
     {
         var c = Start();
-        c.RunService.OpenPrep();
-        c.RunService.ReturnToMap();
         c.RunService.Depart(c.Stage.startZone);
         c.RunService.Abandon();
         Assert.AreEqual(RunPhase.Battle, c.RunModel.Phase.CurrentValue);
         if (fromMap)
         {
             ClearZone(c);
-            c.RunService.OpenPrep();
-            c.RunService.Abandon();
-            Assert.AreEqual(RunPhase.Prep, c.RunModel.Phase.CurrentValue);
-            c.RunService.ReturnToMap();
+            Assert.AreEqual(RunPhase.Map, c.RunModel.Phase.CurrentValue);
         }
         else
         {

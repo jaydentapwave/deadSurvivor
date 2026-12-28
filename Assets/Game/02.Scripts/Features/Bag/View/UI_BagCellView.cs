@@ -62,7 +62,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
             Color fill = display.IsPicked ? CaravanUi.Teal : hasItem ? CaravanUi.Tile : CaravanUi.Slate;
             if (_lootCell && !hasItem && !preview)
             {
-                fill = new Color32(73, 98, 135, 105);
+                fill = new Color32(126, 114, 79, 127);
             }
             CaravanUi.Panel(background, isDown ? fill * downTint : fill);
         }

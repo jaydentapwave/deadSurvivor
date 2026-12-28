@@ -49,7 +49,7 @@ public sealed class LabPresenter : IInitializable, ITickable
         _backdrop.gameObject.SetActive(false);
         _panel = Box(_lobby.transform.parent, "LabScreen", 0, 0, 1, 1);
         _scenery = _panel.gameObject.AddComponent<RawImage>();
-        _scenery.color = new Color32(105, 115, 147, 255);
+        _scenery.color = new Color32(169, 165, 148, 255);
         _panel.gameObject.SetActive(false);
     }
 
@@ -74,8 +74,8 @@ public sealed class LabPresenter : IInitializable, ITickable
             || (phase == RunPhase.Shop && !LabProfile.Free);
         if (cover && _backdrop.texture == null)
         {
-            _backdrop.texture = _resources.Load<Texture2D>("Art/H1/meadow");
-            _backdrop.color = new Color32(120, 134, 154, 255);
+            _backdrop.texture = _sprites.Forest?.Road.texture ?? _resources.Load<Texture2D>("Art/H1/meadow");
+            _backdrop.color = new Color32(168, 164, 151, 255);
         }
         if (_backdrop.gameObject.activeSelf != cover) _backdrop.gameObject.SetActive(cover);
         if (_run.Phase.CurrentValue != RunPhase.SkillChoice) { _panel.gameObject.SetActive(false); return; }
@@ -117,10 +117,11 @@ public sealed class LabPresenter : IInitializable, ITickable
     internal static void DrawChoice(Button card, Texture2D sheet, LabCatalog catalog, LabPassive skill, int rank)
     {
         var parent = card.transform;
+        CaravanUi.Trim(parent, true);
         var plate = CaravanUi.Layer(parent, "SkillTitle", CaravanUi.Teal).rectTransform;
         plate.anchorMin = new Vector2(.055f, .835f);
         plate.anchorMax = new Vector2(.945f, .95f);
-        card.targetGraphic = CaravanUi.Layer(parent, "Face", new Color32(26, 37, 60, 255), 6);
+        card.targetGraphic = CaravanUi.Layer(parent, "Face", new Color32(34, 43, 37, 255), 6);
         CaravanUi.Layer(parent, "Frame", CaravanUi.Gold, 5);
         foreach (float x in new[] { 5.5f, -5.5f })
         {
@@ -169,9 +170,10 @@ public sealed class LabPresenter : IInitializable, ITickable
     {
         _panel.gameObject.SetActive(true);
         _panel.SetAsLastSibling();
-        _scenery.texture = _resources.Load<Texture2D>("Art/H1/meadow");
+        _scenery.texture = _sprites.Forest?.Road.texture ?? _resources.Load<Texture2D>("Art/H1/meadow");
         foreach (Transform child in _panel) { child.gameObject.SetActive(false); UnityEngine.Object.Destroy(child.gameObject); }
-        var board = CaravanUi.Layer(_panel, "Panel", new Color32(21, 29, 49, 235)).rectTransform;
+        var board = CaravanUi.Layer(_panel, "Panel", new Color32(33, 42, 36, 235)).rectTransform;
+        CaravanUi.Trim(board, true);
         board.anchorMin = new Vector2(.24f, .83f);
         board.anchorMax = new Vector2(.76f, .97f);
     }

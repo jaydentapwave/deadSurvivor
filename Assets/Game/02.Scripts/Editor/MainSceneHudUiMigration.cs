@@ -790,15 +790,12 @@ public static class MainSceneHudUiMigration
         }
         Refs(view, "hpLines", hpLabels);
         Refs(view, "hpBars", bars);
-        int col = 0;
-        foreach (var pair in new[] { ("prep", "배낭 정비"), ("depart", "출발"), ("abandon", "포기") })
-        {
-            var button = StageButton(pair.Item1, root, pair.Item2, pair.Item1 == "depart");
-            var rect = (RectTransform)button.transform;
-            Stretch(rect, new Vector2(.50f + col * .16f, .09f), new Vector2(.65f + col * .16f, .25f));
-            Ref(view, pair.Item1, button);
-            col++;
-        }
+        var depart = StageButton("depart", root, "출발", true);
+        Stretch((RectTransform)depart.transform, new Vector2(.50f, .09f), new Vector2(.81f, .25f));
+        Ref(view, "depart", depart);
+        var abandon = StageButton("abandon", root, "포기", false);
+        Stretch((RectTransform)abandon.transform, new Vector2(.82f, .09f), new Vector2(.97f, .25f));
+        Ref(view, "abandon", abandon);
         root.gameObject.SetActive(false);
     }
 

@@ -57,7 +57,7 @@ public class SkillButtonPresenterTests
             c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
         var commands = new CommandInputPresenter(c.Command, c.Commands,
             c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-            c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+            c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
         commands.Initialize();
         presenter.Initialize();
         presenter.LateTick();
@@ -89,14 +89,14 @@ public class SkillButtonPresenterTests
                 c.ItemRepository, c.GradeRepository, c.BagRulesRepository);
             var commands = new CommandInputPresenter(c.Command, c.Commands,
                 c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
             commands.Initialize();
             presenter.Initialize();
             hud.gameObject.SetActive(true);
             presenter.LateTick();
 
             c.BagModel.Reset(c.PartyModel.MemberList.Count);
-            var sword = new BagItem(c.BagModel.TakeUid(), "sword", 2, 1, 1, 1);
+            var sword = new BagItem(c.BagModel.TakeUid(), "sword", 2, 0, 1, 1);
             c.BagModel.AddToBag(0, sword);
             c.BagModel.IncrementVersion();
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
@@ -201,7 +201,7 @@ public class SkillButtonPresenterTests
                 c.PartyModel, atlas, c.RunModel, c.RunService);
             var commands = new CommandInputPresenter(c.Command, c.Commands,
                 c.ResourceService.LoadJson<CommandRulesData>("Data/Command/command_rules"),
-                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud, c.RunService);
+                c.PartyModel, c.MonsterModel, c.CharacterRepository, c.ViewRules, null, input, null, hud);
             commands.Initialize();
             skills.Initialize();
             hud.gameObject.SetActive(true);

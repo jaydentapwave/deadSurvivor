@@ -10,10 +10,9 @@ public sealed class UI_ZoneMapView : MonoBehaviour
     [SerializeField] private Text preview;
     [SerializeField] private Text[] hpLines;
     [SerializeField] private Image[] hpBars;
-    [SerializeField] private Button depart, prep, abandon;
+    [SerializeField] private Button depart, abandon;
     public UI_ZoneMapCellView[] Cells => cells;
     public Button DepartButton => depart;
-    public Button PrepButton => prep;
     public Button AbandonButton => abandon;
     public int PreviewWaveCount { get; private set; }
     public int HpLineCount => System.Array.FindAll(hpLines, t => t.gameObject.activeSelf).Length;
@@ -25,16 +24,20 @@ public sealed class UI_ZoneMapView : MonoBehaviour
         {
             var backdrop = transform.Find("Backdrop").GetComponent<Image>();
             backdrop.sprite = null;
-            backdrop.color = new Color32(19, 26, 44, 105);
+            backdrop.color = new Color32(21, 25, 18, 64);
             var panel = transform.Find("PreviewPanel");
             panel.Find("Surface").gameObject.SetActive(false);
             CaravanUi.Panel(panel.GetComponent<Image>(), CaravanUi.Slate);
+            CaravanUi.Trim(panel, true);
             preview.color = CaravanUi.Cream;
             CaravanUi.Action(depart, canDepart ? CaravanUi.Gold : CaravanUi.Tile, canDepart ? CaravanUi.Ink : CaravanUi.Muted);
-            CaravanUi.Action(prep, CaravanUi.Tile, CaravanUi.Cream);
             CaravanUi.Action(abandon, CaravanUi.Slate, CaravanUi.Coral);
+            foreach (var hpLabel in hpLines)
+            {
+                hpLabel.color = CaravanUi.Cream;
+            }
             foreach (var bar in hpBars) bar.color = CaravanUi.Mint;
-            foreach (var link in links) link.GetComponent<Image>().color = CaravanUi.Muted;
+            foreach (var link in links) link.GetComponent<Image>().color = CaravanUi.Brass;
         }
         int columns = 1;
         foreach (var zone in stage.zones)
@@ -116,7 +119,7 @@ public sealed class UI_ZoneMapView : MonoBehaviour
             yield return ScreenRect(text.rectTransform);
         }
 
-        foreach (var button in new[] { prep, depart, abandon })
+        foreach (var button in new[] { depart, abandon })
         {
             yield return ScreenRect((RectTransform)button.transform);
         }

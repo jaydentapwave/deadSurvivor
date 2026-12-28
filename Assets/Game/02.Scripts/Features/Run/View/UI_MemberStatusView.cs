@@ -67,7 +67,8 @@ public class UI_MemberStatusView : MonoBehaviour
     {
         ((RectTransform)transform).sizeDelta = new Vector2(56, CardHeight(faceSize));
         _card.color = CaravanUi.Ink;
-        CaravanUi.Layer(transform, "IdleRim", new Color32(117, 143, 172, 255), -1.5f);
+        CaravanUi.Trim(_card.transform);
+        CaravanUi.Layer(transform, "IdleRim", CaravanUi.Ink, -1f);
         if (battleItemViews.Length > 0) battleItemViews[0].transform.parent.gameObject.SetActive(false);
         var face = portraitFrame.rectTransform;
         face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, 1);
@@ -94,7 +95,7 @@ public class UI_MemberStatusView : MonoBehaviour
 
         PlaceRow(hpText.rectTransform, 5 + UI_SkillButtonView.ActionHeight, 12);
         hpText.alignment = TextAnchor.MiddleCenter;
-        hpText.color = Color.white;
+        hpText.color = CaravanUi.Cream;
         hpText.resizeTextForBestFit = true;
         hpText.resizeTextMinSize = 6;
         hpText.resizeTextMaxSize = hpText.fontSize = 9;

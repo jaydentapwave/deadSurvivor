@@ -53,7 +53,17 @@ public class UI_BattleHudView : MonoBehaviour
         stage.anchorMin = stage.anchorMax = new Vector2(.5f, 1);
         stage.sizeDelta = new Vector2(118, 47);
         stage.anchoredPosition = new Vector2(0, -26);
-        top.GetComponent<UI_ZoneHudView>().InitializeH1();
+        top.GetComponent<UI_ZoneHudView>().InitializeH1(forest);
+        if (forest)
+        {
+            counters.gameObject.SetActive(false);
+            waveText.enabled = killsText.enabled = remainingText.enabled = false;
+            stage.sizeDelta = new Vector2(152, 32);
+            stage.anchoredPosition = new Vector2(0, -21);
+            CaravanUi.Trim(stage, true);
+            CaravanUi.Trim(speedButton.transform);
+            CaravanUi.Trim(pauseButton.transform);
+        }
         remainingText.color = CaravanUi.Gold;
         remainingText.font = UiTypography.Display;
         remainingText.fontSize = 16;

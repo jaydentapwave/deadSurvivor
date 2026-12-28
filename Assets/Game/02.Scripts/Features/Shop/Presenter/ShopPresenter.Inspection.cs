@@ -107,14 +107,16 @@ public sealed partial class ShopPresenter
         _view.SetCaravan(LabProfile.Free ? null : art.Caravan);
         for (int i = 0; i < tabs.Length; i++)
         {
-            var clips = art.Get(_party.MemberList[i].CharacterId);
-            _view.ShowOwner(i, clips?.Portrait);
+            var heroId = _party.MemberList[i].CharacterId;
+            var clips = art.Get(heroId);
+            _view.ShowOwner(i, _sprites.BattlePortrait(heroId) ?? clips?.Portrait);
             if (LabProfile.Free && clips != null)
             {
                 var bag = _bags.GetBag(i);
                 int slot = _items.Anchor(bag).slot;
                 string weapon = slot >= 0 ? bag[slot].ItemId : null;
-                _view.ShowLootMember(i, clips.Motions, weapon, _sprites.Get("shadow", SpriteAtlasService.CharactersAtlasPath));
+                _view.ShowLootMember(i, clips.Motions, weapon, _sprites.Get("shadow", SpriteAtlasService.CharactersAtlasPath),
+                    _sprites.Forest?.Motion(heroId));
             }
         }
         if (stats.Length == 0) Sheet(stats, member, null);

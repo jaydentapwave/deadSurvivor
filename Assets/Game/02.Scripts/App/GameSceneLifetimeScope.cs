@@ -167,7 +167,6 @@ StageSelection.ResolveStageId(r.Resolve<RunRulesData>().StageId)), Lifetime.Scop
 #endif
         builder.RegisterEntryPoint<BattlePresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<BattleHudPresenter>(Lifetime.Scoped).AsSelf();
-        builder.RegisterEntryPoint<PrepPresenter>(Lifetime.Scoped).AsSelf();
         builder.RegisterEntryPoint<ShopPresenter>(Lifetime.Scoped);
         builder.RegisterEntryPoint<ResultPresenter>(Lifetime.Scoped).AsSelf();
         // Finalize shake before WorldPresenter snapshots this frame's projection.

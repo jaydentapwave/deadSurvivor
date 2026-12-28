@@ -213,13 +213,6 @@ public static partial class PlayableProbe
         }
     }
 
-    public static void PressDrop(int uid, BagTarget target)
-    {
-        var bagPresenter = Resolve<BagPresenter>();
-        bagPresenter.OnItemPressed(uid);
-        bagPresenter.OnItemDropped(target);
-    }
-
     // F6 전투 피드백(기획서 H절). Model·Registry·Presenter·Service를 읽기만 한다
     public static int DamageNumberCount => Resolve<DamageNumberViewRegistry>().Count;
     public static int DamageNumberShownTotal => Resolve<CombatFeedbackModel>().DamageNumberShownTotal;
@@ -610,12 +603,12 @@ public static partial class PlayableProbe
         Time.timeScale = 1f;
     }
 
-    // 효과 확인용 장비 입력: 정비 중 전리품 지급 API → 기존 집기/드롭 입력. HP·쿨·피해는 직접 쓰지 않는다.
+    // 효과 확인용 장비 입력: 임시 저장의 분배 화면에서만 장비를 지급한다.. HP·쿨·피해는 직접 쓰지 않는다.
     public static void GrantAndEquipEffectTrialItem(string itemId, int member)
     {
-        if (Screen != nameof(RunPhase.Prep))
+        if (Screen != nameof(RunPhase.Shop) || !(IsTempSave || FreeTempProfile))
         {
-            throw new InvalidOperationException("[PlayableProbe] Effect trial equipment requires Prep");
+            throw new InvalidOperationException("[PlayableProbe] Effect trial equipment requires Shop and temporary save");
         }
 
         var bagModel = Resolve<BagModel>();
@@ -625,7 +618,10 @@ public static partial class PlayableProbe
         {
             var uid = bagModel.TakeUid();
             bagModel.AddToBag(member, new BagItem(uid, itemId, 0, 0, place.x, place.y));
-            PressDrop(uid, BagTarget.Cell(member, place.x, place.y));
+            var shop = Resolve<ShopService>();
+            shop.SelectMember(member);
+            var result = shop.TryDrop(uid, member, place.x, place.y, 0);
+            if (result != ShopResult.Moved) throw new InvalidOperationException($"[PlayableProbe] Equipment failed: {result}");
             return;
         }
 
@@ -783,8 +779,6 @@ public static partial class PlayableProbe
     }
 
     public static void TapMapCell(string id) => Click(MapView.Cells.Single(c => c.ZoneId == id).Button);
-    public static void PressMapPrep() => Click(MapView.PrepButton);
-    public static void PressPrepToMap() => Click(Resolve<UI_PrepView>().BackToMapButton);
     public static void PressMapDepart() => Click(MapView.DepartButton);
     public static void PressMapAbandon() => Click(MapView.AbandonButton);
     public static void PressPauseAbandon() => Click(Hud.AbandonButton);

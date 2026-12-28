@@ -21,7 +21,7 @@ public class UI_ResultView : MonoBehaviour
     public string ClearedZonesText => wavesText.text;
     public Button ToLobbyButton => toLobbyButton;
 
-    public void ShowLabRecord(LabCatalog lab, int downed, string skills, string failure = null)
+    public void ShowLabRecord(LabCatalog lab, int downed, string skills, string failure = null, ForestCastArt forest = null)
     {
         transform.Find("HelpBand").gameObject.SetActive(false);
         var box = (RectTransform)outcomeText.transform.parent;
@@ -30,7 +30,24 @@ public class UI_ResultView : MonoBehaviour
         CaravanUi.Panel(box.GetComponent<Image>(), CaravanUi.Slate);
         CaravanUi.Action(toLobbyButton, CaravanUi.Gold, CaravanUi.Ink);
         CaravanUi.Action(retry, CaravanUi.Tile, CaravanUi.Cream);
+        CaravanUi.Trim(box, true);
+        if (forest != null && box.Find("ExpeditionParty") == null)
+        {
+            var party = ExpeditionUi.Box(box, "ExpeditionParty", .15f, .80f, .85f, .96f);
+            var heroes = lab.Rules.startExp;
+            for (int i = 0; i < heroes.Length; i++)
+            {
+                var member = CaravanUi.Layer(party, "Member" + i, Color.white);
+                member.type = Image.Type.Simple;
+                member.sprite = forest.Member(heroes[i].characterId);
+                member.preserveAspect = true;
+                member.rectTransform.anchorMin = new Vector2((float)i / heroes.Length, 0);
+                member.rectTransform.anchorMax = new Vector2((i + 1f) / heroes.Length, 1);
+            }
+        }
         outcomeText.font = UiTypography.Display;
+        outcomeText.color = CaravanUi.Gold;
+        wavesText.color = killsText.color = timeText.color = CaravanUi.Cream;
         stones.color = CaravanUi.Gold;
         experience.color = CaravanUi.Mint;
         levels.color = CaravanUi.Cream;

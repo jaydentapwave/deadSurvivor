@@ -68,7 +68,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
         var background = GetComponent<Image>();
         background.sprite = backdrop;
         background.type = Image.Type.Simple;
-        background.color = LabProfile.Free ? new Color32(10, 18, 35, 45) : new Color32(148, 158, 185, 255);
+        background.color = LabProfile.Free ? new Color32(20, 25, 19, 60) : new Color32(148, 158, 185, 255);
         if (_owners != null) return;
         _owners = new Image[tabs.Length];
         _tabTrim = new Image[tabs.Length];
@@ -114,6 +114,10 @@ public sealed partial class UI_ShopView : MonoBehaviour
             {
                 CaravanUi.Layer(frame.transform, "BagBody", CaravanUi.Slate, 2.5f);
             }
+            if (LabProfile.Free)
+            {
+                CaravanUi.Trim(frame.transform);
+            }
             _tabTrim[i] = frame;
             CaravanUi.Layer(bags[i].transform, "Grid", LabProfile.Free ? GlassGrid : CaravanUi.Ink, -2);
         }
@@ -152,6 +156,7 @@ public sealed partial class UI_ShopView : MonoBehaviour
     public void ShowOwner(int member, Sprite portrait)
     {
         var image = _owners[member];
+        image.type = Image.Type.Simple;
         image.sprite = portrait;
         image.enabled = portrait != null;
     }
@@ -439,7 +444,8 @@ public sealed partial class UI_ShopView : MonoBehaviour
             var board = CaravanUi.Layer(transform, "StockBoard", CaravanUi.Slate);
             if (LabProfile.Free)
             {
-                board.color = new Color32(15, 26, 48, 162);
+                board.color = new Color32(28, 36, 29, 228);
+                CaravanUi.Trim(board.transform, true);
                 Place(board.rectTransform, LootLeft, LootBottom, LootRight, LootTop);
                 _lootEmpty = Caption(board.transform, "Distributed", "전리품을 모두 받았습니다", CaravanUi.Mint, 13);
                 Place(_lootEmpty.rectTransform, .03f, .16f, .97f, .69f);
