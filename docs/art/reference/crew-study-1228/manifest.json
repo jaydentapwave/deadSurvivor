@@ -1,0 +1,333 @@
+{
+  "schema": "reference-manifest/1",
+  "reference": "crew-study-1228",
+  "mode": "study",
+  "request": "개성은 있는데, 뭔가 호불호가 너무 갈리는 개성이야 모두가 좋아할만한 형태가 좋은데, 한번 우리 배경에 어울릴만한 게임들의 캐릭터들은 한번 찾아보고 래퍼런스를 찾아보자",
+  "retrieved": "2026-12-28 KST",
+  "items": [
+    {
+      "id": "CQ-S001",
+      "game": "크루세이더 퀘스트 : 히어로 타운",
+      "title": "거리",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4126220/792cf46b6519d92141ba66540ad7d44ce3388dff/ss_792cf46b6519d92141ba66540ad7d44ce3388dff.1920x1080.jpg?t=1789908822",
+      "source_page": "https://store.steampowered.com/app/4126220/",
+      "file": "output/reference/crew-study-1228/cq0-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "aced6203a9976d808171cbdb7b853b28e41f2e9744e1bed08d3e93e2b7bb72f5",
+      "focus_xyw": [
+        319,
+        742,
+        365
+      ],
+      "height_estimate": 110,
+      "sheet": "cq0.png",
+      "obs": "금발과 짙은 망토 사이로 볼의 밝은 부분이 남는다."
+    },
+    {
+      "id": "CQ-S002",
+      "game": "크루세이더 퀘스트 : 히어로 타운",
+      "title": "마을 인물",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4126220/9fe99d8159c2628cdaf7442e5281e49ee02a8390/ss_9fe99d8159c2628cdaf7442e5281e49ee02a8390.1920x1080.jpg?t=1789908822",
+      "source_page": "https://store.steampowered.com/app/4126220/",
+      "file": "output/reference/crew-study-1228/cq1-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "35171c89b09d5e9d42e1f7fac516d3ca808e18fc70308047ce1bf17c0cfb0ec7",
+      "focus_xyw": [
+        355,
+        770,
+        860
+      ],
+      "height_estimate": 350,
+      "sheet": "cq1.png",
+      "obs": "흰 머리 아래 분홍색 얼굴과 작은 입, 짧은 다리가 보인다."
+    },
+    {
+      "id": "LW-S001",
+      "game": "숲속의 작은 마녀",
+      "title": "오두막",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1594940/ss_0569cca715dc43d7e86ae11b8b8d2c84ec4a4fd3.1920x1080.jpg?t=1789450035",
+      "source_page": "https://store.steampowered.com/app/1594940/",
+      "file": "output/reference/crew-study-1228/lw0-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "6c5db7705a9983ca8af86776ac696089ec4a85c002fe1864c9e0794410331c20",
+      "focus_xyw": [
+        986,
+        708,
+        400
+      ],
+      "height_estimate": 132,
+      "sheet": "lw0.png",
+      "obs": "짙은 모자와 갈색 머리가 밝은 얼굴을 감싼다."
+    },
+    {
+      "id": "LW-S002",
+      "game": "숲속의 작은 마녀",
+      "title": "숲길",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1594940/ss_f08c07135507712c6120f7d5535238cff1cbc1cc.1920x1080.jpg?t=1789450035",
+      "source_page": "https://store.steampowered.com/app/1594940/",
+      "file": "output/reference/crew-study-1228/lw3-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "6b071378c5cc607baec40a7204b529c648d929c8274e2dd1b3cb69dfae4759af",
+      "focus_xyw": [
+        957,
+        472,
+        400
+      ],
+      "height_estimate": 132,
+      "sheet": "lw3.png",
+      "obs": "챙이 기울어도 둥근 뺨과 눈 두 점이 보인다."
+    },
+    {
+      "id": "SO-S001",
+      "game": "스타 오션 더 세컨드 스토리 R",
+      "title": "밀밭",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2238900/ss_2558d83a2c2895182d6be451fbb830c00d6628ea.1920x1080.jpg?t=1782353780",
+      "source_page": "https://store.steampowered.com/app/2238900/",
+      "file": "output/reference/crew-study-1228/so2-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "ebc491886eb21dd953fb3063230c5d46d68584d9ae8926ea931bbed3caa0bcbc",
+      "focus_xyw": [
+        975,
+        690,
+        490
+      ],
+      "height_estimate": 151,
+      "sheet": "so2.png",
+      "obs": "노란 머리의 윗부분은 햇빛과 비슷하고 발밑에 긴 그림자가 이어진다."
+    },
+    {
+      "id": "SO-S002",
+      "game": "스타 오션 더 세컨드 스토리 R",
+      "title": "광장",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2238900/ss_a7f39b46cfaafc2e7030bf4ab1396334ef6a102b.1920x1080.jpg?t=1782353780",
+      "source_page": "https://store.steampowered.com/app/2238900/",
+      "file": "output/reference/crew-study-1228/so5-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "7cc878f8a3c7b7dba75cf47c7dde1ba0c7bb92d1108cdd0a6b8a9612833c8b79",
+      "focus_xyw": [
+        985,
+        783,
+        475
+      ],
+      "height_estimate": 143,
+      "sheet": "so5.png",
+      "obs": "푸른 머리와 머리띠, 망토 안쪽의 붉은색이 보인다."
+    },
+    {
+      "id": "OT-S001",
+      "game": "옥토패스 트래블러",
+      "title": "숲 마을",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_31f2a23ca3b46d1e00183664c1b6cd151816a26c.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "file": "output/reference/crew-study-1228/a11-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "4f8b42a9e112447f203c29e1a5946067d95015e8642a5a0ba35169e6b16edf05",
+      "focus_xyw": [
+        610,
+        704,
+        425
+      ],
+      "height_estimate": 126,
+      "sheet": "a11.png",
+      "obs": "갈색 머리와 밝은 양 소매가 같은 높이의 수레와 분리된다."
+    },
+    {
+      "id": "OT-S002",
+      "game": "옥토패스 트래블러",
+      "title": "모래밭",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/921570/ss_5a64da850a5ede9313c43da9c732d5a65a3ec4e0.1920x1080.jpg?t=1796386209",
+      "source_page": "https://store.steampowered.com/app/921570/",
+      "file": "output/reference/crew-study-1228/a08-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "e51d109284237cc0cad623d31b531c2f90344013656049620fb46cb2fd6ce0df",
+      "focus_xyw": [
+        1170,
+        655,
+        425
+      ],
+      "height_estimate": 136,
+      "sheet": "a08.png",
+      "obs": "밝은 모래 위에서는 짙은 적갈색 머리와 장화 끝이 또렷하다."
+    },
+    {
+      "id": "OTY-S001",
+      "game": "옥토패스 트래블러 II",
+      "title": "거리",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_ffcc9f56fdf7d36ad4c0414dd2d85ed7389b42fe.1920x1080.jpg?t=1788247720",
+      "source_page": "https://store.steampowered.com/app/1971650/",
+      "file": "output/reference/crew-study-1228/ot2-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "d737c8c9987362757c7314f474c85aad774e10a96a065419e49fd29af9352cb6",
+      "focus_xyw": [
+        1057,
+        622,
+        535
+      ],
+      "height_estimate": 123,
+      "sheet": "ot2.png",
+      "obs": "밝은 머리와 노란 옷자락 옆에 짙은 머리와 청록색 허리띠가 보인다."
+    },
+    {
+      "id": "OTY-S002",
+      "game": "옥토패스 트래블러 II",
+      "title": "숲 속 일행",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1971650/ss_d94d1bdba59a0a021225949f13fa8036b85808a7.1920x1080.jpg?t=1788247720",
+      "source_page": "https://store.steampowered.com/app/1971650/",
+      "file": "output/reference/crew-study-1228/ot3-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "3d97799fa212cfca3f531a0f3522f5fa89e39011d6966222330c1fe74fc530ad",
+      "focus_xyw": [
+        1093,
+        612,
+        555
+      ],
+      "height_estimate": 127,
+      "sheet": "ot3.png",
+      "obs": "햇빛 아래의 밝은 머리와 그늘 속의 어두운 옷이 한 화면에 겹친다."
+    },
+    {
+      "id": "LA-S001",
+      "game": "라이브 어 라이브",
+      "title": "대숲",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2014380/ss_8ea9055dc00ae214ca08584bac43dfbc83f94f77.1920x1080.jpg?t=1776153357",
+      "source_page": "https://store.steampowered.com/app/2014380/",
+      "file": "output/reference/crew-study-1228/la1-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "831667303f79143bb392db719e978934c96d3546949bd0399c121c644172a1a2",
+      "focus_xyw": [
+        964,
+        531,
+        540
+      ],
+      "height_estimate": 94,
+      "sheet": "la1.png",
+      "obs": "기울어진 다리와 옷자락이 몸 바깥으로 나와 있다."
+    },
+    {
+      "id": "LA-S002",
+      "game": "라이브 어 라이브",
+      "title": "황야 마을",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2014380/ss_b489cc714638ccd337c72dd13206e2285217498a.1920x1080.jpg?t=1776153357",
+      "source_page": "https://store.steampowered.com/app/2014380/",
+      "file": "output/reference/crew-study-1228/la2-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "12fae6df0f812611f230842cb3ab562e28837184e11d34171e5bf5d7849c5177",
+      "focus_xyw": [
+        722,
+        585,
+        370
+      ],
+      "height_estimate": 112,
+      "sheet": "la2.png",
+      "obs": "넓게 뻗은 모자챙과 노란 겉옷이 삼각형을 이룬다."
+    },
+    {
+      "id": "SS-S001",
+      "game": "씨 오브 스타즈",
+      "title": "눈밭",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_f756ff477590284c7192ffcef99237de056e4aeb.1920x1080.jpg?t=1796951944",
+      "source_page": "https://store.steampowered.com/app/1244090/",
+      "file": "output/reference/crew-study-1228/ss0-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "27339800e0960f10a297f29769b74b8d7b161e224d24d5b783ba7247af37813b",
+      "focus_xyw": [
+        624,
+        623,
+        415
+      ],
+      "height_estimate": 135,
+      "sheet": "ss0.png",
+      "obs": "밝은 바지 바깥의 짙은 선과 양발의 간격이 보인다."
+    },
+    {
+      "id": "SS-S002",
+      "game": "씨 오브 스타즈",
+      "title": "나무다리",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_e7ac3a6e5ebe5f4561fc46d116c33678cf4ba811.1920x1080.jpg?t=1796951944",
+      "source_page": "https://store.steampowered.com/app/1244090/",
+      "file": "output/reference/crew-study-1228/ss4-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "7d40cf7102e17285ab0b94e913735684d976f3bbd02d973415de66e74c9ad22e",
+      "focus_xyw": [
+        1128,
+        351,
+        411
+      ],
+      "height_estimate": 134,
+      "sheet": "ss4.png",
+      "obs": "밝은 머리 아래 짙은 상의와 작은 주먹이 보인다."
+    },
+    {
+      "id": "DQ-S001",
+      "game": "드래곤 퀘스트 III HD-2D",
+      "title": "왕좌 앞",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2701660/ss_01b76fe1eccbd2bfb27759c9413b0577e89afdb6.1920x1080.jpg?t=1796315445",
+      "source_page": "https://store.steampowered.com/app/2701660/",
+      "file": "output/reference/crew-study-1228/dq1-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "3e33dbcca6fb37ac1af7093d2af6b43061513a71f46b935af68802986832f7a7",
+      "focus_xyw": [
+        1018,
+        722,
+        614
+      ],
+      "height_estimate": 204,
+      "sheet": "dq1.png",
+      "obs": "보라색 망토의 사선 장비와 파란 옷의 세로 지팡이가 대비된다."
+    },
+    {
+      "id": "DQ-S002",
+      "game": "드래곤 퀘스트 III HD-2D",
+      "title": "전투 대형",
+      "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2701660/ss_ee173d6528989c3f62eb0d0d9fcf089bc665fd80.1920x1080.jpg?t=1796315445",
+      "source_page": "https://store.steampowered.com/app/2701660/",
+      "file": "output/reference/crew-study-1228/dq4-big.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "c6e31e75f899da472ac122fc636c9ace3fdd7243e2894c904acc5a94ec75dcac",
+      "focus_xyw": [
+        847,
+        735,
+        648
+      ],
+      "height_estimate": 263,
+      "sheet": "dq4.png",
+      "obs": "뿔이 달린 투구와 도끼가 인물 몸 바깥으로 나온다."
+    }
+  ],
+  "project": [
+    {
+      "name": "숲 마을",
+      "file": "docs/art/wardrobe-1227/forestpixel/baseline/wide.png",
+      "sha256": "133dbdf873b60e8b556fa8a086cb01f6d8ca1f3704f99542abb5005870b19065",
+      "sheet": "forest.png"
+    },
+    {
+      "name": "풍차 들판",
+      "file": "output/direction/wardrobe-1227/regions/mill/wide.png",
+      "sha256": "8a23209e6408c8d8b4f49b9d35dc117d4a15c6d2f06c686988ac7e36056982b9",
+      "sheet": "mill.png"
+    },
+    {
+      "name": "돌다리",
+      "file": "output/direction/wardrobe-1227/regions/bridge/wide.png",
+      "sha256": "1da5d2f8f875acf8cf20dece428092ee028f69f297b724f7327d8307122dd44b",
+      "sheet": "bridge.png"
+    }
+  ]
+}
