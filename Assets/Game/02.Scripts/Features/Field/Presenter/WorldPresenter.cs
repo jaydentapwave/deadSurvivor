@@ -337,7 +337,8 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
         float frameScale = _runModel.SkillCutIn.FrameScale;
         float frameSeconds = Time.deltaTime * frameScale;
         _motionClock = SpriteMotion.Advance(_motionClock, frameSeconds, isRunning);
-        _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id, _motionClock);
+        _meadow?.UpdateView(Mathf.InverseLerp(_stage.xMin, _stage.xMax, center.x), _travel.CurrentZone.CurrentValue?.id,
+            _motionClock, LabProfile.Free && _runModel.Phase.CurrentValue == RunPhase.Shop);
         // 남은 시간은 시뮬레이션 걸음마다 줄어든다
         var hasStepped = _runModel.TotalBattleSeconds.CurrentValue != _lastTotalBattleSeconds;
         _lastTotalBattleSeconds = _runModel.TotalBattleSeconds.CurrentValue;

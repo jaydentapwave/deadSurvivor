@@ -61,7 +61,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         _view.Dismiss += _service.ClearInspection;
         _view.OfferDragged += PreviewOffer;
         _view.OfferDropped += DropOffer;
-        _view.Buy.OnClickAsObservable().Subscribe(_ => Buy(_shop.SelectedSlot, null)).AddTo(_subscriptions);
+        _view.Buy.OnClickAsObservable().Subscribe(_ => Buy(_shop.SelectedSlot, _lootTarget)).AddTo(_subscriptions);
         _view.Sell.OnClickAsObservable().Subscribe(_ => _service.TrySell(_shop.SelectedUid)).AddTo(_subscriptions);
         _view.Leave.OnClickAsObservable().Subscribe(_ => OnToMapClicked()).AddTo(_subscriptions);
         _run.Phase.Where(p => p == RunPhase.Shop).Subscribe(_ => RenderSelection()).AddTo(_subscriptions);
@@ -120,7 +120,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     {
         if (_flow.Lab != null) _view.ClearArrival();
         var result = _service.TryBuy(index, destination);
-        if (_flow.Lab == null || result != ShopResult.NewItem) return;
+        if (_view.Waiting == null || result != ShopResult.NewItem) return;
         var received = _bags.Waiting.FirstOrDefault(w => w.Uid == _shop.SelectedUid);
         if (received != null) _view.Deliver(index, received.X, destination.HasValue);
     }
@@ -217,6 +217,13 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
         var offers = _shop.Slots.Select((s, i) =>
         {
             var data = _items.Get(s.ItemId);
+            if (LabProfile.Free)
+            {
+                return new ShopSlotDisplay
+                {
+                    Label = data.Name, Icon = Icon(data), Selected = i == _shop.SelectedSlot, Sold = s.Sold
+                };
+            }
             string suffix = s.Sold ? "구매함" : $"◆ {s.Price}";
             if (lab != null)
             {
@@ -288,7 +295,7 @@ public sealed partial class ShopPresenter : IInitializable, IDisposable
     private void RenderBags()
     {
         var picked = DraggedItem();
-        if (_flow.Lab != null)
+        if (_view.Waiting != null)
         {
             var waiting = Enumerable.Repeat(new BagCellDisplay { Uid = -1, Label = "" }, BagModel.WaitingCapacity).ToArray();
             for (int i = 0; i < _bags.Waiting.Count; i++)

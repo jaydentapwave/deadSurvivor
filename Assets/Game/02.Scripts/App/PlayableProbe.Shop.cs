@@ -139,14 +139,10 @@ public static partial class PlayableProbe
     private static void EquipLabSupport(int member)
     {
         if (Shop.LastResult != ShopResult.NewItem) return;
-        using var copy = Resolve<BagModel>().CreateCopy();
-        var held = copy.Waiting.Single(w => w.Uid == Shop.SelectedUid);
-        if (!Resolve<ShopService>().PreviewSupport(copy, member, Shop.Slots[LastBuySlot], out var sample))
-            throw new InvalidOperationException("보조품을 장착할 칸이 없습니다");
-        ShopView.Waiting.ReportPressed(held.Uid);
-        ShopView.Waiting.ReportDragStarted(held.Uid);
-        ShopView.Waiting.ReportDropped(BagTarget.Cell(member, sample.X, sample.Y));
-        if (Shop.LastResult != ShopResult.Moved) throw new InvalidOperationException("공용 보조품 장착 실패");
+        if (!Resolve<BagModel>().GetBag(member).Any(x => x.Uid == Shop.Slots[LastBuySlot].LootUid))
+        {
+            throw new InvalidOperationException("보조품 직접 장착 실패");
+        }
     }
 
     public static void TapPrepWeapon()

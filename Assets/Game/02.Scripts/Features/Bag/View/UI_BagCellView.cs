@@ -26,6 +26,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     private Sprite _gradeBorder;
     [SerializeField] private RectTransform anchorFlag;
     private bool _canDrag;
+    private bool _lootCell;
 
     public int Uid => _uid;
     public BagCellMark Mark => _display.Mark;
@@ -36,6 +37,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
     public void Bind(UI_BagView owner, int member, int x, int y)
     {
         _owner = owner;
+        _lootCell = LabProfile.Free && owner.GetComponentInParent<UI_ShopView>(true) != null;
         background.raycastPadding = Vector4.one * -2f;
         Target = BagTarget.Cell(member, x, y);
     }
@@ -47,6 +49,7 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         {
             _iconView = ItemIconUtils.Create(transform);
             _gradeBorder = border.sprite;
+            _iconView.JoinBagCells = _lootCell;
         }
 
         if (_canDrag && !display.IsPicked) EndDrag();
@@ -57,6 +60,10 @@ public class UI_BagCellView : MonoBehaviour, IPointerDownHandler, IBeginDragHand
         if (caravan)
         {
             Color fill = display.IsPicked ? CaravanUi.Teal : hasItem ? CaravanUi.Tile : CaravanUi.Slate;
+            if (_lootCell && !hasItem && !preview)
+            {
+                fill = new Color32(73, 98, 135, 105);
+            }
             CaravanUi.Panel(background, isDown ? fill * downTint : fill);
         }
         else

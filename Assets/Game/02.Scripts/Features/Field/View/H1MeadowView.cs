@@ -61,7 +61,7 @@ public sealed class H1MeadowView
         _air.SetZone(key, _size);
     }
 
-    public void UpdateView(float progress, string zone, float seconds)
+    public void UpdateView(float progress, string zone, float seconds, bool loot = false)
     {
         var key = PlateKey(zone);
         if (key != _key) SetZone(key);
@@ -73,8 +73,14 @@ public sealed class H1MeadowView
         float width = height * _camera.aspect;
         float scale = Mathf.Max(height / _size.y, width / _size.x) * 1.06f;
         float travel = Mathf.Min(_size.x * scale - width, width * .16f);
-        _plane.localScale = Vector3.one * scale;
         float top = key == "A" ? (height - _size.y * scale) * .5f : 0;
+        if (loot)
+        {
+            // 하단에 땅이 이어지도록 여유 폭을 확보하고 소품과 전장을 함께 올린다.
+            scale = Mathf.Max(scale, height * 1.23f / _size.y);
+            top = height * .105f;
+        }
+        _plane.localScale = Vector3.one * scale;
         _plane.localPosition = new Vector3((.5f - progress) * travel, top, depth);
     }
 

@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed partial class ShopPresenter
 {
     private readonly CombatRulesRepository _combatRules;
+    private BagTarget? _lootTarget;
+    private bool _inspectionReady;
     private EquipmentStatService Calculator(BagModel model) =>
         new(_items, _combatRules, new BagPlacementInfo(model, _grades, _items));
 
@@ -14,10 +16,15 @@ public sealed partial class ShopPresenter
 
     private void RenderInspection(LabCatalog lab, ShopSlotDisplay[] offers, string[] tabs)
     {
-        if (_view.Waiting == null)
+        _lootTarget = null;
+        if (!_inspectionReady)
         {
-            _view.CreateWaiting();
-            BindBag(_view.Waiting);
+            _view.InitializeInspection();
+            if (_view.Waiting != null)
+            {
+                BindBag(_view.Waiting);
+            }
+            _inspectionReady = true;
         }
         var text = new StringBuilder();
         var stats = new StringBuilder();
@@ -25,7 +32,6 @@ public sealed partial class ShopPresenter
         bool canBuy = false, canSell = false;
         var feedback = Reason(_shop.LastResult, lab);
         int member = _shop.Member;
-        var waiting = _bags.Waiting.FirstOrDefault(w => w.Uid == _shop.SelectedUid);
         bool justBought = _shop.LastResult == ShopResult.NewItem;
         using var copy = _bags.CreateCopy();
         if (_shop.SelectedSlot >= 0)
@@ -33,52 +39,57 @@ public sealed partial class ShopPresenter
             var slot = _shop.Slots[_shop.SelectedSlot];
             var data = _items.Get(slot.ItemId);
             bool weapon = data.Mode != ItemMode.Passive;
-            var result = _service.PrepareLab(copy, slot, member, null, out int owner, out var item);
             Describe(text, data, slot.Grade);
-            if (owner >= 0) member = owner;
-            if (result == ShopResult.LevelUp)
+            if (weapon || _service.Owned(slot.ItemId) == null)
             {
-                var previous = _service.Owned(slot.ItemId);
-                string where = owner < 0 ? "공용 인벤토리" : Hero(owner);
-                text.AppendLine($"{where} 보유품 강화");
-                text.AppendLine($"{_grades.Get(previous.Grade).Name} 경험치 {previous.Exp} → {_grades.Get(item.Grade).Name} 경험치 {item.Exp}");
-                if (owner >= 0) Sheet(stats, owner, copy, "강화 후");
-            }
-            else if (result == ShopResult.NewItem)
-            {
-                text.AppendLine("<color=#79F5DA>공용 인벤토리로 이동</color>");
-                if (weapon)
+                if (!weapon)
                 {
-                    if (_service.PreviewEquip(copy, member, item)) Sheet(stats, member, copy, "장착 예시");
-                    else text.AppendLine("배낭에 빈칸이 부족합니다.");
+                    Recommend(text, slot, tabs);
+                }
+                if (_service.PreviewSupport(copy, member, slot, out var sample))
+                {
+                    _lootTarget = BagTarget.Cell(member, sample.X, sample.Y);
+                    if (!weapon)
+                    {
+                        BonusState(text, copy, member, sample);
+                    }
+                    Sheet(stats, member, copy, "장착 후");
+                    purchase = $"{Hero(member)}에게 장착";
+                    canBuy = true;
                 }
                 else
                 {
-                    Recommend(text, slot, tabs);
-                    copy.RemoveWaiting(item);
-                    if (_service.PreviewSupport(copy, member, slot, out var sample))
-                    {
-                        BonusState(text, copy, member, sample);
-                        Sheet(stats, member, copy, "장착 예시");
-                    }
+                    feedback = _service.IsUnlocked(member) ? "빈칸이 부족합니다. 다른 대원을 선택하세요." : lab.Text("locked");
+                    text.AppendLine(feedback);
                 }
             }
-            else text.AppendLine(Reason(result, lab));
-            canBuy = result == ShopResult.NewItem || result == ShopResult.LevelUp;
-            purchase = result == ShopResult.LevelUp ? "보유품 강화" : "공용함에 보관";
+            else
+            {
+                var result = _service.PrepareLab(copy, slot, member, null, out int owner, out var item);
+                if (owner >= 0)
+                {
+                    member = owner;
+                }
+                if (result == ShopResult.LevelUp)
+                {
+                    var previous = _service.Owned(slot.ItemId);
+                    string where = owner < 0 ? "정비 보관품" : Hero(owner);
+                    text.AppendLine($"{where} 보유품 강화");
+                    text.AppendLine($"{_grades.Get(previous.Grade).Name} 경험치 {previous.Exp} → {_grades.Get(item.Grade).Name} 경험치 {item.Exp}");
+                    if (owner >= 0)
+                    {
+                        Sheet(stats, owner, copy, "강화 후");
+                    }
+                }
+                else
+                {
+                    text.AppendLine(Reason(result, lab));
+                }
+                canBuy = result == ShopResult.LevelUp;
+                purchase = "보유품 강화";
+            }
         }
-        else if (waiting != null)
-        {
-            var data = _items.Get(waiting.ItemId);
-            Describe(text, data, waiting.Grade, waiting.Uid);
-            text.AppendLine("공용 인벤토리 · 미장착");
-            Sheet(stats, member, null);
-            if (data.Mode == ItemMode.Passive)
-                text.AppendLine($"경험치 {waiting.Exp}/{_grades.Get(waiting.Grade).ExpToNext}");
-            text.AppendLine("배낭으로 끌어 장착하세요.");
-            if (justBought) feedback = $"{data.Name} 수령 · 공용 인벤토리 {waiting.X + 1}번 칸";
-        }
-        else if (_shop.SelectedUid > 0)
+        else if (_shop.SelectedUid > 0 && !justBought)
         {
             var item = _bags.FindItem(_shop.SelectedUid, out int owner);
             var data = _items.Get(item.ItemId);
@@ -93,16 +104,24 @@ public sealed partial class ShopPresenter
         else if (justBought) feedback = "배낭에 장착했습니다.";
 
         var art = _sprites.LoadH1();
-        _view.SetCaravan(art.Caravan);
+        _view.SetCaravan(LabProfile.Free ? null : art.Caravan);
         for (int i = 0; i < tabs.Length; i++)
         {
-            _view.ShowOwner(i, art.Get(_party.MemberList[i].CharacterId)?.Portrait);
+            var clips = art.Get(_party.MemberList[i].CharacterId);
+            _view.ShowOwner(i, clips?.Portrait);
+            if (LabProfile.Free && clips != null)
+            {
+                var bag = _bags.GetBag(i);
+                int slot = _items.Anchor(bag).slot;
+                string weapon = slot >= 0 ? bag[slot].ItemId : null;
+                _view.ShowLootMember(i, clips.Motions, weapon, _sprites.Get("shadow", SpriteAtlasService.CharactersAtlasPath));
+            }
         }
         if (stats.Length == 0) Sheet(stats, member, null);
         RenderBags();
         _view.UpdateUI(_progress.SoulStones.CurrentValue, offers, tabs, _shop.Member, text.ToString().TrimEnd(),
             feedback, canBuy, canSell, lab, purchase, sale, _run.Outcome.CurrentValue == RunOutcome.Win, stats.ToString().TrimEnd());
-        _view.ShowTooltip(!justBought && (_shop.SelectedSlot >= 0 || _shop.SelectedUid > 0), waiting != null, feedback);
+        _view.ShowTooltip(!justBought && (_shop.SelectedSlot >= 0 || _shop.SelectedUid > 0), false, feedback);
     }
 
     private string Reason(ShopResult? result, LabCatalog lab) => result switch
@@ -131,7 +150,7 @@ public sealed partial class ShopPresenter
         var data = _items.Get(slot.ItemId);
         if (data.BonusTarget == ItemBonusTarget.Any && !data.BonusNeedsAdjacent)
         {
-            text.AppendLine("공용 · 어느 대원에게나 같은 조건");
+            text.AppendLine("모든 대원에게 같은 조건 적용");
             return;
         }
 

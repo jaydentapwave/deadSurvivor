@@ -152,10 +152,17 @@ public static partial class PlayableProbe
         if (!FreeTempProfile) throw new InvalidOperationException("자유 장비 임시 저장이 필요합니다");
         var model = Resolve<BagModel>();
         var item = (source < 0 ? model.Waiting : model.GetBag(source)).First(w => w.ItemId == itemId);
-        var view = source < 0 ? ShopView.Waiting : ShopView.Bags[source];
+        // 분배에서는 개인 배낭 사이만 입력 가능하다. 정비 보관 경계는 서비스 검사로 구분한다.
+        if (source < 0 || destination < 0)
+        {
+            Resolve<ShopService>().TryDrop(item.Uid, destination, destination < 0 ? cell : cell % 4,
+                destination < 0 ? 0 : cell / 4, item.Rotation);
+            return;
+        }
+        var view = ShopView.Bags[source];
         view.ReportPressed(item.Uid);
         view.ReportDragStarted(item.Uid);
-        view.ReportDropped(BagTarget.Cell(destination, destination < 0 ? cell : cell % 4, destination < 0 ? 0 : cell / 4));
+        view.ReportDropped(BagTarget.Cell(destination, cell % 4, cell / 4));
     }
 
     public static bool FreeOwns(int member, string id) =>

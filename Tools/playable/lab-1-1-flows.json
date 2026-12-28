@@ -72,32 +72,32 @@
     },
     {
       "id": "Gear-buy",
-      "name": "획득한 공격 무기가 공용함에 도착",
+      "name": "획득한 공격 무기가 브루노의 배낭에 바로 장착",
       "do": "PlayableProbe.ArmShopTally(); PlayableProbe.FreeInspectAttackDrop(); PlayableProbe.PressShopBuy();",
-      "expect": "PlayableProbe.LastBuyResult == \"NewItem\" && PlayableProbe.LastBuyPrice == 0 && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones"
+      "expect": "PlayableProbe.LastBuyResult == \"NewItem\" && PlayableProbe.LastBuyPrice == 0 && PlayableProbe.SoulStones == PlayableProbe.ArmedSoulStones && PlayableProbe.FreeOwns(0, PlayableProbe.LastBoughtItemId)"
     },
     {
       "id": "Gear-transfer",
-      "name": "브루노의 장검을 레나 둘째 줄로 이동",
+      "name": "브루노의 장검을 레나 셋째 줄로 이동",
       "do": "PlayableProbe.FreeMove(\"sword\", 0, 1, 8);",
       "expect": "PlayableProbe.FreeOwns(1, \"sword\") && !PlayableProbe.FreeOwns(0, \"sword\")"
     },
     {
       "id": "Gear-equip",
       "name": "브루노의 첫 칸에 획득한 공격 무기 장착",
-      "do": "PlayableProbe.FreeMove(PlayableProbe.LastBoughtItemId, -1, 0, 0);",
+      "do": "PlayableProbe.FreeMove(PlayableProbe.LastBoughtItemId, 0, 0, 0);",
       "expect": "PlayableProbe.FreeOwns(0, PlayableProbe.LastBoughtItemId)",
       "capture": true
     },
     {
       "id": "Gear-last-attack",
-      "name": "공용함에서 마지막 공격 무기 보호",
+      "name": "정비 보관 시 마지막 공격 무기 보호 · 서비스 검사",
       "do": "PlayableProbe.FreeMove(\"shortbow\", 1, -1, 0); PlayableProbe.FreeMove(\"sword\", 1, -1, 1); PlayableProbe.FreeMove(\"firestaff\", 2, -1, 2); PlayableProbe.FreeMove(PlayableProbe.LastBoughtItemId, 0, -1, 3);",
       "expect": "PlayableProbe.LastBuyResult == \"LastAttack\" && PlayableProbe.FreeOwns(0, PlayableProbe.LastBoughtItemId)"
     },
     {
       "id": "Gear-rearm",
-      "name": "보관한 세 무기를 다시 장착",
+      "name": "보관한 세 무기를 다시 장착 · 서비스 검사",
       "do": "PlayableProbe.FreeMove(\"shortbow\", -1, 1, 0); PlayableProbe.FreeMove(\"sword\", -1, 1, 8); PlayableProbe.FreeMove(\"firestaff\", -1, 2, 0);",
       "expect": "PlayableProbe.FreeOwns(1, \"sword\") && PlayableProbe.FreeOwns(1, \"shortbow\") && PlayableProbe.FreeOwns(2, \"firestaff\")"
     },

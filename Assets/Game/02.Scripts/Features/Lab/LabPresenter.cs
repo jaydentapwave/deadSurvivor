@@ -70,7 +70,8 @@ public sealed class LabPresenter : IInitializable, ITickable
         {
             return;
         }
-        bool cover = phase is RunPhase.SkillChoice or RunPhase.Shop or RunPhase.Result or RunPhase.Map or RunPhase.Prep;
+        bool cover = phase is RunPhase.SkillChoice or RunPhase.Result or RunPhase.Map or RunPhase.Prep
+            || (phase == RunPhase.Shop && !LabProfile.Free);
         if (cover && _backdrop.texture == null)
         {
             _backdrop.texture = _resources.Load<Texture2D>("Art/H1/meadow");
