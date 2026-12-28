@@ -118,7 +118,15 @@ internal sealed class WindroadAtmosphere
                     Glitter(time,48,756,378,206,45);
                     Glitter(time,17,965,330,142,24);
                 }
-                else Glitter(time,12,591,438,95,11);
+                else if (_key == "z2")
+                {
+                    // FP1 brook under the arch, in the unscaled upper section of the plate.
+                    Glitter(time, 14, 1110, 549, 282, 47);
+                }
+                else if (_key == "A2" || _key == "A")
+                {
+                    Glitter(time, 12, 591, 438, 95, 11);
+                }
                 for (int i = 0; i < 15; i++)
                 {
                     float t = Repeat(Seed(i+30)+time*(i%2+2),1);

@@ -296,7 +296,8 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
         Shader.SetGlobalVector("_HD2DTerrainGrid", TerrainHeightTexture.Parameters(_terrain));
         if (useH1)
         {
-            _meadow = new H1MeadowView(_camera, _spriteAtlasService.LoadH1());
+            var forest = _stage.id == "stage_1_1" ? _spriteAtlasService.LoadForest() : null;
+            _meadow = new H1MeadowView(_camera, _spriteAtlasService.LoadH1(), forest);
             InitializeMemberViews();
             return;
         }
@@ -494,6 +495,14 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
         var dq = _spriteAtlasService.DQ.Get(data.Id);
         if (hasArt && dq != null)
         {
+            var forest = _spriteAtlasService.Forest;
+            if (forest?.Member(characterId) is Sprite body)
+            {
+                view.InitializeDQ(dq, null);
+                var forestMotion = forest.Motion(characterId);
+                view.InitializeForest(body, forestMotion == null ? forest.Lighting : forest.MemberLighting, forestMotion);
+                return;
+            }
             view.InitializeDQ(dq, _attackFx);
             var h1 = _spriteAtlasService.H1;
             if (h1?.Get(characterId) is H1MemberClips clips)

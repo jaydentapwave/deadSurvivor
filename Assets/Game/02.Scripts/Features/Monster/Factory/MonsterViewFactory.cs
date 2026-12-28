@@ -73,16 +73,23 @@ public class MonsterViewFactory
             view.InitializeDirections(directions.body, directions.warning);
         }
         var dq = _spriteAtlasService.DQ.Get(data.Sprite);
+        var forest = _spriteAtlasService.Forest;
+        var skin = forest?.Monster(data.Id, monster.Id);
         if (dq != null)
         {
             view.InitializeDQ(dq);
-            if (data.Sprite == "slime" && _spriteAtlasService.H1 is H1SpriteLibrary h1)
+            if (skin != null)
+            {
+                view.InitializeH1(skin, forest.EnemyLighting, forest.EnemyMotion(skin));
+            }
+            else if (data.Sprite == "slime" && _spriteAtlasService.H1 is H1SpriteLibrary h1)
             {
                 view.InitializeH1(h1.Slime, h1.Material);
             }
             view.ApplyDQAnimation(0, false);
         }
         view.InitializeShadow(_spriteAtlasService.Get("shadow"),
+            skin != null ? skin.rect.width * .84f :
             view.BodyRenderer.sprite == _spriteAtlasService.H1?.Slime ? 195 : _spriteAtlasService.GetVisibleWidth(body.sprite));
         _monsterViewRegistry.Register(monster.Id, view);
         return view;
@@ -113,8 +120,13 @@ public class MonsterViewFactory
     }
 
     // 발(피벗)에서 몸 그림 윗변까지 높이(월드 유닛). 촘촘한 메시 꼭짓점의 가장 높은 y = 불투명 픽셀 윗줄(+ 메시 여유)
-    public float GetHeadHeight(MonsterData data)
+    public float GetHeadHeight(MonsterData data, int instanceId = 0)
     {
+        var sprite = _spriteAtlasService.Forest?.Monster(data.Id, instanceId);
+        if (sprite != null)
+        {
+            return sprite.bounds.max.y * data.ViewScale;
+        }
         if (_headHeightDict.TryGetValue(data.Id, out var height))
         {
             return height;

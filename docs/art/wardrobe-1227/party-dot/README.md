@@ -2,7 +2,7 @@
 
 2026-12-27 KST · b55984ae · [Unity 화면 비교](../../../../output/direction/wardrobe-1227/party-dot/index.html) · [전신 후보](../../../../output/direction/wardrobe-1227/party-dot/candidates.png) · [입력·출력 지문](SHA256)
 
-사용자는 이전처럼 2등신에 가까운 짧은 체형을 원했다. 이번 C와 D는 [전신 원본](../../reference/hd-pixel-1227/images/roster.png)과 [남성 A조](../../reference/hd-pixel-1227/images/men-A.png)를 차례로 image_gen에 입력했다. 직전 A·B 그림은 입력에서 뺐다. 네 명의 순서와 식별색은 이전과 같다. 후속 작업에서 사용자가 이 방향으로 계속 개발하기로 했다. [D 실무 견본과 재현 절차](guide.md)를 먼저 본다.
+사용자는 이전처럼 2등신에 가까운 짧은 체형을 원했다. 이번 C와 D는 [전신 원본](../../reference/hd-pixel-1227/images/roster.png)과 [남성 A조](../../reference/hd-pixel-1227/images/men-A.png)를 차례로 image_gen에 입력했다. 직전 A·B 그림은 입력에서 뺐다. 네 명의 순서와 식별색은 이전과 같다. 후속 작업에서 사용자가 이 방향으로 계속 개발하기로 했다. [D 재현 절차](guide.md)는 당시 기록이다. 12월 28일부터 [1안 부드러운 윤곽](../../아트-기준서.md#fp1-party)을 따른다.
 
 - [C](C.txt) · 부드러운 색 단계, 가슴 쪽 손과 분홍 머리의 미소, 작고 둥근 부츠를 살렸다. 원본의 가벼운 인상에 가깝다.
 - [D](D.txt) · 머리 하이라이트와 눈썹, 옷단에 보다 큰 색면을 썼다. 특히 어두운 목재와 겹칠 때 가방과 팔이 분리된다. 가죽과 금속의 명도 차이가 잘 읽힌다. 반면 보라 장발과 은발 단발의 눈매가 비슷하다.

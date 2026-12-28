@@ -1,0 +1,31 @@
+const fs=require('node:fs'),{PNG}=require('pngjs'),assert=require('node:assert/strict');
+const {changes,all,cells,archive}=require('./catalog.cjs');
+const before=require(archive);
+const image=path=>'data:image/png;base64,'+fs.readFileSync(path).toString('base64');
+const layout=(shape,png)=>{
+ const w=1+Math.max(...shape.map(a=>a.x)),h=1+Math.max(...shape.map(a=>a.y));
+ const raw=PNG.sync.read(Buffer.from(png.split(',')[1],'base64'));
+ assert.equal(raw.width,16*w);assert.equal(raw.height,16*h);
+ const ids=new Set(shape.map(a=>a.y*w+a.x));
+ const ink=new Set();
+ for(let i=0;i<raw.width*raw.height;i++)if(raw.data[4*i+3])ink.add(Math.floor(i/(16*raw.width))*w+Math.floor(i%raw.width/16));
+ assert.deepEqual(ink,ids);
+ return {w,h,shape,png};
+};
+const ids=Object.keys(changes);
+const list=[...ids,...all.map(t=>t.id).filter(id=>!changes[id])].map(id=>{
+ const {name,mode,png,offer,shape}=all.find(t=>t.id===id);
+ const now=layout(shape,image(png));
+ if(!changes[id])return {id,name,offer,mode,now};
+ assert.deepEqual(shape,cells(changes[id]));
+ const old=layout(before[id].shape,'data:image/png;base64,'+before[id].original);
+ return {id,name,offer,mode,now,old};
+});
+assert.equal(list.length,44);
+const concept=layout(before.firestaff.shape,image(__dirname+'/../forest-gear-1228/icons/firestaff.png'));
+const bg=image(__dirname+'/../forest-cast-1228/battle.png');
+const html=fs.readFileSync(__dirname+'/view.html','utf8').replace('__DATA__',()=>JSON.stringify({list,concept})).replace('__FOREST__',()=>bg).replace('__MIRA__',()=>image(__dirname+'/mira.png'));
+fs.writeFileSync(__dirname+'/index.html',html);
+const dest='output/direction/forest-grid-1228';
+fs.mkdirSync(dest,{recursive:true});fs.writeFileSync(dest+'/index.html',html);
+console.log('44 current, 11 original and 1 concept PNG masks match.');

@@ -127,13 +127,25 @@ public class MonsterView : MonoBehaviour
     public string DQActorId => _dq?.Data.actorId;
     public bool DQFallFinished => _dqDead && _dqFinalShownFrame >= 0 && Time.frameCount > _dqFinalShownFrame;
 
-    private Sprite _h1Slime;
+    private Sprite _sideBody;
+    private ForestEnemyMotion _forestMotion;
+    private float _forestHit;
+
+    public void ReactToForestHit()
+    {
+        if (_forestMotion != null && !_dqDead && _forestHit <= 0)
+        {
+            _forestHit = ForestMemberMotion.ReactionSeconds;
+        }
+    }
     private Material _originalMaterial;
     private Vector3 _restScale;
 
-    public void InitializeH1(Sprite slime, Material material)
+    public void InitializeH1(Sprite body, Material material, ForestEnemyMotion motion = null)
     {
-        _h1Slime = slime;
+        _sideBody = body;
+        _forestMotion = motion;
+        _forestHit = 0;
         _originalMaterial = bodyRenderer.sharedMaterial;
         _restScale = bodyRenderer.transform.localScale;
         bodyRenderer.sharedMaterial = material;
@@ -241,6 +253,7 @@ public class MonsterView : MonoBehaviour
         if (_dqLastFrame != Time.frameCount)
         {
             _dqLastFrame = Time.frameCount;
+            _forestHit = Mathf.Max(0, _forestHit - delta);
             if (phaseSeconds < 0 || _dqDead)
             {
                 _dqPhaseClock += delta;
@@ -269,24 +282,35 @@ public class MonsterView : MonoBehaviour
         DQAction = _dqDead ? "fall" : shot != null ? _dqShotAction
             : _dqPhase == MonsterPhase.Approach || _dqPhase == MonsterPhase.Swarm
                 ? isMoving ? _dq.PhaseAction(_dqPhase) : "static" : _dq.PhaseAction(_dqPhase);
-        if (_h1Slime != null)
+        if (_sideBody != null)
         {
             var clip = DQAction == "static" ? null : _dq.Clip(DQAction, Facing.Direction);
             float fall = _dqDead ? Mathf.Clamp01(_dqPhaseClock / clip.Seconds) : 0;
+            if (_forestMotion != null)
+            {
+                int frameIndex = _forestMotion.Sample(_dqPhase, _dqPhaseClock, _dqWindupSeconds, isMoving,
+                    _dqMoveClock, _dqShotClock, _dqEventSeconds, shot?.Seconds ?? 0f, _forestHit, _dqDead ? fall : -1);
+                bodyRenderer.sprite = _forestMotion[frameIndex];
+                bodyRenderer.flipX = !Facing.IsFlipped;
+                bodyRenderer.transform.localPosition = Vector3.zero;
+                bodyRenderer.transform.localScale = _restScale;
+                DQFrame = frameIndex;
+                return;
+            }
             float bounce = isMoving ? Mathf.Abs(Mathf.Sin(_dqMoveClock * 9f)) : 0;
             float squash = shot == null ? 0 : Mathf.Clamp01(1 - _dqShotClock / shot.Seconds);
             float lunge = 0f;
             if (shot != null && _dqTimedAttack)
             {
                 // H1은 한 장짜리 그림. 발을 기준으로 눌렀다가 타격 때 표적 쪽으로 뻗고 복귀한다.
-                float prepare = Mathf.Clamp01(_dqShotClock / _dqEventSeconds);
+                float prepare = Mathf.InverseLerp(0, _dqEventSeconds, _dqShotClock);
                 float release = 1f - Mathf.InverseLerp(_dqEventSeconds, shot.Seconds, _dqShotClock);
                 squash = _dqWindingUp ? prepare : -release;
                 lunge = (_dqWindingUp ? -.09f * prepare : .24f * release) * (Facing.IsFlipped ? -1 : 1);
             }
-            bodyRenderer.sprite = _h1Slime;
+            bodyRenderer.sprite = _sideBody;
             bodyRenderer.transform.localScale = Vector3.Scale(_restScale,
-                new Vector3(1 + .12f * squash, (1 - .2f * squash) * (1 - fall), 1));
+                new Vector3((1 + .12f * squash), (1 - .2f * squash) * (1 - fall), 1));
             bodyRenderer.transform.localPosition = new Vector3(lunge, .12f * bounce * (1 - fall), 0f);
             bodyRenderer.flipX = !Facing.IsFlipped;
             DQFrame = clip == null ? 0 : DQClipMath.FrameAt(clip, _dqDead ? _dqPhaseClock : shot != null ? _dqShotClock : _dqMoveClock);
@@ -327,7 +351,7 @@ public class MonsterView : MonoBehaviour
             _appearanceElapsed += delta;
         }
         _appearanceJustStarted = false;
-        if (_h1Slime != null)
+        if (_sideBody != null)
         {
             var color = bodyRenderer.color;
             color.a = Appearance;
@@ -436,12 +460,14 @@ public class MonsterView : MonoBehaviour
         float blastRadius, float unitScale)
     {
         EndSkillImpact();
-        if (_h1Slime != null)
+        if (_sideBody != null)
         {
             bodyRenderer.sharedMaterial = _originalMaterial;
             bodyRenderer.color = Color.white;
             bodyRenderer.transform.localScale = _restScale;
-            _h1Slime = null;
+            _sideBody = null;
+            _forestMotion = null;
+            _forestHit = 0;
         }
         _dq = null;
         BeginAppearance(false);
@@ -593,11 +619,13 @@ public class MonsterView : MonoBehaviour
     private void UpdateShadowWidth()
     {
         // Shadow is attached after the body is initialized by the factory.
-        if (_shadow == null || _shadowSprite == bodyRenderer.sprite)
+        // The motion sheet contains transparent margins for attacks and jumps.
+        var shadowSource = _forestMotion != null ? _sideBody : bodyRenderer.sprite;
+        if (_shadow == null || _shadowSprite == shadowSource)
         {
             return;
         }
-        _shadowSprite = bodyRenderer.sprite;
+        _shadowSprite = shadowSource;
         var vertices = _shadowSprite.vertices;
         var min = float.PositiveInfinity;
         var max = float.NegativeInfinity;

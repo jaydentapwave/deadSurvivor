@@ -1,0 +1,197 @@
+<!doctype html><html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲의 문턱 · 솔과 숲길의 두 짐승</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f1d397;--border:#44564c;--dim:#bac7bb}
+body{margin:0;background:radial-gradient(ellipse at 47% 12%,#25352d,transparent 66%),#0f1715;color:#fff2da;font:15px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;min-height:100vh;word-break:keep-all}
+main{width:min(95%,1400px);margin:auto;padding:16px 0}
+h1,p,figure{margin:0}h1{font:700 clamp(22px,2vw,32px)/1.5 Georgia,"AppleMyungjo",serif;letter-spacing:-.045em}
+header,nav,.bar,footer,figcaption,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header{margin-bottom:10px}
+small,.gold{color:var(--gold)}small{font:600 12px system-ui;letter-spacing:.16em}
+nav{justify-content:flex-start;gap:5px}
+button{cursor:pointer;font:inherit;background:#20302a;border:1px solid var(--border);padding:6px 13px;color:#e7e8dc;border-radius:5px}
+button[aria-pressed=true]{background:var(--gold);color:#262719;border-color:var(--gold);font-weight:650}
+button:hover,button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+.bar{border-block:1px solid #33463b;padding:10px 0;margin-bottom:12px}
+.bar button{padding:5px 11px;font-size:14px}
+figure{border:1px solid #425347;border-radius:7px;overflow:hidden;background:#192420}
+canvas{display:block;width:100%;height:auto}
+#stage{width:min(100%,max(530px,(100vh - 258px)*1.77778));margin:auto}
+#stage.close{width:min(100%,1220px)}#stage.pair{width:min(100%,max(650px,(100vh - 285px)*1.53));display:grid;gap:10px}
+#stage:not(.full) canvas{image-rendering:pixelated}
+figcaption{padding:8px 13px;color:var(--dim);font-size:14px}
+.controls{gap:7px;justify-content:flex-end;font-size:13px;color:var(--dim)}
+#light{accent-color:var(--gold);width:min(18vw,238px);cursor:pointer}
+footer{margin-top:13px;color:var(--dim);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:940px){button,.bar button{padding:5px 9px;font-size:13px}#light{width:32vw}main{padding-top:12px}.controls{justify-content:flex-start}}
+@media(max-width:540px){button,.bar button{padding:5px 7px;font-size:12px}.controls{flex:1}#light{flex:1}figcaption{font-size:13px;padding:7px 9px}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　 숲의 문턱</small><h1>솔과 숲길의 두 짐승</h1></div>
+<nav id="sets" aria-label="그림 선택"></nav></header>
+<div class="bar"><nav id="views" aria-label="비교 방식"><button>전체 전투</button><button>가까이 보기</button><button>전후 비교</button></nav>
+<div class="controls"><span>왼쪽 그늘</span><input type="range" min="-465" max="465" value="0" step="5" aria-label="세 대상의 가로 위치" id="light"><span>오른쪽 그늘</span><button id="home">중앙</button></div>
+</div>
+<section id="stage" aria-live="polite">숲길을 불러오는 중…</section>
+<footer><span>슬라이더로 세 대상을 함께 옮겨 빛을 비교하세요.　·　숫자키로 그림 전환</span><span>정지 시안　/　본편 미적용</span></footer>
+</main>
+<script>
+const {images,trio,species,sheets,sol}=__DATA__;
+const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+const mode=0;
+let art;
+__OLD__
+const heights=[144,100,86],places=[[694,778],[1018,804],[1240,754]];
+const gridSize=2;
+const ramps=[
+ '241f2b 38303c 574754 776371 a48c89',
+ '302b39 394052 515b69 76818b afb5b5',
+ '39262d 604034 8b5639 b77948 e4aa66',
+ '41352c 705038 a87852 d59f70 f6cc95',
+ '342f27 514d30 79723e a19955 d1c47c',
+ '362934 613530 914b30 c37342 eeaa5f',
+ '463c43 79685f aa9280 d9bea0 ffe7bb',
+ '593535 945646 cb815a efae7d ffdaa2'
+].join(' ').split(' ').map(s=>s.match(/../g).map(t=>parseInt(t,16)));
+function swatch(r,g,b){
+ let hit,dist=Infinity;
+ for(const c of ramps){
+  const d=2*(c[0]-r)**2+3*(c[1]-g)**2+1.4*(c[2]-b)**2;
+  if(d<dist){hit=c;dist=d}
+ }
+ return hit;
+}
+const texels=new Map();
+function sprite(s,j){
+ const k=s*3+j;
+ if(texels.has(k))return texels.get(k);
+ const [x,y,w,h]=trio[s].boxes[j],src=art[3+s];
+ const height=heights[j]/gridSize,width=Math.round(height*w/h);
+ const tmp=canvas(width,height),c=tmp.getContext('2d');
+ c.imageSmoothingQuality='high';c.drawImage(src,x,y,w,h,0,0,width,height);
+ const pixels=c.getImageData(0,0,width,height).data;
+ c.clearRect(0,0,width,height);c.imageSmoothingEnabled=false;c.drawImage(src,x,y,w,h,0,0,width,height);
+ const nearest=c.getImageData(0,0,width,height).data;
+ for(let p=0;p<pixels.length;p+=4){
+  if(pixels[p+3]<116){pixels[p+3]=0;continue}
+  const a=nearest[p+3]>172?.45:0;
+  const col=t=>pixels[p+t]*(1-a)+nearest[p+t]*a;
+  pixels.set(swatch(col(0),col(1),col(2)),p);pixels[p+3]=255;
+ }
+ const result={width,height,pixels};texels.set(k,result);return result;
+}
+// ForestPixel wide camera, yaw 0. Intersect each foot ray with the road.
+const {sin,cos,exp,floor,tan,PI}=Math,ang=10*PI/180,fy=540/tan(21.24*PI/360);
+function road(x,y){
+ const pitch=(y-540)/fy,depth=(2.48+30*sin(ang))/(sin(ang)+pitch*cos(ang));
+ return [(x-960)*depth/fy,depth*(cos(ang)-pitch*sin(ang))-30*cos(ang),depth/fy];
+}
+function smooth(a,b,v){const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+// Evaluate the glade and branch pattern of ForestLight/Canopy.hlsl at sprite texel centers.
+function sun(x,h,z){
+ const u=x+1.06*h,v=z+.386*h;
+ const glade=exp(-.074*(u-1.63)**2-.035*(v-3.76)**2);
+ const i=floor(u*31)/31,j=floor(v*31)/31;
+ const lo=sin(i*2.34+j*.61)*cos(j*3.41-i*1.76);
+ const hi=sin(j*7.43+i*5.81)*cos(i*4.6-j*3.91);
+ return glade*(.53+.47*smooth(-.41,.55,lo+.44*hi+.129*sin(i*23+j*6)));
+}
+function drawActor(c,s,j,x,y){
+ const {width:w,height:h,pixels:p}=sprite(s,j);
+ const [X,Z,unit]=road(x,y),footSun=sun(X,0,Z);
+ const layer=canvas(w,h),ctx=layer.getContext('2d'),lit=ctx.createImageData(w,h);
+ const out=lit.data,step=gridSize*unit;
+ const v=smooth(.19,.73,Math.hypot((x/1920-.5)*1.09,(y/1080-.5)*1.21));
+ for(let row=0;row<h;row++)for(let u=0;u<w;u++){
+  const i=(row*w+u)*4;
+  if(!p[i+3])continue;
+  const t=1-(row+.5)/h,light=sun(X+(u+.5-w/2)*step,(h-row-.5)*step,Z);
+  const edge=(!row||!u||!p[i-4*w-4+3])?smooth(.13,.61,t):0;
+  const bounce=(1-t)**3;
+  const luma=(p[i]*.25+p[i+1]*.65+p[i+2]*.1);
+  for(let ch=0;ch<3;ch++){
+   const value=luma*.09+p[i+ch]*.91;
+   const tone=[.67,.68,.749][ch]+t*[.466,.394,.243][ch];
+   const gain=Math.sqrt(tone*(1+light*[.58,.321,.14][ch]))*(.96-.17*v);
+   const rim=edge*(8+light*37)*[1,.72,.37][ch];
+   out[i+ch]=value*gain+rim+bounce*[6,4,2][ch]+[3,3,5][ch]+light*t*6;
+  }
+  out[i+3]=255;
+ }
+ ctx.putImageData(lit,0,0);
+ c.save();c.translate(x,y);c.transform(1,0,-.45,-.13,0,0);
+ c.filter='brightness(0) blur(4px)';c.globalAlpha=.18+.38*footSun;
+ c.drawImage(layer,-w,-2*h,2*w,2*h);c.restore();
+ const feet=[];
+ for(let a=0;a<w;a++){
+  for(let b=h-1;b>=h-Math.ceil(.11*h);b--)if(out[4*(b*w+a)+3]){feet.push([a,b]);break}
+ }
+ if(feet.length){
+  const start=feet[0][0],end=feet.at(-1)[0];
+  shadow(c,x+start+end-w,y-2,Math.max(.52*w,(end-start)*1.42),.125*h);
+  let l=0;
+  for(let r=1;r<=feet.length;r++)if(!feet[r]||feet[r][0]>feet[r-1][0]+1){
+   const a=feet[l][0],b=feet[r-1][0],f=Math.max(...feet.slice(l,r).map(pair=>pair[1]));
+   shadow(c,x+a+b-w+1,y-2*(h-1-f),1.52*(1+b-a),.057*h);l=r;
+  }
+ }
+ c.save();c.imageSmoothingEnabled=false;c.drawImage(layer,x-w,y-2*h,2*w,2*h);c.restore();
+}
+const get=id=>document.getElementById(id);
+const [sets,views,light,stage,home]=['sets','views','light','stage','home'].map(get);
+let current=0,view=0,last=0;
+const labels=[...trio.map((a,i)=>(i+1)+'　'+a.title),'4　이전 A'];
+function render(s){
+ const old=s===trio.length,shift=Number(light.value);
+ const scene=canvas(1920,1080),c=scene.getContext('2d');c.drawImage(art[0],0,0);
+ for(const j of [2,0,1]){
+  const x=places[j][0]+shift,y=places[j][1];
+  if(old){
+   if(!j)actor(c,art[1],sol.box,x,y,sol.size,false);
+   else{
+    const t=texture(0,j-1);actor(c,t,[0,0,t.width,t.height],x,y,heights[j]/2,false);
+   }
+  }else drawActor(c,s,j,x,y);
+ }
+ const fig=document.createElement('figure'),cap=document.createElement('figcaption');
+ if(view){
+  const zoom=canvas(826,272);
+  zoom.getContext('2d').drawImage(scene,554+shift,582,826,272,0,0,826,272);
+  fig.append(zoom);
+ }else fig.append(scene);
+ const name=document.createElement('b');name.className='gold';name.textContent=labels[s];
+ const desc=document.createElement('span');desc.textContent=old?'기존 빈손 솔과 몬스터 A · 개별 축소':trio[s].desc;
+ cap.append(name,desc);fig.append(cap);return fig;
+}
+function show(){
+ if(!art)return;
+ [...sets.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ [...views.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===view));
+ stage.className=['full','close','pair'][view];
+ stage.replaceChildren(...(view===2?[current,trio.length]:[current]).map(render));
+}
+function choose(i){
+ current=i;if(i===trio.length){if(view===2)view=1}else last=i;show()
+}
+labels.forEach((title,i)=>{
+ const b=document.createElement('button');b.textContent=title;b.onclick=()=>choose(i);sets.append(b)
+});
+[...views.children].forEach((b,i)=>b.onclick=()=>{
+ view=i;if(view===2)current=last;show();
+});
+let request=0;
+light.oninput=()=>{cancelAnimationFrame(request);request=requestAnimationFrame(show)};
+home.onclick=()=>{light.value=0;show()};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(/^[1234]$/.test(e.key))choose(Number(e.key)-1);
+});
+const controls=document.querySelectorAll('button,input');
+controls.forEach(b=>b.disabled=true);
+Promise.all(images.map(async src=>{const im=new Image();im.src=src;await im.decode();return im})).then(loaded=>{
+ art=loaded;show();controls.forEach(b=>b.disabled=false);
+}).catch(err=>{stage.textContent='그림을 불러오지 못했습니다. '+err.message;console.error(err)});
+</script></html>

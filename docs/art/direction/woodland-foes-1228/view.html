@@ -1,0 +1,159 @@
+<!doctype html><html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길에 나타난 여섯 짐승 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111a18;color:#fff2d9;font:15px/1.52 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{margin:auto;width:min(95%,1310px);padding:19px 0}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:16px}small,.key{font:600 12px/1.6 system-ui;color:#e3bf7c;letter-spacing:.15em}
+h1,p{margin:0}h1{font:700 clamp(23px,2.4vw,34px)/1.4 Georgia,"AppleMyungjo",serif;letter-spacing:-.045em}
+button{background:#1f302a;border:1px solid #44574d;color:#dfebdf;font:inherit;padding:6px 12px;border-radius:5px;cursor:pointer}
+nav{gap:5px;justify-content:flex-start}button[aria-pressed=true]{color:#1f271e;background:#f3d398;border-color:#f3d398}button:hover,button:focus-visible{outline:2px solid #eac379;outline-offset:1px}
+#chooser{justify-content:center;margin:0 auto 14px}#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{overflow:hidden;border:1px solid #34483c;border-radius:7px;padding:0;text-align:left;background:#1c2b26;display:block;width:100%}
+canvas{width:100%;height:auto;display:block}#tiles:not(.single) canvas{image-rendering:pixelated}
+.cap{display:block;padding:10px 14px 13px}.key{font-family:Georgia,serif;font-size:18px;padding-right:8px}.cap b{font-size:18px;color:#fff3d8;letter-spacing:-.035em}
+.cue{display:block;color:#c0cfc4;font-size:14px}.type{color:#edd098;font-size:12px;border:1px solid #6b6747;border-radius:4px;padding:1px 8px}
+#tiles.single{display:block;margin:auto;width:min(100%,max(520px,(100vh - 303px)*1.7778))}
+#tiles.raw{max-width:680px}.single .cue{margin-top:4px}
+footer{color:#b3c2b4;font-size:13px;margin-top:14px}#hint{color:#e4c98e}
+[hidden]{display:none!important}
+@media(max-width:1000px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}button{padding:6px 9px;font-size:13px}header{gap:14px}}
+@media(max-width:630px){main{padding-top:12px}.cap{padding:6px 7px 9px}.cap b,.key{font-size:14px}.key{padding-right:3px}.cue{font-size:12px;min-height:3em}.type{border:0;padding:0;font-size:11px}.row{gap:1px 4px}button{padding:5px 7px}nav{gap:4px}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　 숲의 문턱　·　일반 몬스터</small><h1>숲길에 나타난 여섯 짐승</h1></div>
+<nav id="modes" aria-label="보기 방식"><button>도감</button><button>솔과 비교</button><button>실루엣</button><button>전투 거리</button><button>무리 배치</button><button>원화</button></nav></header>
+<nav id="chooser" aria-label="몬스터 선택" hidden></nav>
+<section id="tiles" aria-live="polite">숲길을 불러오는 중…</section>
+<footer><span id="hint"></span><span>외형과 행동 제안 · 정지 시안 · 본편 미적용</span></footer></main>
+<script>
+const sources=__ART__,foes=__FOES__,party=__PARTY__;
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const modes=document.querySelector('#modes'),chooser=document.querySelector('#chooser'),tiles=document.querySelector('#tiles'),hint=document.querySelector('#hint');
+const letters='ABCDEF';
+let art,mode=0,choice=0,group=-1;
+function shadow(ctx,x,y,rx,ry){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'#160f1ce8');g.addColorStop(.42,'#1b1017a0');g.addColorStop(1,'#1e192200');
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+function actor(ctx,img,clip,x,y,h,dark){
+ const [left,top,width,height]=clip;
+ h*=2;
+ const pixels=canvas(2*Math.round(width*h/height/2),h), p=pixels.getContext('2d');
+ p.imageSmoothingQuality='high';
+ p.filter=dark?'saturate(80%) brightness(87%) contrast(105%)':'saturate(88%) contrast(105%)';
+ p.drawImage(img,left,top,width,height,0,0,pixels.width,h);
+ const w=pixels.width;
+ if(mode===2){
+  p.filter='none';p.globalCompositeOperation='source-in';p.fillStyle='#162721';p.fillRect(0,0,w,h);
+  ctx.drawImage(pixels,x-w/2,y-h);return;
+ }
+ p.filter='none';
+ {
+  // Cast the actor's footprint away from the sun, then add the short contact shadow.
+  ctx.save();ctx.translate(x,y);ctx.transform(1,0,-.48,-.115,0,0);
+  ctx.globalAlpha=dark ? .19 : .43;ctx.filter='brightness(0) blur(5px)';
+  ctx.drawImage(pixels,-w/2,-h,w,h);ctx.restore();
+  shadow(ctx,x,y-3,w*.57,h*.06);
+  // Darkest contacts follow opaque runs along the lowest paws or boot soles.
+  const band=Math.ceil(h*.075),data=p.getImageData(0,h-band,pixels.width,band).data;
+  let start=-1,foot=0;
+  for(let u=0;u<=pixels.width;u++){
+   let v=band-1;
+   while(v>=0 && (u===pixels.width||data[4*(v*pixels.width+u)+3]<156))v--;
+   if(v>=0){
+    if(start<0){start=u;foot=0}
+    foot=Math.max(foot,v);
+   }else if(start>=0){
+    if(u-start>=3)shadow(ctx,x-w/2+(start+u)*.5,y-(band-1-foot),.675*(u-start),h*.026);
+    start=-1;
+   }
+  }
+  // A shared muted skylight in the shade, warmer on upper left planes.
+  const wash=p.createLinearGradient(0,0,pixels.width*.55,h);
+  const colors=dark?['#b6cba824','#72674e19','#26283938']:['#ffdf9c26','#ae905413','#30294146'];
+  wash.addColorStop(0,colors[0]);wash.addColorStop(.55,colors[1]);wash.addColorStop(1,colors[2]);
+  p.globalCompositeOperation='source-atop';p.fillStyle=wash;p.fillRect(0,0,pixels.width,h);
+ }
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(pixels,x-w/2,y-h,w,h);ctx.restore();
+}
+function paint(i){
+ const f=foes[i];
+ if(mode===5){
+  const [x,y,w,h]=f.box,k=Math.min(900/w,710/h);
+  const a=canvas(1000,800),c=a.getContext('2d');
+  c.fillStyle='#ddd8c3';c.fillRect(0,0,1000,800);
+  c.drawImage(art[i+1],x,y,w,h,(1000-w*k)/2,(800-h*k)/2,w*k,h*k);
+  return a;
+ }
+ const field=canvas(1920,1080),c=field.getContext('2d');
+ if(mode===2){c.fillStyle='#d9d9bc';c.fillRect(0,0,1920,1080)}
+ else c.drawImage(art[0],0,0,1920,1080);
+ const friend=(j,x,y,dark=false)=>actor(c,art[1+foes.length+j],party[j].box,x,y,party[j].size,dark);
+ const enemy=(j,x,y,dark=false)=>actor(c,art[1+j],foes[j].box,x,y,foes[j].height/2,dark);
+ if(mode===4){
+  friend(0,720,748);friend(3,346,752,true);friend(1,530,812);friend(2,906,821);
+  const seats=[[1150,730,0],[1420,724,3],[1700,728,1],[1230,849,2],[1510,848,4],[1750,848,5]];
+  for(const [x,y,j] of seats)enemy(group<0?j:group,x,y);
+  return field;
+ }
+ if(mode===3){friend(0,972,772);enemy(i,1392,820);return field}
+ const pair=mode===1;
+ if(pair)friend(0,926,778);
+ enemy(i,pair?1140:1072,778);
+ const [x,y,w,h]=pair?[835,598,440,220]:[917,615,310,198];
+ const card=canvas(w,h);
+ card.getContext('2d').drawImage(field,x,y,w,h,0,0,w,h);
+ return card;
+}
+function select(j){
+ if(mode===4)group=j;
+ if(j>=0){choice=j;if(group>=0)group=j}
+ show(mode);
+}
+function show(next){
+ if(!art)return;
+ mode=next;
+ const single=mode>=3,mixed=mode===4&&group<0;
+ tiles.className=single?(mode===5?'single raw':'single'):'';
+ [...modes.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===mode));
+ chooser.hidden=!single;
+ chooser.replaceChildren();
+ if(single){
+  for(let j=mode===4?-1:0;j<foes.length;j++){
+   const b=document.createElement('button');
+   b.textContent=j<0?'여섯 종 함께':letters[j]+' '+foes[j].name;
+   b.setAttribute('aria-pressed',j===(mode===4?group:choice));
+   b.onclick=()=>select(j);
+   chooser.append(b);
+  }
+ }
+ tiles.replaceChildren();
+ for(const i of single?[choice]:foes.map((_,k)=>k)){
+  const f=foes[i],tile=document.createElement('button'),cap=document.createElement('span');
+  tile.className='tile';cap.className='cap';
+  const title=mixed?'숲길의 여섯 종':f.name;
+  const role=mode===4?'대원 4명 · 적 6마리':f.role;
+  const cue=mixed?'앞줄 왼쪽부터 솔방울천산갑, 송진개미, 난초사마귀가 서 있습니다.':f.cue;
+  cap.innerHTML='<span class="row"><b><span class="key">'+(mixed?'':letters[i])+'</span>'+title+'</b><span class="type">'+role+'</span></span><span class="cue">'+cue+'</span>';
+  tile.append(paint(i),cap);
+  tile.setAttribute('aria-label',title+' · '+role+' · '+cue+' '+(single?'도감으로':'전투 거리로'));
+  tile.onclick=()=>{choice=i;if(group>=0)group=i;show(single?0:3)};
+  tiles.append(tile);
+ }
+ hint.textContent=single?'← → 로 넘기기　·　그림을 누르거나 Esc로 도감 열기':'그림을 누르면 전투 거리에서 볼 수 있습니다.';
+}
+[...modes.children].forEach((b,i)=>{b.disabled=true;b.onclick=()=>show(i)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')show(0);
+ if(mode<3||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ const start=mode===4?-1:0,n=foes.length-start,pos=mode===4?group:choice;
+ select((pos-start+n+(e.key==='ArrowLeft'?-1:1))%n+start);
+});
+Promise.all(sources.map(async src=>{const img=new Image();img.src=src;await img.decode();return img}))
+.then(images=>{art=images;show(0);for(const b of modes.children)b.disabled=false})
+.catch(err=>{tiles.textContent='이미지를 표시할 수 없습니다. '+err.message;console.error(err)});
+</script></html>

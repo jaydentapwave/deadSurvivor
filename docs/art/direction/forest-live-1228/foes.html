@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 1-1 · 일반 몬스터 모션</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -5%,#2c463d,transparent 72%),#0d1717;color:#faf2dc;font:15px/1.45 -apple-system,"Apple SD Gothic Neo",sans-serif}
+main{width:min(1152px,96%);margin:3vh auto}small{letter-spacing:.18em;font-weight:700;color:#dfbf83}
+h1{letter-spacing:-.05em;margin:3px 0 14px;font-size:clamp(22px,3vw,32px)}
+nav,footer,section{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+button,select{color:inherit;font:inherit;font-size:14px;background:#172924;padding:7px 13px;cursor:pointer;border:1px solid #516459;border-radius:7px}
+button[aria-pressed=true],#play{background:#edcc8a;color:#292418;font-weight:700}button:hover{border-color:#edcc8a}
+article{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+figure{margin:0;border:1px solid #40534a;border-radius:10px;background:#1c2c29;overflow:hidden}
+canvas{width:100%;display:block;image-rendering:pixelated}
+figcaption{padding:8px 12px;display:flex;justify-content:space-between;font-weight:600}
+span,footer{font-weight:400;color:#afc0b2;font-size:13px}footer{justify-content:space-between}
+input{flex:1;min-width:72px;accent-color:#edcc8a}
+@media(max-width:750px){article{grid-template-columns:repeat(2,1fr)}button,select{padding:5px 8px;font-size:13px}figcaption{padding:5px;font-size:13px}figcaption span{font-size:11px}}
+</style>
+<main><small>FOREST PIXEL　 /　 1-1</small><h1>숲길의 일반 몬스터</h1>
+<nav id="clips"></nav><article></article>
+<section><button id="play">정지</button><button id="prev">◀</button><button id="next">▶</button><input id="pos" type="range" min="0" value="0" aria-label="프레임"><span id="count"></span>
+<select id="speed" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select></section>
+<footer>본편 시트 · 동작 비교용 공통 박자 · 실제 게임의 조명과 재생 속도는 다릅니다.<span>Space 정지　← → 한 장씩</span></footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const names=['뿌리꼬리담비','난초사마귀','솔방울천산갑','갈대피리두꺼비','낫부리뜸부기','송진개미'];
+const roles=['접근','접근','중장갑','원거리','돌진','자폭 · 예비'];
+const clips=[['대기',0,4,285],['이동',4,8,75],['공격',12,8,95],['피격',20,4,60],['쓰러짐',24,8,85]];
+const stages=names.map((name,i)=>{
+ const card=document.createElement('figure');card.innerHTML='<canvas width="384" height="219"></canvas><figcaption>'+name+'<span>'+roles[i]+'</span></figcaption>';
+ document.querySelector('article').append(card);return card.firstChild.getContext('2d')
+});
+let art,frames,ix=0,last=0,clock=0,playing=true;
+function draw(){
+ const [mode,f]=frames[ix];
+ stages.forEach((g,i)=>{
+  g.imageSmoothingEnabled=true;g.drawImage(art[0],365+i%3*360,462,470,268,0,0,384,219);
+  g.save();g.translate(192,187);g.scale(1,.15);const a=g.createRadialGradient(0,0,0,0,0,101);a.addColorStop(0,'#19100fe0');a.addColorStop(1,'#19100f00');g.fillStyle=a;g.fillRect(-101,-101,202,202);g.restore();
+  g.imageSmoothingEnabled=false;g.drawImage(art[i+1],f%8*128,Math.floor(f/8)*80,128,80,0,-35,384,240);
+ });
+ $('count').textContent=clips[mode][0]+'　'+(f-clips[mode][1]+1)+' / '+clips[mode][2];
+ $('pos').value=ix;$('play').textContent=playing?'정지':'재생'
+}
+function select(n){
+ frames=[];for(const c of n?[n-1]:[0,1,1,1,2,2,3,0,4]){
+  const [,first,len,ms]=clips[c];
+  for(let i=0;i<len;i++)frames.push([c,first+i,ms+(i===len-1?[0,0,320,300,520][c]:0)])
+ }
+ [...$('clips').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ $('pos').max=frames.length-1;ix=clock=0;playing=true;draw()
+}
+function seek(i){ix=(i+frames.length)%frames.length;playing=false;clock=0;draw()}
+function tick(t){
+ if(playing){clock+=Math.min(100,t-(last||t))*Number($('speed').value);while(clock>=frames[ix][2]){clock-=frames[ix][2];ix=(ix+1)%frames.length;draw()}}
+ last=t;requestAnimationFrame(tick)
+}
+Promise.all(__FILES__.map(async src=>{const im=new Image();im.src=src;await im.decode();return im})).then(images=>{
+ art=images;['연속 재생',...clips.map(c=>c[0])].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);$('clips').append(b)});
+ $('pos').oninput=e=>seek(+e.target.value);$('prev').onclick=()=>seek(ix-1);$('next').onclick=()=>seek(ix+1);$('play').onclick=()=>{playing=!playing;draw()};
+ document.onkeydown=e=>{if(e.target.matches('select,input'))return;if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();if(e.code==='Space')$('play').click();else seek(ix+(e.code==='ArrowRight'?1:-1))}};
+ select(location.hash==="#down"?5:0);requestAnimationFrame(tick)
+});
+</script></html>

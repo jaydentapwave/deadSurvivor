@@ -35,7 +35,9 @@ public class UI_MemberStatusView : MonoBehaviour
     private readonly List<Image> _weaponIcons = new();
     private readonly List<Image> _weaponFrames = new();
 
-    public void InitializeCaravan(bool compact, bool selectByCard = false)
+    public static float CardHeight(int faceSize) => faceSize + 20 + UI_SkillButtonView.ActionHeight;
+
+    public void InitializeCaravan(bool compact, bool selectByCard = false, int faceSize = 40)
     {
         _card = CaravanUi.Layer(transform, "Card", CaravanUi.Slate);
         aliveNameColor = CaravanUi.Cream;
@@ -46,7 +48,7 @@ public class UI_MemberStatusView : MonoBehaviour
         _compact = compact;
         if (_compact)
         {
-            InitializePortraitCard(selectByCard);
+            InitializePortraitCard(selectByCard, faceSize);
             return;
         }
         foreach (var skill in skillButtonViews) skill.InitializeCaravan();
@@ -61,16 +63,16 @@ public class UI_MemberStatusView : MonoBehaviour
         rim.SetSiblingIndex(face.GetSiblingIndex() - 1);
     }
 
-    private void InitializePortraitCard(bool selectByCard)
+    private void InitializePortraitCard(bool selectByCard, int faceSize)
     {
-        ((RectTransform)transform).sizeDelta = new Vector2(56, 60 + UI_SkillButtonView.ActionHeight);
+        ((RectTransform)transform).sizeDelta = new Vector2(56, CardHeight(faceSize));
         _card.color = CaravanUi.Ink;
         CaravanUi.Layer(transform, "IdleRim", new Color32(117, 143, 172, 255), -1.5f);
         if (battleItemViews.Length > 0) battleItemViews[0].transform.parent.gameObject.SetActive(false);
         var face = portraitFrame.rectTransform;
         face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, 1);
         face.anchoredPosition = new Vector2(0, -2);
-        face.sizeDelta = new Vector2(40, 40);
+        face.sizeDelta = Vector2.one * faceSize;
         portraitFrame.preserveAspect = true;
         if (selectByCard)
         {
@@ -103,7 +105,7 @@ public class UI_MemberStatusView : MonoBehaviour
         _healGain.enabled = false;
 
         // 이름 자리는 패시브가 발동한 동안만 카드 위에 표시한다.
-        PlaceRow(nameText.rectTransform, 61 + UI_SkillButtonView.ActionHeight, 13);
+        PlaceRow(nameText.rectTransform, ((RectTransform)transform).sizeDelta.y + 1, 13);
         nameText.alignment = TextAnchor.MiddleCenter;
         nameText.enabled = false;
         nameText.gameObject.AddComponent<Outline>().effectDistance = new Vector2(.6f, -.6f);
@@ -240,7 +242,7 @@ public class UI_MemberStatusView : MonoBehaviour
             nameText.enabled = !string.IsNullOrEmpty(activeSkill);
             if (nameText.enabled)
             {
-                nameText.rectTransform.anchoredPosition = new Vector2(0, 61 + UI_SkillButtonView.ActionHeight);
+                nameText.rectTransform.anchoredPosition = new Vector2(0, ((RectTransform)transform).sizeDelta.y + 1);
             }
         }
         if (activeSkill != null) nameText.text = activeSkill;

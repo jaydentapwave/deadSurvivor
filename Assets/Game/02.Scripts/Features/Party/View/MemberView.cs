@@ -93,7 +93,35 @@ public class MemberView : MonoBehaviour
     [SerializeField] private float minMovePixels = 0.25f;
     [SerializeField] private float facingAxisRatio = 0.25f;
 
+    private Sprite _forestBody;
+    private ForestMemberMotion _forestMotion;
+    private int _forestFrame;
+    private float _forestReaction;
+    private float _forestRise;
     private H1MemberClips _h1;
+
+    public void InitializeForest(Sprite body, Material lighting, ForestMemberMotion motion = null)
+    {
+        _forestBody = body;
+        _forestMotion = motion;
+        ResetForestPose();
+        bodyRenderer.sharedMaterial = lighting;
+        ApplySprite();
+        InitializeShadow(body.rect.width);
+    }
+
+    private void ResetForestPose()
+    {
+        _forestFrame = 0;
+        _forestReaction = _forestRise = 0;
+    }
+
+    private void ForestPose(float step, float lift, float lean)
+    {
+        float sign = Facing.IsFlipped ? -1 : 1;
+        bodyRenderer.transform.localPosition = _baseBodyOffset + new Vector3(sign * step, lift, 0);
+        bodyRenderer.transform.localRotation = Quaternion.Euler(0, 0, sign * lean);
+    }
 
     public void InitializeH1(H1MemberClips clips, Material material)
     {
@@ -169,6 +197,7 @@ public class MemberView : MonoBehaviour
 
     public void ResetDQVisualState()
     {
+        ResetForestPose();
         _flashPose = null;
         ClearSkillPose();
         _dqHitSprite = null;
@@ -188,6 +217,8 @@ public class MemberView : MonoBehaviour
     {
         _impactHold = Mathf.Max(0f, _impactHold - delta);
         _trail?.Advance(delta);
+        _forestReaction = Mathf.Max(0, _forestReaction - delta);
+        _forestRise = Mathf.Max(0, _forestRise - delta);
         _dqIdleClock += delta;
         _dqFallClock = IsDowned ? _dqFallClock + delta : 0;
     }
@@ -225,7 +256,19 @@ public class MemberView : MonoBehaviour
         }
         var clip = _dq.Clip("attack", Facing.Direction);
         DQFrame = clip.eventFrame;
-        _motionSprite = _h1?.Impact ?? _dq.Frame(clip, DQFrame);
+        if (_forestMotion != null)
+        {
+            _forestFrame = ForestMemberMotion.Impact;
+            _forestReaction = _forestRise = 0;
+        }
+        else if (_forestBody != null)
+        {
+            ForestPose(.16f, .025f, -9);
+        }
+        else
+        {
+            _motionSprite = _h1?.Impact ?? _dq.Frame(clip, DQFrame);
+        }
         ApplySprite();
     }
 
@@ -280,7 +323,13 @@ public class MemberView : MonoBehaviour
         _motions = null;
         _pose = _flashPose = null;
         _motionSprite = null;
-        if (_h1 != null) bodyRenderer.transform.localRotation = Quaternion.identity;
+        if (_h1 != null || _forestBody != null)
+        {
+            bodyRenderer.transform.localRotation = Quaternion.identity;
+        }
+        _forestBody = null;
+        _forestMotion = null;
+        ResetForestPose();
         _h1 = null;
         _dq = null;
         _dqHitSprite = null;
@@ -315,6 +364,12 @@ public class MemberView : MonoBehaviour
         if (IsDowned == isAlive)
         {
             IsDowned = !isAlive;
+            if (_forestMotion != null)
+            {
+                _forestFrame = IsDowned ? ForestMemberMotion.Down : ForestMemberMotion.Rise;
+                _forestRise = IsDowned ? 0 : ForestMemberMotion.RiseSeconds;
+                _forestReaction = 0;
+            }
             _flashPose = null;
             if (HasLayers)
             {
@@ -348,6 +403,13 @@ public class MemberView : MonoBehaviour
                 _flashPose = isFlashOn ? _pose : null;
                 _flashGestureAngles = _gestureAngles;
                 _flashGestureStep = _gestureStep;
+            }
+        }
+        else if (_forestMotion != null)
+        {
+            if (isFlashOn && !flashRenderer.enabled && !IsDowned)
+            {
+                _forestReaction = ForestMemberMotion.ReactionSeconds;
             }
         }
         else if (_dq != null)
@@ -460,6 +522,21 @@ public class MemberView : MonoBehaviour
                     ? gesture.Sample(_motions, attack, out _gestureAngles, out _gestureStep)
                     : _motions.Sample(isMoving, clock, attack);
             }
+            else if (_forestMotion != null)
+            {
+                float fall = IsDowned ? Mathf.Clamp01(_dqFallClock / clip.Seconds) : 0;
+                _forestFrame = _forestMotion.Sample(IsDowned, fall, _forestRise, _forestReaction,
+                    isMoving, walkClock, _dqIdleClock, attack);
+            }
+            else if (_forestBody != null)
+            {
+                float fall = IsDowned ? Mathf.Clamp01(_dqFallClock / clip.Seconds) : 0;
+                float strike = !IsDowned && attack.IsPlaying ? attack.HasHit
+                    ? 1 - Mathf.InverseLerp(attack.HitSeconds, attack.Duration, attack.Elapsed)
+                    : -.4f * Mathf.InverseLerp(0, attack.HitSeconds, attack.Elapsed) : 0;
+                float lift = isMoving && !IsDowned ? .06f * Mathf.Abs(Mathf.Sin(clock * 12)) : 0;
+                ForestPose(.16f * strike, lift, fall * 78 - strike * 9);
+            }
             else if (_h1 != null)
             {
                 _motionSprite = IsDowned
@@ -516,6 +593,10 @@ public class MemberView : MonoBehaviour
             _layers.Hide();
             // 쓰러진 첫 프레임부터 장비와 함께 숨긴 팔과 손을 온전한 자세로 대체한다.
             sprite = _h1?.Motions.DownedBody ?? sprite;
+        }
+        if (_forestBody != null)
+        {
+            sprite = _forestMotion == null ? _forestBody : _forestMotion[_forestFrame];
         }
         DQSpriteLighting.Apply(bodyRenderer, sprite, ref _dqLightingProperties);
         bodyRenderer.flipX = Facing.IsFlipped;

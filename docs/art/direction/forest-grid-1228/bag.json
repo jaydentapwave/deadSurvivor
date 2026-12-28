@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "scene": "Assets/Game/01.Scene/OutGame.unity",
+  "size": [
+    1920,
+    1080
+  ],
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      2340,
+      1080
+    ],
+    [
+      2520,
+      1080
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "time_scale": 1,
+  "steps": [
+    {
+      "id": "Lab-entry",
+      "name": "출정 준비",
+      "wait": "PlayableProbe.Screen == \"OutGame\" && PlayableProbe.LabShows(\"Depart\")",
+      "expect": "PlayableProbe.IsTempSave && PlayableProbe.LabCanDepart"
+    },
+    {
+      "id": "Lab-depart",
+      "name": "신규 원정 기록으로 출발",
+      "do": "PlayableProbe.SeedNextLabRun(58846216); PlayableProbe.PressLab(\"Depart\");",
+      "wait": "PlayableProbe.Screen == \"Battle\" && !PlayableProbe.IsTraveling",
+      "expect": "PlayableProbe.FreeTempProfile && LabProfile.Active == LabMode.Command && PlayableProbe.FreeSelections == 0 && PlayableProbe.HeroLevel(0) == 1 && PlayableProbe.HeroLevel(3) == 1"
+    },
+    {
+      "id": "MiraBag",
+      "name": "미라 배낭의 세로 지팡이",
+      "do": "PlayableProbe.TapMemberCard(2);",
+      "wait": "UnityEngine.GameObject.Find(\"PortraitInventory\") != null",
+      "expect": "PlayableProbe.FreeTempProfile && PlayableProbe.HasBattleItem(2,\"firestaff\") && System.Linq.Enumerable.SequenceEqual(System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(UnityEngine.GameObject.Find(\"PortraitInventory\").GetComponentsInChildren<UI_ItemIconView>(), icon => icon.enabled), icon => icon.transform.parent.name), new string[]{\"Cell12\",\"Cell8\",\"Cell4\",\"Cell0\"})",
+      "capture": true
+    }
+  ]
+}

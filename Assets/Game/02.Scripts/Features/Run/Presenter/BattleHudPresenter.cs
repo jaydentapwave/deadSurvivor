@@ -79,7 +79,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
         if (!_h1Initialized && _spriteAtlasService.H1 != null)
         {
-            _battleHudView.InitializeH1();
+            _battleHudView.InitializeH1(_spriteAtlasService.Forest != null);
             _h1Initialized = true;
         }
         _battleHudView.UpdateUI(_runModel.Wave.CurrentValue, _runModel.WaveCount.CurrentValue, _runModel.Kills.CurrentValue,
@@ -96,7 +96,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
         else
         {
             var characterId = cutIn.Cast.Member.CharacterId;
-            var portrait = _spriteAtlasService.H1?.Get(characterId)?.Portrait;
+            var portrait = _spriteAtlasService.BattlePortrait(characterId);
             if (portrait != null)
             {
                 _cutIn ??= new UI_SkillCutIn(_battleHudView.transform);
@@ -176,7 +176,7 @@ public class BattleHudPresenter : IInitializable, ILateTickable, IDisposable
 
             var member = memberList[i];
             var data = _characterRepository.Get(member.CharacterId);
-            var face = _spriteAtlasService.H1?.Get(member.CharacterId)?.Portrait;
+            var face = _spriteAtlasService.BattlePortrait(member.CharacterId);
             var portraitSprite = face != null ? face : string.IsNullOrEmpty(data.Sprite) ? null
                 : _spriteAtlasService.Get(data.Sprite + SpriteAtlasService.FrontSuffix);
             float healFrom = 0, healTo = 0, healAlpha = 0;

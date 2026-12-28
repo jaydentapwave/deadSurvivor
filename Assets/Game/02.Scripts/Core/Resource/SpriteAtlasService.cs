@@ -26,6 +26,10 @@ public class SpriteAtlasService : IDisposable
     private readonly Dictionary<string, Sprite> _spriteDict = new();
     private readonly Dictionary<string, SpriteAtlas> _atlasDict = new();
 
+    public ForestCastArt Forest { get; private set; }
+    public ForestCastArt LoadForest() => Forest ??= new ForestCastArt(_resourceService);
+    public Sprite BattlePortrait(string id) => Forest?.Portrait(id) ?? H1?.Get(id)?.Portrait;
+
     public H1SpriteLibrary H1 { get; private set; }
     public H1SpriteLibrary LoadH1() => H1 ??= new H1SpriteLibrary(_resourceService);
 
@@ -194,6 +198,7 @@ public class SpriteAtlasService : IDisposable
             }
         }
 
+        Forest?.Dispose();
         H1?.Dispose();
         _spriteDict.Clear();
         _visibleWidthDict.Clear();

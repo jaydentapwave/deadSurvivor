@@ -8,13 +8,15 @@ public sealed class H1MeadowView
     private readonly SpriteRenderer _plate, _props;
     private readonly H1SpriteLibrary _art;
     private readonly WindroadAtmosphere _air;
+    private readonly ForestCastArt _forest;
     private Vector2 _size;
     private string _key;
     private Sprite[] _clip;
 
-    public H1MeadowView(Camera camera, H1SpriteLibrary art)
+    public H1MeadowView(Camera camera, H1SpriteLibrary art, ForestCastArt forest = null)
     {
         _camera = camera;
+        _forest = forest;
         _art = art;
         _plane = new GameObject("H1 Meadow").transform;
         _plane.SetParent(camera.transform, false);
@@ -40,9 +42,21 @@ public sealed class H1MeadowView
         "z2" => "B", "z3" => "C", "z4" => "D", "d1" => "A", _ => "A2"
     };
 
-    private void SetZone(string key)
+    private void SetZone(string key, string zone)
     {
         _key = key;
+        var forest = _forest != null;
+        _props.enabled = !forest;
+        _plate.drawMode = forest ? SpriteDrawMode.Sliced : SpriteDrawMode.Simple;
+        if (forest)
+        {
+            _plate.sprite = _forest.RoadForZone(zone);
+            _plate.transform.localScale = Vector3.one;
+            _size = _plate.size = new Vector2(_plate.sprite.rect.width, 1320);
+            // The old per-zone effects target landmarks on the Windroad sheets.
+            _air.SetZone(zone ?? "z1", _size);
+            return;
+        }
         _plate.sprite = _art.WindroadSprite(key + "-plate");
         _clip = _art.WindroadClip(key);
         var pixels = _plate.sprite.rect.size;
@@ -64,16 +78,29 @@ public sealed class H1MeadowView
     public void UpdateView(float progress, string zone, float seconds, bool loot = false)
     {
         var key = PlateKey(zone);
-        if (key != _key) SetZone(key);
+        if (key != _key) SetZone(key, zone);
         float time = Mathf.Repeat(seconds, 16);
-        _props.sprite = _clip[Mathf.Min(255, (int)(time * 16))];
+        if (_props.enabled)
+        {
+            _props.sprite = _clip[Mathf.Min(255, (int)(time * 16))];
+        }
         _air.Sample(time / 16);
         float depth = _camera.farClipPlane - 1;
         float height = 2 * depth * Mathf.Tan(.5f * _camera.fieldOfView * Mathf.Deg2Rad);
         float width = height * _camera.aspect;
         float scale = Mathf.Max(height / _size.y, width / _size.x) * 1.06f;
+        bool forest = _forest != null;
+        if (forest)
+        {
+            scale = Mathf.Max(scale, height / _plate.sprite.rect.height);
+        }
         float travel = Mathf.Min(_size.x * scale - width, width * .16f);
         float top = key == "A" ? (height - _size.y * scale) * .5f : 0;
+        if (forest)
+        {
+            // Put the rear edge of the road above the back row of the battle formation.
+            top = height * .04f + (_plate.sprite.border.w - _size.y * .5f) * scale;
+        }
         if (loot)
         {
             // 하단에 땅이 이어지도록 여유 폭을 확보하고 소품과 전장을 함께 올린다.

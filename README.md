@@ -1,5 +1,7 @@
 > **백팩 스쿼드 · 2026-12-28 전리품 테스트**　[브라우저로 보기](docs/game/gdd.html) · [통합 기획서 v8](docs/game/gdd.md) · [전리품 분배](docs/game/notes.md#shop) · [이전 PPT](docs/game/백팩_스쿼드_시스템_기획서_v8.pptx) · [이전 PDF](docs/game/백팩_스쿼드_시스템_기획서_v8.pdf) · [상세 규칙과 수치](docs/game/notes.md) · [패시브 16종과 연계 무기](docs/features/light-pack/passive-builds.html)
 
+> **2026-12-28 · 숲길 전투 아트**　[1안 부드러운 윤곽](docs/art/아트-기준서.md#fp1-party) · [새 동료와 일반 몬스터](docs/art/direction/forest-cast-1228/README.md) · [네 명 편성](docs/art/direction/forest-cast-1228/battle.png) · [1-1 구역별 배경](docs/art/direction/forest-zones-1228/README.md) · [본편 1-1과 남은 작업](docs/art/direction/forest-cast-1228/implementation.md)
+
 > **2026-12-27 · 다음 HD-2D 전투 배경**　[ForestPixel 기준 화면](docs/art/wardrobe-1227/forestpixel/guide.html) · [개발 과정과 제작 순서](docs/workflows/forest-pixel.md) · [작업 양식](docs/templates/forest-pixel.md)
 
 > **백팩 스쿼드 · 2026-12-17 기획안**　[게임 기획서 v6](docs/game/gdd-v6.md) · [전직과 스킬](docs/features/class-advancement/notes.md) · [콘셉트 PPT](../../백팩_스쿼드_콘셉트_기획서_20261217_잿빛일식_핵심특징_50장.pptx)

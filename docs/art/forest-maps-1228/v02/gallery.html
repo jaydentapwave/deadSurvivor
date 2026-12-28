@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길 너머 · 소품 전후 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1415;color:#ebe9db;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+main{width:min(96%,max(870px,calc((100dvh - 145px)*1.77)),1840px);margin:auto;padding:18px 0}
+header,nav,footer,.switch{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font:600 24px/1.3 Georgia,"Nanum Myeongjo",serif;letter-spacing:-1px;margin:0}h1 small{font:12px system-ui;color:#a3b3a8;letter-spacing:0;margin-left:6px}
+button{padding:7px 12px;background:#192122;color:#c6d2c8;border:1px solid #35413f;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+button:hover{color:white;border-color:#9f9775}button[aria-pressed=true]{background:#e8d4a3;border-color:#efdaab;color:#201c14;font-weight:650}
+#gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+#gallery.solo{grid-template-columns:1fr}
+.frame{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:7px;padding:0;border:0;cursor:zoom-in;background:#131c1d}
+.solo .frame{cursor:zoom-out}.frame:hover{outline:1px solid #c4ac7d}
+img,canvas{width:100%;height:100%;position:absolute;inset:0}
+.frame strong{position:absolute;bottom:0;left:0;width:100%;text-align:left;padding:4% 3% 1.6%;font-size:clamp(14px,1.13vw,19px);background:linear-gradient(transparent,#030609af);text-shadow:0 2px 5px black;color:#fff7e9}
+.frame em{font:12px Georgia;color:#efc87d;letter-spacing:1px;margin-right:9px}
+.solo .frame strong{padding:2%}
+footer{color:#94a9a1;font-size:13px}footer button{padding:6px 10px} [hidden]{display:none!important}
+@media(max-width:920px){header,footer{gap:10px}main{width:96%}button{font-size:13px;padding:6px 9px}}
+@media(max-width:700px){#gallery{grid-template-columns:1fr}main{width:94%}h1{font-size:21px}}
+</style>
+<main>
+<header><h1>숲길 너머 <small>소품 비교 · 02</small></h1><nav id="nav" aria-label="지역"></nav></header>
+<section id="gallery" aria-label="배경 비교"></section>
+<footer><div class="switch" id="versions"><button id="old">이전</button><button id="current">수정 후</button><button id="detail">소품 확대</button></div><div class="switch"><button id="actors">대원과 몬스터</button><button id="pause">멈춤</button></div>
+<span id="hint">장면을 누르면 확대됩니다</span>
+<div class="switch" id="angles"><button>왼쪽</button><button>정면</button><button>오른쪽</button></div></footer>
+</main>
+<script>
+const art=__ART__;
+const labels=['숲길 기준','개울 돌다리','단풍 야영지','고목 성소','폐광 입구'];
+const $=s=>document.getElementById(s), gallery=$('gallery');
+let old=false,detail=false;
+let view=-1,angle=0,party=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,clock=0;
+const sheets=art.sheets.map(src=>{const img=new Image();img.src=src;return img});
+const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
+const nav=['한눈에',...labels].map((label,i)=>{
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{view=i-1;angle=0;show()};$('nav').append(b);return b;
+});
+const angles=[...$('angles').children];
+angles.forEach((b,i)=>b.onclick=()=>{detail=false;angle=[1,0,2][i];show()});
+$('actors').onclick=()=>{party=detail||angle!==0||!party;detail=false;angle=0;show()};
+$('pause').onclick=()=>{paused=!paused;controls()};
+$('old').onclick=()=>{old=true;show()};
+$('current').onclick=()=>{old=false;show()};
+$('detail').onclick=()=>{detail=!detail;angle=0;show()};
+function controls(){
+ if(!view){detail=false;old=false}
+ $('versions').hidden=view===0;
+ press($('old'),old);press($('current'),!old);press($('detail'),detail);
+ $('detail').textContent=detail?'전체 구도':'소품 확대';
+ nav.forEach((b,i)=>press(b,view===i-1));
+ angles.forEach((b,i)=>press(b,angle===[1,0,2][i]));
+ $('angles').hidden=view===0;
+ press($('actors'),party&&!angle&&!detail);
+ $('pause').hidden=!party||angle!==0||detail;
+ $('pause').textContent=paused?'재생':'멈춤';
+ $('hint').textContent=angle?'측면 배경':view===0?'← → 지역 이동':detail?'B 전후 비교':'B 전후 비교　·　← → 이동';
+}
+function show(){
+ controls();gallery.replaceChildren();gallery.classList.toggle('solo',view>=0);
+ for(const id of view<0?[1,2,3,4]:[view]){
+  const card=document.createElement('button');card.className='frame';
+  const img=new Image();img.src=(old?art.before:art.maps)[id][angle];img.alt='';
+  if(detail){
+   img.style.transform='scale(1.85)';
+   img.style.transformOrigin=['50% 50%','65% 17%','81% 17%','78% 19%','80% 23%'][id];
+  }
+  const cap=document.createElement('strong');cap.innerHTML='<em>'+(id?'0'+id:'FP1')+'</em>'+labels[id]+(old?' · 이전':'');
+  card.append(img);
+  if(party&&!angle&&!detail){
+   const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
+   canvas.dataset.id=id;card.append(canvas);
+  }
+  card.append(cap);card.onclick=()=>{view=view<0?id:-1;show()};gallery.append(card);
+ }
+ draw();
+}
+const idle=[250,500,740,980,1220,1460,1550,2000];
+const enemies=[[4,5],[7,8],[4,5],[5,6],[6,4]];
+function draw(){
+ for(const canvas of gallery.querySelectorAll('canvas')){
+  const g=canvas.getContext('2d'), pair=enemies[+canvas.dataset.id];
+  g.clearRect(0,500,1920,420);
+  for(const [id,x,y] of [[1,416,740],[2,718,743],[pair[1],1514,752],[0,565,808],[3,864,812],[pair[0],1266,818]]){
+   const foe=id>=4,w=foe?128:96,h=foe?80:88,s=2;
+   const t=clock+x*11,f=foe?Math.floor(t/285)%4:idle.findIndex(end=>end>t%2000);
+   g.save();g.translate(x,y);g.scale(foe?114:81,foe?18:15);
+   const shade=g.createRadialGradient(0,0,0,0,0,1);shade.addColorStop(0,'#130e21eb');shade.addColorStop(.45,'#160f22a0');shade.addColorStop(1,'#160e2000');g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
+   g.imageSmoothingEnabled=false;
+   g.drawImage(sheets[id],f*w,0,w,h,x-w*s/2,y-(h-6)*s,w*s,h*s);
+  }
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='b'&&!e.repeat&&view!==0&&!e.ctrlKey&&!e.metaKey){old=!old;show()}
+ if(e.key==='Escape'){view=-1;angle=0;show()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();view=view<0?(e.key==='ArrowLeft'?4:1):(view+(e.key==='ArrowLeft'?4:1))%5;
+  angle=0;show();
+ }
+});
+Promise.all(sheets.map(im=>im.decode())).then(()=>{
+ show();let last=performance.now();
+ setInterval(()=>{const t=performance.now();if(!paused&&party&&!angle&&!detail&&!document.hidden){clock+=t-last;draw()}last=t},80)
+});
+</script>
+</html>

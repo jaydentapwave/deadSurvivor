@@ -25,7 +25,7 @@ public class UI_BattleHudView : MonoBehaviour
     public Button PauseButton => pauseButton;
     public IReadOnlyList<UI_MemberStatusView> MemberStatusViews => memberStatusViews;
 
-    public void InitializeH1()
+    public void InitializeH1(bool forest = false)
     {
         var top = waveText.transform.parent;
         foreach (var bar in new[] { top, bottomPanel })
@@ -63,20 +63,23 @@ public class UI_BattleHudView : MonoBehaviour
         speedText.color = CaravanUi.Gold;
         pauseIcon.color = CaravanUi.Cream;
         UsesPortraitCards = LabProfile.Free;
+        // Keep the front lane above the cards without moving the combat projection.
+        int faceSize = forest ? 28 : 40;
+        int margin = forest ? 4 : 9;
         if (UsesPortraitCards)
         {
             var layout = bottomPanel.GetComponent<HorizontalLayoutGroup>();
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.LowerCenter;
-            layout.padding = new RectOffset(0, 0, 0, 9);
+            layout.padding = new RectOffset(0, 0, 0, margin);
             layout.spacing = 6;
-            bottomPanel.sizeDelta = new Vector2(0, 69 + UI_SkillButtonView.ActionHeight);
+            bottomPanel.sizeDelta = new Vector2(0, margin + UI_MemberStatusView.CardHeight(faceSize));
             bottomPanel.GetComponent<Image>().raycastTarget = UsesPortraitCards;
         }
         foreach (var card in memberStatusViews)
         {
-            card.InitializeCaravan(UsesPortraitCards, UsesPortraitCards);
+            card.InitializeCaravan(UsesPortraitCards, UsesPortraitCards, faceSize);
         }
     }
 

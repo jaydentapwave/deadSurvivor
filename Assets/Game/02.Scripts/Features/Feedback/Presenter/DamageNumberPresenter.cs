@@ -133,7 +133,7 @@ public class DamageNumberPresenter : IInitializable, ILateTickable, IDisposable
         _combatFeedbackModel.ClearMonsterHits();
         foreach (var hit in _mergedHitList)
         {
-            ShowNumber(hit.Amount, hit.Position, hit.MonsterId, _monsterViewFactory.GetHeadHeight(hit.Data),
+            ShowNumber(hit.Amount, hit.Position, hit.MonsterId, _monsterViewFactory.GetHeadHeight(hit.Data, hit.MonsterId),
                 hit.SkillId == null ? null : hit.CharacterId, DamageNumberKind.MonsterHit);
         }
 

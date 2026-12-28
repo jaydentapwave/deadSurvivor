@@ -1,0 +1,96 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲길의 장비 다섯 점 · 백팩 스쿼드</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 35% 0,#21382e,transparent 75%),#0d1515;color:#f4ead3;font:15px/1.55 "Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all}
+main{max-width:1350px;width:94%;margin:0 auto;padding:30px 0}
+header,nav,footer,.line,.caption{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:20px}
+small,em{color:#e2bb79;letter-spacing:.12em;font:600 12px/1.6 system-ui}
+h1,h2,p{margin:0}h1{font:700 clamp(24px,3vw,36px)/1.4 AppleMyungjo,serif;letter-spacing:-.055em}
+button{font:inherit;color:#e5dcc7;background:#182722;border:1px solid #485545;padding:7px 15px;border-radius:5px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffd996}button[aria-pressed=true]{background:#e6c184;color:#261d10;border-color:#e6c184;font-weight:bold}
+#scene{display:block;width:100%;background:#14211e;image-rendering:pixelated}
+.land{overflow:hidden;border:1px solid #62553e;border-radius:9px;position:relative}
+.caption{color:#c6c9b9;font-size:13px;padding:10px 14px;background:#18241f}
+.line{margin:21px 0 12px}h2{font-size:19px}.line span,footer{font-size:13px;color:#afbdaf}
+section{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+article{border:1px solid #495044;border-radius:8px;overflow:hidden;background:linear-gradient(#2a362f,#18231f)}
+.art{background:radial-gradient(ellipse,#474739,#242c26 78%);display:flex;justify-content:center;align-items:center;position:relative;height:165px;border-bottom:1px solid #495044}
+.art em{position:absolute;top:10px;left:13px;font:italic 15px Georgia;color:#e9cc98}
+.art img{image-rendering:pixelated;max-width:90%;max-height:88%;object-fit:contain;filter:drop-shadow(0 6px 0 #0e101041)}
+.info{padding:13px 15px 15px}.info strong{font-size:18px}.info p{font-size:13px;color:#bbc5b6;margin:4px 0 13px;min-height:2.8em}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid #465045;padding-top:12px;font-size:13px;color:#dfc89e}
+.slot canvas{image-rendering:pixelated;width:min(51%,96px)}
+footer{margin-top:16px}a{color:#e9c986;text-underline-offset:4px}
+@media(max-width:960px){section{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){section{grid-template-columns:repeat(2,1fr);gap:8px}.art em{display:none}.art{height:126px}.art img{max-width:84%;max-height:80%}.info{padding:10px}.info strong{font-size:16px}.info p{min-height:3em}main{padding:17px 0}button{font-size:13px;padding:6px 10px}.caption{font-size:12px}.slot{font-size:12px}.land{overflow-x:auto}#scene{min-width:740px}.caption:before{content:"왼쪽으로 밀어 다섯 명을 모두 볼 수 있습니다.";color:#e2bb79}}
+</style>
+<main>
+<header><div><small>백팩 스쿼드　 /　 숲의 문턱</small><h1>숲길의 장비 다섯 점</h1></div>
+<nav><button id="wear" aria-pressed="true">착용 모습</button><button id="light" aria-pressed="false">그늘에서 보기</button></nav></header>
+<div class="land"><canvas id="scene" width="1080" height="272" aria-label="산길 짐꾼, 숲길 안내인, 들꽃 채집가, 여울 전령, 솔의 착용 시안"></canvas>
+<div class="caption"><span>산길 짐꾼　·　숲길 안내인　·　들꽃 채집가　·　여울 전령　·　솔</span><span>정지 착용 시안</span></div></div>
+<div class="line"><h2>배낭에 담은 장비</h2><nav><button id="now" aria-pressed="true">숲길 시안</button><button id="old" aria-pressed="false">기존 아이콘</button></nav></div>
+<section></section>
+<footer><span><a href="../forest-grid-1228/index.html">장비 44종 배치 도감</a>　·　한 칸 16 × 16 px　·　카드 위쪽 그림을 누르면 투명 PNG를 저장합니다.</span><span>착용 시안은 본편 미적용　·　장검의 따뜻한 색은 대원보다 채도가 낮습니다.</span></footer>
+</main>
+<script>
+const {items,back}=__ASSETS__;
+const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+__RENDER__
+const $=id=>document.getElementById(id);
+const poses=[[45,52,10,23],[41,51,24,26],[38,49,16,46],[36,49,18,16],[0,0,-11,-29]];
+const desc=['가죽을 감은 손잡이와 햇빛을 받는 은회색 칼날','이끼색 매듭으로 양 끝을 묶은 나무 활','갈라진 나뭇가지가 감싼 송진빛 불씨','상아빛 두 날개 사이에 박힌 연둣빛 보석','어깨를 덮는 사슬과 가슴을 가로지르는 가죽 끈'];
+let equipped=true,shade=false,old=false,bg;
+const sprites=[];
+function sprite(_,i){return sprites[i]}
+function compose(i){
+ const [body,gear]=items[i].images,[x,y,u,v]=poses[i];
+ const tile=canvas(140,body.height),ctx=tile.getContext('2d'),ox=Math.floor((140-body.width)/2);
+ ctx.drawImage(body,ox,0);
+ if(equipped){
+  ctx.drawImage(gear,ox+x-u,y-v);
+  if(i!==4){
+   ctx.save();ctx.beginPath();ctx.ellipse(ox+x,y,3.4,3.1,0,0,Math.PI*2);ctx.clip();
+   ctx.drawImage(body,ox,0);ctx.restore();
+  }
+ }
+ sprites[i]={width:tile.width,height:tile.height,pixels:ctx.getImageData(0,0,tile.width,tile.height).data};
+}
+function scene(){
+ const c=$('scene').getContext('2d'),offset=shade?60:472;
+ c.save();c.translate(-offset,-550);c.drawImage(bg,0,0);
+ for(let i=0;i<5;i++){compose(i);drawActor(c,0,i,offset+86+i*216,754+(i%2)*12)}
+ c.restore();
+}
+function cards(){
+ const shelf=document.querySelector('section');shelf.replaceChildren();
+ items.forEach(({name,id,images,shape:current,oldShape},i)=>{
+  const shape=old&&oldShape?oldShape:current;
+  const im=images[old?3:2],card=document.createElement('article');
+  card.innerHTML='<div class="art"><em>0'+(i+1)+'</em></div><div class="info"><strong>'+name+'</strong><p>'+(old?'기존 배낭 아이콘':desc[i])+'</p><div class="slot"><span>'+shape.length+'칸</span></div></div>';
+  const a=document.createElement('a');a.style.display='contents';a.href=im.src;a.download=(old?'old-':'')+id+'.png';im.alt=name;im.width=im.naturalWidth*(im.naturalHeight===64?2:4);a.append(im);card.querySelector('.art').append(a);
+  const grid=canvas(128,128),c=grid.getContext('2d');c.imageSmoothingEnabled=false;
+  const X=(128-im.naturalWidth*2)/2,Y=(128-im.naturalHeight*2)/2;
+  // Centre even-sized items within their own grid.
+  const w=im.naturalWidth*2,h=im.naturalHeight*2;
+
+  for(let x=0;x<w/32;x++)for(let y=0;y<h/32;y++){
+   const active=shape.some(s=>s.x===x&&s.y===y);
+   c.fillStyle=active?'#63543f':'#111c19';c.beginPath();c.roundRect(X+x*32+1,Y+y*32+1,30,30,4);c.fill();
+  }
+  c.drawImage(im,X,Y,w,h);card.querySelector('.slot').append(grid);shelf.append(card);
+ });
+}
+const press=(k,v)=>$(k).setAttribute('aria-pressed',String(v));
+async function load(src){const img=new Image();img.src=src;await img.decode();return img}
+(async()=>{
+ bg=await load(back);for(const t of items)t.images=await Promise.all(t.images.map(load));
+ $('wear').onclick=()=>{equipped=!equipped;press('wear',equipped);scene()};
+ $('light').onclick=()=>{shade=!shade;press('light',shade);scene()};
+ for(const k of ['old','now'])$(k).onclick=()=>{old=k==='old';press('old',old);press('now',!old);cards()};
+ scene();cards();document.body.dataset.ready='true';
+})();
+</script></html>

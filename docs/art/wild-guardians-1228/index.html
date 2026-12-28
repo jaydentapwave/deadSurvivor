@@ -19,14 +19,14 @@ section{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
 .card:focus-visible{outline:2px solid #e4c281}
 .field{position:absolute;width:137%;aspect-ratio:16/9;left:-18.5%;bottom:-16%;background:url(../wardrobe-1227/forestpixel/baseline/wide.png) center/cover}
 .hero,.beast,.field:after{position:absolute;transform:translateX(-50%)}
-.hero{width:4.62%;height:11.35%;bottom:27.45%;left:33%;background:url(../wardrobe-1227/party-dot/D.png) 31% 56% / 403.05% 134.63% no-repeat;filter:drop-shadow(0 1px 1px #180b05ad)}
-.hero.second{left:43%;bottom:27%;background-position:97.92% 56%;background-size:399% 134.63%}
+.hero{height:13.4%;aspect-ratio:432/724;left:var(--x);bottom:var(--y)}
+.hero.front{height:14.1%;z-index:1}
+.hero canvas{display:block;width:100%;height:100%;filter:brightness(.94) saturate(.93) drop-shadow(0 1px 1px #180b05ad)}
+.hero:before{content:"";position:absolute;width:110%;left:-5%;height:15%;bottom:-4%;background:radial-gradient(ellipse,#130f1bf5,#1b121985 34%,transparent 70%)}
 .field:after{content:"";left:69%;bottom:20.3%;width:var(--shadow);height:6%;background:radial-gradient(ellipse,#130f1bea 0%,#160d19b0 41%,transparent 71%);z-index:0}
 .tiger:after{bottom:21.8%;transform:translateX(-50%) rotate(-3deg)}
 .owl:after{left:65.6%;width:17%}
 .contact{position:absolute;transform:translate(-50%,50%);width:6.3%;height:2%;background:radial-gradient(ellipse,#120910e0,transparent 70%)}
-.shade{position:absolute;width:6%;height:2.4%;left:30%;bottom:27%;background:radial-gradient(ellipse,#130f1b,transparent 71%)}
-.shade.b{left:40%;bottom:26.6%}
 .beast{height:var(--height);bottom:var(--bottom);left:69%;z-index:1;filter:drop-shadow(1px 2px 1px #1b102355)}
 .label{display:block;position:absolute;inset:0 0 auto;padding:3% 4% 7%;font:700 clamp(17px,1.7vw,26px) serif;letter-spacing:-.03em;background:linear-gradient(#07110ed9,transparent);text-shadow:0 2px 4px #090808}
 .label i{color:#e7c47f;margin-right:10px;font:normal 15px Georgia}
@@ -36,14 +36,18 @@ section{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
 .single .field{width:100%;left:0;bottom:0}
 .single .caption{font-size:clamp(12px,1.4vw,18px)}
 footer{color:#a9b7aa;font-size:13px}
+footer button{padding:5px 10px;font-size:13px;color:#f7f0df}
 @media(max-width:850px){section{grid-template-columns:1fr}nav{gap:4px}nav button{font-size:13px;padding:6px 8px}.single .caption{padding-bottom:1.5%}}
 </style>
 <main>
 <header><div><small>백팩 스쿼드　 /　숲의 문턱　·　대형 몬스터 시안</small><h1>길을 지키는 네 짐승</h1></div>
 <nav aria-label="비교할 수호수"></nav></header>
 <section aria-live="polite"></section>
-<footer><span>장면을 누르면 전투 거리와 모아 보기를 전환합니다.　·　ForestPixel 배경 합성</span><a href="lineup.png">네 종의 전신 비교 ↗</a></footer>
+<footer><nav aria-label="클로버 대원"><button id="duo" aria-pressed="false">2인</button><button id="squad" aria-pressed="true">4인</button><button id="pause">대기 모션 멈춤</button></nav>
+<span id="status" role="status">클로버 대원을 불러오는 중…</span><a href="lineup.png">네 종의 전신 비교 ↗</a></footer>
 </main>
+<script src="party.js"></script>
+<script src="../wardrobe-1227/clover-idle/animate.js"></script>
 <script>
 const beasts=[
  ['바위등곰','bear.png',31,22.7,28,'앞발을 들면 등바위가 갈라진다. 금빛 틈이 번지기 전에 곁을 벗어난다.'],
@@ -52,7 +56,70 @@ const beasts=[
  ['그믐부엉이','owl.png',29,22.8,21,'날개의 달무늬가 차례로 뜬다. 마지막 무늬가 빛나면 그늘 밖으로 피한다.'],
  ['수호 멧돼지','../../../Assets/Game/03.Resources/Art/WindStudy/Guardian.png',27,22.8,29,'이전 시안　·　은빛 갈기와 엄니를 낮추고 길목을 막는다.']
 ];
-const nav=document.querySelector('nav'), field=document.querySelector('section');
+const nav=document.querySelector('header nav'), field=document.querySelector('section');
+const duo=document.querySelector('#duo'), squad=document.querySelector('#squad'), pause=document.querySelector('#pause');
+const actors=Array.from({length:4},()=>{
+ const sprite=document.createElement('canvas');
+ sprite.width=432;
+ sprite.height=724;
+ return sprite.getContext('2d');
+});
+const look='0000111122223333';
+let four=true, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let loaded=false, elapsed=0, previous=0, lastTick=-1;
+function drawParty(){
+ if(!loaded)return;
+ const tick=Math.floor(elapsed/50);
+ if(tick===lastTick)return;
+ lastTick=tick;
+ // Draw each member once per tick and reuse that pose in every comparison.
+ actors.forEach((ctx,i)=>{
+  if(!four && i%2===0)return;
+  idle(ctx,look.slice(i*4,i*4+4),i,tick);
+  for(const target of field.querySelectorAll('canvas[data-member="'+i+'"]')){
+   const dest=target.getContext('2d');
+   dest.globalCompositeOperation='copy';
+   dest.drawImage(ctx.canvas,0,0,target.width,target.height);
+  }
+ });
+}
+function animate(now){
+ if(!playing)return;
+ if(previous)elapsed+=Math.min(now-previous,100);
+ previous=now;
+ drawParty();
+ frameId=requestAnimationFrame(animate);
+}
+let frameId;
+function updatePlayback(){
+ pause.textContent=playing?'대기 모션 멈춤':'대기 모션 재생';
+ previous=0;
+ cancelAnimationFrame(frameId);
+ if(loaded && playing)frameId=requestAnimationFrame(animate);
+}
+pause.onclick=()=>{playing=!playing;updatePlayback()};
+function setFormation(value){
+ four=value;
+ duo.setAttribute('aria-pressed',String(!four));
+ squad.setAttribute('aria-pressed',String(four));
+ show(selected);
+}
+duo.onclick=()=>setFormation(false);
+squad.onclick=()=>setFormation(true);
+function addParty(stage){
+ const positions=four?[[0,24,27.4],[1,31,22.7],[2,38,27],[3,45,22.3]]:[[1,33,27.1],[3,43,25.8]];
+ for(const [i,x,y] of positions){
+  const actor=document.createElement('span'), canvas=document.createElement('canvas');
+  actor.className=four && i%2?'hero front':'hero';
+  actor.style.setProperty('--x',x+'%');
+  actor.style.setProperty('--y',y+'%');
+  canvas.width=216;
+  canvas.height=362;
+  canvas.dataset.member=i;
+  actor.append(canvas);
+  stage.append(actor);
+ }
+}
 let selected=-1;
 ['모아 보기',...beasts.map(b=>b[0])].forEach((name,i)=>{
  const button=document.createElement('button');
@@ -70,8 +137,9 @@ function show(n){
   const card=document.createElement('button');
   card.className='card';
   card.setAttribute('aria-label',n===-1?name+' 전투 거리':'모아 보기로 돌아가기');
-  card.innerHTML='<span class="field '+(i===4?'boar':src.split('.')[0])+'" style="--height:'+h+'%;--bottom:'+y+'%;--shadow:'+w+'%"><span class="shade"></span><span class="shade b"></span><span class="hero"></span><span class="hero second"></span><img class="beast" alt="'+name+'" src="'+src+'"></span>'+
+  card.innerHTML='<span class="field '+(i===4?'boar':src.split('.')[0])+'" style="--height:'+h+'%;--bottom:'+y+'%;--shadow:'+w+'%"><img class="beast" alt="'+name+'" src="'+src+'"></span>'+
    '<span class="label"><i>'+(i===4?'기존':'0'+(i+1))+'</i>'+name+'</span><span class="caption">'+desc+'</span>';
+  addParty(card.querySelector('.field'));
   const paws=[
    [[58.4,23.9],[67.6,23.4],[72.6,24.1],[79.5,23.7]],
    [[59.6,23.8],[66.3,25.1],[70.4,26.1],[77.8,25.8]],
@@ -88,6 +156,8 @@ function show(n){
   card.onclick=()=>{show(n<0?i:-1);nav.children[selected+1].focus({preventScroll:true})};
   field.append(card);
  });
+ lastTick=-1;
+ drawParty();
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')show(-1);
@@ -95,5 +165,15 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')show(selected<=0?beasts.length-1:selected-1);
 });
 show(-1);
+updatePlayback();
+Promise.all([ready,eyes.decode(),insets.decode()]).then(()=>{
+ loaded=true;
+ drawParty();
+ updatePlayback();
+ document.querySelector('#status').textContent='클로버 대원 · 장면을 누르면 전투 거리와 모아 보기를 전환합니다.';
+}).catch(error=>{
+ document.querySelector('#status').textContent='대원을 표시할 수 없습니다. 클로버 리소스를 확인하세요.';
+ console.error(error);
+});
 </script>
 </html>

@@ -239,7 +239,7 @@ public class MonsterHpBarPresenter : IInitializable, ILateTickable, IDisposable
     private Vector3 GetBarPosition(Monster monster)
     {
         var foot = IsoProjection.FloorToWorldSnapped(monster.Position, _runRules.UnitScale, _viewRules.SinTilt, _terrain);
-        return _viewRules.IndicatorPosition(foot, _monsterViewFactory.GetHeadHeight(monster.Data), _rules.OffsetPx);
+        return _viewRules.IndicatorPosition(foot, _monsterViewFactory.GetHeadHeight(monster.Data, monster.Id), _rules.OffsetPx);
     }
 
     private void OnBattleLeft() => ReleaseAll();
