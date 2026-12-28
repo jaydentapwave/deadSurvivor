@@ -465,6 +465,22 @@ public partial class WorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    // The projections and the rack pose for this frame are ready before combat FX run.
+    internal Vector3? ForestWeaponAnchor(BattleItemSlot slot)
+    {
+        if (slot != null)
+        {
+            for (int i = 0; i < _forestWeapons.Length; i++)
+            {
+                if (_forestWeapons[i]?.AnchorWorld(slot) is Vector3 anchor && _memberViewList[i].gameObject.activeInHierarchy)
+                {
+                    return anchor;
+                }
+            }
+        }
+        return null;
+    }
+
     private void BindCharacter(int index, string characterId)
     {
         _equipment[index]?.Reset();

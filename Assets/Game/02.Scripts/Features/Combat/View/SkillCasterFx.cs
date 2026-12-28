@@ -10,7 +10,7 @@ public static class SkillCasterFx
     private static readonly Color Dust = new Color32(225, 198, 146, 255);
 
     public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 foot, Vector2 target, float groundAspect,
-        bool forestWeapons = false)
+        bool forestWeapons = false, Vector2? weaponTip = null)
     {
         if (cue.Member == null) return;
         var tint = cue.Member.CharacterId switch
@@ -25,7 +25,7 @@ public static class SkillCasterFx
 
         var aim = target - foot;
         aim = aim.sqrMagnitude > .000001f ? aim.normalized : Vector2.right;
-        var muzzle = foot + Vector2.up * .28f + aim * .18f;
+        var muzzle = weaponTip ?? (foot + Vector2.up * .28f + aim * .18f);
 
         if (cue.Kind == SkillCueKind.Cast && cue.Duration >= .08f)
         {

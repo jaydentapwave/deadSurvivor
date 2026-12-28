@@ -12,7 +12,7 @@ public static partial class SkillWeaponFx
     private static readonly Color Honey = new Color32(255, 125, 12, 255);
 
     internal static void ForestFlight(SkillFxCanvas c, ProjectileState shot, Vector2 center,
-        Vector2 projectedStep, Vector2 target, float unit, float back = 0)
+        Vector2 projectedStep, Vector2 target, float unit, float back = 0, bool effectsOnly = false, Vector2? weaponOffset = null)
     {
         string id = shot.Action.Weapon?.Item.Id ?? shot.SkillId;
         Vector2 d = Dir(projectedStep);
@@ -21,13 +21,24 @@ public static partial class SkillWeaponFx
         if (IsArrow(id))
         {
             bool skill = shot.Action.Weapon == null;
-            var offset = ArrowOffset(id, projectedStep, traveled, shot.LaunchDistance, unit, skill, shot.AimAngle, out var facing);
+            var offset = ArrowOffset(id, projectedStep, traveled, shot.LaunchDistance, unit, skill, shot.AimAngle, out var facing, effectsOnly, weaponOffset);
             DrawArrow(c, id, center + offset, facing, age, skill);
             return;
         }
         float u = Mathf.Clamp01(traveled / Mathf.Max(.001f, shot.LaunchDistance));
         if (id == "firestaff")
         {
+            if (effectsOnly || weaponOffset.HasValue)
+            {
+                var ember = center + (weaponOffset ?? HandOffset(d, unit)) * (1 - u)
+                    + Vector2.up * (unit * u * (.82f * (1 - u) - 20f / Const.PixelsPerUnit));
+                var ray = Dir(target - ember);
+                float trail = effectsOnly ? 1 : Mathf.SmoothStep(0, 1, traveled / 58f);
+                c.Glow(ember, .095f + .07f * trail, Fade(FlameEdge, .64f));
+                Shard(c, ember - ray * (.079f * trail), ray, .17f * trail, .055f, Fire);
+                Shard(c, ember - ray * (.028f * trail), ray, .094f * trail, .038f, Gold);
+                c.Disc(ember, .031f, Pearl);
+            }
             var axes = new Vector2(.43f, .115f) * (.45f + u);
             c.Glow(target, axes, Fade(Fire, .32f + .42f * u));
             c.Glow(target, axes * .45f, Fade(Gold, .32f + .6f * u));
@@ -40,7 +51,18 @@ public static partial class SkillWeaponFx
         // Limit the forward correction to a fraction of actual projected travel.
         float lift = id == "throwingknife" ? .19f : 0;
         float remaining = Mathf.Max(0, shot.LaunchDistance - traveled);
-        Vector2 p = center + ForestLaunchOffset(projectedStep, shot.Speed, age, remaining, unit, lift);
+        Vector2 p;
+        if (weaponOffset.HasValue)
+        {
+            p = center + (weaponOffset.Value + Vector2.up * (unit * lift * 4 * u)) * (1 - u);
+            d = Dir(projectedStep * shot.LaunchDistance - weaponOffset.Value);
+        }
+        else
+        {
+            p = center + (effectsOnly
+                ? HandOffset(d, unit) * (1 - u)
+                : ForestLaunchOffset(projectedStep, shot.Speed, age, remaining, unit, lift));
+        }
         switch (id)
         {
             case "throwingknife":
@@ -54,6 +76,10 @@ public static partial class SkillWeaponFx
                 break;
             case "meteorstaff":
                 var fall = new Vector2(.48f, 1.22f) * (unit * (1 - u * u));
+                if (weaponOffset.HasValue)
+                {
+                    fall = (weaponOffset.Value + Vector2.up * (unit * 3.2f * u)) * (1 - u);
+                }
                 var stone = center + fall;
                 Shard(c, stone + fall.normalized * .18f, fall.normalized, .32f, .086f, Fire);
                 Shard(c, stone + fall.normalized * .11f, fall.normalized, .22f, .052f, Gold);
@@ -84,12 +110,64 @@ public static partial class SkillWeaponFx
         }
     }
 
+    private static Vector2 HandOffset(Vector2 aim, float unit) =>
+        (aim * .33f + Vector2.up * .14f) * unit;
+
+    internal static void ForestHandRelease(SkillFxCanvas c, string id, string mode, Vector2 body,
+        Vector2 target, float unit, float age, Vector2? weaponTip = null)
+    {
+        bool melee = mode == "melee";
+        bool heal = mode == "heal";
+        float t = Mathf.Clamp01(age / (melee ? .14f : .11f));
+        if (t >= 1)
+        {
+            return;
+        }
+        Vector2 d = heal ? Vector2.up : Dir(target - body);
+        Vector2 palm = weaponTip ?? (body + HandOffset(d, unit));
+        float fade = 1 - t * t;
+        Color accent = heal ? Mint : id switch
+        {
+            "firestaff" or "meteorstaff" => Fire,
+            "wand" or "spear" or "throwingknife" => Steel,
+            "starorb" or "stormtome" => Violet,
+            _ => Gold
+        };
+        c.Glow(palm, .14f * fade, Fade(accent, .52f * fade));
+        Star(c, palm, 4, .083f * fade, 18 + t * 30, Fade(Pearl, fade));
+        if (melee)
+        {
+            if (weaponTip.HasValue)
+            {
+                // The blade already reaches the target in A.
+                return;
+            }
+            // Sweep towards the same end point as the visible weapon, below the hit flash.
+            float bend = id switch { "spear" => 0, "axe" or "greatsword" => .36f, _ => -.24f };
+            Vector2 side = Normal(d) * Mathf.Sign(d.x);
+            Vector2 control = (palm + target) * .5f + side * bend;
+            Vector2 start = Vector2.Lerp(palm, control, t);
+            float width = (id == "spear" ? .023f : .041f) * fade;
+            c.LightStroke(start, Vector2.Lerp(control, target, t), target, width,
+                Fade(Pearl, fade), Fade(accent, .49f * fade));
+        }
+        else
+        {
+            Vector2 side = Normal(d);
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                Vector2 ray = Dir(d + side * (sign * .68f));
+                Shard(c, palm + ray * (.045f + .16f * t), ray, .052f * fade, .012f * fade, Fade(accent, fade));
+            }
+        }
+    }
+
     internal static bool IsArrow(string id) => id is "shortbow" or "longbow" or "crossbow" or "repeater";
 
     // One quadratic for both the point and its tangent. The arc lies across the projected
     // path so it can never send a shot backwards, even towards the top of the screen.
     internal static Vector2 ArrowOffset(string id, Vector2 step, float traveled, float range,
-        float unit, bool skill, float spread, out Vector2 facing)
+        float unit, bool skill, float spread, out Vector2 facing, bool effectsOnly = false, Vector2? weaponOffset = null)
     {
         Vector2 d = Dir(step);
         if (traveled >= range || range <= 0)
@@ -103,8 +181,12 @@ public static partial class SkillWeaponFx
         float reach = id is "crossbow" or "repeater" ? 69 : 46;
         Vector2 start = skill ? d * .18f + Vector2.up * (.28f - unit * 20 / Const.PixelsPerUnit)
             : new Vector2(Mathf.Sign(d.x) * reach, 56 - 20) * (unit / Const.PixelsPerUnit);
+        if (effectsOnly && !skill)
+        {
+            start = HandOffset(d, unit);
+        }
         // Keep a short shot between the archer and its target even at point blank range.
-        start = Vector2.ClampMagnitude(start, length * .65f);
+        start = weaponOffset ?? Vector2.ClampMagnitude(start, length * .65f);
         float rise = id == "longbow" ? .24f : id == "shortbow" ? .105f : 0;
         Vector2 arc = (Vector2.up - d * d.y) * rise + Normal(d) * Mathf.Clamp(spread, -.16f, .16f);
         arc *= 4 * Mathf.Min(unit, length * .4f);

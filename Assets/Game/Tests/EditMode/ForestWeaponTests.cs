@@ -62,6 +62,96 @@ internal sealed class ForestWeaponTests : ClasslessFixture
         Assert.AreEqual(.25f, c.RunService.StepFraction, .0001f);
     }
 
+    [TestCase("shortbow", false, 1)]
+    [TestCase("longbow", true, -1)]
+    [TestCase("crossbow", true, 1)]
+    [TestCase("repeater", false, -1)]
+    public void VisibleArrowStartsAtItsOwnTransformedWeapon(string id, bool skill, int side)
+    {
+        using var atlas = new SpriteAtlasService(new ResourceService());
+        atlas.LoadForest();
+        var state = new MemberCombatState();
+        foreach (string name in new[] { "sword", id })
+        {
+            var item = c.ItemRepository.Get(name);
+            state.AutoWeapons.Add(new BattleItemSlot(item)
+            {
+                Basic = c.ItemRepository.BasicAttack(c.CharacterRepository.Get("bruno"), item)
+            });
+        }
+        var body = new GameObject("Archer");
+        try
+        {
+            var rack = new ForestWeaponRack(body.AddComponent<SpriteRenderer>(), atlas);
+            var view = new ViewRulesData();
+            var frame = new PerspectiveFrame(Vector3.back * 10, Quaternion.identity, 20, 16f / 9f, 540);
+            view.SetProjection(frame, c.RunRules.UnitScale, TerrainHeightGrid.Flat);
+            var slot = state.AutoWeapons[1];
+            rack.Show(state, Vector2.zero, view, side < 0, 0);
+            var idle = rack.AnchorWorld(slot).Value;
+            slot.ReleaseOffset = Vector2.right * (200 * side);
+            if (skill)
+            {
+                slot.SkillHitCount++;
+            }
+            else
+            {
+                slot.AttackCount++;
+            }
+            rack.Show(state, Vector2.zero, view, side < 0, .1f);
+            var tr = body.transform.GetChild(1);
+            var sprite = tr.GetComponent<SpriteRenderer>().sprite;
+            Vector2 anchor = ForestWeaponRack.Anchor(id, sprite.rect.size);
+            anchor.y = sprite.rect.height - anchor.y;
+            var expected = tr.TransformPoint((anchor - sprite.pivot) / sprite.pixelsPerUnit);
+            Assert.AreNotEqual(idle, expected);
+            Assert.AreEqual(expected, rack.AnchorWorld(slot).Value);
+            Vector2 offset = (frame.Project(expected) - frame.Project(Vector3.zero)) * (SkillFxCanvas.ViewHeight / frame.Height);
+            var step = Vector2.right * (.008f * side);
+            Assert.AreEqual(offset, SkillWeaponFx.ArrowOffset(id, step, 0, 200, .8f, skill, .12f, out _, false, offset));
+            Assert.AreEqual(Vector2.zero, SkillWeaponFx.ArrowOffset(id, step, 200, 200, .8f, skill, .12f, out _, false, offset));
+            rack.Show(null, default, view, false, .2f);
+            Assert.IsNull(rack.AnchorWorld(slot));
+        }
+        finally
+        {
+            Object.DestroyImmediate(body);
+        }
+    }
+
+    [TestCase("shortbow")]
+    [TestCase("longbow")]
+    [TestCase("crossbow")]
+    [TestCase("repeater")]
+    public void EffectsOnlyArrowsLeaveThePalmAndKeepTheSameDestination(string id)
+    {
+        var step = Vector2.left * .008f;
+        var a = SkillWeaponFx.ArrowOffset(id, step, 0, 280, .8f, false, 0, out _);
+        var b = SkillWeaponFx.ArrowOffset(id, step, 0, 280, .8f, false, 0, out var facing, true);
+        Assert.Less(b.magnitude, a.magnitude);
+        Assert.Less(b.x, 0);
+        Assert.Less(facing.x, 0);
+        Assert.AreEqual(Vector2.zero, SkillWeaponFx.ArrowOffset(id, step, 280, 280, .8f, false, 0, out _, true));
+    }
+
+    [TestCase("sword", "melee")]
+    [TestCase("shortbow", "projectile")]
+    [TestCase("firestaff", "projectile")]
+    [TestCase("relic", "heal")]
+    public void PalmFlashHasALimitedLifetime(string id, string mode)
+    {
+        using var canvas = new SkillFxCanvas(Resources.Load<Material>("Art/H1/H1Sprite"));
+        var frame = new PerspectiveFrame(Vector3.back * 10, Quaternion.identity, 20, 16f / 9f, 540);
+        var renderer = GameObject.Find("Skill effects").GetComponent<MeshRenderer>();
+        foreach (float age in new[] { 0f, .07f, .15f })
+        {
+            canvas.Begin(frame);
+            SkillWeaponFx.ForestHandRelease(canvas, id, mode, Vector2.zero, Vector2.right, .8f, age);
+            canvas.End();
+            Assert.AreEqual(age < .15f, renderer.enabled);
+        }
+    }
+
     [TestCase(1), TestCase(-1)]
     public void OnlyReleasedSlotSwingsAndUnequipHidesExtraRenderers(int side)
     {
@@ -103,6 +193,16 @@ internal sealed class ForestWeaponTests : ClasslessFixture
             Assert.Less(Vector2.Distance(frame.Project(contact), frame.Project(point)), 1f);
             rack.Show(state, Vector2.zero, view, side < 0, .04f);
             Assert.Less(Vector3.Distance(point, blade.TransformPoint((tip - sprite.pivot) / sprite.pixelsPerUnit)), .001f);
+            float remaining = slot.AttackCooldown = .43f;
+            view.ForestEffectsOnly = true;
+            rack.Show(state, Vector2.zero, view, side < 0, .04f);
+            Assert.IsTrue(body.GetComponentsInChildren<SpriteRenderer>().Skip(1).All(r => !r.enabled));
+            view.ForestEffectsOnly = false;
+            rack.Show(state, Vector2.zero, view, side < 0, .04f);
+            Assert.IsTrue(body.GetComponentsInChildren<SpriteRenderer>().Skip(1).All(r => r.enabled));
+            Assert.Less(Vector3.Distance(point, blade.TransformPoint((tip - sprite.pivot) / sprite.pixelsPerUnit)), .001f);
+            Assert.AreSame(slot, state.AutoWeapons[2]);
+            Assert.AreEqual(remaining, slot.AttackCooldown);
             state.AutoWeapons.RemoveAt(2);
             rack.Show(state, Vector2.zero, view, side < 0, .05f);
             Assert.IsFalse(blade.GetComponent<SpriteRenderer>().enabled);

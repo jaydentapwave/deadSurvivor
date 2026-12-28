@@ -100,6 +100,10 @@ shasum -a 256 -c docs/art/wardrobe-1227/forestpixel/baseline/SHA256
 
 [화살 비행](../reviews/forest-flight-1228.md)은 전후 두 위치를 이은 방향과 가운데 프레임의 촉 방향을 대조한다. 기본탄과 연사가 겹치는 장면에서 각 화살의 깃과 촉이 구분되는지 함께 본다. 독립 재생용 원본에는 무기 자세 시간 함수도 포함한다. 각 발의 정지 비교와 무기별 별도 촬영은 생략한다.
 
+[무기 표시 A/B](../reviews/forest-ab-1228.md)는 비행과 타격 시점에 각각 전투 시계를 멈춰 같은 공격에서 두 모드를 비교한다. 같은 프레임에서 버튼 색과 무기 수, 투사체와 명중이 유지되는지 확인해 모드별 별도 출정을 생략한다. 다른 세션도 같은 편집기를 쓰면 테스트 이름까지 대조하고, 검증 사본을 쓸 때는 프로젝트의 UserSettings/Search.index도 포함한다.
+
+발사 위치를 바꿀 때는 [발사 순간 비교](../reviews/forest-muzzle-1228.md)처럼 이동 거리 0에서 멈춘다. A의 발사광과 탄이 해당 장비에 맞는지, 첫 프레임의 꼬리가 장비를 가리는지 본다. 같은 순간 A→B→A로 되돌려 위치를 비교한 뒤 비행 중 한 번만 더 본다. 무기가 돌아올 때 탄이 끌려오지 않으면 다른 출정으로 같은 장면을 반복하지 않는다.
+
 ### 비교 페이지 보관
 
 [원본 HTML](../art/wardrobe-1227/forestpixel/guide.html)은 옆의 baseline 폴더와 함께 연다. 한 파일로 다시 묶으려면 루트에서 `python3 -B docs/art/wardrobe-1227/forestpixel/pack_guide.py`를 실행한다. [생성기](../art/wardrobe-1227/forestpixel/pack_guide.py)는 지문을 검사하고 10장과 기준·절차·작업지 본문을 `output/direction/wardrobe-1227/forestpixel/guide.html`에 넣는다. 이미지와 본문은 오프라인에서 쓸 수 있고 내려받은 Markdown의 소스 링크는 프로젝트의 원래 문서 위치를 기준으로 한다.

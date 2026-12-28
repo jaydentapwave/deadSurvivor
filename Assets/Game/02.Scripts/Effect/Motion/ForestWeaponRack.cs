@@ -14,6 +14,18 @@ internal sealed class ForestWeaponRack
         _atlas = atlas;
     }
 
+    internal Vector3? AnchorWorld(BattleItemSlot slot)
+    {
+        foreach (var arm in _armList)
+        {
+            if (arm.Slot == slot)
+            {
+                return arm.AnchorWorld;
+            }
+        }
+        return null;
+    }
+
     internal void Show(MemberCombatState state, Vector2 floor, ViewRulesData view, bool flipped, float clock)
     {
         int count = state?.AutoWeapons.Count ?? 0;
@@ -40,15 +52,19 @@ internal sealed class ForestWeaponRack
                 arm.Bind(slot, _atlas.Get(slot.Item.Icon));
             }
             float windup = 0;
-            Vector2 offset = slot.ReleaseOffset;
+            Vector2 offset = arm.AimOffset;
             if (state.AttackMotion.IsPreparing)
             {
                 foreach (var pending in state.PendingActionList)
                 {
-                    if (pending.Weapon == slot)
+                    if (pending.Weapon == slot || pending.Slot == slot)
                     {
                         windup = Mathf.Clamp01(state.AttackMotion.Elapsed / Mathf.Max(.001f, state.AttackMotion.HitSeconds));
                         offset = pending.Target != null ? pending.Target.Position - floor : Vector2.zero;
+                        if (pending.Slot == slot)
+                        {
+                            arm.SkillAim = offset;
+                        }
                         break;
                     }
                 }
@@ -64,7 +80,8 @@ internal sealed class ForestWeaponRack
                 target = _body.transform.InverseTransformVector(frame.PixelOffset(origin, pixels));
                 target *= Const.PixelsPerUnit;
             }
-            arm.Draw(i, count, clock, windup, target, flipped, _body);
+            // Keep the release clock running under B so returning to A cannot replay the swing.
+            arm.Draw(i, count, clock, windup, target, flipped, _body, view.ForestEffectsOnly);
         }
     }
 
@@ -97,6 +114,12 @@ internal sealed class ForestWeaponRack
     {
         private readonly SpriteRenderer _renderer;
         private int _seen;
+        private int _seenSkill;
+        private bool _skillPose;
+        internal Vector2 SkillAim { get; set; }
+        internal Vector2 AimOffset => SkillAim != Vector2.zero && _seen == Slot.AttackCount
+            && (_skillPose || _seenSkill != Slot.SkillHitCount) ? SkillAim : Slot.ReleaseOffset;
+        internal Vector3 AnchorWorld => _renderer.transform.TransformPoint(_pivotToAnchor / _renderer.sprite.pixelsPerUnit);
         private float _releasedAt;
         private Vector2 _pivotToAnchor;
         private float _sign;
@@ -114,6 +137,9 @@ internal sealed class ForestWeaponRack
         {
             Slot = slot;
             _seen = slot.AttackCount;
+            _seenSkill = slot.SkillHitCount;
+            SkillAim = default;
+            _skillPose = false;
             _releasedAt = float.NegativeInfinity;
             _renderer.sprite = sprite;
             var size = sprite.rect.size;
@@ -121,12 +147,14 @@ internal sealed class ForestWeaponRack
             _pivotToAnchor = new Vector2(point.x, size.y - point.y) - sprite.pivot;
         }
 
-        internal void Draw(int index, int count, float clock, float windup, Vector2 target, bool flipped, SpriteRenderer body)
+        internal void Draw(int index, int count, float clock, float windup, Vector2 target, bool flipped, SpriteRenderer body, bool effectsOnly)
         {
             string id = Slot.Item.Id;
-            if (_seen != Slot.AttackCount)
+            if (_seen != Slot.AttackCount || _seenSkill != Slot.SkillHitCount)
             {
+                _skillPose = _seen == Slot.AttackCount;
                 _seen = Slot.AttackCount;
+                _seenSkill = Slot.SkillHitCount;
                 _releasedAt = clock;
             }
             float age = clock - _releasedAt;
@@ -215,6 +243,13 @@ internal sealed class ForestWeaponRack
                 }
             }
 
+            // Do not place the muzzle beyond a nearby target. Shorten the weapon pose
+            // itself so even the shortest shot can leave the visible sprite.
+            if (!melee && !heal && target.x > 0)
+            {
+                end.x = Mathf.Min(end.x, target.x * .65f);
+            }
+
             // Work in actor texels. Solve sprite pivot from the desired tip after rotation and scaling.
             float size = Mathf.Lerp(scale, Mathf.Min(1.13f, 59f / _renderer.sprite.rect.height), strike);
             float angleZ = Mathf.Lerp(rest, turn, strike);
@@ -228,7 +263,7 @@ internal sealed class ForestWeaponRack
             tr.localScale = new Vector3(_sign, 1, 1) * (size * _renderer.sprite.pixelsPerUnit / Const.PixelsPerUnit);
             _renderer.sortingLayerID = body.sortingLayerID;
             _renderer.sortingOrder = body.sortingOrder + (strike > .45f ? 3 : -2) + index;
-            _renderer.enabled = id != "throwingknife" || windup > 0 || age >= .23f;
+            _renderer.enabled = !effectsOnly && (id != "throwingknife" || windup > 0 || age >= .23f);
         }
 
         private static Vector2 Rotate(Vector2 v, float degrees)

@@ -12,6 +12,10 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
     private readonly CombatModel _combatModel;
     private readonly CombatFeedbackModel _combatFeedbackModel;
     private readonly RunModel _runModel;
+    private readonly PartyModel _party;
+    private readonly WorldPresenter _world;
+    private readonly Dictionary<int, Vector3> _launchPointDict = new();
+    private readonly CombatRulesData _combatRules;
     private readonly RunRulesData _runRules;
     private readonly RunService _runService;
     private readonly ViewRulesData _viewRules;
@@ -36,9 +40,13 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
     public CombatWorldPresenter(CombatModel combatModel, CombatFeedbackModel combatFeedbackModel, RunModel runModel,
         RunRulesData runRules, CombatEffectData effectData, SpriteAtlasService spriteAtlasService,
-        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain, StageData stage, RunService runService)
+        ProjectileViewFactory projectileViewFactory, ProjectileViewRegistry projectileViewRegistry, ViewRulesData viewRules, EffectSpriteCache effectSpriteCache, TerrainHeightGrid terrain, StageData stage, RunService runService,
+        PartyModel party, CombatRulesRepository combatRules, WorldPresenter world)
     {
         _stage = stage;
+        _party = party;
+        _world = world;
+        _combatRules = combatRules.Rules;
         _runService = runService;
         _combatModel = combatModel;
         _combatFeedbackModel = combatFeedbackModel;
@@ -89,6 +97,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
             DrawSkillCues(true);
             if (ForestWeapons)
             {
+                DrawBasicReleases();
                 // An explosion has one ground origin, even if it hits several bodies.
                 foreach (var burst in _combatModel.BurstList)
                 {
@@ -161,6 +170,40 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         }
     }
 
+    // The existing slot clock starts only when an attack is released, including a miss.
+    // There is no extra combat cue, damage event or sound when changing the comparison.
+    private void DrawBasicReleases()
+    {
+        var up = TiltedViewMath.UprightOffset(1f, _viewRules.TiltDegrees);
+        var height = up * (20f / Const.PixelsPerUnit);
+        for (int i = 0; i < _combatModel.MemberStateList.Count; i++)
+        {
+            var member = _party.MemberList[i];
+            if (!member.IsAlive)
+            {
+                continue;
+            }
+            foreach (var slot in _combatModel.MemberStateList[i].AutoWeapons)
+            {
+                if (slot.FiredSeconds <= 0)
+                {
+                    continue;
+                }
+                // The combat step already deducted one tick from FiredSeconds on release.
+                float age = _combatRules.FiredSeconds - slot.FiredSeconds - (1 - _runService.StepFraction) * _runRules.SimStep;
+                var foot = World(member.Position);
+                var body = _skillCanvas.Project(foot + height);
+                var target = _skillCanvas.Project(World(member.Position + slot.ReleaseOffset) + height);
+                float scale = Vector2.Distance(_skillCanvas.Project(foot + up), _skillCanvas.Project(foot));
+                var tip = WeaponTip(slot);
+                if (_viewRules.ForestEffectsOnly || tip.HasValue)
+                {
+                    SkillWeaponFx.ForestHandRelease(_skillCanvas, slot.Item.Id, slot.Basic.Mode, body, target, scale, age, tip);
+                }
+            }
+        }
+    }
+
     // Paint the hit core last so simultaneous automatic skills cannot cover it.
     private void DrawForestContacts()
     {
@@ -178,6 +221,15 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
             SkillWeaponFx.ForestContact(_skillCanvas, cue, _skillCanvas.Project(point),
                 _skillCanvas.Project(contact), _viewRules.Direction(cue.To, cue.To - cue.From));
         }
+    }
+
+    private Vector2? WeaponTip(BattleItemSlot slot)
+    {
+        if (ForestWeapons && !_viewRules.ForestEffectsOnly && _world.ForestWeaponAnchor(slot) is Vector3 anchor)
+        {
+            return _skillCanvas.Project(anchor);
+        }
+        return null;
     }
 
     // Passive marks sit below active weapons when four members activate in the same tick.
@@ -203,9 +255,10 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
 
             var from = _skillCanvas.Project(World(fromFloor));
             var to = _skillCanvas.Project(World(toFloor));
+            var tip = caster ? WeaponTip(cue.Slot) : null;
             if (passive && caster)
             {
-                SkillCasterFx.Draw(_skillCanvas, cue, from, to, GroundAspect(fromFloor), ForestWeapons);
+                SkillCasterFx.Draw(_skillCanvas, cue, from, to, GroundAspect(fromFloor), ForestWeapons, tip);
                 continue;
             }
             var radius = ProjectRadius(fromFloor, cue.Radius);
@@ -213,7 +266,7 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
                 SkillPassiveFx.Draw(_skillCanvas, cue, from, to, radius);
             else
                 SkillWeaponFx.Draw(_skillCanvas, cue, from, to, radius, ProjectRadius(fromFloor, cue.AreaTauntRadius),
-                    cue.Kind == SkillCueKind.Release ? GroundAspect(fromFloor) : _viewRules.SinTilt, ForestWeapons);
+                    cue.Kind == SkillCueKind.Release ? GroundAspect(fromFloor) : _viewRules.SinTilt, ForestWeapons, tip);
         }
     }
 
@@ -240,11 +293,33 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         return shot.SkillId ?? (LabProfile.Free && shot.ItemId == "wand" ? "wand" : null);
     }
 
+    // Capture even under B. Switching back to A mid-flight must not pull an old
+    // projectile towards a weapon that has already recoiled or started its next attack.
+    private Vector2? LaunchPoint(ProjectileState shot)
+    {
+        if (!_launchPointDict.TryGetValue(shot.Id, out var anchor))
+        {
+            var slot = shot.Action?.Weapon ?? shot.Action?.Slot;
+            if (_world.ForestWeaponAnchor(slot) is not Vector3 point)
+            {
+                return null;
+            }
+            anchor = point;
+            _launchPointDict.Add(shot.Id, point);
+        }
+        return _viewRules.ForestEffectsOnly ? null : _skillCanvas.Project(anchor);
+    }
+
     private void SyncProjectileViews(bool drawSkills)
     {
         _aliveProjectileIdSet.Clear();
         foreach (var projectile in _combatModel.ProjectileList)
         {
+            var launch = drawSkills && ForestWeapons ? LaunchPoint(projectile) : null;
+            if (_launchPointDict.ContainsKey(projectile.Id))
+            {
+                _aliveProjectileIdSet.Add(projectile.Id);
+            }
             if (ForestWeapons && (projectile.Action?.Weapon != null || SkillWeaponFx.IsArrow(projectile.SkillId)))
             {
                 if (drawSkills)
@@ -260,7 +335,11 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
                     var next = IsoProjection.FloorToWorld(floor + projectile.Direction, _runRules.UnitScale, _terrain);
                     var direction = _skillCanvas.Project(next + up * (20f / Const.PixelsPerUnit)) - center;
                     var target = projectile.IsExplosion ? _skillCanvas.Project(World(projectile.TargetPosition)) : center;
-                    SkillWeaponFx.ForestFlight(_skillCanvas, projectile, center, direction, target, scale, back);
+                    var origin = projectile.Position - projectile.Direction * projectile.Traveled;
+                    var start = IsoProjection.FloorToWorld(origin, _runRules.UnitScale, _terrain);
+                    var offset = launch - _skillCanvas.Project(start + up * (20f / Const.PixelsPerUnit));
+                    SkillWeaponFx.ForestFlight(_skillCanvas, projectile, center, direction, target, scale, back,
+                        _viewRules.ForestEffectsOnly, offset);
                 }
                 continue;
             }
@@ -272,7 +351,17 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
                 var direction = _viewRules.Direction(projectile.Position, projectile.Direction).normalized;
                 var position = foot + Vector2.up * .30f;
                 var target = _skillCanvas.Project(World(projectile.TargetPosition));
-                SkillWeaponFx.Projectile(_skillCanvas, projectile, visual, position, direction, target);
+                float emergence = 1;
+                if (launch.HasValue && projectile.Traveled < projectile.LaunchDistance)
+                {
+                    var arrival = projectile.IsExplosion ? target : target + Vector2.up * .30f;
+                    float t = Mathf.Clamp01(projectile.Traveled / Mathf.Max(.001f, projectile.LaunchDistance));
+                    var lift = visual == "meteorstaff" ? Vector2.up * 3.2f : Vector2.zero;
+                    position = Vector2.Lerp(launch.Value, arrival, t) + lift * (t * (1 - t));
+                    direction = (arrival - launch.Value + lift * (1 - 2 * t)).normalized;
+                    emergence = Mathf.SmoothStep(0f, 1f, Vector2.Distance(launch.Value, position) / .52f);
+                }
+                SkillWeaponFx.Projectile(_skillCanvas, projectile, visual, position, direction, launch.HasValue ? null : target, emergence);
             }
             if (weapon) continue;
             _aliveProjectileIdSet.Add(projectile.Id);
@@ -311,6 +400,19 @@ public class CombatWorldPresenter : IInitializable, ILateTickable, IDisposable
         foreach (var id in _releaseProjectileIdList)
         {
             _projectileViewFactory.ReleaseProjectile(id);
+        }
+
+        _releaseProjectileIdList.Clear();
+        foreach (var id in _launchPointDict.Keys)
+        {
+            if (!_aliveProjectileIdSet.Contains(id))
+            {
+                _releaseProjectileIdList.Add(id);
+            }
+        }
+        foreach (var id in _releaseProjectileIdList)
+        {
+            _launchPointDict.Remove(id);
         }
     }
 

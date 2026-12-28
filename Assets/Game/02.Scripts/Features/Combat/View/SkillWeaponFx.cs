@@ -80,7 +80,8 @@ public static partial class SkillWeaponFx
         }
     }
 
-    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f, bool forestWeapons = false)
+    public static void Draw(SkillFxCanvas canvas, SkillCue cue, Vector2 from, Vector2 to, float radius, float tauntRadius = 0, float groundAspect = .5f,
+        bool forestWeapons = false, Vector2? weaponTip = null)
     {
         float age = cue.Age;
         if (forestWeapons && cue.Kind != SkillCueKind.Cast)
@@ -97,7 +98,12 @@ public static partial class SkillWeaponFx
         Color tint = Tint(cue.Id);
         Vector2 d = Dir(to - from);
         float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-        Vector2 muzzle = from + Vector2.up * .28f + d * .18f;
+        Vector2 muzzle = weaponTip ?? (from + Vector2.up * .28f + d * .18f);
+        if (weaponTip.HasValue && IsArrow(cue.Id))
+        {
+            d = Dir(to + Vector2.up * .30f - muzzle);
+            angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        }
         switch (cue.Kind)
         {
             case SkillCueKind.Cast:
@@ -703,7 +709,7 @@ public static partial class SkillWeaponFx
     }
 
     public static void Projectile(SkillFxCanvas c, ProjectileState projectile, string id, Vector2 position, Vector2 direction,
-        Vector2? landing = null)
+        Vector2? landing = null, float emergence = 1f)
     {
         Vector2 d = Dir(direction);
         Color tint = Tint(id);
@@ -718,13 +724,15 @@ public static partial class SkillWeaponFx
                 position = Vector2.Lerp(landing.Value, position, .28f) + Vector2.up * (height + .26f * fraction);
                 d = Dir(landing.Value - position);
             }
-            float r = id == "meteorstaff" ? .18f : .153f;
+            // The fireball opens as it clears the staff. A full trail on the first
+            // frame would cover the shaft and point back through the caster's face.
+            float r = (id == "meteorstaff" ? .18f : .153f) * Mathf.Lerp(.35f, 1, emergence);
             Vector2 side = Normal(d);
             c.Glow(position, r * 2.45f, Fade(Fire, .69f));
-            for (int i = -1; i <= 1; i++)
+            for (int i = -1; i <= 1 && emergence > 0; i++)
             {
                 Vector2 p = position + side * i * r * .50f;
-                Petal(c, p, p - d * r * 1.7f + side * .036f, p - d * r * (i == 0 ? 3.4f : 2.4f),
+                Petal(c, p, p - d * r * 1.7f * emergence + side * .036f, p - d * r * emergence * (i == 0 ? 3.4f : 2.4f),
                     r * .44f, Fire, Gold);
             }
             c.Disc(position, r, Fire);

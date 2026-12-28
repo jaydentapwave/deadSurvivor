@@ -7,6 +7,8 @@ public sealed class UI_TestCheatView : MonoBehaviour
 {
     public Button Toggle { get; private set; }
     public Button Close { get; private set; }
+    public Button ShowWeapons { get; private set; }
+    public Button EffectsOnly { get; private set; }
     public Button ClearZone { get; private set; }
     public Button BattleGrant { get; private set; }
     public Button ShopGrant { get; private set; }
@@ -76,6 +78,37 @@ public sealed class UI_TestCheatView : MonoBehaviour
         ShopGrant = Action(_grantPanel, "CheatShopGrant", $"+{TestCheatMath.SoulStonePack:N0}",
             CaravanUi.Teal, CaravanUi.Mint);
         Place((RectTransform)ShopGrant.transform, .6f, .145f, .98f, .855f);
+    }
+
+    internal void CreateForestComparison(UI_BattleHudView hud)
+    {
+        var top = hud.SpeedButton.transform.parent;
+        ShowWeapons = ComparisonButton(top, "ForestA", "A  무기 표시", 6);
+        EffectsOnly = ComparisonButton(top, "ForestB", "B  효과만", 83);
+    }
+
+    private static Button ComparisonButton(Transform top, string name, string label, float x)
+    {
+        var button = Action(top, name, label, CaravanUi.Slate, CaravanUi.Cream);
+        var rect = (RectTransform)button.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+        rect.sizeDelta = new Vector2(74, 32);
+        rect.anchoredPosition = new Vector2(x, -5);
+        rect.SetAsLastSibling();
+        button.GetComponentInChildren<Text>(true).resizeTextMaxSize = 11;
+        return button;
+    }
+
+    internal void ShowForestComparison(bool effectsOnly)
+    {
+        SetSelected(ShowWeapons, !effectsOnly);
+        SetSelected(EffectsOnly, effectsOnly);
+    }
+
+    private static void SetSelected(Button button, bool selected)
+    {
+        button.image.color = selected ? CaravanUi.Gold : CaravanUi.Slate;
+        button.GetComponentInChildren<Text>(true).color = selected ? CaravanUi.Ink : CaravanUi.Cream;
     }
 
     public void ShowPauseTools(bool paused, int balance)
